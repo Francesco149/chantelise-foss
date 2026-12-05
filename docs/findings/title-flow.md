@@ -49,7 +49,10 @@ Per slot (10-byte stride from `word_9E6D7F8`): held `+0`, previous `+2`, press e
 (`held & ~prev`), autorepeat `+6` (held on change, then every 4 ticks after a 12-tick delay), counter
 `+8`. Game code tests the dword `0x9e6d7fc` = edge (low word) | autorepeat (high word): `0x10` confirm,
 `0x20` cancel, `0x100` pause (scene ≠ 0), `0x40000` / `0x80000` up / down, `0x10000` / `0x20000`
-left / right (autorepeat bits 0x4 / 0x8 / 0x1 / 0x2).
+right / left (autorepeat bits 0x4 / 0x8 / 0x1 / 0x2). Corrected 2026-12-05 (was "left / right"): `rd` on the title
+Options page, held `0x2` lowers MUSIC 9 → 7 (`FUN_0047c650`: `0x20000` decrements, `0x10000` increments), `0x1`
+raises it to 8; the poll `0x465850`'s default joystick map (`chante.ini` `pad10..13` = 40..43) sends POV 90° / +X
+to held bit `0x1`, 270° / −X to `0x2`. Same bits as Recettear (openrecet `rd`: R = 0x1, L = 0x2).
 
 ## Anchors (`tools/rhost/rh_trace.c`)
 

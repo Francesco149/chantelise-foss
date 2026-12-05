@@ -1,0 +1,131 @@
+# Driver card: a verified retail Chantelise trace with `rd`
+
+For a coding agent with a shell. You turn a task (ordered state predicates, or "reach / exercise X")
+into an input movie that a fresh retail process replays to the same state. Local and free; your turns
+are the cost: one `play`, `tap` or `search` per sub-goal, not one per button.
+
+`rd` = `./rd` at the repo root. Retail runs headless (no window): state is numbers and screen text;
+a picture costs a real-device replay (~10–50 s under wine), ask for one when it answers something.
+
+## Call budget (mandatory)
+
+No tool call blocks > ~4 min, no idle wait > ~4 min (prompt cache ~5 min). An `rd` command that may
+run long (`verify` of a long movie, `look`, `search -j`, `scan` from boot): `tools/job run -- ./rd …`,
+then `tools/job wait ID` (150 s cap; exit 75 = still running: call wait again). Never `sleep`,
+`run_in_background`, `tail -F`, re-run a pending command, or end the turn to wait. Give a `search` a
+`--time-limit` well under the budget (default 60 s + 6 s refine).
+
+## The loop
+
+1. **Read the task and what it points to** (`docs/findings/`, `docs/game/`, IDA names). Say in state
+   terms what each step means before touching the controls.
+2. **Create your run:** `rd new <run> --from <start>`. Never write into another run; `--force` replaces yours.
+3. **Per sub-goal: act, then read state.** `rd play` / `rd tap` with `--until EXPR` stops on the tick
+   the predicate turns true. For timing / positioning: `rd search … --apply` instead of steering.
+4. **Something did not happen: find out why before repeating it.** `rd status`, `rd text`, `rd eval`,
+   `rd look`, `rd ram R mark` → act → `rd ram R diff`. Never run the same failing thing twice.
+5. **Checkpoint before anything you might redo:** `rd ck R save NAME`; `load NAME` restores in ms.
+   **A load is a step back in time: the movie is cut there, later checkpoints dropped.** `rd undo`
+   reverts the last state-changing command (a `ck load` / `rewind` too), 8 deep. To only READ an earlier
+   state: `rd eval R EXPR --at NAME | --at-frame F`, `rd scan R --from F --to T --watch ..`, `rd text R --at-frame F`.
+6. **Finish:** `rd check R TASK.md` → PASS (if there is a task), `rd verify R` → MATCH, and you have
+   LOOKED at a picture of the moment the trace is about. Report: run name, frames, each step's frame,
+   names you defined, game facts learned (state-backed vs read from code = lead), what the tool lacked.
+
+One command at a time per run (a run is locked while a command works).
+
+## Commands
+
+```
+rd new R --from fresh | SCENARIO[@F] | RUN[:CK|@F] | save:PATH  [--force] [--ini sec.key=v,..]
+rd play R "SPEC" [--until EXPR] [--avoid EXPR] [--watch EXPR,EXPR] [--every N] [--rows N] [--changes]
+rd tap R "A" [--n 40] [--gap 8] [--until EXPR] [--text]     # (A .*gap) x n; --text = transcript
+rd status R      rd text R [--at-frame F]      rd eval R EXPR [EXPR..] [--at CK | --at-frame F] [--raw]
+rd scan R --from F [--to T] --watch "EXPR,EXPR" [--every N] [--changes] [--where EXPR] [--at-run RUN] [--fresh]
+rd ram R list | read VA [NBYTES] | dwords VA [N] | str VA [N] | define NAME --addr HEX --type s32 | --expr ".." [--status] [--event]
+rd ram R mark ; (act) ; rd ram R diff [--lo VA --hi VA] [--save NAME] [--minus NAME] [--show N]
+rd ck R save NAME | load NAME | list      rd undo R      rd rewind R --to F
+rd search R --goal EXPR --cell "(a, b)" [--avoid EXPR] [--actions SPEC ..] [--time-limit S] [--apply] [-j N]
+            [--score EXPR [--apply-best]] [--hold N [--hold-actions SPEC ..]]
+rd look R [--at F,F]      rd strip R --from F --to F [--every N]       # PNGs: Read them
+rd verify R [--real]      rd check R TASK.md      rd lint TASK.md --on RUN..
+rd file R NAME      rd stop R | --all      rd ls
+```
+
+**Input spec:** tokens separated by spaces; a token = buttons + optional `*N`. Mask bits (held word
+`0x9e6d7f8`, `docs/findings/title-flow.md` "Input edges"):
+
+| letter | bit | Chantelise |
+|---|---|---|
+| `R` `L` | 0x1 0x2 | right / left (autorepeat 0x10000 / 0x20000; Options page: R raises, L lowers a value) |
+| `U` `D` | 0x4 0x8 | up / down (autorepeat 0x40000 / 0x80000: menu cursors) |
+| `A` | 0x10 | confirm (edge; advances dialogue) |
+| `B` | 0x20 | cancel (edge); held: prologue crawl +10/tick |
+| `C` | 0x40 | held: prologue crawl +40/tick (other uses not RE'd) |
+| `X` | 0x80 | not RE'd |
+| `P` | 0x100 | pause (edge, scene ≠ 0; not driven yet) |
+
+`.` = nothing, `0x200*4` = raw mask, `~` = an ESC keypress (posted to the window; Chantelise's ESC
+handling not RE'd). Combine (`UA`), repeat `*N`, group `( … )xN`: `A . (D .)x3 A .*30`. A press is an
+edge: release (`.`) between two presses of the same button. `{EXPR}*N` holds the mask EXPR evaluates
+to (re-read before every tick; the movie records the masks given).
+
+**Expressions** (goals, `--until`, `--watch`, `eval`, task steps): Python syntax over named state
+(`rd ram R list`), `frame`, `rng` (CRT holdrand `0x536f60`), raw reads `u8(va) s8 u16 s16 u32 s32 f32
+f64` (nestable), `+ - * / // % ** & | ^ << >> ~`, comparisons, `and or not`, `x in (1, 2)`,
+`a if c else b`, `min max abs int sqrt sin cos atan2 hypot pow`, `pi`, `sum(e1, e2, ..)`, button
+letters as masks (`A`, `UR`). `--watch` splits on top-level commas. State is read AFTER the tick.
+
+## Search
+
+`rd search` = exploration on in-process savestates: one savestate per **cell**, rarely-visited cells
+expanded with random macro-actions until the **goal** holds, then `--refine` s shortening the path.
+- **Cell** (required: no Chantelise default yet; or define `_cell` in the run's `vars.json`): what
+  counts as a different situation. Put the mechanic's state in it (a cursor, a fade, a counter).
+- **Avoid** every constraint that must survive. **On the title, always `--avoid "titem == 5 and
+  tconfirm > 0"`**: confirming Quit Game ends the process (the session dies; the run is kept).
+- **Actions:** ~4–8-tick macros for the sub-goal: a menu = `--actions "U ." "D ." "A .*3" ".*4"`.
+  `~` cannot be in an action. Nothing is kept unless `--apply` / `--apply-best` / `--save FILE`.
+- `found: false` lists the newest cells = how far it got; one cell = your actions change nothing the cell sees.
+- `--score EXPR` (higher = closer) gives a direction; `--hold N`: an arrival counts only if it survives N
+  more ticks (fights). `-j N` = N sessions. Wall-time bounded ⇒ not reproducible: apply or save.
+- Measured: title → Options page, 30 cells, ~47,000 ticks/s, 3 s (wine).
+
+## Finding state
+
+- `rd ram R mark`, act, `rd ram R diff`: every dword that changed. Noise: mark, `rd play R ".*30"`,
+  `diff --save noise`; then mark, act, `diff --minus noise`. Narrow with `--lo/--hi`.
+- Name it: `rd ram R define NAME --addr HEX --type s32 --event` (the run's `vars.json`). Report names
+  worth sharing; do not edit `tools/drive/vars.json` yourself (validated entries only).
+- The game's own names: `$CHF_EPHE/decompiled-ida/steam/all_ida.c` (`dword_9E9F218` = VA 0x9e9f218),
+  `python3 tools/ida/show.py VA`. Recettear names there are crosswalk leads, never facts.
+
+## Chantelise facts (this workbench, 2026-12-05)
+
+- Named state: `scene` (0 title, 1 field, 10 prologue crawl), title `tsub` (0 main menu, 1 slot picker,
+  3 options, 4 / 5 extras), `tcur` / `titem` (cursor / item id: 0 Start Game, 1 Delete Saved Game,
+  2 Options, 5 Quit Game), `tfade` (0..10: main menu takes input at 0, a submenu at 10), `tconfirm`,
+  `tidle`, `tslot`, `tstart`, `newgame`, `prologue`, `held`, `edge`. `rd ram R list` has the notes.
+- Fresh title (no save): `rd play R ".*2"` → `rd text` shows `Start Game` / `Delete Saved Game` /
+  `Options` / `Quit Game` (cursor row colour `ff9b9b00`). `A` → slot picker after ~20 ticks
+  (`--until "tsub == 1 and tfade == 10"`): `ＳＬＯＴ１　ＮＥＷ　ＧＡＭＥ` ×3 (full-width SJIS). `A` on a slot →
+  `newgame == 1`, countdown, scene 0 → 1 → 10 (the first `rand()` draw is on that step).
+- Prologue (scene 10): hold `C` (`"C*400" --until "scene == 1"`): ~224 ticks. Then the field: Chante's
+  first dialogue box ~1,100 ticks later (`Mmmmmmph...` / `So... very... tired...` at (32, 344/374)).
+  `A` advances; a row types out first (its `budget` = characters revealed: `rd text` marks the cut with ▏).
+- `rd text` = the strings drawn this tick through `FUN_00466d00` (font_draw_text) and `FUN_0040a750`
+  (dialogue row): x, y in 640×480 units (the frame is 1024×768: ×1.6). The speaker name is a sprite.
+- The title idle counter starts the opening movie (`chan_op.wmv`) at `tidle` 3960: not exercised under
+  rhost yet — keep title idles shorter or expect the unknown.
+- Loads take one tick (deferred loader threads run at the tick boundary): wait for state, never wall time.
+- A run that was poked (`w` on the live socket) is flagged POKED and cannot be filed.
+
+## What not to do
+
+- Do not take your task's inputs from other runs' movies or `tests/scenarios/*/trace.jsonl`; reading
+  findings and the decompile is the point.
+- Do not kill processes by name; `rd stop R` ends your session (`rd stop --all`: every run's). Do not
+  touch `C:\orc-*`, `C:\oss-*`, `C:\de-*` or other projects' runners.
+- Do not commit; report instead (the orchestrator files and commits).
+- **`WINDOWS DISK GUARD — refusing …`** (only with `RD_HOST=win`) = the Windows box is low on disk:
+  stop and make that your report. Do not retry, prune, delete or switch hosts to get around it.

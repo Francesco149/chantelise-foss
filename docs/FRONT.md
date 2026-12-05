@@ -30,9 +30,15 @@ leave `sem` equal to a plain replay.
 (1 sem `a98dfd129dede6a4`), wine real + headless; `headless-check` PASS (glyph-texture table
 `0x9e6d824[200]` added to `volatile.txt`); title-newgame headless-check still PASS.
 
-★ **Next: rest of 0.7.** `rd` fork (openrecet `tools/drive/`, `./rd`: `rd new R --from fresh` → `rd text`
-shows the title menu): in progress (subagent, worktree). Then field state anchors (player control, map
-id `0x9b272dc`, load) for leg 1.
+0.7 (5): **`rd`** forked (`./rd`, `tools/drive/`, card `DRIVER.md`): `rd new R --from fresh` → `rd text` shows the
+title menu → slot picker → prologue → Chante's first dialogue; savestates / undo / scan / search / check / verify /
+file on wine (and one `RD_HOST=win` session: verify `--real` MATCH). Input bits re-measured: held `0x1` = right,
+`0x2` = left (title-flow.md corrected). Scenario `title-newgame-rd` filed by `rd`.
+
+★ **Next: rest of 0.7.** Field state for leg 1: scene-1 overlay flags (`0x9b27290` shop, `0x9b27294`,
+`0x9b27298`, `0x9b2729c`), field tick `0x440890`, player position / control, map id `0x9b272dc`, load →
+`vars.json` names + anchors + a default `rd search` cell; dialogue names (`dialogue.md`) into `vars.json`.
+
 
 Then 0.8 (gates skeleton), 0.9 (retail_data / sysapi / call gates / first replace hook), 0.10
 (standalone skeleton), 0.11 (`docs/game/` + leg 1).

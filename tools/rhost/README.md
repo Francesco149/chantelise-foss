@@ -21,7 +21,9 @@ python3 tools/rhost/rhost.py diff A.rhs B.rhs               # classify two state
 python3 tools/rhost/rhost.py prune                          # drop Windows run dirs older than 12 h
 ```
 `boot` = fresh start, no input. `SCEN` = `tests/scenarios/<SCEN>/trace.jsonl` (+ its `savefile`): `title-newgame`
-(Start Game → slot 1 → prologue skipped with 0x40 held → field, first dialogue; anchor-segmented, 1719 frames).
+(Start Game → slot 1 → prologue skipped with 0x40 held → field, first dialogue; anchor-segmented, 1719 frames),
+`title-newgame-rd` (the same path authored with `rd`: a flat trace from boot, 1401 frames). The agent driver on
+top of `--live`: `./rd`, `tools/drive/DRIVER.md`.
 Long runs from a subagent: `tools/job run -- python3 tools/rhost/rhost.py …` (call budget, CLAUDE.md).
 
 ## Status (2026-12-05)
@@ -79,5 +81,5 @@ Wine: prefix `$CHF_EPHE/wineprefix` (headless: `wineprefix-headless`), runs in `
 
 ## Not yet (FRONT 0.7+)
 
-`rd`, field / dialogue / load anchors (`rh_trace.c`), free-play capture (`rh_play.c`),
+Field / dialogue / load anchors (`rh_trace.c`), free-play capture (`rh_play.c`),
 sem series / fb-hash / hookbisect / undef record (0.8), user-environment scenarios.
