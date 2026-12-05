@@ -38,7 +38,7 @@ only the mask does not reproduce it (to check who reads `0x9e6f6dc` before the f
   low bits are vendor-specific (openrecet: its goldens split AMD vs Intel there). **Decision
   (2026-12-05):** the reference CPU is an MMX-only GenuineIntel part (family 6 model 3, no SSE / SSE2
   / 3DNow!, no extended leaves), so D3DX8 takes its x87 / MMX paths, which give the same bits on
-  every host. Measured: 2 CPUID executions to the title.
+  every host. Measured: 2 CPUID executions to the title. Owner confirmed 2026-12-05 (SSE profile possible later).
 - **IsProcessorFeaturePresent** (D3DX8 wrapper `0x4947d2` on NT, CRT `_ms_p5_mp_test_fdiv`):
   consistent with the reference (MMX only).
 - **GetVersion** (CRT `_osver` / `_winver` at `0x9e9fec0..c8`), **GetVersionExA** (D3DX8), **LCID**

@@ -35,6 +35,8 @@ Then 0.8 (gates skeleton), 0.9 (retail_data / sysapi / call gates / first replac
 - Nothing yet: agents drive the game; no recording needed.
 
 ## Owner decisions
+- 2026-12-05: CPUID pin stays the **unified MMX-only path** (D3DX8 x87 / MMX on every host,
+  `tools/rhost/rh_pin.c`); an SSE-path reference can be added later as a second pin profile.
 - 2026-12-05: the GitHub repo + Pages showcase go **public once at least a couple of legs are played**
   (then: create `Francesco149/chantelise-foss`, push, Pages source "GitHub Actions"; small JPEG frames
   from agent runs on the site, clips as release assets). Until then local only.
