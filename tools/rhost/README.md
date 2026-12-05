@@ -79,5 +79,5 @@ Wine: prefix `$CHF_EPHE/wineprefix` (headless: `wineprefix-headless`), runs in `
 
 ## Not yet (FRONT 0.7+)
 
-`rd`, field / dialogue / load anchors (`rh_trace.c`), screen text sinks (`rh_live.c`), free-play capture (`rh_play.c`),
+`rd`, field / dialogue / load anchors (`rh_trace.c`), free-play capture (`rh_play.c`),
 sem series / fb-hash / hookbisect / undef record (0.8), user-environment scenarios.

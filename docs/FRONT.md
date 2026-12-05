@@ -20,9 +20,13 @@ scenario `tests/scenarios/title-newgame` (title → slot 1 new game → prologue
 dialogue at f1400); `det` PASS on Windows + wine, real + headless; **`headless-check` PASS** (headless ≡
 Windows real devices after 2 fake-device fixes); `volatile.txt` recalibrated on the field (590 slots).
 
-★ **Next: rest of 0.7.** Text-draw sinks (PORT-DEBT `rhost-text`: find Chantelise's text draw; recet
-`0x47ca05` / `0x47d464` are leads) → `--live` + `rd` fork (`rd new R --from fresh` → `rd text` shows the
-title menu); dialogue-box state → `DLG_*` anchors (the first box is in `title-newgame` at ~f1400).
+0.7 (3): **screen text** (`docs/findings/screen-text.md`): sinks `0x466d00` (font_draw_text) + `0x40a750`
+(dialogue row, reveal budget); `--live` `text` shows the title menu, slot picker and Chante's dialogue; thunks
+leave `sem` equal to a plain replay.
+
+★ **Next: rest of 0.7.** `rd` fork (openrecet `tools/drive/`, `./rd`: `rd new R --from fresh` → `rd text`
+shows the title menu); dialogue-box state → `DLG_*` anchors (box `FUN_0040a800`, first box in
+`title-newgame` at ~f1400).
 
 Then 0.8 (gates skeleton), 0.9 (retail_data / sysapi / call gates / first replace hook), 0.10
 (standalone skeleton), 0.11 (`docs/game/` + leg 1).

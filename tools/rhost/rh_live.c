@@ -101,9 +101,8 @@ static mnode_t **movie_list(mnode_t *head, mnode_t *stop, size_t *n)
 }
 
 /* ---------------- screen text ----------------
- * What the last tick drew as text, read at the source: retail's text draws all end in
- * FUN_0047ca05(x, y, str, color, scale) (left / centred / right aligned: 127 + 56 + 14 call
- * sites) or FUN_0047d464 (the dialogue rows, with the reveal budget). Their call sites are
+ * What the last tick drew as text, read at the source: retail's text draws end in
+ * FUN_00466d00(x, y, str, color, scale) or FUN_0040a750 (the dialogue rows, with the reveal budget). Their call sites are
  * redirected to thunks that note the arguments and jump on. A thunk runs its C part on a
  * private stack and writes no retail memory, so a live session's state stays equal to a
  * plain replay's (`rd verify`). `text` returns the rows of the most recent tick. */
@@ -111,9 +110,12 @@ typedef struct { uint32_t x, y, color; int32_t budget; uint16_t kind, len; char 
 #define MAX_TROW 384
 static trow_t g_trow[MAX_TROW]; static int g_ntrow;
 uint32_t g_txt_esp, g_txt_stack;
-/* Chantelise's text-draw sinks are not RE'd yet (recet FUN_0047ca05 / FUN_0047d464 have no twin found):
- * 0 = `text` returns no rows. PORT-DEBT(rhost-text, docs/port-debt.md) */
-uint32_t g_va_text_plain = 0, g_va_text_row = 0;
+/* Chantelise: FUN_00466d00 = font_draw_text (recet:0x47ca05; 74 direct call sites in 14 fns; the centred
+ * FUN_00467550 ends in it), FUN_0040a750 = dialogue row (x, y, full str, color, scale, reveal budget in chars;
+ * it copies the first `budget` chars and draws them with FUN_004676e0; callers FUN_0040a800 dialogue box,
+ * FUN_0045b270). Only the glyph path (setup fontmode1/2 = 0, chante.ini) reaches these: fontmode bit 0
+ * draws through 0x4060d0 instead. docs/findings/screen-text.md */
+uint32_t g_va_text_plain = 0x466d00, g_va_text_row = 0x40a750;
 __attribute__((used)) void __cdecl text_record(uint32_t kind)   /* called from the asm thunks */
 {
     const uint32_t *a = (const uint32_t *)(uintptr_t)g_txt_esp;      /* [0] ret, [1] x, [2] y, [3] str, [4] color, [5] scale, [6] budget */
