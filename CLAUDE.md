@@ -83,7 +83,7 @@ recordings are optional extras for feel, never a blocker.
 - **Subagent call budget:** no call blocks > ~4 min, no idle wait > ~4 min (prompt cache ~5):
   `tools/job run -- CMD…` / `tools/job wait ID` (detached, 150 s cap, exit 75 = PENDING). Never
   `sleep`, `run_in_background`, or end the turn to wait. Put this in every subagent brief.
-- Port / rhost / rd / gates: not built yet (FRONT).
+- `rd` (agents drive retail): `tools/drive/DRIVER.md`. Port / gates: not built yet (FRONT).
 
 ## Conventions
 - **Terse prose** (owner policy, shared with siblings): telegraphic docs, commits, replies; code,

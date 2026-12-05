@@ -12,7 +12,7 @@ call streams its output until it ends or the budget runs out, and `job wait ID` 
     tools/job tail ID [-n N]                                 # the last N lines (does not move the wait cursor)
 
 Budget: --budget, else $JOB_BUDGET, else 150 s (the Bash tool backgrounds a call past ~170 s). Jobs: $CHF_EPHE/jobs/<id>/ (cmd.json, log, rc, pos).
-`rd` (tools/drive/drive.py) runs every command through this (rd wait ID)."""
+`rd` does not use it (its commands return within the budget); wrap a long `rd search` in it."""
 import argparse
 import json
 import os
