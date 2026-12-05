@@ -1,0 +1,67 @@
+# ─── Game assets (never committed) ────────────────────────────────────────
+# Copies of / links to the original game, extracted asset bytes, decompiler
+# output, and screenshots derived from running the original. None of this is
+# ours to ship. Exception (owner policy from DioramaEngine 2026-11-28): small showcase JPEG frames in site/img/.
+vendor/
+docs/decompiled/
+docs/findings/**/golden/
+tests/golden/**/*.png
+tests/golden/**/*.bmp
+tests/golden/**/*.bin
+tests/golden/**/*.wav
+tests/scenarios/**/golden/
+
+# ─── User save data (scenario saves; never auto-commit) ───────────────────
+tests/scenarios/**/_saves/
+*.sav.gz
+
+# ─── Build outputs ────────────────────────────────────────────────────────
+build/
+result
+result-*
+*.o
+*.d
+*.obj
+*.exe
+*.dll
+*.pdb
+*.ilk
+*.map
+
+# ─── IDA databases (derived from the user's binary) ───────────────────────
+*.i64
+*.idb
+*.id0
+*.id1
+*.id2
+*.nam
+*.til
+
+# ─── Python caches ────────────────────────────────────────────────────────
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# ─── Runtime / test runs ──────────────────────────────────────────────────
+.cache/
+runs/
+
+# ─── Per-user Claude Code state ───────────────────────────────────────────
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+.claude/worktrees/
+
+# ─── Editor/OS ────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+imgui.ini
+
+# ─── Crosswalk / IDA outputs live in $CHF_EPHE, never here ───────────────
+*.tsv.gz
+xgame-out/
+save.dat
+_save.dat

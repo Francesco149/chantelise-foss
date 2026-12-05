@@ -1,0 +1,107 @@
+{
+ "measured": "see docs/findings/engine-overlap.md",
+ "chan_functions": 2334,
+ "recet_functions": 3547,
+ "matched_functions": 1332,
+ "all_bytes": 814331,
+ "matched_bytes": 420548,
+ "game_hi": "0x478c50",
+ "game_functions": 760,
+ "game_bytes": 472098,
+ "game_exact_bytes": 14096,
+ "game_fuzzy_bytes": 101007,
+ "tiers": {
+  "S": 12,
+  "B": 1136,
+  "P": 94,
+  "M": 4,
+  "F": 66,
+  "G": 20
+ },
+ "buckets": {
+  "400000": {
+   "fns": 125,
+   "bytes": 64159,
+   "exact": 2403,
+   "fuzzy": 19469
+  },
+  "410000": {
+   "fns": 34,
+   "bytes": 64803,
+   "exact": 0,
+   "fuzzy": 41650
+  },
+  "420000": {
+   "fns": 68,
+   "bytes": 60843,
+   "exact": 42,
+   "fuzzy": 7607
+  },
+  "430000": {
+   "fns": 55,
+   "bytes": 64603,
+   "exact": 3619,
+   "fuzzy": 6004
+  },
+  "440000": {
+   "fns": 91,
+   "bytes": 59721,
+   "exact": 28,
+   "fuzzy": 1254
+  },
+  "450000": {
+   "fns": 261,
+   "bytes": 58677,
+   "exact": 2410,
+   "fuzzy": 14556
+  },
+  "460000": {
+   "fns": 100,
+   "bytes": 65233,
+   "exact": 5594,
+   "fuzzy": 10467
+  },
+  "470000": {
+   "fns": 80,
+   "bytes": 56449,
+   "exact": 1135,
+   "fuzzy": 0
+  },
+  "480000": {
+   "fns": 293,
+   "bytes": 67622,
+   "exact": 59911,
+   "fuzzy": 0
+  },
+  "490000": {
+   "fns": 173,
+   "bytes": 62779,
+   "exact": 62267,
+   "fuzzy": 0
+  },
+  "4a0000": {
+   "fns": 324,
+   "bytes": 65614,
+   "exact": 58357,
+   "fuzzy": 0
+  },
+  "4b0000": {
+   "fns": 221,
+   "bytes": 58812,
+   "exact": 58812,
+   "fuzzy": 0
+  },
+  "4c0000": {
+   "fns": 350,
+   "bytes": 64131,
+   "exact": 64078,
+   "fuzzy": 0
+  },
+  "4d0000": {
+   "fns": 5,
+   "bytes": 885,
+   "exact": 885,
+   "fuzzy": 0
+  }
+ }
+}
