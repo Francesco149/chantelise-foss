@@ -1,0 +1,15 @@
+# Fresh boot → Start Game → SLOT1 NEW GAME → prologue text (scene 10) fast-forwarded by holding 0x40
+# (FUN_004678c0: counter 0x9e6f6e8 +40/tick, +10 with 0x20) → field (scene 1): the intro fade and
+# Chante's first dialogue box ("Mmmmmmph... So... very... tired...") by rel ~1050. No save.
+{"rngseed": [0, 19937]}
+{"wait": "TITLE_MENU_READY"}
+{"frame": 10, "buttons": "0x0010"}
+{"frame": 13, "buttons": "0x0000"}
+{"wait": "TITLE_SLOTS_READY"}
+{"frame": 10, "buttons": "0x0010"}
+{"frame": 13, "buttons": "0x0000"}
+{"wait": "PROLOGUE_START"}
+{"frame": 10, "buttons": "0x0040"}
+{"wait": "PROLOGUE_END"}
+{"frame": 0, "buttons": "0x0000"}
+{"frame": 1100, "buttons": "0x0000"}

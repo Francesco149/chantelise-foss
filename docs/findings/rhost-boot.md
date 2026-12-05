@@ -63,4 +63,4 @@ CRT holdrand `0x536f60` (rand `0x4c2900`, thunk `0x45d540`), scene dword `0x9b27
 - In-game x87 control word **0x027F** on Windows and wine (= Recettear's): D3D8's CreateDevice without
   FPU_PRESERVE.
 - Boot to the title menu by frame 300 under rhost; no `rand()` draw through frame 1500 (holdrand stays
-  at the seed). The opening movie did not play in a fresh boot (to check: it may run on title idle).
+  at the seed). The opening movie plays only after 3960 ticks of title idle (`title-flow.md`).

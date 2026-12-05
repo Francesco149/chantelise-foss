@@ -59,10 +59,14 @@ static void seg_rngseed(uint32_t v, void *u)
 }
 
 /* ---- anchors ----
- * openrecet's predicates read Recettear's scene / dialogue / menu globals. Chantelise's are not RE'd yet:
- * only BOOT fires, so traces are flat (frame-absolute) until docs/game/ names the state to anchor on.
- * PORT-DEBT(rhost-anchors, docs/port-debt.md). */
-static struct { int init; } A;
+ * Chantelise predicates (docs/findings/title-flow.md): scene dword 0x9b27284 (dispatcher FUN_00459170),
+ * the title state of FUN_0047c650 (submode 0x9e9f208, fade 0x9e9f204 0..10, menu-confirm counter 0x9e9f21c,
+ * yes/no box 0x9e9f220, game-start countdown 0x9e9f200). Each name fires on the frame its predicate turns true.
+ * Not yet: field / dialogue / load / pause state (PORT-DEBT(rhost-anchors, docs/port-debt.md)). */
+static const char *const k_scene_anchor[16] = {
+    "SCENE0", "SCENE1", "SCENE2", "SCENE3", "SCENE4", "SCENE5", "SCENE6", "SCENE7",
+    "SCENE8", "SCENE9", "SCENE10", "SCENE11", "SCENE12", "SCENE13", "SCENE14", "SCENE15" };
+static struct { int init, scene, tmenu, tslots; } A;
 static void anchor_fire(const char *name, uint32_t frame)
 {
     g_anchor_count++;
@@ -71,7 +75,25 @@ static void anchor_fire(const char *name, uint32_t frame)
 }
 static void anchors_tick(uint32_t frame)
 {
-    if (!A.init) { A.init = 1; anchor_fire("BOOT", frame); }
+    #define R(va) (*(volatile int32_t *)(uintptr_t)(va))
+    int scene = R(0x9b27284);
+    /* title main menu / slot picker taking input: no fade, no confirm delay, no yes/no box, no start countdown */
+    int tidle = scene == 0 && R(0x9e9f200) == 0 && R(0x9e9f220) == 0;
+    int tmenu = tidle && R(0x9e9f208) == 0 && R(0x9e9f204) == 0 && R(0x9e9f21c) == 0;
+    int tslots = tidle && R(0x9e9f208) == 1 && R(0x9e9f204) == 10;
+    if (!A.init) {
+        A.init = 1; anchor_fire("BOOT", frame);
+        A.scene = -1;
+    }
+    if (scene != A.scene && scene >= 0 && scene < 16) anchor_fire(k_scene_anchor[scene], frame);
+    if (A.scene == 0 && scene != 0) anchor_fire("GAME_START", frame);
+    if (A.scene > 0 && scene == 0) anchor_fire("TITLE_RETURN", frame);
+    if (A.scene != 10 && scene == 10) anchor_fire("PROLOGUE_START", frame);
+    if (A.scene == 10 && scene != 10) anchor_fire("PROLOGUE_END", frame);
+    if (!A.tmenu && tmenu) anchor_fire("TITLE_MENU_READY", frame);
+    if (!A.tslots && tslots) anchor_fire("TITLE_SLOTS_READY", frame);
+    A.scene = scene; A.tmenu = tmenu; A.tslots = tslots;
+    #undef R
 }
 
 /* ---- legacy "<frame> <hexmask>" script ---- */
