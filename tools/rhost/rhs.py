@@ -57,7 +57,7 @@ def classify(da, db, va, a, b):
 
 
 def is_det(v):
-    return (0x200000 <= v < 0xC100000) or (0x20000000 <= v < 0x59800000)
+    return (0x200000 <= v < 0xC100000) or (0x20000000 <= v < 0x59800000) or (0x5A000000 <= v < 0x5A001000)
 
 
 def diff(pa, pb, show=40, out=sys.stdout):

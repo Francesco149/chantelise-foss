@@ -47,6 +47,8 @@ only the mask does not reproduce it (to check who reads `0x9e6f6dc` before the f
   (`DebugSetMute` from d3d8.dll, `DirectXFileCreate`, the CRT's `IsProcessorFeaturePresent`).
 - **Desktop display mode**: `IDirect3D8::GetAdapterDisplayMode` → `0x9e6f670` (its format is the
   windowed back buffer's).
+- **Absolute paths**: the ini path (`FileName`) and the CRT's `_pgmptr` hold the game dir; wine runs use
+  the Windows layout `C:\chf-rhost\game` (a link) so they hash equal.
 - **Not pinned on real devices**: device caps (`GetDeviceCaps` → behaviour flags 0x44 / 0x80 / 0x20
   tried in order; the D3DCAPS8 copies at `0x9e0dfb4..`, stride 0x2f0, are the only cross-host
   difference left at the title). `--headless` gives them a reference (0.7).

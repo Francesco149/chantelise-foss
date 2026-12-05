@@ -65,7 +65,7 @@ static int in_region(const region_t *r, uint32_t a) { return a >= r->lo && a < r
 int rh_is_det_addr(uint32_t v)
 {
     return (v >= RT_IMG_LO && v < RT_IMG_HI) || (v >= g_host_lo && v < g_host_hi) ||
-           (g_active && v >= ARENA_LO && v < ARENA_HI);
+           (g_active && v >= ARENA_LO && v < ARENA_HI) || (v >= 0x5a000000u && v < 0x5a001000u) /* rh_pin.c THUNK_VA */;
 }
 
 static uint32_t small_class(uint32_t n, uint32_t *cap)

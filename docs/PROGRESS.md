@@ -17,3 +17,6 @@
   `0x465f30` ×3 sites, pad poll `0x465850`), image layout, `rh_pin.c` (CPUID / OS / registry / metrics /
   GetProcAddress / desktop mode), lean `rhost.py` (build / stage / install-runner / run / det / diff /
   prune). `det boot` PASS: Windows 8 runs → `7e0d39421fc615e9`, wine 4 runs → `fc456d1c01885336`.
+- `--headless` boots Chantelise unchanged (fake D3D8 / DirectMusic / DirectShow / DInput); with the
+  Windows path layout under wine (`drive_c/chf-rhost` links) and a fixed GetProcAddress thunk page,
+  Windows ≡ wine headless `state_sem` (`690781ae68c11781` at f600). `--snap-test 200:500:3` PASS.

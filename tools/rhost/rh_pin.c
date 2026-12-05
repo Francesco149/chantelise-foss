@@ -16,11 +16,11 @@
  *   RegOpenKeyA     ERROR_FILE_NOT_FOUND: retail reads only HKLM\Software\Microsoft\Direct3D
  *                   (DisableMMX, LoadDebugRuntime, a D3DX value) — host configuration.
  *   GetSystemMetrics  a fixed table for the indices retail asks (window frame / caption / menu sizes).
- *   GetProcAddress  results become fixed-address thunks in this image (host linked without ASLR), so a
+ *   GetProcAddress  results become thunks on a fixed page (THUNK_VA), so a
  *                   saved function pointer is the same in every run on every host; names pinned here
  *                   (IsProcessorFeaturePresent) resolve to the pin.
  *   desktop mode    IDirect3D8::GetAdapterDisplayMode (retail keeps it at 0x9e6f670; its format is the
- *                   windowed back buffer's) reports 1024x768 @60 with the real format (a windowed device
+ *                   windowed back buffer's) reports rh_dev_ref.h's REF_MODE size (1920x1080 @60) with the real format (a windowed device
  *                   needs the desktop's). Real devices only: --headless (rh_dev.c) has its own reference. */
 #include "rhost.h"
 #include <d3d8.h>
@@ -93,8 +93,8 @@ static LONG WINAPI my_RegOpenKeyA(HKEY k, LPCSTR sub, PHKEY out)
 static int WINAPI my_GetSystemMetrics(int i)
 {
     switch (i) {
-    case SM_CXSCREEN: return 1024;
-    case SM_CYSCREEN: return 768;
+    case SM_CXSCREEN: return 1920;   /* = REF_MODE */
+    case SM_CYSCREEN: return 1080;
     case SM_CYCAPTION: return 23;
     case SM_CXBORDER: case SM_CYBORDER: return 1;
     case SM_CXDLGFRAME: case SM_CYDLGFRAME: return 3;
@@ -112,7 +112,8 @@ static int WINAPI my_GetSystemMetrics(int i)
 
 /* ---- GetProcAddress: fixed-address thunks ---- */
 #define N_THUNK 64
-static uint8_t g_thunk[N_THUNK][8] __attribute__((aligned(4096)));
+#define THUNK_VA 0x5a000000u      /* fixed: above the stacks (0x58000000..0x59800000), below DLLs; the same in every build */
+static uint8_t (*g_thunk)[8];
 static struct { HMODULE m; char name[64]; } g_tname[N_THUNK];
 static int g_nthunk;
 static FARPROC WINAPI my_GetProcAddress(HMODULE m, LPCSTR name)
@@ -142,7 +143,7 @@ static void *g_vt[32];
 static HRESULT WINAPI my_GetAdapterDisplayMode(IDirect3D8 *d, UINT ad, D3DDISPLAYMODE *m)
 {
     HRESULT hr = real_gadm(d, ad, m);
-    if (hr == D3D_OK && m) { m->Width = 1024; m->Height = 768; m->RefreshRate = 60; }
+    if (hr == D3D_OK && m) { m->Width = 1920; m->Height = 1080; m->RefreshRate = 60;   /* = rh_dev_ref.h REF_MODE (headless) */ }
     return hr;
 }
 static IDirect3D8 *WINAPI my_Direct3DCreate8(UINT ver)
@@ -166,8 +167,8 @@ void rh_pin_install(void)
     iat_override("GetUserDefaultLCID", my_GetUserDefaultLCID);
     iat_override("RegOpenKeyA", my_RegOpenKeyA);
     iat_override("GetSystemMetrics", my_GetSystemMetrics);
-    DWORD op;
-    if (!VirtualProtect(g_thunk, sizeof g_thunk, PAGE_EXECUTE_READWRITE, &op)) rh_fatal("pin: thunk page protect failed");
+    g_thunk = VirtualAlloc((void *)(uintptr_t)THUNK_VA, 0x1000, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
+    if (g_thunk != (void *)(uintptr_t)THUNK_VA) rh_fatal("pin: cannot map the GetProcAddress thunk page at %08x (err %lu)", THUNK_VA, GetLastError());
     iat_override("GetProcAddress", my_GetProcAddress);
     if (!O.headless && !O.d3d_probe) {            /* headless: rh_dev.c's reference adapter; --d3d-probe: the real answers */
         real_create8 = (create8_t)iat_lookup("Direct3DCreate8");

@@ -294,6 +294,17 @@ def xvfb_cmd():
     raise RuntimeError("no free X display number in 300..999")
 
 
+def wine_link(prefix):
+    """drive_c/chf-rhost -> WINE_ROOT and WINE_ROOT/game -> GAME (the Windows layout, for identical paths)"""
+    for link, target in ((os.path.join(prefix, "drive_c", "chf-rhost"), WINE_ROOT), (os.path.join(WINE_ROOT, "game"), GAME)):
+        if os.path.islink(link) and os.readlink(link) == target:
+            continue
+        if os.path.lexists(link):
+            raise SystemExit(f"wine layout: {link} exists and is not a link to {target}")
+        os.makedirs(os.path.dirname(link), exist_ok=True)
+        os.symlink(target, link)
+
+
 def run_batch_wine(a, runs, tag, fetch):
     import concurrent.futures
     ensure_built()
@@ -306,14 +317,17 @@ def run_batch_wine(a, runs, tag, fetch):
     batch, bdir = new_batch(os.path.join(WINE_ROOT, "runs"), tag)
     prefix = WINE_PREFIX_HL if a.headless else WINE_PREFIX
     env = dict(os.environ, WINEPREFIX=prefix, WINEDEBUG="-all")
-    z = lambda p: "Z:" + p.replace("/", "\\")
+    # retail keeps absolute paths (the ini path, the CRT's _pgmptr): the same C:\chf-rhost\... on every host
+    # (Windows: the real dir; wine: drive_c/chf-rhost -> WINE_ROOT, WINE_ROOT/game -> GAME), so they hash equal
+    wine_link(prefix)
+    z = lambda p: WROOT + p[len(WINE_ROOT):].replace("/", "\\") if p.startswith(WINE_ROOT + "/") else "Z:" + p.replace("/", "\\")
 
     def one(run):
         name, trace, save = run
         rdir = os.path.join(bdir, name)
         inputs = prep_run(rdir, trace, save)
         inputs = [x if x != "trace.jsonl" else z(os.path.join(rdir, "trace.jsonl")) for x in inputs]
-        args = rhost_args(a, None, z(GAME), z(rdir), inputs)
+        args = rhost_args(a, None, f"{WROOT}\\game", z(rdir), inputs)
         log = os.path.join(rdir, "rhost.log")
         so = open(os.path.join(rdir, "stdout.txt"), "w")
         xfd = None

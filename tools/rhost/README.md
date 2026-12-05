@@ -13,6 +13,8 @@ python3 tools/rhost/rhost.py det boot -n 3                  # determinism gate, 
 python3 tools/rhost/rhost.py det boot -n 3 --target wine    # … under wine + Xvfb on maximus
 python3 tools/rhost/rhost.py run boot --frames 600 --shot-at 300,600   # PNGs → $CHF_EPHE/rhost-runs/<batch>/boot/
 python3 tools/rhost/rhost.py run boot --hook shadow:step    # retail-vs-retail rh_shadow self-check per logic step
+python3 tools/rhost/rhost.py det boot -n 3 --headless       # fake devices: same state_sem on Windows and wine
+python3 tools/rhost/rhost.py run boot --headless --frames 700 --extra "--snap-test 200:500:3"   # savestate self-test
 python3 tools/rhost/rhost.py det boot -n 4 --calibrate      # learn system-pointer slots → volatile.txt (run on BOTH targets)
 python3 tools/rhost/rhost.py diff A.rhs B.rhs               # classify two state dumps
 python3 tools/rhost/rhost.py prune                          # drop Windows run dirs older than 12 h
@@ -22,11 +24,17 @@ Long runs from a subagent: `tools/job run -- python3 tools/rhost/rhost.py …` (
 
 ## Status (2026-12-05)
 
-`det boot` (600 frames, title screen) **PASS on both targets**: Windows 8/8 runs one `state_sem`
-(`7e0d39421fc615e9`), wine 4/4 one `state_sem` (`fc456d1c01885336`); 0 non-pointer differing dwords.
-The two targets differ from each other in the D3DCAPS8 copies retail keeps (stride 0x2f0 records at
-`0x9e0dfb4..`: GPU caps) — cross-host identity comes with `--headless` (rh_dev.c's reference adapter,
-step 0.7). `shadow:step` 120/120 calls, 0 divergences. Windows: 600 frames ≈ 1 s.
+`det boot` (600 frames, title screen) **PASS on both targets**, real devices and `--headless`; 0
+non-pointer differing dwords. **`--headless` is identical across hosts**: Windows and wine give the
+same `state_sem` (dumps differ only in the HWND slot). Real devices differ between hosts in the
+D3DCAPS8 copies retail keeps (stride 0x2f0 records at `0x9e0dfb4..`: GPU caps). `shadow:step`
+120/120 calls, 0 divergences; `--snap-test 200:500:3` PASS, end state = the plain replay's.
+Windows: 600 frames ≈ 1 s real / 0.6 s headless. Hashes compare within one rhost build (it may move
+host-image pointers retail stores); behaviour (RNG, saves) compares across builds.
+
+Same paths everywhere: retail keeps absolute paths (the ini path, the CRT's `_pgmptr`), so wine runs
+see the Windows layout too (`drive_c/chf-rhost` → `$CHF_EPHE/rhost-wine`, its `game` → `$CHF_GAME`;
+`rhost.py` makes the links).
 
 ## What makes a run deterministic
 
@@ -52,8 +60,9 @@ step 0.7). `shadow:step` 120/120 calls, 0 divergences. Windows: 600 frames ≈ 1
 `rh_handles.c` `rh_state.c` (hash / dumps / `rh_shadow`), `rh_trace.c` + `input_segtrace.c` (trace
 replay / record / flatten; only the BOOT anchor so far), `rh_hooks.c` (hook registry: `step` only),
 `rh_dinput.c`, `rh_shot.c` (back-buffer PNGs), `rh_dev.c` + `rh_dev_ref.h` + `gen_dev*.py`
-(`--headless` fake D3D8 / DirectMusic / DirectShow / DInput; reference = openrecet's adapter until
-re-probed), `rh_snap.c` (savestates), `rh_live.c` (`--live` command server), `rh_d3dprobe.c`,
+(`--headless` fake D3D8 / DirectMusic / DirectShow / DInput; reference adapter = the Windows box,
+probed by openrecet; a Chantelise re-probe 2026-12-05 gave the same caps, only the volatile mode list /
+refresh / texture memory moved, so the table stays fixed), `rh_snap.c` (savestates), `rh_live.c` (`--live` command server), `rh_d3dprobe.c`,
 `rh_play.c` (stub), `rhs.py` (dump reader), `win/` (queue runner), `chante.ini` (canonical settings).
 
 Windows: `C:\chf-rhost\{bin\<sha12>,game,runs,queue}`, task `chf-rhost-runner` (interactive session:
@@ -62,6 +71,6 @@ Wine: prefix `$CHF_EPHE/wineprefix` (headless: `wineprefix-headless`), runs in `
 
 ## Not yet (FRONT 0.7+)
 
-`--headless` re-probed for Chantelise (`rh_dev_ref.h` is Recettear's reference adapter), `rd`, title
+`headless-check` (headless vs real devices on scenarios with input), `rd`, title
 anchors / scene state (`rh_trace.c`), screen text sinks (`rh_live.c`), free-play capture (`rh_play.c`),
 sem series / fb-hash / hookbisect / undef record (0.8), user-environment scenarios.

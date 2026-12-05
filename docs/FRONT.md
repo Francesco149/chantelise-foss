@@ -12,12 +12,13 @@ are D3DX8, no RTTI) + fresh export. 0.6 **rhost fork** (`tools/rhost/`, `C:\chf-
 `chf-rhost-runner`): `det boot -n 3` PASS on Windows and wine (one `state_sem` each), host pins
 (`rh_pin.c`, CPUID → MMX-only reference), `docs/findings/rhost-boot.md`.
 
-★ **Next: 0.7.** `--headless` for Chantelise: re-probe the adapter (`run boot --extra=--d3d-probe` on
-Windows → `gen_dev_ref.py` → `rh_dev_ref.h`, today Recettear's), then `headless-check` (headless vs real
-devices: same RNG / state at the title) + cross-host identity (Windows ≡ wine headless). Then
-`rh_snap` self-test (`snap-check`), `rh_serve`/`--live` + `rd` fork (`rd new R --from fresh` → `rd text`
-needs the text sinks: PORT-DEBT `rhost-text`), title-menu anchors from `FUN_0047b790` / the scene
-dispatcher `FUN_00459170`.
+0.7 partial: `--headless` works and is **identical across hosts** (Windows ≡ wine `state_sem`, same
+`C:\chf-rhost` paths under wine); adapter re-probed (caps = openrecet's reference); `--snap-test` PASS.
+
+★ **Next: rest of 0.7.** Title / menu state RE (scene dword `0x9b27284`, dispatcher `FUN_00459170`,
+`FUN_0047b790`) → anchors in `rh_trace.c` + a first input trace (title → New Game) → `headless-check`
+(headless vs real devices on it); text-draw sinks (PORT-DEBT `rhost-text`) → `--live` + `rd` fork
+(`rd new R --from fresh` → `rd text` shows the title menu).
 
 Then 0.8 (gates skeleton), 0.9 (retail_data / sysapi / call gates / first replace hook), 0.10
 (standalone skeleton), 0.11 (`docs/game/` + leg 1).
