@@ -62,11 +62,27 @@ static void seg_rngseed(uint32_t v, void *u)
  * Chantelise predicates (docs/findings/title-flow.md): scene dword 0x9b27284 (dispatcher FUN_00459170),
  * the title state of FUN_0047c650 (submode 0x9e9f208, fade 0x9e9f204 0..10, menu-confirm counter 0x9e9f21c,
  * yes/no box 0x9e9f220, game-start countdown 0x9e9f200). Each name fires on the frame its predicate turns true.
- * Not yet: field / dialogue / load / pause state (PORT-DEBT(rhost-anchors, docs/port-debt.md)). */
+ * Event script + message window + speech bubble (docs/findings/dialogue.md): event active 0x9b2728c == 1
+ * (the dispatcher runs FUN_0045ada0 then), script table ptr 0x52a184 (12-byte {fn, a, b}) at index
+ * 0x9e0c174, wait timer 0x9e0c310, message history count 0x9e0bfd0, shown row start 0x9e0bfd8 (-1 = none),
+ * log cursor 0x9e0c16c (-1 = live), pause 0x9e0bb4c, input-ready counter 0x9e0bb40 (FUN_0045c1d0 accepts at
+ * >= 15); bubble age 0x57cdd8 (0 = closed).
+ * Not yet: field / load / pause state (PORT-DEBT(rhost-anchors, docs/port-debt.md)). */
 static const char *const k_scene_anchor[16] = {
     "SCENE0", "SCENE1", "SCENE2", "SCENE3", "SCENE4", "SCENE5", "SCENE6", "SCENE7",
     "SCENE8", "SCENE9", "SCENE10", "SCENE11", "SCENE12", "SCENE13", "SCENE14", "SCENE15" };
-static struct { int init, scene, tmenu, tslots; } A;
+static struct { int init, scene, tmenu, tslots, evt, msgn, msgon, msgrdy, bub; } A;
+/* the event script's current opcode fn (0 when the table pointer is not readable) */
+static uint32_t evt_opcode(void)
+{
+    uint32_t tab = *(volatile uint32_t *)(uintptr_t)0x52a184, i = *(volatile uint32_t *)(uintptr_t)0x9e0c174;
+    if (!tab || i > 0x100000u) return 0;
+    uint32_t a = tab + i * 12u;
+    MEMORY_BASIC_INFORMATION mi;
+    if (!VirtualQuery((void *)(uintptr_t)a, &mi, sizeof mi) || mi.State != MEM_COMMIT || (mi.Protect & (PAGE_NOACCESS | PAGE_GUARD))
+        || a + 4 > (uint32_t)(uintptr_t)mi.BaseAddress + (uint32_t)mi.RegionSize) return 0;
+    return *(volatile uint32_t *)(uintptr_t)a;
+}
 static void anchor_fire(const char *name, uint32_t frame)
 {
     g_anchor_count++;
@@ -81,6 +97,12 @@ static void anchors_tick(uint32_t frame)
     int tidle = scene == 0 && R(0x9e9f200) == 0 && R(0x9e9f220) == 0;
     int tmenu = tidle && R(0x9e9f208) == 0 && R(0x9e9f204) == 0 && R(0x9e9f21c) == 0;
     int tslots = tidle && R(0x9e9f208) == 1 && R(0x9e9f204) == 10;
+    int evt = R(0x9b2728c) == 1, msgn = R(0x9e0bfd0), msgon = evt && R(0x9e0bfd8) >= 0;   /* 0x9e0bfd8 is 0 before the first event init */
+    /* the next FUN_0045ada0 runs the script (timer done, log closed, not paused) and its opcode is the
+     * wait-for-confirm FUN_0045c1d0 past its 15-tick guard: a confirm edge now advances the script */
+    int msgrdy = evt && msgon && R(0x9e0c310) <= 0 && R(0x9e0c16c) == -1 && R(0x9e0bb4c) == 0 && R(0x9e0bb40) >= 15
+                 && evt_opcode() == 0x45c1d0;
+    int bub = R(0x57cdd8) != 0;
     if (!A.init) {
         A.init = 1; anchor_fire("BOOT", frame);
         A.scene = -1;
@@ -92,7 +114,15 @@ static void anchors_tick(uint32_t frame)
     if (A.scene == 10 && scene != 10) anchor_fire("PROLOGUE_END", frame);
     if (!A.tmenu && tmenu) anchor_fire("TITLE_MENU_READY", frame);
     if (!A.tslots && tslots) anchor_fire("TITLE_SLOTS_READY", frame);
+    if (!A.evt && evt) anchor_fire("EVENT_START", frame);
+    if (A.evt && !evt) anchor_fire("EVENT_END", frame);
+    if (msgn > A.msgn && msgon) anchor_fire("DLG_SHOW", frame);
+    if (!A.msgrdy && msgrdy) anchor_fire("DLG_READY", frame);
+    if (A.msgon && !msgon) anchor_fire("DLG_CLEAR", frame);
+    if (!A.bub && bub) anchor_fire("BUBBLE_OPEN", frame);
+    if (A.bub && !bub) anchor_fire("BUBBLE_CLOSE", frame);
     A.scene = scene; A.tmenu = tmenu; A.tslots = tslots;
+    A.evt = evt; A.msgn = msgn; A.msgon = msgon; A.msgrdy = msgrdy; A.bub = bub;
     #undef R
 }
 

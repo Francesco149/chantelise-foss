@@ -24,9 +24,15 @@ Windows real devices after 2 fake-device fixes); `volatile.txt` recalibrated on 
 (dialogue row, reveal budget); `--live` `text` shows the title menu, slot picker and Chante's dialogue; thunks
 leave `sem` equal to a plain replay.
 
+0.7 (4): **dialogue** (`docs/findings/dialogue.md`): event script / message window / bubble RE'd → anchors
+`EVENT_START/END`, `DLG_SHOW/READY/CLEAR`, `BUBBLE_OPEN/CLOSE`; scenario `tests/scenarios/intro-event`
+(19 messages confirmed at DLG_READY → EVENT_END @1773 → first speech bubble): `det` PASS Windows real
+(1 sem `a98dfd129dede6a4`), wine real + headless; `headless-check` PASS (glyph-texture table
+`0x9e6d824[200]` added to `volatile.txt`); title-newgame headless-check still PASS.
+
 ★ **Next: rest of 0.7.** `rd` fork (openrecet `tools/drive/`, `./rd`: `rd new R --from fresh` → `rd text`
-shows the title menu); dialogue-box state → `DLG_*` anchors (box `FUN_0040a800`, first box in
-`title-newgame` at ~f1400).
+shows the title menu): in progress (subagent, worktree). Then field state anchors (player control, map
+id `0x9b272dc`, load) for leg 1.
 
 Then 0.8 (gates skeleton), 0.9 (retail_data / sysapi / call gates / first replace hook), 0.10
 (standalone skeleton), 0.11 (`docs/game/` + leg 1).
