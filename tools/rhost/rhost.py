@@ -174,11 +174,15 @@ def win_job(job_id, ps_path_win):
 
 
 # ---------------------------------------------------------------- runs
+def scen_dir(name):
+    return os.path.join(SCEN, name)
+
+
 def scenario_inputs(name):
-    """(trace path | None, save path | None) of a scenario; `boot` = none"""
+    """(trace path | None, save path | None) of a scenario; `boot` = none; {"savefile": "@fresh"} = no save (rd movies)"""
     if name == "boot":
         return None, None
-    d = os.path.join(SCEN, name)
+    d = scen_dir(name)
     tr = os.path.join(d, "trace.jsonl")
     if not os.path.exists(tr):
         raise SystemExit(f"no scenario {name} ({tr})")
@@ -186,8 +190,64 @@ def scenario_inputs(name):
     for line in open(tr):
         m = re.match(r'\s*\{\s*"savefile"\s*:\s*"([^"]+)"', line)
         if m:
-            save = os.path.join(d, m.group(1))
+            save = None if m.group(1) == "@fresh" else os.path.normpath(os.path.join(d, m.group(1)))
     return tr, save
+
+
+def trace_ini(tr):
+    """a trace's {"ini": "section.key=value,..."} op (chante.ini overrides), or None"""
+    if not tr or not os.path.exists(tr):
+        return None
+    for line in open(tr):
+        line = line.strip()
+        if line.startswith("{") and '"ini"' in line:
+            d = json.loads(line)
+            if "ini" in d:
+                return d["ini"]
+        if line.startswith('{"frame"'):
+            break
+    return None
+
+
+def ini_text(overrides):
+    """rhost's canonical chante.ini with OVERRIDES ("section.key=value,...") applied (a missing key is added)"""
+    lines = open(INI).read().splitlines()
+    for o in filter(None, (x.strip() for x in (overrides or "").split(","))):
+        m = re.fullmatch(r"(\w+)\.(\w+)=(-?\w+)", o)
+        if not m:
+            raise SystemExit(f"ini override {o!r}: want section.key=value")
+        sec, key, val = m.groups()
+        cur, at, end = None, None, None
+        for i, l in enumerate(lines):
+            h = re.fullmatch(r"\[(\w+)\]", l.strip())
+            if h:
+                if cur == sec and end is None:
+                    end = i
+                cur = h.group(1)
+            elif cur == sec and l.split("=", 1)[0].strip().lower() == key.lower():
+                at = i
+        if at is not None:
+            lines[at] = f"{key}={val}"
+        elif cur == sec or end is not None:
+            lines.insert(end if end is not None else len(lines), f"{key}={val}")
+        else:
+            lines += [f"[{sec}]", f"{key}={val}"]
+    return "\r\n".join(lines) + "\r\n"
+
+
+def put_ini(dst_dir, overrides):
+    """chante.ini into DST_DIR: the canonical one, or with a trace's overrides"""
+    if overrides:
+        open(os.path.join(dst_dir, "chante.ini"), "w", newline="").write(ini_text(overrides))
+    else:
+        shutil.copy(INI, os.path.join(dst_dir, "chante.ini"))
+
+
+def save_bytes(path):
+    if path.endswith(".gz"):
+        import gzip
+        return gzip.open(path, "rb").read()
+    return open(path, "rb").read()
 
 
 def rhost_args(a, exe_dir, game, run, inputs):
@@ -218,12 +278,12 @@ def new_batch(base, tag):
 
 def prep_run(rdir, trace, save):
     os.makedirs(rdir)
-    shutil.copy(INI, os.path.join(rdir, "chante.ini"))
+    put_ini(rdir, trace_ini(trace))
     if os.path.exists(VOLATILE):
         shutil.copy(VOLATILE, rdir)
     inputs = []
     if save:
-        shutil.copy(save, os.path.join(rdir, "save.dat"))
+        open(os.path.join(rdir, "save.dat"), "wb").write(save_bytes(save))
     if trace:
         shutil.copy(trace, os.path.join(rdir, "trace.jsonl"))
         inputs = ["--trace", "trace.jsonl"]
@@ -306,8 +366,8 @@ def wine_link(prefix):
         os.symlink(target, link)
 
 
-def run_batch_wine(a, runs, tag, fetch):
-    import concurrent.futures
+def wine_stage():
+    """build if stale; the build content-addressed in WINE_ROOT/bin/<sha12> (wine sees it as bin_dir()) → local path"""
     ensure_built()
     bdir_bin = os.path.join(WINE_ROOT, "bin", sha12(os.path.join(BUILD, "rhost.exe")))
     os.makedirs(bdir_bin, exist_ok=True)
@@ -315,6 +375,12 @@ def run_batch_wine(a, runs, tag, fetch):
     if not os.path.exists(exe_l):
         shutil.copy2(os.path.join(BUILD, "rhost.exe"), exe_l + ".new")
         os.replace(exe_l + ".new", exe_l)
+    return exe_l
+
+
+def run_batch_wine(a, runs, tag, fetch):
+    import concurrent.futures
+    exe_l = wine_stage()
     batch, bdir = new_batch(os.path.join(WINE_ROOT, "runs"), tag)
     prefix = WINE_PREFIX_HL if a.headless else WINE_PREFIX
     env = dict(os.environ, WINEPREFIX=prefix, WINEDEBUG="-all")
@@ -394,6 +460,157 @@ def run_batch(a, runs, tag, fetch=("rhost.log",)):
                 if k in rres:
                     res[k] = rres[k]
     return bdir, res
+
+
+# ---------------------------------------------------------------- helpers for tools/drive (`rd`)
+def file_sha12(*paths):
+    """sha256[:12] over the files that exist (the live-session binary identity)"""
+    return sha12(*[p for p in paths if os.path.exists(p)])
+
+
+def rhost_stale():
+    return stale()
+
+
+def wine_prefix(headless):
+    """the prefix for this kind of run (headless: no X display; a display-less first process decides the desktop
+    driver for the whole prefix, so it is separate), made on first use, with the C:\\chf-rhost layout linked"""
+    if not headless:
+        wine_link(WINE_PREFIX)
+        return WINE_PREFIX
+    if not os.path.exists(os.path.join(WINE_PREFIX_HL, "system.reg")):
+        print(f"[creating the headless wine prefix {WINE_PREFIX_HL} (once)]")
+        env = {k: v for k, v in dict(os.environ, WINEPREFIX=WINE_PREFIX_HL, WINEDEBUG="-all", WINEDLLOVERRIDES="mscoree,mshtml=").items()
+               if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
+        subprocess.run(["wineboot", "-i"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
+        subprocess.run(["wineserver", "-w"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
+    wine_link(WINE_PREFIX_HL)
+    return WINE_PREFIX_HL
+
+
+def ensure_staged():
+    """Windows: build if stale, stage the build once per binary (stamp build/rhost/.staged)"""
+    ensure_built()
+    stamp = os.path.join(BUILD, ".staged")
+    bd = bin_dir()
+    if not os.path.exists(stamp) or open(stamp).read().strip() != bd:
+        cmd_stage()
+        open(stamp, "w").write(bd)
+
+
+def replay_args(**over):
+    """options for a plain retail replay through run_batch: no hooks / dumps / shots, off-screen"""
+    a = argparse.Namespace(frames=None, dump_at=None, hash_every=None, shot_at=None, hook=None, seed=None, show=False,
+                           headless=False, extra=None, jobs=1, wine_timeout=1800,
+                           target=os.environ.get("RHOST_TARGET", "win"))
+    vars(a).update(over)
+    return a
+
+
+# machine-wide admission for local rhost processes (rd sessions + batches): a process is ~0.5 GB
+LOCAL_MAX_PROCS = int(os.environ.get("RHOST_MAX_PROCS", "10"))
+LOCAL_MEM_FLOOR_GB = float(os.environ.get("RHOST_MEM_FLOOR_GB", "8"))
+
+
+def local_rhost_procs():
+    n = 0
+    for d in os.listdir("/proc"):
+        if d.isdigit():
+            try:
+                c = open(f"/proc/{d}/comm").read().strip()
+                n += c == "rhost.exe" or (c.startswith("wine") and c != "wineserver" and
+                                          any(x.endswith(b"rhost.exe") for x in open(f"/proc/{d}/cmdline", "rb").read().split(b"\0")))
+            except OSError:
+                continue
+    return n
+
+
+def mem_avail_gb():
+    for l in open("/proc/meminfo"):
+        if l.startswith("MemAvailable:"):
+            return int(l.split()[1]) / 1048576
+    return 0.0
+
+
+def reap_wine_orphans(min_age=60, verbose=False):
+    """SIGKILL wine processes of OUR prefixes whose wineserver is gone (a killpg of a session takes the wineserver, not
+    the system processes wineboot started in their own groups: they never exit). A prefix's server is the wineserver whose
+    cwd is /tmp/.wine-UID/server-<dev>-<ino> of the prefix dir; MIN_AGE s spares a loader still starting. → pids killed"""
+    prefixes = {}
+    for pf in (WINE_PREFIX, WINE_PREFIX_HL):
+        try:
+            st = os.stat(pf)
+        except OSError:
+            continue
+        prefixes[os.path.realpath(pf)] = f"/tmp/.wine-{os.getuid()}/server-{st.st_dev:x}-{st.st_ino:x}"
+    if not prefixes:
+        return []
+    live_servers, cands = set(), []
+    hz, uptime = os.sysconf("SC_CLK_TCK"), float(open("/proc/uptime").read().split()[0])
+    for d in os.listdir("/proc"):
+        if not d.isdigit():
+            continue
+        try:
+            if os.stat(f"/proc/{d}").st_uid != os.getuid():
+                continue
+            comm = open(f"/proc/{d}/comm").read().strip()
+            if comm.endswith("wineserver"):
+                live_servers.add(os.readlink(f"/proc/{d}/cwd"))
+                continue
+            env = open(f"/proc/{d}/environ", "rb").read().split(b"\0")
+            wp = next((e[11:].decode(errors="replace") for e in env if e.startswith(b"WINEPREFIX=")), None)
+            if not wp or os.path.realpath(wp) not in prefixes:
+                continue
+            start = int(open(f"/proc/{d}/stat").read().rsplit(")", 1)[1].split()[19]) / hz
+            if uptime - start >= min_age:
+                cands.append((int(d), os.path.realpath(wp), comm))
+        except (OSError, ValueError, IndexError):
+            continue
+    killed = []
+    for pid, wp, comm in cands:
+        if prefixes[wp] in live_servers:
+            continue
+        try:
+            os.kill(pid, 9)
+            killed.append(pid)
+            if verbose:
+                print(f"[reap] {pid} {comm} (prefix {wp}: no wineserver)")
+        except OSError:
+            pass
+    return killed
+
+
+class admit_local:
+    """`with admit_local(wait): Popen(..)` — a machine-wide lock while the caller starts ONE rhost process, after waiting
+    (up to WAIT s) for a free slot and MemAvailable above the floor; SystemExit when neither comes"""
+    def __init__(self, wait=600, what="rhost"):
+        self.wait, self.what = wait, what
+
+    def __enter__(self):
+        import fcntl
+        try:
+            reap_wine_orphans()
+        except Exception:
+            pass
+        os.makedirs(WINE_ROOT, exist_ok=True)
+        self.f = open(os.path.join(WINE_ROOT, "admit.lock"), "w")
+        t0 = time.time()
+        while True:
+            fcntl.flock(self.f, fcntl.LOCK_EX)
+            n, gb = local_rhost_procs(), mem_avail_gb()
+            if n < LOCAL_MAX_PROCS and gb >= LOCAL_MEM_FLOOR_GB:
+                return self
+            fcntl.flock(self.f, fcntl.LOCK_UN)
+            if time.time() - t0 >= self.wait:
+                self.f.close()
+                raise SystemExit(f"{self.what}: not admitted — {n} rhost processes on this box (cap {LOCAL_MAX_PROCS}), {gb:.1f} GB "
+                                 f"available (floor {LOCAL_MEM_FLOOR_GB:g}). Stop idle sessions (`./rd ls`, `./rd stop R`) or wait.")
+            time.sleep(2)
+
+    def __exit__(self, *exc):
+        time.sleep(0.3)             # the new process is in /proc before the next admission counts
+        self.f.close()
+        return False
 
 
 KEYS = ("status", "reason", "frame", "rng", "scene", "state_sem", "state_full", "masked", "wall_ms")

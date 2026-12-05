@@ -20,3 +20,12 @@
 - `--headless` boots Chantelise unchanged (fake D3D8 / DirectMusic / DirectShow / DInput); with the
   Windows path layout under wine (`drive_c/chf-rhost` links) and a fixed GetProcAddress thunk page,
   Windows ≡ wine headless `state_sem` (`690781ae68c11781` at f600). `--snap-test 200:500:3` PASS.
+
+## 2026-12-05 — `rd` fork (Phase 0 step 0.7)
+- `./rd` + `tools/drive/drive.py` forked from openrecet (hosts wine / win, `C:\chf-rhost\runs\drive`, mutex
+  `Global\chf-rhost-admit`); Recettear-only features dropped (`tools/drive/README.md` "Not yet"); `rhost.py` gained
+  the `RH.*` helpers (ini overrides, `@fresh`, admission, headless prefix, staging, `replay_args`).
+- Fresh → title text → slot picker → prologue (C held) → field dialogue at f1401; `rd verify` MATCH (sem
+  a91677c21fd30b8d, dev fa713e0afe6cccf0); filed as `title-newgame-rd`, `det` PASS (wine headless ×2).
+- `vars.json`: 14 title / input / prologue names, each read live at its documented value.
+- Held bits 0x1 / 0x2 = right / left (Options page live + the poll's joystick map), not left / right.

@@ -24,9 +24,13 @@ Windows real devices after 2 fake-device fixes); `volatile.txt` recalibrated on 
 (dialogue row, reveal budget); `--live` `text` shows the title menu, slot picker and Chante's dialogue; thunks
 leave `sem` equal to a plain replay.
 
-★ **Next: rest of 0.7.** `rd` fork (openrecet `tools/drive/`, `./rd`: `rd new R --from fresh` → `rd text`
-shows the title menu); dialogue-box state → `DLG_*` anchors (box `FUN_0040a800`, first box in
-`title-newgame` at ~f1400).
+0.7 (4): **`rd`** forked (`./rd`, `tools/drive/`, card `DRIVER.md`): `rd new R --from fresh` → `rd text` shows the
+title menu → slot picker → prologue → Chante's first dialogue; savestates / undo / scan / search / check / verify /
+file on wine (and one `RD_HOST=win` session: verify `--real` MATCH). Input bits re-measured: held `0x1` = right,
+`0x2` = left (title-flow.md corrected). Scenario `title-newgame-rd` filed by `rd`.
+
+★ **Next: rest of 0.7.** Dialogue-box state → `DLG_*` anchors (box `FUN_0040a800`, first box in
+`title-newgame` at ~f1400); player position / field state named for `rd` (`vars.json`, then a default search cell).
 
 Then 0.8 (gates skeleton), 0.9 (retail_data / sysapi / call gates / first replace hook), 0.10
 (standalone skeleton), 0.11 (`docs/game/` + leg 1).
