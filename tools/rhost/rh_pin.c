@@ -1,0 +1,181 @@
+/* rh_pin.c — host pins: retail asks the machine things whose answers differ between the Windows box
+ * (AMD Ryzen, Win11), maximus / bunker (Intel, wine) and a player's PC, and keeps the answers in its
+ * memory or takes different code paths on them. Each gets ONE reference answer here
+ * (docs/plans/phase0-foundation.md "Carried over" #10, DioramaEngine's host pins). `--no-pin` = the host's.
+ *
+ *   CPUID           the 10 `cpuid` sites (all in the static D3DX8 / its CPU probe 0x494637..0x4a4a85) become
+ *                   `int3; nop`; a VEH answers from CPUID_REF and steps over. Reference = an MMX-only
+ *                   GenuineIntel part (no SSE / SSE2 / 3DNow!, no extended leaves): D3DX8 then runs its
+ *                   x87 / MMX paths, which give the same bits on every host. Its SSE paths use
+ *                   rcpps / rsqrtps, whose low bits are vendor-specific (openrecet README: the Recettear
+ *                   goldens split AMD vs Intel on exactly this). Decision: docs/findings/engine-quirks.md.
+ *   IsProcessorFeaturePresent  consistent with CPUID_REF (MMX yes; SSE / SSE2 / 3DNow! no; no FDIV bug).
+ *   GetVersion / GetVersionExA  Windows XP SP3 (5.1.2600, VER_PLATFORM_WIN32_NT): the CRT copies it to
+ *                   _osver/_winver/…; D3DX8 branches on it.
+ *   GetUserDefaultLCID  0x409 (CRT locale init stores it).
+ *   RegOpenKeyA     ERROR_FILE_NOT_FOUND: retail reads only HKLM\Software\Microsoft\Direct3D
+ *                   (DisableMMX, LoadDebugRuntime, a D3DX value) — host configuration.
+ *   GetSystemMetrics  a fixed table for the indices retail asks (window frame / caption / menu sizes).
+ *   GetProcAddress  results become fixed-address thunks in this image (host linked without ASLR), so a
+ *                   saved function pointer is the same in every run on every host; names pinned here
+ *                   (IsProcessorFeaturePresent) resolve to the pin.
+ *   desktop mode    IDirect3D8::GetAdapterDisplayMode (retail keeps it at 0x9e6f670; its format is the
+ *                   windowed back buffer's) reports 1024x768 @60 with the real format (a windowed device
+ *                   needs the desktop's). Real devices only: --headless (rh_dev.c) has its own reference. */
+#include "rhost.h"
+#include <d3d8.h>
+
+/* ---- CPUID ---- */
+static const uint32_t CPU_SITES[] = { 0x494643, 0x494706, 0x494714, 0x494757, 0x49478e,
+                                      0x4a49d9, 0x4a49e4, 0x4a4a00, 0x4a4a1b, 0x4a4a2d };
+#define N_SITES (sizeof CPU_SITES / sizeof CPU_SITES[0])
+/* leaf, eax, ebx, ecx, edx */
+static const uint32_t CPUID_REF[][5] = {
+    { 0x00000000u, 0x00000001u, 0x756e6547u /* Genu */, 0x6c65746eu /* ntel */, 0x49656e69u /* ineI */ },
+    /* family 6 model 3 stepping 3 (a Pentium II signature); edx: FPU VME DE PSE TSC MSR PAE MCE CX8 APIC
+     * SEP MTRR PGE MCA CMOV PAT, MMX (bit 23); no FXSR / SSE (25) / SSE2 (26) */
+    { 0x00000001u, 0x00000633u, 0x00000000u, 0x00000000u, 0x0081fbffu },
+    { 0x80000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u },   /* no extended leaves */
+};
+static long g_cpuid_hits, g_cpuid_miss;
+static LONG CALLBACK cpuid_veh(EXCEPTION_POINTERS *e)
+{
+    if (e->ExceptionRecord->ExceptionCode != EXCEPTION_BREAKPOINT) return EXCEPTION_CONTINUE_SEARCH;
+    uint32_t a = (uint32_t)(uintptr_t)e->ExceptionRecord->ExceptionAddress;
+    size_t i;
+    for (i = 0; i < N_SITES && CPU_SITES[i] != a; i++) {}
+    if (i == N_SITES) return EXCEPTION_CONTINUE_SEARCH;
+    CONTEXT *c = e->ContextRecord;
+    uint32_t leaf = (uint32_t)c->Eax, r[4] = { 0, 0, 0, 0 };
+    size_t k;
+    for (k = 0; k < sizeof CPUID_REF / sizeof CPUID_REF[0] && CPUID_REF[k][0] != leaf; k++) {}
+    if (k < sizeof CPUID_REF / sizeof CPUID_REF[0]) { memcpy(r, &CPUID_REF[k][1], sizeof r); g_cpuid_hits++; }
+    else { g_cpuid_miss++; rh_log("pin: cpuid leaf %08x at %08x not in the reference (answered 0)\n", leaf, a); }
+    c->Eax = r[0]; c->Ebx = r[1]; c->Ecx = r[2]; c->Edx = r[3];
+    c->Eip = a + 2;
+    return EXCEPTION_CONTINUE_EXECUTION;
+}
+static void cpuid_install(void)
+{
+    for (size_t i = 0; i < N_SITES; i++) {
+        uint8_t *p = (uint8_t *)(uintptr_t)CPU_SITES[i];
+        if (p[0] != 0x0f || p[1] != 0xa2) rh_fatal("pin: no cpuid at %08x (%02x %02x)", CPU_SITES[i], p[0], p[1]);
+        p[0] = 0xcc; p[1] = 0x90;
+    }
+    AddVectoredExceptionHandler(1, cpuid_veh);
+}
+
+/* ---- OS answers ---- */
+#define PF_FLOATING_POINT_PRECISION_ERRATA_ 0
+#define PF_MMX_INSTRUCTIONS_AVAILABLE_ 3
+static BOOL WINAPI my_IsProcessorFeaturePresent(DWORD f) { return f == PF_MMX_INSTRUCTIONS_AVAILABLE_; }
+static DWORD WINAPI my_GetVersion(void) { return (2600u << 16) | (1u << 8) | 5u; }
+static BOOL WINAPI my_GetVersionExA(OSVERSIONINFOA *v)
+{
+    if (!v || v->dwOSVersionInfoSize < sizeof(OSVERSIONINFOA)) { SetLastError(ERROR_INSUFFICIENT_BUFFER); return FALSE; }
+    DWORD sz = v->dwOSVersionInfoSize;
+    memset(v, 0, sz);
+    v->dwOSVersionInfoSize = sz; v->dwMajorVersion = 5; v->dwMinorVersion = 1; v->dwBuildNumber = 2600;
+    v->dwPlatformId = VER_PLATFORM_WIN32_NT;
+    strcpy(v->szCSDVersion, "Service Pack 3");
+    if (sz >= sizeof(OSVERSIONINFOEXA)) { OSVERSIONINFOEXA *x = (OSVERSIONINFOEXA *)v; x->wServicePackMajor = 3; x->wProductType = VER_NT_WORKSTATION; }
+    return TRUE;
+}
+static LCID WINAPI my_GetUserDefaultLCID(void) { return 0x409; }
+static LONG WINAPI my_RegOpenKeyA(HKEY k, LPCSTR sub, PHKEY out)
+{
+    (void)k; (void)sub;
+    if (out) *out = NULL;
+    return ERROR_FILE_NOT_FOUND;
+}
+/* the Windows 10/11 defaults at 96 dpi for what retail asks (SM_CYCAPTION 4, SM_CXFRAME 32, SM_CYFRAME 33,
+ * SM_CYMENUSIZE 55; the rest pinned too, in case a later path asks) */
+static int WINAPI my_GetSystemMetrics(int i)
+{
+    switch (i) {
+    case SM_CXSCREEN: return 1024;
+    case SM_CYSCREEN: return 768;
+    case SM_CYCAPTION: return 23;
+    case SM_CXBORDER: case SM_CYBORDER: return 1;
+    case SM_CXDLGFRAME: case SM_CYDLGFRAME: return 3;
+    case SM_CYMENU: return 20;
+    case SM_CXFRAME: case SM_CYFRAME: return 4;
+    case SM_CXMENUSIZE: case SM_CYMENUSIZE: return 19;
+    case SM_CXSMSIZE: case SM_CYSMSIZE: return 22;
+    case SM_CYSMCAPTION: return 22;
+    case SM_CMONITORS: return 1;
+    default:
+        rh_log("pin: GetSystemMetrics(%d) not in the reference (answered 0)\n", i);
+        return 0;
+    }
+}
+
+/* ---- GetProcAddress: fixed-address thunks ---- */
+#define N_THUNK 64
+static uint8_t g_thunk[N_THUNK][8] __attribute__((aligned(4096)));
+static struct { HMODULE m; char name[64]; } g_tname[N_THUNK];
+static int g_nthunk;
+static FARPROC WINAPI my_GetProcAddress(HMODULE m, LPCSTR name)
+{
+    int ord = (uintptr_t)name < 0x10000;
+    if (!ord && !strcmp(name, "IsProcessorFeaturePresent")) return (FARPROC)(void *)my_IsProcessorFeaturePresent;
+    FARPROC f = GetProcAddress(m, name);
+    if (!f) return NULL;
+    char key[64];
+    if (ord) snprintf(key, sizeof key, "#%u", (unsigned)(uintptr_t)name); else snprintf(key, sizeof key, "%s", name);
+    for (int i = 0; i < g_nthunk; i++) if (g_tname[i].m == m && !strcmp(g_tname[i].name, key)) return (FARPROC)(void *)g_thunk[i];
+    if (g_nthunk == N_THUNK) rh_fatal("pin: more than %d GetProcAddress names", N_THUNK);
+    int i = g_nthunk++;
+    g_tname[i].m = m; snprintf(g_tname[i].name, sizeof g_tname[i].name, "%s", key);
+    uint8_t *t = g_thunk[i];
+    t[0] = 0xe9; *(int32_t *)(t + 1) = (int32_t)((uint32_t)(uintptr_t)f - ((uint32_t)(uintptr_t)t + 5));
+    rh_log("pin: GetProcAddress %s -> thunk %p\n", key, (void *)t);
+    return (FARPROC)(void *)t;
+}
+
+/* ---- desktop display mode (real devices) ---- */
+typedef IDirect3D8 *(WINAPI *create8_t)(UINT);
+static create8_t real_create8;
+typedef HRESULT (WINAPI *gadm_t)(IDirect3D8 *, UINT, D3DDISPLAYMODE *);
+static gadm_t real_gadm;
+static void *g_vt[32];
+static HRESULT WINAPI my_GetAdapterDisplayMode(IDirect3D8 *d, UINT ad, D3DDISPLAYMODE *m)
+{
+    HRESULT hr = real_gadm(d, ad, m);
+    if (hr == D3D_OK && m) { m->Width = 1024; m->Height = 768; m->RefreshRate = 60; }
+    return hr;
+}
+static IDirect3D8 *WINAPI my_Direct3DCreate8(UINT ver)
+{
+    IDirect3D8 *d = real_create8(ver);
+    if (!d) return d;
+    void **vt = *(void ***)d;
+    memcpy(g_vt, vt, 16 * sizeof(void *));          /* IDirect3D8 has 16 methods */
+    real_gadm = (gadm_t)g_vt[8];
+    g_vt[8] = (void *)my_GetAdapterDisplayMode;
+    *(void ***)d = g_vt;
+    return d;
+}
+
+void rh_pin_install(void)
+{
+    cpuid_install();
+    iat_override("IsProcessorFeaturePresent", my_IsProcessorFeaturePresent);
+    iat_override("GetVersion", my_GetVersion);
+    iat_override("GetVersionExA", my_GetVersionExA);
+    iat_override("GetUserDefaultLCID", my_GetUserDefaultLCID);
+    iat_override("RegOpenKeyA", my_RegOpenKeyA);
+    iat_override("GetSystemMetrics", my_GetSystemMetrics);
+    DWORD op;
+    if (!VirtualProtect(g_thunk, sizeof g_thunk, PAGE_EXECUTE_READWRITE, &op)) rh_fatal("pin: thunk page protect failed");
+    iat_override("GetProcAddress", my_GetProcAddress);
+    if (!O.headless && !O.d3d_probe) {            /* headless: rh_dev.c's reference adapter; --d3d-probe: the real answers */
+        real_create8 = (create8_t)iat_lookup("Direct3DCreate8");
+        iat_override("Direct3DCreate8", my_Direct3DCreate8);
+    }
+}
+
+void rh_pin_report(char *buf, size_t n)
+{
+    snprintf(buf, n, "pin_cpuid=%ld pin_cpuid_miss=%ld pin_procs=%d", g_cpuid_hits, g_cpuid_miss, g_nthunk);
+}

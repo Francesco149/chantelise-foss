@@ -9,3 +9,11 @@
   bytes with a Recettear twin (3 % byte-identical) (`docs/findings/engine-overlap.md`).
 - Archive format = Recettear's (952 entries, openrecet extractor unchanged).
 - Methodology carried over from openrecet / OpenSummoners / DioramaEngine (`docs/plans/phase0-foundation.md`).
+
+## 2026-12-05 — KB pack + rhost fork (Phase 0 steps 0.5, 0.6)
+- `tools/ida/gen_knowledge.py`: openrecet port names (provenance comments + tagged call sites +
+  ENGINE-MAP) through the crosswalk → 55 named Chantelise fns, 1,332 lead comments; fresh `--kb` export.
+- `tools/rhost/` forked from openrecet: Chantelise VAs (pacer `0x4661a0` as the tick hook, clock
+  `0x465f30` ×3 sites, pad poll `0x465850`), image layout, `rh_pin.c` (CPUID / OS / registry / metrics /
+  GetProcAddress / desktop mode), lean `rhost.py` (build / stage / install-runner / run / det / diff /
+  prune). `det boot` PASS: Windows 8 runs → `7e0d39421fc615e9`, wine 4 runs → `fc456d1c01885336`.

@@ -1,0 +1,64 @@
+# rhost boot — Chantelise's main loop, input and host dependencies (2026-12-05)
+
+What `tools/rhost` binds to, read from `$CHF_EPHE/decompiled-ida/steam/` and verified by running
+retail inside rhost (`rhost.py det boot`, Windows + wine). Recettear twins cited as leads.
+
+## Main loop
+
+- `WinMain` `FUN_004662a0`: `timeBeginPeriod`, `srand(time())` via `0x45d530`, ini path
+  `"%s%s/chante.ini"` from the exe's own path (`GetModuleFileNameA` → `_splitpath`), window + device
+  `0x464a40` / `0x464c90`, then a `PeekMessageA` loop: while no message, tick gate `0x9e6f680` ≠ 0 ⇒
+  pacer `FUN_004661a0`, else `WaitMessage`. WndProc sets the gate to `HIWORD(wParam) == 0` on
+  WM_ACTIVATE.
+- Pacer `FUN_004661a0` (recet: the pacer is `0x47be92` + its input poll; Chantelise splits them):
+  mode `dword_9B27620 = dword_9B27624` (ini `fps`), clock `FUN_00465f30` (QPC ms, `timeGetTime`
+  fallback). Accumulator `0x9e6e000 = rem + 3·now − 3·last` against the period table
+  `dword_52BDF0[mode]` = {50, 100, 150} (60 / 30 / 20 fps in thirds of a ms). Not due ⇒ `Sleep` and
+  return. Due ⇒ `FUN_00466030` (one logic step) `mode + 1` times, then `FUN_00466040` (render if the
+  device exists: `FUN_0045a180`), then a load meter (`0x466070`: 3·(after − before) capped at 400,
+  printed by `0x4660a0` / `0x466120` when `dispfps`).
+- Logic step `FUN_00466030` = pad poll `FUN_00465850` + `FUN_00459170` (scene dispatcher, jump table
+  on `dword_9B27284`) + `FUN_0047b790` (bgm / title-side logic).
+- Under rhost's virtual clock (+17 ms per tick): 3·17 = 51 ≥ 50 ⇒ exactly one step per tick at
+  fps=0 (`shadow:step` counted 120 calls in 120 ticks).
+
+## Input
+
+`FUN_00465850` clears and rebuilds `word_9E6D7F8` (slot 0) and `word_9E6D802` (slot 1, +0xa): 4 pad
+configs × 22 buttons of 11 shorts at `0x9b27632..0x9b2768a` (from `chante.ini [option] padNM`)
+OR-ed into 11 mask bits (low byte 0x01..0x80, high byte 0x01..0x04); keyboard through DIK codes
+`byte_52BDC7[]`. Side effect: Enter (DIK 28) also sets `dword_9E6F6DC = 28` — a replay that writes
+only the mask does not reproduce it (to check who reads `0x9e6f6dc` before the first recorded trace).
+
+## Host dependencies retail reads (pinned in `tools/rhost/rh_pin.c`)
+
+- **CPUID**: 10 sites, all in the static D3DX8 CPU probe (`0x494637` MMX, `0x4946f5` 3DNow!,
+  `0x49472d` SSE/SSE2 + vendor "GenuineIntel", `0x4a49b0` "AuthenticAMD" + extended leaves).
+  D3DX8 picks MMX / 3DNow! / SSE code paths from them. The SSE paths use `rcpps` / `rsqrtps`, whose
+  low bits are vendor-specific (openrecet: its goldens split AMD vs Intel there). **Decision
+  (2026-12-05):** the reference CPU is an MMX-only GenuineIntel part (family 6 model 3, no SSE / SSE2
+  / 3DNow!, no extended leaves), so D3DX8 takes its x87 / MMX paths, which give the same bits on
+  every host. Measured: 2 CPUID executions to the title.
+- **IsProcessorFeaturePresent** (D3DX8 wrapper `0x4947d2` on NT, CRT `_ms_p5_mp_test_fdiv`):
+  consistent with the reference (MMX only).
+- **GetVersion** (CRT `_osver` / `_winver` at `0x9e9fec0..c8`), **GetVersionExA** (D3DX8), **LCID**
+  (CRT `0x9ea0110`), **registry** (`HKLM\Software\Microsoft\Direct3D`: `DisableMMX`,
+  `LoadDebugRuntime`, a D3DX value), **GetSystemMetrics** (window frame sizes), **GetProcAddress**
+  (`DebugSetMute` from d3d8.dll, `DirectXFileCreate`, the CRT's `IsProcessorFeaturePresent`).
+- **Desktop display mode**: `IDirect3D8::GetAdapterDisplayMode` → `0x9e6f670` (its format is the
+  windowed back buffer's).
+- **Not pinned on real devices**: device caps (`GetDeviceCaps` → behaviour flags 0x44 / 0x80 / 0x20
+  tried in order; the D3DCAPS8 copies at `0x9e0dfb4..`, stride 0x2f0, are the only cross-host
+  difference left at the title). `--headless` gives them a reference (0.7).
+
+## Globals
+
+`hWndParent 0x9e6f65c`, IDirect3D8 `0x9e6f698`, device `0x9e6f69c`, present params `0x9e6dc48`,
+CRT holdrand `0x536f60` (rand `0x4c2900`, thunk `0x45d540`), scene dword `0x9b27284` (lead).
+
+## Measured
+
+- In-game x87 control word **0x027F** on Windows and wine (= Recettear's): D3D8's CreateDevice without
+  FPU_PRESERVE.
+- Boot to the title menu by frame 300 under rhost; no `rand()` draw through frame 1500 (holdrand stays
+  at the seed). The opening movie did not play in a fresh boot (to check: it may run on title idle).

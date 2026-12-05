@@ -1,0 +1,67 @@
+# tools/rhost — in-process retail host
+
+Runs the user's own `chantelise.unpacked.exe` **inside our process**, deterministically: the retail
+side of every comparison is a function of (save, input). Forked 2026-12-05 from openrecet's
+`tools/rhost` (Recettear, same EGS engine); its README is the long-form reference for every layer
+below. Chantelise facts behind the VAs: `docs/findings/rhost-boot.md`.
+
+## Quick use (from maximus)
+
+```sh
+python3 tools/rhost/rhost.py install-runner                 # once: stage + scheduled task chf-rhost-runner (Windows)
+python3 tools/rhost/rhost.py det boot -n 3                  # determinism gate, Windows (default target)
+python3 tools/rhost/rhost.py det boot -n 3 --target wine    # … under wine + Xvfb on maximus
+python3 tools/rhost/rhost.py run boot --frames 600 --shot-at 300,600   # PNGs → $CHF_EPHE/rhost-runs/<batch>/boot/
+python3 tools/rhost/rhost.py run boot --hook shadow:step    # retail-vs-retail rh_shadow self-check per logic step
+python3 tools/rhost/rhost.py det boot -n 4 --calibrate      # learn system-pointer slots → volatile.txt (run on BOTH targets)
+python3 tools/rhost/rhost.py diff A.rhs B.rhs               # classify two state dumps
+python3 tools/rhost/rhost.py prune                          # drop Windows run dirs older than 12 h
+```
+`boot` = fresh start, no input. `SCEN` = `tests/scenarios/<SCEN>/trace.jsonl` (+ its `savefile`), none yet.
+Long runs from a subagent: `tools/job run -- python3 tools/rhost/rhost.py …` (call budget, CLAUDE.md).
+
+## Status (2026-12-05)
+
+`det boot` (600 frames, title screen) **PASS on both targets**: Windows 8/8 runs one `state_sem`
+(`7e0d39421fc615e9`), wine 4/4 one `state_sem` (`fc456d1c01885336`); 0 non-pointer differing dwords.
+The two targets differ from each other in the D3DCAPS8 copies retail keeps (stride 0x2f0 records at
+`0x9e0dfb4..`: GPU caps) — cross-host identity comes with `--headless` (rh_dev.c's reference adapter,
+step 0.7). `shadow:step` 120/120 calls, 0 divergences. Windows: 600 frames ≈ 1 s.
+
+## What makes a run deterministic
+
+| source of difference | layer |
+|---|---|
+| wall clock (QPC / timeGetTime / GetLocalTime / time()) | virtual time `1000000 + 17·frame` ms; the clock fn `0x465f30` (3 call sites) returns the tick clock |
+| frame pacing | the pacer `0x4661a0` (1 call site in WinMain) is the tick hook: host code on its own coroutine stack, retail's tick at its native stack depth. 3·17 ≥ the 50-unit period at fps=0 ⇒ exactly one logic step per tick |
+| loader `CreateThread` races | DEFER: workers start suspended, run to completion at the next boundary |
+| heap placement | `rh_heap.c` fixed-address arena `0x20000000..` |
+| kernel handle numbers | `rh_handles.c` sequence-numbered fake handles |
+| stack addresses in globals | fixed stacks: main `0x58000000`, workers `0x59000000` |
+| command line / environment / startup info | fixed values |
+| save.dat / chante.ini / game-dir writes | `rh_files.c` overlay: game dir read-only, copy-on-write into the run dir; `save.dat` absent unless supplied; canonical `chante.ini` copied into every run dir |
+| real input | the pad poll `0x465850` is not called; masks come from the script (`word_9E6D7F8`, slot 1 `+0xa` zeroed) |
+| focus / minimise pausing | `WaitMessage` → tick gate `0x9e6f680` = 1 |
+| RNG seed | CRT holdrand `0x536f60` = 19937 at frame 0 |
+| CPU / OS / registry / metrics / GetProcAddress / desktop mode | `rh_pin.c` reference answers (`--no-pin` disables); CPUID = MMX-only GenuineIntel so D3DX8 runs its x87 / MMX paths on every host |
+| system-DLL pointers in retail memory, the HWND | `volatile.txt` (calibrated on both targets): masked in `state_sem`; `state_full` hashes every byte |
+
+## Files
+
+`rhost.c` core (IAT layer, tick coroutine, CLI), `rh_pin.c` host pins, `rh_heap.c` `rh_files.c`
+`rh_handles.c` `rh_state.c` (hash / dumps / `rh_shadow`), `rh_trace.c` + `input_segtrace.c` (trace
+replay / record / flatten; only the BOOT anchor so far), `rh_hooks.c` (hook registry: `step` only),
+`rh_dinput.c`, `rh_shot.c` (back-buffer PNGs), `rh_dev.c` + `rh_dev_ref.h` + `gen_dev*.py`
+(`--headless` fake D3D8 / DirectMusic / DirectShow / DInput; reference = openrecet's adapter until
+re-probed), `rh_snap.c` (savestates), `rh_live.c` (`--live` command server), `rh_d3dprobe.c`,
+`rh_play.c` (stub), `rhs.py` (dump reader), `win/` (queue runner), `chante.ini` (canonical settings).
+
+Windows: `C:\chf-rhost\{bin\<sha12>,game,runs,queue}`, task `chf-rhost-runner` (interactive session:
+sshd is session 0, no D3D), Defender exclusion on `C:\chf-rhost`. Disk guard refuses < 30 GB free.
+Wine: prefix `$CHF_EPHE/wineprefix` (headless: `wineprefix-headless`), runs in `$CHF_EPHE/rhost-wine/runs/`.
+
+## Not yet (FRONT 0.7+)
+
+`--headless` re-probed for Chantelise (`rh_dev_ref.h` is Recettear's reference adapter), `rd`, title
+anchors / scene state (`rh_trace.c`), screen text sinks (`rh_live.c`), free-play capture (`rh_play.c`),
+sem series / fb-hash / hookbisect / undef record (0.8), user-environment scenarios.
