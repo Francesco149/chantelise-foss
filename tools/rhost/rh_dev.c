@@ -196,7 +196,9 @@ static void surf_desc(const surf_t *s, D3DSURFACE_DESC *d)
 {
     memset(d, 0, sizeof *d);
     d->Format = (D3DFORMAT)s->fmt; d->Type = D3DRTYPE_SURFACE; d->Usage = s->usage; d->Pool = (D3DPOOL)s->pool;
-    d->Size = s->size; d->MultiSampleType = D3DMULTISAMPLE_NONE; d->Width = s->w; d->Height = s->h;
+    /* reference adapter (Windows d3d8, measured 2026-12-05 headless-vs-real on title-newgame): a D3DPOOL_DEFAULT
+     * render target's desc reports Size 0 (the 1024x768 back buffer: the fake said 0x300000) */
+    d->Size = (s->pool == D3DPOOL_DEFAULT && (s->usage & D3DUSAGE_RENDERTARGET)) ? 0 : s->size; d->MultiSampleType = D3DMULTISAMPLE_NONE; d->Width = s->w; d->Height = s->h;
 }
 
 /* ---- IDirect3DSurface8 ---- */
@@ -474,7 +476,7 @@ static HRESULT WINAPI IDirect3DDevice8_x_GetPaletteEntries(IDirect3DDevice8 *Thi
 static HRESULT WINAPI IDirect3DDevice8_x_SetCurrentTexturePalette(IDirect3DDevice8 *This, UINT n) { ((dev_t *)This)->palette = n; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_GetCurrentTexturePalette(IDirect3DDevice8 *This, UINT *n) { *n = ((dev_t *)This)->palette; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_CreateVertexShader(IDirect3DDevice8 *This, const DWORD *decl, const DWORD *code, DWORD *h, DWORD usage)
-{ dev_t *d = (dev_t *)This; (void)decl; (void)code; (void)usage; d->next_shader += 2; *h = 0x10001u + d->next_shader; return D3D_OK; }
+{ dev_t *d = (dev_t *)This; (void)decl; (void)code; (void)usage; d->next_shader += 2; *h = 1u + d->next_shader; return D3D_OK; }   /* Windows d3d8: (index << 1) | 1 = 3, 5, 7.. (measured; wine: 0xf0000000 + n) */
 static HRESULT WINAPI IDirect3DDevice8_x_SetVertexShader(IDirect3DDevice8 *This, DWORD h) { ((dev_t *)This)->vs = h; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_GetVertexShader(IDirect3DDevice8 *This, DWORD *h) { *h = ((dev_t *)This)->vs; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_GetVertexShaderConstant(IDirect3DDevice8 *This, DWORD r, void *p, DWORD n) { (void)This; (void)r; memset(p, 0, n * 16); return D3D_OK; }

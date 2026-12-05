@@ -9,6 +9,7 @@ with the port). README.md is the reference.
   python3 tools/rhost/rhost.py install-runner             # Windows: scheduled task chf-rhost-runner (once)
   python3 tools/rhost/rhost.py run SCEN|boot [--frames N] [--shot-at F,..] [--dump-at F,..|end] [--target win|wine]
   python3 tools/rhost/rhost.py det SCEN|boot [-n 3] [--frames N] [--calibrate] [--target win|wine]
+  python3 tools/rhost/rhost.py headless-check SCEN|boot   # Windows: --headless state_sem == real devices
   python3 tools/rhost/rhost.py diff A.rhs B.rhs           # classify two state dumps (rhs.py)
   python3 tools/rhost/rhost.py prune [--hours 12]         # drop old Windows run dirs
 
@@ -364,8 +365,35 @@ def run_batch_wine(a, runs, tag, fetch):
     return bdir, parse_results(out)
 
 
+def createdevice_crash(rdir):
+    """host failure, not retail behaviour: the real IDirect3D8::CreateDevice faulted (eip 0) before tick 1.
+    Seen on Windows in r0 of the first batch after staging a new binary (rh_pin.c my_CreateDevice)."""
+    log = os.path.join(rdir, "rhost.log")
+    if not os.path.exists(log):
+        return False
+    txt = open(log, errors="replace").read()
+    m = list(re.finditer(r"pin: CreateDevice\(flags \w+\) (attempt \d+|= \w+)", txt))
+    return bool(m) and m[-1].group(1).startswith("attempt") and re.search(r"^exception .*\(f0\)", txt, re.M) is not None
+
+
 def run_batch(a, runs, tag, fetch=("rhost.log",)):
-    return (run_batch_wine if a.target == "wine" else run_batch_win)(a, runs, tag, fetch)
+    fn = run_batch_wine if a.target == "wine" else run_batch_win
+    fetch = tuple(fetch) + (() if "rhost.log" in fetch else ("rhost.log",))
+    bdir, res = fn(a, runs, tag, fetch)
+    for attempt in range(2):
+        bad = [r for r in runs if createdevice_crash(os.path.join(bdir, r[0]))]
+        if not bad:
+            break
+        print(f"[infra: CreateDevice crashed at f0 in {', '.join(r[0] for r in bad)}: rerunning them (retry {attempt + 1})]")
+        rbdir, rres = fn(a, bad, tag + "-retry", fetch)
+        for name, _, _ in bad:
+            shutil.rmtree(os.path.join(bdir, name), ignore_errors=True)
+            shutil.copytree(os.path.join(rbdir, name), os.path.join(bdir, name))
+            for k in (name, name + "#notes"):
+                res.pop(k, None)
+                if k in rres:
+                    res[k] = rres[k]
+    return bdir, res
 
 
 KEYS = ("status", "reason", "frame", "rng", "scene", "state_sem", "state_full", "masked", "wall_ms")
@@ -432,6 +460,33 @@ def cmd_det(a):
     return 0 if ok else 1
 
 
+def cmd_headless_check(a):
+    """--headless (rh_dev.c's reference adapter) must give retail the same state as the real devices of the
+    reference box (Windows): equal state_sem at the end of SCEN, else the dwords that differ"""
+    import copy
+    tr, save = scenario_inputs(a.scenario)
+    a.dump_at = "end"
+    if a.scenario == "boot" and not a.frames:
+        a.frames = 600
+    a.target, a.jobs = "win", 2
+    res, dumps = {}, {}
+    for tag, hl in (("real", False), ("headless", True)):
+        b = copy.copy(a); b.headless = hl
+        bdir, r = run_batch(b, [(tag, tr, save)], f"hlc-{a.scenario}", ("rhost.log", "state_end.rhs"))
+        res[tag] = r.get(tag, {}); dumps[tag] = os.path.join(bdir, tag, "state_end.rhs")
+    for tag in ("real", "headless"):
+        r = res[tag]
+        print(f"{tag}: " + (" ".join(f"{k}={r[k]}" for k in KEYS if k in r) if r else "NO RESULT"))
+    sa, sb = res["real"].get("state_sem"), res["headless"].get("state_sem")
+    if sa and sa == sb:
+        print(f"HEADLESS-CHECK PASS: state_sem {sa} (real Windows devices = rh_dev.c reference adapter)")
+        return 0
+    if os.path.exists(dumps["real"]) and os.path.exists(dumps["headless"]):
+        rhs.diff(dumps["real"], dumps["headless"], show=40)
+    print("HEADLESS-CHECK FAIL")
+    return 1
+
+
 def cmd_diff(a):
     rhs.diff(a.a, a.b, a.show)
 
@@ -449,7 +504,7 @@ def main():
     sp.add_parser("build").set_defaults(fn=cmd_build)
     sp.add_parser("stage").set_defaults(fn=cmd_stage)
     sp.add_parser("install-runner").set_defaults(fn=cmd_install_runner)
-    for name, fn in (("run", cmd_run), ("det", cmd_det)):
+    for name, fn in (("run", cmd_run), ("det", cmd_det), ("headless-check", cmd_headless_check)):
         p = sp.add_parser(name)
         p.add_argument("scenario")
         p.add_argument("--target", choices=["win", "wine"], default=os.environ.get("RHOST_TARGET", "win"))

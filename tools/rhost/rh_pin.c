@@ -146,6 +146,31 @@ static HRESULT WINAPI my_GetAdapterDisplayMode(IDirect3D8 *d, UINT ad, D3DDISPLA
     if (hr == D3D_OK && m) { m->Width = 1920; m->Height = 1080; m->RefreshRate = 60;   /* = rh_dev_ref.h REF_MODE (headless) */ }
     return hr;
 }
+/* Real CreateDevice, serialized across rhost processes + retried on a transient E_FAIL. `det` runs N
+ * processes at once; on Windows 2 of ~30 runs (2026-12-05) got E_FAIL for all three behavior flags retail
+ * tries (0x44 / 0x80 / 0x20, FUN_00464c90), then retail called through the null device at f0. Retrying the
+ * SAME flags keeps retail's view to the one successful answer it gets on an idle machine. */
+typedef HRESULT (WINAPI *cdev_t)(IDirect3D8 *, UINT, D3DDEVTYPE, HWND, DWORD, D3DPRESENT_PARAMETERS *, IDirect3DDevice8 **);
+static cdev_t real_cdev;
+static HRESULT WINAPI my_CreateDevice(IDirect3D8 *d, UINT ad, D3DDEVTYPE dt, HWND w, DWORD fl, D3DPRESENT_PARAMETERS *pp, IDirect3DDevice8 **out)
+{
+    static HANDLE mx;
+    if (!mx) mx = CreateMutexA(NULL, FALSE, "Local\\chf-rhost-createdevice");
+    D3DPRESENT_PARAMETERS keep = *pp;              /* CreateDevice may write back into pp */
+    HRESULT hr = E_FAIL;
+    for (int k = 0; k < 10; k++) {
+        if (k) { *pp = keep; Sleep(300); }
+        if (mx) WaitForSingleObject(mx, 30000);
+        rh_log("pin: CreateDevice(flags %02lx) attempt %d\n", (unsigned long)fl, k + 1);
+        rh_log_flush();
+        hr = real_cdev(d, ad, dt, w, fl, pp, out);
+        rh_log("pin: CreateDevice(flags %02lx) = %08lx\n", (unsigned long)fl, (unsigned long)hr);
+        if (mx) ReleaseMutex(mx);
+        if (hr != E_FAIL) break;
+        rh_log("pin: CreateDevice(flags %02lx) = E_FAIL, retry %d\n", (unsigned long)fl, k + 1);
+    }
+    return hr;
+}
 static IDirect3D8 *WINAPI my_Direct3DCreate8(UINT ver)
 {
     IDirect3D8 *d = real_create8(ver);
@@ -154,6 +179,8 @@ static IDirect3D8 *WINAPI my_Direct3DCreate8(UINT ver)
     memcpy(g_vt, vt, 16 * sizeof(void *));          /* IDirect3D8 has 16 methods */
     real_gadm = (gadm_t)g_vt[8];
     g_vt[8] = (void *)my_GetAdapterDisplayMode;
+    real_cdev = (cdev_t)g_vt[15];
+    g_vt[15] = (void *)my_CreateDevice;
     *(void ***)d = g_vt;
     return d;
 }

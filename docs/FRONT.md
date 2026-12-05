@@ -15,21 +15,30 @@ are D3DX8, no RTTI) + fresh export. 0.6 **rhost fork** (`tools/rhost/`, `C:\chf-
 0.7 partial: `--headless` works and is **identical across hosts** (Windows ≡ wine `state_sem`, same
 `C:\chf-rhost` paths under wine); adapter re-probed (caps = openrecet's reference); `--snap-test` PASS.
 
-★ **Next: rest of 0.7.** Title / menu state RE (scene dword `0x9b27284`, dispatcher `FUN_00459170`,
-`FUN_0047b790`) → anchors in `rh_trace.c` + a first input trace (title → New Game) → `headless-check`
-(headless vs real devices on it); text-draw sinks (PORT-DEBT `rhost-text`) → `--live` + `rd` fork
-(`rd new R --from fresh` → `rd text` shows the title menu).
+0.7 (2): title / scene / prologue RE (`docs/findings/title-flow.md`) → anchors in `rh_trace.c` → first
+scenario `tests/scenarios/title-newgame` (title → slot 1 new game → prologue skipped → field, Chante's first
+dialogue at f1400); `det` PASS on Windows + wine, real + headless; **`headless-check` PASS** (headless ≡
+Windows real devices after 2 fake-device fixes); `volatile.txt` recalibrated on the field (590 slots).
+
+★ **Next: rest of 0.7.** Text-draw sinks (PORT-DEBT `rhost-text`: find Chantelise's text draw; recet
+`0x47ca05` / `0x47d464` are leads) → `--live` + `rd` fork (`rd new R --from fresh` → `rd text` shows the
+title menu); dialogue-box state → `DLG_*` anchors (the first box is in `title-newgame` at ~f1400).
 
 Then 0.8 (gates skeleton), 0.9 (retail_data / sysapi / call gates / first replace hook), 0.10
 (standalone skeleton), 0.11 (`docs/game/` + leg 1).
 
 ## Open questions
 - Is `locdatas.bin` a second index (localisation overlay?) — read by which fn?
-- Opening movie `chan_op.wmv`: did not play in a fresh rhost boot (title by f300). Title idle? DirectShow
-  under rhost (openrecet has the pattern).
+- Opening movie `chan_op.wmv` plays after 3960 ticks of title idle (`title-flow.md`): not yet run under
+  rhost (DirectShow; openrecet has the pattern). A scenario that idles there will exercise it.
 - Enter key also sets `dword_9E6F6DC = 28` in the pad poll: who reads it? (a mask-only replay skips it)
-- Windows first det batch: 1 of 3 runs crashed inside `IDirect3D8::CreateDevice` (eip 0, E_FAIL) at
-  f0; not reproduced in 4 later batches (16 runs). Watch for it; if it recurs, serialize device creation.
+- Windows: the real `IDirect3D8::CreateDevice` faults inside d3d8 (eip 0, E_FAIL) at f0, so far only in r0 of
+  the first batch after staging a new binary (5 of ~60 runs); serializing CreateDevice did not stop it.
+  `rhost.py` now reruns such runs (`[infra: …]`). Root cause open (first launch of a new exe: AV scan /
+  shader cache?); a warm-up run after `stage` would test it.
+- Retail stores D3D object records at stride 0x2f0 (`0x9e0dfb4..`, `0x9e55b..`, `0x9e69e..`): surface descs,
+  4 vertex shader handles each; `rhost-boot.md` called them D3DCAPS8 copies — to settle when the renderer
+  is RE'd.
 
 ## Human queue (ranked by what it unblocks)
 - Nothing yet: agents drive the game; no recording needed.

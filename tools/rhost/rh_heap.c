@@ -64,6 +64,9 @@ static void unlock(void) { LeaveCriticalSection(&g_lk); }
 static int in_region(const region_t *r, uint32_t a) { return a >= r->lo && a < r->hi; }
 int rh_is_det_addr(uint32_t v)
 {
+    /* the DEV quarter is ours only under --headless (rh_dev.c reserves it); with real devices the system
+     * D3D runtime maps its own objects / buffers there (wine: wined3d at 0x45.., 0x4b..) */
+    if (v >= RH_DEV_LO && v < RH_DEV_HI && !O.headless) return 0;
     return (v >= RT_IMG_LO && v < RT_IMG_HI) || (v >= g_host_lo && v < g_host_hi) ||
            (g_active && v >= ARENA_LO && v < ARENA_HI) || (v >= 0x5a000000u && v < 0x5a001000u) /* rh_pin.c THUNK_VA */;
 }
