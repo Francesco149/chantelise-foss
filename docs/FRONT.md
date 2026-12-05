@@ -22,6 +22,9 @@ sysapi / call gates / first replace hook), 0.10 (standalone skeleton), 0.11 (`do
 - Opening movie `chan_op.wmv` path: DirectShow under rhost (openrecet has the pattern).
 
 ## Human queue (ranked by what it unblocks)
-1. **GitHub repo + Pages** (owner): create `Francesco149/chantelise-foss`, then Settings → Pages →
-   Source "GitHub Actions". Unblocks the showcase (`.github/workflows/pages.yml`).
-2. Nothing else yet: agents drive the game; no recording needed.
+- Nothing yet: agents drive the game; no recording needed.
+
+## Owner decisions
+- 2026-12-05: the GitHub repo + Pages showcase go **public once at least a couple of legs are played**
+  (then: create `Francesco149/chantelise-foss`, push, Pages source "GitHub Actions"; small JPEG frames
+  from agent runs on the site, clips as release assets). Until then local only.
