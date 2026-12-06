@@ -1477,15 +1477,22 @@ def cmd_chase(a):
     avoid = f"map != {int(map0)} or scene != {int(sc0)}" + ("" if ev0 else " or event != 0") + (f" or ({a.avoid})" if a.avoid else "")
     f0, why = r.movie.frame, "max ticks"
     r.push_undo()
+    hist = []                                                  # (frame, slot, distance): stall = same slot, no progress
     while r.movie.frame - f0 < a.max:
         i = int(r.ev(sel)[0])
         if i < 0:
             why = "no target left"
             break
-        tx, tz, d, ty = r.ev(f"at(actor, {i}, a_x)", f"at(actor, {i}, a_z)", f"at(actor, {i}, hypot(a_x - px, a_z - pz))",
-                             f"at(actor, {i}, a_type)")
+        tx, tz, d, ty, dy = r.ev(f"at(actor, {i}, a_x)", f"at(actor, {i}, a_z)", f"at(actor, {i}, hypot(a_x - px, a_z - pz))",
+                                 f"at(actor, {i}, a_type)", f"at(actor, {i}, a_y) - py")
         if d < a.within:
-            why = f"within {a.within} of slot {i} (type {int(ty)}, distance {d:.2f})"
+            why = f"within {a.within} of slot {i} (type {int(ty)}, distance {d:.2f}, height {dy:+.1f})"
+            break
+        hist = [h for h in hist if h[1] == i] + [(r.movie.frame, i, d)]
+        old = [h for h in hist if h[0] <= r.movie.frame - a.stall_ticks]
+        if old and old[-1][2] - d < a.stall:
+            why = (f"stalled on slot {i} (type {int(ty)}): distance {old[-1][2]:.2f} at f{old[-1][0]} → {d:.2f}, height {dy:+.1f} "
+                   f"(unreachable? a wall / ledge / a floating target: lock on + magic, or walk around)")
             break
         stop = f"hypot(({tx}) - px, ({tz}) - pz) < {a.within}" + (f" or ({a.until})" if a.until else "")
         n = min(a.every, a.max - (r.movie.frame - f0))
@@ -1499,6 +1506,79 @@ def cmd_chase(a):
             why = "map changed" if m != map0 else f"scene changed → {int(sc)}" if sc != sc0 else "event started" if (ev and not ev0) else "avoid"
             break
     print(f"chase {cond or 'any actor'}: {why} after {r.movie.frame - f0} ticks  " + r.status_line())
+    r.close()
+    if why.startswith("stalled") or why == "max ticks":
+        raise SystemExit(3)                                    # loops: stop chasing this target
+
+
+FIGHT_ACTIONS = ["A .*5", "(A .*6)x3", "U*6", "D*6", "L*6", "R*6", "B .*8", ".*6", "UB*8", "DB*8", "LB*8", "RB*8",
+                 "B .*3 A .*12", "UB .*3 A .*12"]
+
+
+def cmd_fight(a):
+    """kill the live actors matching COND without losing hp ([RD leg03] loop, ~25-40 s wall per kill): chase the nearest
+    (stall → that slot is skipped as unreachable), then `rd search` for "one fewer, or >= --chunk damage dealt" under
+    --avoid "hp < hp0" with --hold, --apply-best --settle; a failed search rewinds 60 frames per failure (never below the
+    start frame) and retries with a new seed; after --tries failures the best path is kept. Bounded by --time (wall s:
+    keep it under the call budget, loop the command)."""
+    import random
+    import subprocess
+    rdp = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "rd")
+
+    def rd(*x):
+        p = subprocess.run([rdp, *x], capture_output=True, text=True)
+        return p.stdout + p.stderr
+
+    r = Run(a.run)
+    skip = set()
+    def sel():
+        c = " and ".join([f"({a.cond})"] * bool(a.cond) + [f"slot != {0x57fd30 + 2848 * i}" for i in sorted(skip)])
+        return c
+    def ev(*e):
+        return r.ev(*e)
+    t0, f_start, fails, kills = time.time(), r.movie.frame, 0, 0
+    c0 = sel()
+    n_start = int(ev(f"count(actor, {c0})" if c0 else "count(actor)")[0])
+    r.close()
+    why = "time"
+    while time.time() - t0 < a.time:
+        r = Run(a.run)
+        c = sel()
+        cnt, tot = (f"count(actor, {c})", f"total(actor, a_hp, {c})") if c else ("count(actor)", "total(actor, a_hp)")
+        nd = f"nearest_dist(actor, {c})" if c else "nearest_dist(actor)"
+        n0, hp0, d, tv, f0 = r.ev(cnt, "hp", nd, tot, "frame")
+        r.close()
+        if n0 == 0:
+            why = "none left" + (f" (skipped unreachable slots {sorted(skip)})" if skip else "")
+            break
+        if d > a.reach:
+            out = rd("chase", a.run, *([c] if c else []), "--within", str(a.reach), "--max", "400", "--avoid", f"hp < {hp0}")
+            m = re.search(r"stalled on slot (\d+)", out)
+            if m:
+                skip.add(int(m.group(1)))
+                print(f"f{int(f0)} slot {m.group(1)} unreachable by walking: skipped (lock on + magic, or walk around)", flush=True)
+            r = Run(a.run); hp1 = r.ev("hp")[0]; r.close()
+            if hp1 < hp0:
+                rd("undo", a.run); rd("play", a.run, ".*10")
+            continue
+        best = fails >= a.tries
+        out = rd("search", a.run, "--goal", f"{cnt} < {int(n0)} or {tot} <= {tv - a.chunk}", "--avoid", f"hp < {hp0}",
+                 "--cell", f"(int(px//3), int(pz//3), {cnt}, int({tot})//5)", "--score", f"-{tot} - 3*{nd}",
+                 "--actions", *(a.actions or FIGHT_ACTIONS), "--seed", str(random.randint(1, 10 ** 6)), "--hold", str(a.hold),
+                 "--time-limit", str(a.tl), "--settle", str(a.hold), "--apply-best" if best else "--apply")
+        r = Run(a.run); n1, hp1, f1 = r.ev(cnt, "hp", "frame"); r.close()
+        ok = "found: true" in out
+        kills += int(n0 - n1)
+        print(f"f{int(f1)} {int(n0)} -> {int(n1)} left, hp {hp0:g} -> {hp1:g}: {'found' if ok else 'best kept' if best else 'fail'}", flush=True)
+        if ok or best:
+            fails = 0
+        else:
+            fails += 1
+            back = max(f_start, int(f0) - 60 * fails)
+            if back < int(f0):
+                rd("rewind", a.run, "--to", str(back))
+    r = Run(a.run)
+    print(f"fight: {why}; {kills} killed of {n_start} in {time.time() - t0:.0f}s, f{f_start} -> f{r.movie.frame}  " + r.status_line())
     r.close()
 
 
@@ -1727,6 +1807,18 @@ def cmd_scan(a):
         print(f"  {f:6d} " + "  ".join(show(x) for x in v))
 
 
+def ram_va(t):
+    """a VA for rd ram: hex (0x optional; a decimal number is read as hex, so give hex). Rejects what can't be a 32-bit
+    user address: a bad read faults the live session (leg03: a decimal VA parsed as hex killed it, c0000005)"""
+    try:
+        va = int(t, 16)
+    except ValueError:
+        raise SystemExit(f"rd ram: VA {t!r} is not hex")
+    if not 0x10000 <= va < 0x80000000:
+        raise SystemExit(f"rd ram: VA {t!r} = 0x{va:x} is outside 0x10000..0x7fffffff (give hex, e.g. 0x9c48dc4)")
+    return va
+
+
 def cmd_ram(a):
     r = Run(a.run)
     if a.op == "list":
@@ -1738,7 +1830,7 @@ def cmd_ram(a):
     elif a.op == "status":
         print(r.status_line())
     elif a.op == "read":
-        va, n = int(a.args[0], 16), int(a.args[1], 0) if len(a.args) > 1 else 64
+        va, n = ram_va(a.args[0]), int(a.args[1], 0) if len(a.args) > 1 else 64
         h = bytes.fromhex(r.attach().cmd(f"r {va:x} {n}").split()[1])
         for i in range(0, len(h), 16):
             row = h[i:i + 16]
@@ -1746,14 +1838,14 @@ def cmd_ram(a):
             print(f"{va + i:08x}  {dw}  {''.join(chr(b) if 32 <= b < 127 else '.' for b in row)}")
     elif a.op == "dwords":                     # N dwords from VA: hex, signed, float
         import struct
-        va, n = int(a.args[0], 16), int(a.args[1], 0) if len(a.args) > 1 else 16
+        va, n = ram_va(a.args[0]), int(a.args[1], 0) if len(a.args) > 1 else 16
         h = bytes.fromhex(r.attach().cmd(f"r {va:x} {n * 4}").split()[1])
         for i in range(n):
             u = int.from_bytes(h[i * 4:i * 4 + 4], "little")
             f = struct.unpack("<f", h[i * 4:i * 4 + 4])[0]
             print(f"{va + i * 4:08x}  [{i:3d}]  {u:08x}  {s32(u):>11d}" + (f"  {f:.6g}" if u and 1e-6 < abs(f) < 1e9 else ""))
     elif a.op == "str":                        # the C string at VA (cp932), up to N bytes
-        va, n = int(a.args[0], 16), int(a.args[1], 0) if len(a.args) > 1 else 128
+        va, n = ram_va(a.args[0]), int(a.args[1], 0) if len(a.args) > 1 else 128
         h = bytes.fromhex(r.attach().cmd(f"r {va:x} {n}").split()[1])
         print(repr(h.split(b"\0")[0].decode("cp932", errors="replace")))
     elif a.op == "define":
@@ -1989,6 +2081,8 @@ def cmd_search(a):
                 pass
         r.save_sess()
         r.close()
+        if st.get("revert"):                           # --settle rejected the applied best path
+            cmd_undo(argparse.Namespace(run=a.run))
 
 
 def search_body(r, lv, a, P, st):
@@ -2105,6 +2199,16 @@ def search_body(r, lv, a, P, st):
                     lv.cmd("run " + k["bpath"])
                     st["applied"] = True
                     r.sync_movie()
+                    if a.settle and a.avoid:
+                        # [RD leg03] a best cell can end with a hit already on its way (the cell saw no hp loss yet): stand
+                        # still --settle ticks under --avoid; it fires → drop the path (undo to before the search)
+                        o = r.play(f".*{a.settle}", avoid=a.avoid, quiet=True, undo=False)
+                        if o["stop"] == "avoid":
+                            st["revert"] = True
+                            print(f"  best path dropped: --avoid fired within --settle {a.settle} ticks after it (a hit on its way); "
+                                  f"undone to before the search")
+                            return 1
+                        print(f"  (--settle: stood {a.settle} ticks after it, --avoid stayed false: kept)")
                     print(f"  applied the path to that cell (--apply-best): score now {fmt(r.ev(a.score)[0])}  " + r.status_line())
                     print(f"  search again from here; `rd undo {a.run}` drops it")
                     return 1
@@ -2480,7 +2584,15 @@ def main():
     p = sp.add_parser("chase", help="steer to the nearest live actor (matching COND), re-targeted every --every ticks")
     p.add_argument("run"); p.add_argument("cond", nargs="?", help="pool condition, e.g. 'a_type in (1, 2)'")
     p.add_argument("--within", type=float, default=2.5); p.add_argument("--every", type=int, default=10); p.add_argument("--max", type=int, default=1200)
+    p.add_argument("--stall", type=float, default=1.0, help="min distance gained on one target per --stall-ticks, else stop (exit 3)")
+    p.add_argument("--stall-ticks", type=int, default=120)
     p.add_argument("--until"); p.add_argument("--avoid"); p.add_argument("--add", help="mask OR-ed in every tick"); p.set_defaults(fn=cmd_chase)
+    p = sp.add_parser("fight", help="kill live actors (COND) without losing hp: chase + search loop, bounded by --time")
+    p.add_argument("run"); p.add_argument("cond", nargs="?", help="pool condition, e.g. 'a_type in (1, 2)'")
+    p.add_argument("--time", type=float, default=140, help="wall seconds (call budget: loop the command)")
+    p.add_argument("--reach", type=float, default=6.0); p.add_argument("--chunk", type=float, default=12, help="damage that counts as progress")
+    p.add_argument("--hold", type=int, default=40); p.add_argument("--tl", type=float, default=30, help="search --time-limit")
+    p.add_argument("--tries", type=int, default=4); p.add_argument("--actions", nargs="+"); p.set_defaults(fn=cmd_fight)
     p = sp.add_parser("exits", help="the current map's exits / doors (open or locked, distance, where to walk)"); p.add_argument("run")
     p.add_argument("-v", "--verbose", action="store_true"); p.set_defaults(fn=cmd_exits)
     p = sp.add_parser("tap"); p.add_argument("run"); p.add_argument("spec"); p.add_argument("--n", type=int, default=40); p.add_argument("--gap", type=int, default=8)
@@ -2523,6 +2635,7 @@ def main():
     p.add_argument("--score", help="EXPR, higher = closer: cells are expanded in proportion to it (direction), and the best one is reported")
     p.add_argument("--greed", type=float, default=3.0, help="--score: the best cell is picked e^GREED times as often as the worst (default 3)")
     p.add_argument("--apply-best", action="store_true", help="--apply, and with --score: goal not reached in time → keep the path to the best-scored cell")
+    p.add_argument("--settle", type=int, default=0, help="--apply-best: stand still N ticks after the best path under --avoid; it fires → undo the path (a hit on its way)")
     p.add_argument("--hold", type=int, default=0, help="a goal arrival counts only if some hold action then survives N ticks: --avoid never true, "
                    "the goal still true at the end; the path includes that tail (any fight search: an attack already committed lands after)")
     p.add_argument("--hold-actions", nargs="+", help="the tails tried in order, each cycled to N ticks (default: \".\" = stand still); "

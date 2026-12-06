@@ -42,7 +42,10 @@ rd new R --from fresh | SCENARIO[@F] | RUN[:CK|@F] | save:PATH  [--force] [--ini
 rd play R "SPEC" [--until EXPR] [--avoid EXPR] [--watch EXPR,EXPR] [--every N] [--rows N] [--changes]
 rd tap R "A" [--n 40] [--gap 8] [--until EXPR] [--text]     # (A .*gap) x n; --text = transcript (+ full-screen pictures)
 rd walk R X Z [X Z ..] [--tol 1] [--max 1800] [--stall 0.5] [--until E] [--avoid E] [--add MASK]   # steer, waypoints
-rd chase R [COND] [--within 2.5] [--every 10] [--max 1200] [--add MASK] [--until E] [--avoid E]   # to the nearest live actor
+rd chase R [COND] [--within 2.5] [--every 10] [--max 1200] [--stall 1 --stall-ticks 120] [--add MASK] [--until E] [--avoid E]
+                 # to the nearest live actor; no progress on one target → "stalled on slot I" (unreachable), exit 3
+rd fight R [COND] [--time 140] [--reach 6] [--chunk 12] [--hold 40] [--tl 30] [--tries 4] [--actions SPEC ..]
+                 # kill COND actors without hp loss: chase + search loop (unreachable slots skipped); loop it
 rd exits R [-v]  # this map's exits / doors: open or locked now, distance, where to walk (tools/drive/exits.json)
 rd status R      rd text R [--at-frame F]      rd eval R EXPR [EXPR..] [--at CK | --at-frame F] [--raw]
 rd scan R --from F [--to T] --watch "EXPR,EXPR" [--every N] [--changes] [--where EXPR] [--at-run RUN] [--fresh]
@@ -50,8 +53,8 @@ rd ram R list | read VA [NBYTES] | dwords VA [N] | str VA [N] | define NAME --ad
 rd ram R mark ; (act) ; rd ram R diff [--lo VA --hi VA] [--save NAME] [--minus NAME] [--show N]
 rd ck R save NAME | load NAME | list      rd undo R      rd rewind R --to F
 rd search R --goal EXPR --cell "(a, b)" [--avoid EXPR] [--actions SPEC ..] [--time-limit S] [--apply] [-j N]
-            [--score EXPR [--apply-best]] [--hold N [--hold-actions SPEC ..]] [--leave]
-rd look R [--at F,F]      rd strip R --from F --to F [--every N]       # PNGs: Read them
+            [--score EXPR [--apply-best [--settle N]]] [--hold N [--hold-actions SPEC ..]] [--leave]
+rd look R [--at F,F]      rd strip R --from F --to F [--every N]       # PNGs: Read them (a map-change frame is black: +40 ticks)
 rd verify R [--real]      rd check R TASK.md      rd lint TASK.md --on RUN..
 rd file R NAME      rd stop R | --all      rd ls
 ```
@@ -65,7 +68,7 @@ rd file R NAME      rd stop R | --all      rd ls
 | `U` `D` | 0x4 0x8 | up / down (autorepeat 0x40000 / 0x80000: menu cursors) |
 | `A` | 0x10 | confirm (edge; advances dialogue); field: attack (Button 1, key Z) |
 | `B` | 0x20 | cancel (edge); held: prologue crawl +10/tick; field: jump (Button 2, key X) |
-| `C` | 0x40 | held: prologue crawl +40/tick; field: magic (Button 3, key C; manual, not driven yet) |
+| `C` | 0x40 | held: prologue crawl +40/tick; field: magic (Button 3, key C): hold loads stones, release casts: `C*12` = 1 stone, `C*50` = 2 [RD leg03]; lock on (`X`) first |
 | `X` | 0x80 | field: camera (Button 4, key V): tap = lock on / next target, hold = behind the player |
 | `P` | 0x100 | pause (edge, scene ≠ 0; not driven yet) |
 
@@ -86,6 +89,10 @@ letters as masks (`A`, `UR`). `--watch` splits on top-level commas. State is rea
 `I >= 0` first). COND / KEY / EXPR read the slot through `a_type a_x a_z` or `s32(slot + 0x..)`. Example: the nearest
 green slime's x = `at(actor, nearest(actor, a_type == 11), a_x)`. Fields: `a_type`, live `a_x a_y a_z` (+0x3e0..; nearest uses
 these), home `a_hx a_hz` (+0x410 / +0x418: the spawn point), `a_hp` (+0x428).
+Pool `obj` = field objects (512: stones / coins / heals; `o_kind o_x o_y o_z`, kinds 0–3 stones green / yellow / red / blue,
+6 coin, 87 heal): the nearest stone = `nearest(obj, o_kind <= 3)`. Pool `prop` = map props (100: gates, torches; `p_kind p_state
+p_x p_z`; kind 3 = torch on Grand Staircase). Skeletons (Hall / Cave) revive unless the killing blow is magic: `rd fight` alone
+does not finish them (find their downed state, then lock on + cast).
 **`walk(X, Z)`** = the U/D/L/R mask toward (X, Z) relative to the camera (re-read every tick): `{walk(10, -4)}*200`. `rd walk`
 wraps it (never nest `nearest()` inside `walk()`: the program overflows; `rd chase` re-targets on the host): stops on arrival, a stall (blocked: it prints where and the mask held), a map change, a scene change or an event start.
 

@@ -136,7 +136,7 @@
   "addr": "0x9c48dc4",
   "type": "s32",
   "event": true,
-  "note": "kind of the newest held stone (slot [0]; -1 none). [RD leg01] kind 2 = Fire (Chante: \"Fire!\"); kind 3 = blue gem (Water: lead); 0 / 1 open"
+  "note": "kind of the newest held stone (slot [0]; -1 none). [RD leg01] kind 2 = Fire (Chante: \"Fire!\"); [RD leg03] 0 green (wind, 1-stone = Thunderball), 1 yellow (earth), 2 red (fire), 3 blue (water): array vs HUD gem bar"
  },
  "hud": {
   "addr": "0x9b272a8",
@@ -307,5 +307,63 @@
   "expr": "u8(sbase + 14269)",
   "event": true,
   "note": "story byte save slot +14269: Elma's door (44.2, -4.2) 'CURRENTLY OUT' (also sets +14260). [RD leg02] ram mark/diff"
+ },
+ "gate": {
+  "expr": "s32(0x9ce398c + 668 * s32(0x9dbe63c))",
+  "note": "Ruined Main Gate (map 3) gate prop state: 0 closed, 1 open; prop index 0x9dbe63c = 53 on map 3 (other maps: other props). [RD leg03] 0 -> 1 the tick clear sets (f36415); rd exits OPEN"
+ },
+ "obj": {
+  "pool": {
+   "base": "0x9cd2808",
+   "stride": 128,
+   "n": 512,
+   "live": "s32(slot + 0x28) != -1",
+   "x": "f32(slot)",
+   "z": "f32(slot + 8)"
+  },
+  "note": "field objects 0x9cd2808, stride 128, 512 slots (init loop: +0x28 = -1 up to 0x9ce2830); live = kind +0x28 != -1; x/y/z +0/+4/+8 (draw loop 0x9cd2830-10/-9/-8 dwords). Kinds: 0-3 magic stones (green/yellow/red/blue), 6 coin, 87 heal [RD leg03]. Fields o_*"
+ },
+ "o_kind": {
+  "expr": "s32(slot + 0x28)",
+  "note": "field object kind: 0 green 1 yellow 2 red 3 blue stone, 6 coin (10 pix), 87 heal [RD leg03]; 4/5/6 drawn together in the field draw loop. Only inside a pool function"
+ },
+ "o_x": {
+  "expr": "f32(slot)",
+  "note": "field object x. Only inside a pool function"
+ },
+ "o_y": {
+  "expr": "f32(slot + 4)",
+  "note": "field object y. Only inside a pool function"
+ },
+ "o_z": {
+  "expr": "f32(slot + 8)",
+  "note": "field object z. Only inside a pool function"
+ },
+ "prop": {
+  "pool": {
+   "base": "0x9ce398c",
+   "stride": 668,
+   "n": 100,
+   "live": "s32(slot - 0x1dc) != -1",
+   "x": "f32(slot + 56)",
+   "z": "f32(slot + 64)"
+  },
+  "note": "map props (slot = the state dword 0x9ce398c + 668*i, 100 slots: loops end at 0x9cf3e7c); kind at slot-0x1dc (script 0x4406b0 case 4 counts kind 3 with state 0 = torches left, Grand Staircase), state +0, x/y/z +56/+60/+64 [RD leg03]. live = kind != -1 ([RD leg03] Hall: 94 slots -1, 6 live: kinds 3 ×4, 4, 8). Fields p_*"
+ },
+ "p_kind": {
+  "expr": "s32(slot - 0x1dc)",
+  "note": "prop kind (3 = torch on map 4: case-4 script counts kind 3 && state 0). Only inside a pool function"
+ },
+ "p_state": {
+  "expr": "s32(slot)",
+  "note": "prop state (+0): gate 0 closed / 1 open [RD leg03]; torch 0 = unlit/not hit (case 4). Only inside a pool function"
+ },
+ "p_x": {
+  "expr": "f32(slot + 56)",
+  "note": "prop x [RD leg03]. Only inside a pool function"
+ },
+ "p_z": {
+  "expr": "f32(slot + 64)",
+  "note": "prop z [RD leg03]. Only inside a pool function"
  }
 }
