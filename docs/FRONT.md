@@ -111,11 +111,17 @@ answers a texture query (mip levels / pow2 / format → which loader path) unlik
 downed state (+2700 / +2720, `FUN_0042a210`), `lock`, boss slot / clock / hp / live. Tool gaps: `rd chase --pool obj`, fight's
 guarded re-approach + search time cap. Still lacking: navigation for winding maps (Cave: straight chase stalls), `rd eval --at-frame`
 / `scan --from` before the first checkpoint replay from boot (~135 s: call budget), no "lock onto slot N" helper, `rd walk` needs
-`--` before a negative first waypoint.
+`--` before a negative first waypoint (not reproduced: `rd nav R -18 112` / `rd walk R -26 110` parse).
 
-★ **Next: driver navigation** (owner 2026-12-06: fix before leg 4): `rd walk` / `chase` / `fight` route around walls on winding maps
-(Cave: straight lines stall) — a waypoint graph or grid search over walkable cells learned from play; test on `leg-03b-terran`'s Cave.
-Then **leg 4** (Ch2 town from `leg-03b-terran`): walkthrough §Ch2 town (Elma's event, Aira's new stock, church) → Ignan Ruins
+**Driver navigation done** (2026-12-06, owner: before leg 4): **`rd nav R X Z`** = A* on in-process savestates (4×4 cells, 8 world-direction
+14-tick moves, best first; cost = ticks + 30/hp lost) over a **learned per-map cell graph** (`$CHF_EPHE/drive/nav/mapN.json`: every nav adds
+what it walked; `--learn RUN|SCENARIO` adds a leg's trail; maps 0–7 seeded from legs 1–3b). `walk` / `chase` (→ `fight`) nav on a stall, or at
+once when the straight line crosses a cell the graph never saw walkable. Cave (`leg-03b-terran@54900` → north corridor, 850-tick route):
+from scratch ~55 s, learned 4.5 s; chase to the north skeleton 776 ticks hp 25 → 25 (straight line before: 1037 ticks, 21 hp lost).
+Measured: Cave sim ~1,200 ticks/s wine headless (the title's 47k/s does not carry). `exits.json` Cave walk point was in rock: (−26, 119).
+`rd nav --show` draws the learned map. Left: `fight` still has no magic finisher (skeletons revive).
+
+★ **Next: leg 4** (Ch2 town from `leg-03b-terran`): walkthrough §Ch2 town (Elma's event, Aira's new stock, church) → Ignan Ruins
 (fire; Volcanic Crab, weak water); equip a 3rd item.
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first

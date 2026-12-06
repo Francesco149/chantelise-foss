@@ -188,9 +188,10 @@
     "kind": "edge",
     "when": "pz > 115",
     "walk": [
-     0,
+     -26,
      119
     ],
+    "note": "[RD nav] the corridor is x -28..-22 (z 96..116); x 0 there is rock",
     "to": "map 7 (boss)",
     "open": "clear != 0"
    },

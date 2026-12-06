@@ -14,6 +14,8 @@ inputs; done = checked on a fresh replay + looked at. Agent-facing page: **`DRIV
 | `../../rd` → `drive.py` | the stateless CLI: runs, movies, sessions, expressions, search, pictures, check / verify, filing |
 | `DRIVER.md` | the one-page card a driving agent reads (call budget, input bits, Chantelise facts) |
 | `vars.json` | named retail state shared by all runs (entries validated live only) |
+| `exits.json` | per-map exits / doors (`rd exits`, `docs/findings/map-exits.md`) |
+| `$CHF_EPHE/drive/nav/mapN.json` | learned walkable-cell graphs (`rd nav`: every nav adds what it walked; `--learn` adds a leg's trail); rebuildable from play, never committed |
 | `../rhost/rh_live.c` | `--live`: the command server (programs, movie, screen text, savestates, `explore`) |
 | `../rhost/rh_dev.c` / `rh_snap.c` | `--headless` fake devices / in-process savestates |
 | `../rhost/rhost.py` | the helpers `drive.py` calls as `RH.*` (staging, ini, admission, wine prefix, batches) |

@@ -1441,6 +1441,19 @@ def walk_one(a, X, Z, last):
     map0, ev0, f0, sc0 = ev("map"), ev("event"), r.movie.frame, ev("scene")
     avoid = f"map != {int(map0)} or scene != {int(sc0)}" + ("" if ev0 else " or event != 0") + (f" or ({a.avoid})" if a.avoid else "")
     mask = f"walk({X}, {Z})" + (f" | {a.add}" if a.add else "")
+    if not a.no_nav and not a.until and not a.add:
+        try:
+            Xf, Zf = float(X), float(Z)
+        except ValueError:
+            Xf = Zf = None
+        gd = Xf is not None and nav_detour(map0, Xf, Zf, ev("px"), ev("pz"), tol=max(tol, 1.5))
+        if gd:                                                 # the learned graph knows a wall is in the way
+            ok, msg = nav_to(r, Xf, Zf, tol=max(tol, 1.5), avoid=a.avoid, time_limit=a.nav_time)
+            px, pz = r.ev("px", "pz")
+            print(f"walk → ({X}, {Z}): the learned map routes around ({gd:.0f} ticks vs straight "
+                  f"{ev(d_expr) / NAV_SPEED:.0f}): nav: {msg}; at ({px:.2f}, {pz:.2f})  " + r.status_line())
+            r.close()
+            return ok
     r.push_undo()
     hist, why = [(r.movie.frame, ev(d_expr))], "max ticks"
     while r.movie.frame - f0 < a.max:
@@ -1460,8 +1473,13 @@ def walk_one(a, X, Z, last):
     px, pz = ev("px"), ev("pz")
     print(f"walk → ({X}, {Z}): {why} after {r.movie.frame - f0} ticks; at ({px:.2f}, {pz:.2f}), distance {ev(d_expr):.2f}, "
           f"mask now {mask_name(int(ev(mask)))}  " + r.status_line())
-    if why.startswith("stalled"):
-        print("  (an obstacle / wall / a slope: try a waypoint around it, `rd look` the spot, or `rd search` with a distance --score)")
+    if why.startswith("stalled") and not a.no_nav:            # [owner 2026-12-06] route around it: A* on savestates
+        ok, msg = nav_to(r, X, Z, tol=max(tol, 1.5), avoid=a.avoid, time_limit=a.nav_time)
+        px, pz = r.ev("px", "pz")
+        print(f"  nav → ({X}, {Z}): {msg}; at ({px:.2f}, {pz:.2f})  " + r.status_line())
+        why = "arrived" if ok else why
+    elif why.startswith("stalled"):
+        print("  (an obstacle / wall / a slope: `rd nav`, a waypoint around it, or `rd look` the spot)")
     r.close()
     return why == "arrived"
 
@@ -1480,6 +1498,7 @@ def cmd_chase(a):
     f0, why = r.movie.frame, "max ticks"
     r.push_undo()
     hist = []                                                  # (frame, slot, distance): stall = same slot, no progress
+    navved = set()
     while r.movie.frame - f0 < a.max:
         i = int(r.ev(sel)[0])
         if i < 0:
@@ -1490,8 +1509,24 @@ def cmd_chase(a):
         if d < a.within:
             why = f"within {a.within} of slot {i} (type {int(ty)}, distance {d:.2f}, height {dy:+.1f})"
             break
+        if not a.no_nav and i not in navved and d > 2 * a.within:
+            px_, pz_ = r.ev("px", "pz")
+            gd = nav_detour(map0, tx, tz, px_, pz_, tol=max(a.within, 1.5))
+            if gd:                                             # the learned graph says a wall is in the way: nav first
+                navved.add(i)
+                ok, msg = nav_to(r, tx, tz, tol=max(a.within, 1.5), avoid=a.avoid, time_limit=a.nav_time)
+                print(f"  chase: the learned map routes around to slot {i} ({gd:.0f} ticks vs straight {d / NAV_SPEED:.0f}): "
+                      f"nav → ({tx:.1f}, {tz:.1f}): {msg}", flush=True)
+                hist = []
+                continue
         hist = [h for h in hist if h[1] == i] + [(r.movie.frame, i, d)]
         old = [h for h in hist if h[0] <= r.movie.frame - a.stall_ticks]
+        if old and old[-1][2] - d < a.stall and not a.no_nav and i not in navved:
+            navved.add(i)                                      # [owner 2026-12-06] once per slot: route to where it is now
+            ok, msg = nav_to(r, tx, tz, tol=max(a.within, 1.5), avoid=a.avoid, time_limit=a.nav_time)
+            print(f"  chase: straight line stalled on slot {i}: nav → ({tx:.1f}, {tz:.1f}): {msg}", flush=True)
+            hist = []
+            continue
         if old and old[-1][2] - d < a.stall:
             why = (f"stalled on slot {i} (type {int(ty)}): distance {old[-1][2]:.2f} at f{old[-1][0]} → {d:.2f}, height {dy:+.1f} "
                    f"(unreachable? a wall / ledge / a floating target: lock on + magic, or walk around)")
@@ -1511,6 +1546,356 @@ def cmd_chase(a):
     r.close()
     if why.startswith("stalled") or why == "max ticks":
         raise SystemExit(3)                                    # loops: stop chasing this target
+
+
+# ------------------------------------------------------------------ navigation: A* on savestates [owner 2026-12-06: before leg 4]
+NAV_DIR = os.path.join(RH.EPHE, "drive", "nav")               # learned cell graphs, one per map (cold-safe: rebuilt by play)
+NAV_DIRS = [(1, 0), (-1, 0), (0, 1), (0, -1), (0.7071, 0.7071), (-0.7071, 0.7071), (0.7071, -0.7071), (-0.7071, -0.7071)]
+NAV_SPEED = 0.3                                                # walking speed per tick (field-state.md): the heuristic's unit
+
+
+def nav_graph_path(m):
+    return os.path.join(NAV_DIR, f"map{int(m)}.json")
+
+
+def nav_graph_load(m, cs):
+    """the cells learned on map M by earlier navs: {cell: {cell2: ticks}} (cell = 'i,j,k' at cell size cs)"""
+    p = nav_graph_path(m)
+    try:
+        g = json.load(open(p))
+    except (OSError, ValueError):
+        return {}
+    return g.get("edges", {}) if g.get("cs") == cs else {}
+
+
+def nav_graph_save(m, cs, edges):
+    os.makedirs(NAV_DIR, exist_ok=True)
+    p = nav_graph_path(m)
+    tmp = p + f".{os.getpid()}"
+    json.dump({"cs": cs, "edges": edges}, open(tmp, "w"))
+    os.replace(tmp, p)
+
+
+def nav_guide(edges, cs, X, Z, tol):
+    """learned guide: ticks from each learned (x, z) cell to the goal, Dijkstra from the cells near (X, Z) over the reversed
+    edges; keyed 'i,j' (heights folded: ground at py −3.0 sits on a height-bucket edge, a learned trail and a nav's root
+    disagreed on it [RD nav])"""
+    import heapq
+    rev = {}
+    for a_, outs in edges.items():
+        for b_, t in outs.items():
+            rev.setdefault(b_, []).append((a_, t))
+    guide, pq = {}, []
+    for c in set(edges) | set(rev):
+        i, j, _ = map(int, c.split(","))
+        if math.hypot((i + 0.5) * cs - X, (j + 0.5) * cs - Z) < tol + cs:
+            guide[c] = 0.0
+            pq.append((0.0, c))
+    heapq.heapify(pq)
+    while pq:
+        d, c = heapq.heappop(pq)
+        if d > guide.get(c, 1e18):
+            continue
+        for a_, t in rev.get(c, ()):
+            if d + t < guide.get(a_, 1e18):
+                guide[a_] = d + t
+                heapq.heappush(pq, (d + t, a_))
+    g2 = {}
+    for c_, v in guide.items():
+        k2 = c_.rsplit(",", 1)[0]
+        g2[k2] = min(v, g2.get(k2, 1e18))
+    return g2
+
+
+def nav_detour(m, X, Z, px, pz, tol=1.5, cs=4.0):
+    """does the learned graph of map m say the straight line from (px, pz) to (X, Z) is not walkable? It does when it routes
+    from the player's cell to the goal and the line crosses a cell nobody walked through (the length ratio missed the Cave:
+    its learned route was 545 ticks vs 471 straight, the straight chase slid along walls 550 ticks taking 21 hp [RD nav])
+    → the learned route in ticks (walk / chase then nav at once), else None"""
+    edges = nav_graph_load(m, cs)
+    if not edges:
+        return None
+    gd = nav_guide(edges, cs, X, Z, tol).get(f"{math.floor(px / cs)},{math.floor(pz / cs)}")
+    if gd is None:
+        return None
+    known = set()
+    for a_, o in edges.items():
+        for c in (a_, *o):
+            known.add(c.rsplit(",", 1)[0])
+    n = max(1, int(math.hypot(X - px, Z - pz) / (cs / 4)))
+    for k in range(1, n):
+        x, z = px + (X - px) * k / n, pz + (Z - pz) * k / n
+        if f"{math.floor(x / cs)},{math.floor(z / cs)}" not in known:
+            return gd
+    return None
+
+
+def nav_to(r, X, Z, tol=1.5, cs=4.0, step=14, avoid=None, time_limit=60.0, weight=3.0, jump=False, best=True, patience=60,
+           hp_cost=30.0):
+    """A* from the player's position to within `tol` of (X, Z) on in-process savestates: a node = a savestate in a grid cell
+    (cs units on x / z, 6 on height); an expansion restores it and walks `step` ticks in each of 8 WORLD directions
+    (`walk(px + dx, pz + dz)`, camera-relative re-read per tick), and with `jump` also each direction with a jump press;
+    a move that leaves the cell makes a node (kept when the cell is new or reached cheaper). g = ticks + hp_cost per hp lost
+    (routes that take hits lose to ones that don't, without forbidding them: --avoid does that), h = straight
+    distance / 0.3 per tick, or the ticks along the cells learned on this map by earlier navs (NAV_DIR) when they reach the
+    goal. Stops on arrival (the state stays there: the movie holds the path), on time_limit (best=True: goes to the node
+    nearest the goal), when the open set is empty, or when within 3·cs of the goal no node got closer for `patience`
+    expansions (the goal point is inside a wall / prop: [RD nav] the Cave exit's walk point was). Every arrival / move is real play: enemies, hits, doors as they are.
+    → (arrived: bool, message)"""
+    import heapq
+    lv = r.attach()
+    X, Z = (float(r.ev(str(v))[0]) for v in (X, Z))           # numbers or expressions (walk passes its waypoints as text)
+    m0, sc0, ev0 = r.ev("map", "scene", "event")
+    V = r.vars
+    dist = f"hypot(px - ({X}), pz - ({Z}))"
+    av = f"map != {int(m0)} or scene != {int(sc0)}" + ("" if ev0 else " or event != 0") + (f" or ({avoid})" if avoid else "")
+    u_id, a_id = lv.prog(V.compile(f"{dist} < {tol}")), lv.prog(V.compile(av))
+    pos_ids = [lv.prog(V.compile(e)) for e in ("px", "py", "pz", "hp")]
+    acts = []                                                  # (name, segments)
+    for dx, dz in NAV_DIRS:
+        w = lv.prog(V.compile(f"walk(px + ({dx * 10:.4f}), pz + ({dz * 10:.4f}))"))
+        acts.append(f"p{w}:{step}")
+        if jump:
+            wj = lv.prog(V.compile(f"walk(px + ({dx * 10:.4f}), pz + ({dz * 10:.4f})) | {BTN['B']}"))
+            acts.append(f"p{wj}:2,p{w}:{step * 2 - 2}")
+
+    def pos():
+        return [float(x) for x in Live.kv(lv.cmd("eval " + ",".join(map(str, pos_ids))))["v"].split(":")]
+
+    def cell(p):
+        return f"{math.floor(p[0] / cs)},{math.floor(p[2] / cs)},{math.floor(p[1] / 6 + 0.5)}"
+
+    edges = nav_graph_load(m0, cs)
+    g2 = nav_guide(edges, cs, X, Z, tol)
+
+    def h(p, c):
+        e = math.hypot(p[0] - X, p[2] - Z) / NAV_SPEED
+        gd = g2.get(c.rsplit(",", 1)[0])
+        return e if gd is None else max(e, gd)
+
+    t0 = time.time()
+    r.push_undo()
+    mine = set()                                               # savestates this search took (freed at the end)
+
+    def take():
+        k = lv.cmd("snap", check=False)
+        if not k.startswith("ok"):
+            return None
+        r.epoch_check(k)
+        sid = int(Live.kv(k)["id"])
+        mine.add(sid)
+        return sid
+
+    def free(sid):
+        if sid in mine:
+            lv.cmd(f"free {sid}", check=False)
+            mine.discard(sid)
+
+    p0 = pos()
+    if math.hypot(p0[0] - X, p0[2] - Z) < tol:
+        r.drop_undo()
+        return True, "already there"
+    root = take()
+    if root is None:
+        r.drop_undo()
+        return False, "no savestate (pool full: free checkpoints or `rd stop`)"
+    c0 = cell(p0)
+    bestg = {c0: 0}
+    adir = [NAV_DIRS[i // (2 if jump else 1)] for i in range(len(acts))]
+
+    def order(p):
+        """the moves best first: toward the lowest-guide (learned) cell one cell away, else toward the goal"""
+        def key(i):
+            dx, dz = adir[i]
+            q = (p[0] + dx * cs, p[1], p[2] + dz * cs)
+            return h(q, cell(q)) + (i % 2 if jump else 0) * 0.01
+        return sorted(range(len(acts)), key=key)
+    node = {c0: [root, p0, 0, order(p0)]}                      # cell → [sid, pos, g, moves not tried yet]
+    heap = [(weight * h(p0, c0), 0, c0)]
+    closest = (math.hypot(p0[0] - X, p0[2] - Z), c0, root)
+    last_better = 0
+    learned, expanded, ticks, why, goal = 0, 0, 0, "open set empty (walled in? try --jump, a smaller --cs, or a nearer goal)", None
+    while heap:
+        if time.time() - t0 > time_limit:
+            why = f"time limit {time_limit:g}s"
+            break
+        if closest[0] < 3 * cs and expanded - last_better > patience:
+            why = f"no closer node in {patience} expansions near the goal (the point is in a wall? a nearer --tol / another point)"
+            break
+        f, g, c = heapq.heappop(heap)
+        nd = node.get(c)
+        if not nd or nd[2] != g:
+            continue
+        sid, p, _, todo = nd
+        expanded += 1
+        # partial expansion: moves best first; after the first one that makes a node no worse than this one (f), this node
+        # goes back on the heap a little worse, its other moves wait (a right guide costs ~1 move per cell, not 8)
+        while todo:
+            i = todo.pop(0)
+            if lv.cmd(f"restore {sid}", check=False).split()[0] != "ok":
+                why = "a savestate vanished (re-anchored?)"
+                heap, todo = [], []
+                break
+            k = Live.kv(lv.cmd(f"run {acts[i]} u={u_id} a={a_id}"))
+            ran = int(k["ran"])
+            ticks += ran
+            if k["stop"] == "avoid":
+                continue
+            q = pos()
+            cq = cell(q)
+            gq = g + ran + hp_cost * max(0.0, p[3] - q[3])
+            if k["stop"] == "until":
+                goal = (cq, q, gq)
+                break
+            if cq == c:
+                continue                                       # blocked (or too short a move): no new node
+            o = edges.setdefault(c, {})
+            if cq not in o or ran < o[cq]:
+                learned += cq not in o
+                o[cq] = ran
+            if gq >= bestg.get(cq, 1e18):
+                continue
+            nsid = take()
+            if nsid is None:                                   # pool full: drop the worst open node
+                worst = max((x for x in node if x != c and node[x][0] != closest[2]),
+                            key=lambda x: node[x][2] + h(node[x][1], x), default=None)
+                if worst is not None:
+                    free(node.pop(worst)[0])
+                nsid = take()
+                if nsid is None:
+                    continue
+            old = node.get(cq)
+            if old and old[0] != closest[2]:
+                free(old[0])
+            bestg[cq] = gq
+            node[cq] = [nsid, q, gq, order(q)]
+            d = math.hypot(q[0] - X, q[2] - Z)
+            if d < closest[0]:
+                if d < closest[0] - 0.5:
+                    last_better = expanded
+                closest = (d, cq, nsid)
+            fq = gq + weight * h(q, cq)
+            heapq.heappush(heap, (fq, gq, cq))
+            if fq <= f + step and todo:
+                heapq.heappush(heap, (f + step, g, c))     # the rest of this node's moves, later
+                break
+        if goal:
+            break
+        if not todo:
+            node.pop(c, None)
+            if sid != root and sid != closest[2]:
+                free(sid)
+    nav_graph_save(m0, cs, edges)
+    stats = f"{expanded} cells expanded, {ticks} ticks, {time.time() - t0:.1f}s, {learned} new edges learned (map {int(m0)}: {len(edges)} cells known)"
+    if goal:
+        fr = int(Live.kv(lv.cmd("ping"))["frame"])
+        msg = f"arrived in {fr - r.movie.frame} ticks, hp {p0[3]:g} → {goal[1][3]:g} ({stats})"
+        ok = True
+    else:
+        ok = False
+        if best and closest[2] != root:
+            lv.cmd(f"restore {closest[2]}")
+            msg = f"{why}: went to the nearest node, distance {closest[0]:.2f} ({stats})"
+        else:
+            lv.cmd(f"restore {root}")
+            msg = f"{why}: stayed (nearest node distance {closest[0]:.2f}; {stats})"
+    keep = {u.get("sid") for u in r.meta.get("undo", [])} | {v[0] for v in r.sess.get("snaps", {}).values()} | {r.sess.get("mark")}
+    for s_ in list(mine):
+        if s_ not in keep:
+            free(s_)
+    r.sync_movie()
+    r.save_sess()
+    if not ok and not (best and closest[2] != root):
+        r.drop_undo()
+    return ok, msg
+
+
+def nav_show(m, cs, me=None, goal=None):
+    """the cells learned on map m as ASCII: north (+z) up, +x LEFT (as the default camera shows it: L = +x); `@` you,
+    `G` the goal, `#` cells on two height levels, `.` one"""
+    edges = nav_graph_load(m, cs)
+    ij = {}
+    for a_, o in edges.items():
+        for c in [a_, *o]:
+            i, j, k = map(int, c.split(","))
+            ij.setdefault((i, j), set()).add(k)
+    if not ij:
+        print(f"map {m}: nothing learned at cell size {cs:g} yet ({nav_graph_path(m)})")
+        return
+    mark = {}
+    for ch, pt in (("G", goal), ("@", me)):
+        if pt:
+            mark[(math.floor(pt[0] / cs), math.floor(pt[1] / cs))] = ch
+    I = [i for i, _ in ij] + [k[0] for k in mark]
+    J = [j for _, j in ij] + [k[1] for k in mark]
+    print(f"map {m}: {len(ij)} cells of {cs:g} units; x {max(I) * cs + cs:g} (left) .. {min(I) * cs:g} (right), rows = z")
+    for j in range(max(J), min(J) - 1, -1):
+        row = "".join(mark.get((i, j)) or (("#" if len(ij[(i, j)]) > 1 else ".") if (i, j) in ij else " ")
+                      for i in range(max(I), min(I) - 1, -1))
+        print(f"{j * cs:6g} {row}")
+
+
+def nav_learn(src, cs, lo=None, hi=None, tag="navlearn"):
+    """add the cells a movie's player walked through to the maps' learned graphs (positions every tick: consecutive cells
+    on one map = an edge, ticks = time spent in the first). SRC = a run (its movie) or a filed scenario (replayed once to
+    get its resolved inputs, then scanned): map knowledge, not inputs — the movie is never copied."""
+    mv, trace, limit = resolve_start(src)
+    if trace:
+        h = spawn_live(tag + "-res", mv, src_trace=trace, limit=limit)
+        try:
+            lv = Live(h["port"])
+            mv = Movie.from_server(lv.cmd("movie"), mv.save)
+            lv.close()
+        finally:
+            kill_session(h)
+    lo = max(1, lo or 1)
+    hi = min(mv.frame, hi or mv.frame)
+    rows, info = scan_frames(mv, Vars(), lo, hi, ["map", "scene", "px", "py", "pz"], tag=tag)
+    graphs, prev, learned = {}, None, 0
+    for f, (m, sc, px, py, pz) in rows:
+        if sc != 1:
+            prev = None
+            continue
+        c = f"{math.floor(px / cs)},{math.floor(pz / cs)},{math.floor(py / 6 + 0.5)}"
+        if prev and prev[0] == m and prev[1] != c and math.hypot(px - prev[3], pz - prev[4]) < 2.0:
+            g = graphs.setdefault(m, nav_graph_load(m, cs))
+            o = g.setdefault(prev[1], {})
+            t = max(1, f - prev[2])
+            if prev[1] not in o and c not in o:
+                learned += 1
+            if c not in o or t < o[c]:
+                o[c] = t
+        if not prev or prev[1] != c or prev[0] != m:
+            prev = (m, c, f, px, pz)
+        else:
+            prev = (m, c, prev[2], px, pz)
+    for m, g in graphs.items():
+        nav_graph_save(m, cs, g)
+    print(f"learned from {src} f{lo}..f{hi} ({info['how']}, {info['wall']:.0f}s): {learned} new edges; "
+          + ", ".join(f"map {int(m)}: {len(g)} cells" for m, g in sorted(graphs.items())))
+
+
+def cmd_nav(a):
+    """rd nav R X Z: route to (X, Z) around walls (A* on savestates, nav_to)"""
+    if a.learn:
+        nav_learn(a.learn, a.cs, a.lo, a.hi)
+        return
+    r = Run(a.run)
+    if a.show:
+        m = int(r.ev("map")[0]); px, pz = r.ev("px", "pz")
+        nav_show(m, a.cs, (px, pz), (a.x, a.z) if a.x is not None else None)
+        r.close()
+        return
+    if a.x is None or a.z is None:
+        raise SystemExit("nav takes X Z (or --show)")
+    f0 = r.movie.frame
+    ok, msg = nav_to(r, a.x, a.z, tol=a.tol, cs=a.cs, step=a.step, avoid=a.avoid, time_limit=a.time_limit, weight=a.weight,
+                     jump=a.jump, best=not a.no_best, patience=a.patience, hp_cost=a.hp_cost)
+    px, pz = r.ev("px", "pz")
+    print(f"nav → ({a.x:g}, {a.z:g}): {msg}; f{f0} → f{r.movie.frame}, at ({px:.2f}, {pz:.2f})  " + r.status_line())
+    r.close()
+    if not ok:
+        raise SystemExit(3)
 
 
 FIGHT_ACTIONS = ["A .*5", "(A .*6)x3", "U*6", "D*6", "L*6", "R*6", "B .*8", ".*6", "UB*8", "DB*8", "LB*8", "RB*8",
@@ -2593,14 +2978,31 @@ def main():
     p = sp.add_parser("walk", help="steer the player to (X, Z) camera-relative; stops on arrival, a stall, a map change or an event")
     p.add_argument("run"); p.add_argument("points", nargs="+", help="X Z [X Z ..]: waypoints"); p.add_argument("--tol", type=float, default=1.0)
     p.add_argument("--max", type=int, default=1800); p.add_argument("--stall", type=float, default=0.5); p.add_argument("--until")
-    p.add_argument("--avoid"); p.add_argument("--add", help="mask OR-ed in every tick (e.g. B to jump while walking)"); p.set_defaults(fn=cmd_walk)
+    p.add_argument("--avoid"); p.add_argument("--add", help="mask OR-ed in every tick (e.g. B to jump while walking)")
+    p.add_argument("--no-nav", action="store_true", help="on a stall just stop (default: `rd nav` around it)")
+    p.add_argument("--nav-time", type=float, default=60, help="the nav fallback's time limit (s)"); p.set_defaults(fn=cmd_walk)
     p = sp.add_parser("chase", help="steer to the nearest live actor (matching COND), re-targeted every --every ticks")
     p.add_argument("run"); p.add_argument("cond", nargs="?", help="pool condition, e.g. 'a_type in (1, 2)'")
     p.add_argument("--within", type=float, default=2.5); p.add_argument("--every", type=int, default=10); p.add_argument("--max", type=int, default=1200)
     p.add_argument("--stall", type=float, default=1.0, help="min distance gained on one target per --stall-ticks, else stop (exit 3)")
     p.add_argument("--stall-ticks", type=int, default=120)
     p.add_argument("--until"); p.add_argument("--avoid"); p.add_argument("--add", help="mask OR-ed in every tick")
-    p.add_argument("--pool", choices=("actor", "obj"), default="actor", help="obj = field objects (o_kind: stones 0-3, heal 87)"); p.set_defaults(fn=cmd_chase)
+    p.add_argument("--pool", choices=("actor", "obj"), default="actor", help="obj = field objects (o_kind: stones 0-3, heal 87)")
+    p.add_argument("--no-nav", action="store_true", help="on a stall just stop (default: `rd nav` to the target once per slot)")
+    p.add_argument("--nav-time", type=float, default=40, help="the nav fallback's time limit (s)"); p.set_defaults(fn=cmd_chase)
+    p = sp.add_parser("nav", help="route to (X, Z) around walls: A* on savestates over a learned cell graph (per map)")
+    p.add_argument("run"); p.add_argument("x", type=float, nargs="?"); p.add_argument("z", type=float, nargs="?")
+    p.add_argument("--tol", type=float, default=1.5); p.add_argument("--cs", type=float, default=4.0, help="cell size (x / z units)")
+    p.add_argument("--step", type=int, default=14, help="ticks per move"); p.add_argument("--patience", type=int, default=60)
+    p.add_argument("--hp-cost", type=float, default=30, help="ticks a lost hp costs the route (0 = ignore hits)")
+    p.add_argument("--learn", metavar="SRC", help="add the cells SRC's player walked (a run or a filed scenario; --lo / --hi frames) "
+                   "to the maps' graphs (RUN is then ignored: pass any name)")
+    p.add_argument("--lo", type=int); p.add_argument("--hi", type=int)
+    p.add_argument("--show", action="store_true", help="print the cells learned on this map (ASCII), with you and X Z"); p.add_argument("--avoid", help="prune moves where this turns true (e.g. 'hp < 25')")
+    p.add_argument("--time-limit", type=float, default=60); p.add_argument("--weight", type=float, default=3.0, help="A* heuristic weight (1 = shortest)")
+    p.add_argument("--jump", action="store_true", help="also try each direction with a jump (ledges, gaps)")
+    p.add_argument("--no-best", action="store_true", help="on failure stay put (default: go to the node nearest the goal)")
+    p.set_defaults(fn=cmd_nav)
     p = sp.add_parser("fight", help="kill live actors (COND) without losing hp: chase + search loop, bounded by --time")
     p.add_argument("run"); p.add_argument("cond", nargs="?", help="pool condition, e.g. 'a_type in (1, 2)'")
     p.add_argument("--time", type=float, default=140, help="wall seconds (call budget: loop the command)")

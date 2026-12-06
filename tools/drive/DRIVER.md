@@ -41,9 +41,13 @@ One command at a time per run (a run is locked while a command works).
 rd new R --from fresh | SCENARIO[@F] | RUN[:CK|@F] | save:PATH  [--force] [--ini sec.key=v,..]
 rd play R "SPEC" [--until EXPR] [--avoid EXPR] [--watch EXPR,EXPR] [--every N] [--rows N] [--changes]
 rd tap R "A" [--n 40] [--gap 8] [--until EXPR] [--text]     # (A .*gap) x n; --text = transcript (+ full-screen pictures)
-rd walk R X Z [X Z ..] [--tol 1] [--max 1800] [--stall 0.5] [--until E] [--avoid E] [--add MASK]   # steer, waypoints
-rd chase R [COND] [--within 2.5] [--every 10] [--max 1200] [--stall 1 --stall-ticks 120] [--add MASK] [--until E] [--avoid E]
-                 # to the nearest live actor; no progress on one target → "stalled on slot I" (unreachable), exit 3
+rd walk R X Z [X Z ..] [--tol 1] [--max 1800] [--stall 0.5] [--until E] [--avoid E] [--add MASK] [--no-nav]   # steer, waypoints
+                 # a stall, or a straight line the learned map says is not walkable → `rd nav` to the waypoint
+rd nav R X Z [--tol 1.5] [--avoid E] [--time-limit 60] [--hp-cost 30] [--jump]   # route around walls (A* on savestates)
+rd nav R --show [X Z]      rd nav R --learn RUN|SCENARIO [--lo F --hi F]          # the learned map (ASCII) / learn from play
+rd chase R [COND] [--within 2.5] [--every 10] [--max 1200] [--stall 1 --stall-ticks 120] [--add MASK] [--until E] [--avoid E] [--no-nav]
+                 # to the nearest live actor; a wall in the way (learned map, or a stall) → one `rd nav` per slot;
+                 # still no progress → "stalled on slot I" (unreachable), exit 3
                  # --pool obj: to the nearest field object instead (`rd chase R "o_kind == 0" --pool obj --within 0.8`, then `A`)
 rd fight R [COND] [--time 140] [--reach 6] [--chunk 12] [--hold 40] [--tl 30] [--tries 4] [--actions SPEC ..]
                  # kill COND actors without hp loss: chase + search loop (unreachable slots skipped); loop it
@@ -96,6 +100,18 @@ p_x p_z`; kind 3 = torch on Grand Staircase). Skeletons (Hall / Cave) revive unl
 does not finish them (find their downed state, then lock on + cast).
 **`walk(X, Z)`** = the U/D/L/R mask toward (X, Z) relative to the camera (re-read every tick): `{walk(10, -4)}*200`. `rd walk`
 wraps it (never nest `nearest()` inside `walk()`: the program overflows; `rd chase` re-targets on the host): stops on arrival, a stall (blocked: it prints where and the mask held), a map change, a scene change or an event start.
+
+## Navigation (`rd nav`)
+
+A* on in-process savestates: a node = a savestate in a 4×4-unit cell (6 on height); expanding one restores it and walks
+14 ticks in each of 8 **world** directions (`walk(px + dx, pz + dz)`), best direction first (partial expansion). Cost = ticks +
+`--hp-cost` (30) per hp lost: routes without hits win; `--avoid "hp < N"` forbids them. Every edge it walks is saved to
+`$CHF_EPHE/drive/nav/mapN.json` (the learned graph, shared by all runs); the next nav on that map is guided by it.
+Measured on the Cave (`leg-03b-terran@54900` → north corridor, 850-tick route, wine ~1,200 ticks/s): from scratch ~55 s,
+learned ~4–7 s. Arrival leaves the state there (the movie holds the path); a miss goes to the node nearest the goal
+(exit 3). A goal inside rock: it stops after `--patience` expansions without getting closer near it: `rd nav R --show X Z`
+draws what is walkable (`@` you, `G` goal; +x is LEFT). `walk` / `chase` / `fight` use it on their own; `--learn` adds
+a filed leg's trail to the graphs (map knowledge, not inputs). Ledges / gaps: `--jump`.
 
 ## Search
 
