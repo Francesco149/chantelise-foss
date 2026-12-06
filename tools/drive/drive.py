@@ -1466,6 +1466,42 @@ def walk_one(a, X, Z, last):
     return why == "arrived"
 
 
+def cmd_chase(a):
+    """steer toward the nearest live actor matching COND: the target is picked on the host every --every ticks and
+    steered with walk(x, z) on plain numbers (a nested nearest() inside walk() overflows the server's program limit).
+    Stops within --within of it, when none is left, on --until / --avoid, a map / scene change or an event start."""
+    r = Run(a.run)
+    cond = a.cond
+    sel = f"nearest(actor, {cond})" if cond else "nearest(actor)"
+    map0, sc0, ev0 = r.ev("map", "scene", "event")
+    avoid = f"map != {int(map0)} or scene != {int(sc0)}" + ("" if ev0 else " or event != 0") + (f" or ({a.avoid})" if a.avoid else "")
+    f0, why = r.movie.frame, "max ticks"
+    r.push_undo()
+    while r.movie.frame - f0 < a.max:
+        i = int(r.ev(sel)[0])
+        if i < 0:
+            why = "no target left"
+            break
+        tx, tz, d, ty = r.ev(f"at(actor, {i}, a_x)", f"at(actor, {i}, a_z)", f"at(actor, {i}, hypot(a_x - px, a_z - pz))",
+                             f"at(actor, {i}, a_type)")
+        if d < a.within:
+            why = f"within {a.within} of slot {i} (type {int(ty)}, distance {d:.2f})"
+            break
+        stop = f"hypot(({tx}) - px, ({tz}) - pz) < {a.within}" + (f" or ({a.until})" if a.until else "")
+        n = min(a.every, a.max - (r.movie.frame - f0))
+        mask = f"walk({tx}, {tz})" + (f" | {a.add}" if a.add else "")
+        o = r.play(f"{{{mask}}}*{n}", until=stop, avoid=avoid, quiet=True, undo=False)
+        if o["stop"] == "until" and a.until and r.ev(a.until)[0]:
+            why = "until"
+            break
+        if o["stop"] == "avoid":
+            m, sc, ev = r.ev("map", "scene", "event")
+            why = "map changed" if m != map0 else f"scene changed → {int(sc)}" if sc != sc0 else "event started" if (ev and not ev0) else "avoid"
+            break
+    print(f"chase {cond or 'any actor'}: {why} after {r.movie.frame - f0} ticks  " + r.status_line())
+    r.close()
+
+
 EXITS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "exits.json")
 
 
@@ -1928,6 +1964,13 @@ def cmd_search(a):
         if not a.cell:
             raise SystemExit("--cell TUPLE: what counts as a different situation, e.g. \"(scene, tsub, tcur, tfade)\" on the title "
                              "(no default cell for Chantelise yet: define `_cell` in the run's vars.json to set one)")
+    if not a.leave and not re.search(r"\b(map|scene)\b", a.goal):
+        # a goal that says nothing about map / scene must be reached HERE: leaving and coming back (a stage's back exit →
+        # world map → town respawn) "reaches" kill / position goals by reloading the map [RD leg02]
+        m0, s0 = r.ev("map", "scene")
+        guard = f"map != {int(m0)} or scene != {int(s0)}"
+        a.avoid = f"({a.avoid}) or {guard}" if a.avoid else guard
+        print(f"(search stays on map {int(m0)} / scene {int(s0)}: --leave lifts it, or name map / scene in the goal)")
     P = search_progs(r.vars, a)                        # before anything moves: a bad expression is just its message
     lv = r.attach()
     if r.ev(a.goal)[0]:
@@ -2434,6 +2477,10 @@ def main():
     p.add_argument("run"); p.add_argument("points", nargs="+", help="X Z [X Z ..]: waypoints"); p.add_argument("--tol", type=float, default=1.0)
     p.add_argument("--max", type=int, default=1800); p.add_argument("--stall", type=float, default=0.5); p.add_argument("--until")
     p.add_argument("--avoid"); p.add_argument("--add", help="mask OR-ed in every tick (e.g. B to jump while walking)"); p.set_defaults(fn=cmd_walk)
+    p = sp.add_parser("chase", help="steer to the nearest live actor (matching COND), re-targeted every --every ticks")
+    p.add_argument("run"); p.add_argument("cond", nargs="?", help="pool condition, e.g. 'a_type in (1, 2)'")
+    p.add_argument("--within", type=float, default=2.5); p.add_argument("--every", type=int, default=10); p.add_argument("--max", type=int, default=1200)
+    p.add_argument("--until"); p.add_argument("--avoid"); p.add_argument("--add", help="mask OR-ed in every tick"); p.set_defaults(fn=cmd_chase)
     p = sp.add_parser("exits", help="the current map's exits / doors (open or locked, distance, where to walk)"); p.add_argument("run")
     p.add_argument("-v", "--verbose", action="store_true"); p.set_defaults(fn=cmd_exits)
     p = sp.add_parser("tap"); p.add_argument("run"); p.add_argument("spec"); p.add_argument("--n", type=int, default=40); p.add_argument("--gap", type=int, default=8)
@@ -2469,6 +2516,7 @@ def main():
     p = sp.add_parser("undo"); p.add_argument("run"); p.set_defaults(fn=cmd_undo)
     p = sp.add_parser("rewind"); p.add_argument("run"); p.add_argument("--to", type=int); p.add_argument("--frames", type=int, default=0); p.set_defaults(fn=cmd_rewind)
     p = sp.add_parser("search"); p.add_argument("run"); p.add_argument("--goal", required=True); p.add_argument("--avoid"); p.add_argument("--cell")
+    p.add_argument("--leave", action="store_true", help="allow paths that change map / scene (default: avoided unless the goal names map / scene)")
     p.add_argument("--actions", nargs="+"); p.add_argument("--time-limit", type=float, default=60); p.add_argument("--refine", type=float, default=6)
     p.add_argument("--apply", action="store_true"); p.add_argument("--save"); p.add_argument("--seed", type=int, default=1); p.add_argument("--max-len", type=int, default=8)
     p.add_argument("--sticky", type=int, default=60); p.add_argument("-j", "--jobs", type=int, default=1, help="parallel sessions, one exploration each")

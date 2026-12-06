@@ -42,6 +42,7 @@ rd new R --from fresh | SCENARIO[@F] | RUN[:CK|@F] | save:PATH  [--force] [--ini
 rd play R "SPEC" [--until EXPR] [--avoid EXPR] [--watch EXPR,EXPR] [--every N] [--rows N] [--changes]
 rd tap R "A" [--n 40] [--gap 8] [--until EXPR] [--text]     # (A .*gap) x n; --text = transcript (+ full-screen pictures)
 rd walk R X Z [X Z ..] [--tol 1] [--max 1800] [--stall 0.5] [--until E] [--avoid E] [--add MASK]   # steer, waypoints
+rd chase R [COND] [--within 2.5] [--every 10] [--max 1200] [--add MASK] [--until E] [--avoid E]   # to the nearest live actor
 rd exits R [-v]  # this map's exits / doors: open or locked now, distance, where to walk (tools/drive/exits.json)
 rd status R      rd text R [--at-frame F]      rd eval R EXPR [EXPR..] [--at CK | --at-frame F] [--raw]
 rd scan R --from F [--to T] --watch "EXPR,EXPR" [--every N] [--changes] [--where EXPR] [--at-run RUN] [--fresh]
@@ -49,7 +50,7 @@ rd ram R list | read VA [NBYTES] | dwords VA [N] | str VA [N] | define NAME --ad
 rd ram R mark ; (act) ; rd ram R diff [--lo VA --hi VA] [--save NAME] [--minus NAME] [--show N]
 rd ck R save NAME | load NAME | list      rd undo R      rd rewind R --to F
 rd search R --goal EXPR --cell "(a, b)" [--avoid EXPR] [--actions SPEC ..] [--time-limit S] [--apply] [-j N]
-            [--score EXPR [--apply-best]] [--hold N [--hold-actions SPEC ..]]
+            [--score EXPR [--apply-best]] [--hold N [--hold-actions SPEC ..]] [--leave]
 rd look R [--at F,F]      rd strip R --from F --to F [--every N]       # PNGs: Read them
 rd verify R [--real]      rd check R TASK.md      rd lint TASK.md --on RUN..
 rd file R NAME      rd stop R | --all      rd ls
@@ -83,9 +84,10 @@ letters as masks (`A`, `UR`). `--watch` splits on top-level commas. State is rea
 `total(actor, EXPR[, COND])`, `minof / maxof / argmin / argmax(actor, KEY[, COND])`, `nearest(actor[, COND])` (slot index,
 −1 none; xz distance to the player), `nearest_dist(actor[, COND])` (inf none), `at(actor, I, EXPR)` (one slot; check
 `I >= 0` first). COND / KEY / EXPR read the slot through `a_type a_x a_z` or `s32(slot + 0x..)`. Example: the nearest
-green slime's x = `at(actor, nearest(actor, a_type == 11), a_x)`.
+green slime's x = `at(actor, nearest(actor, a_type == 11), a_x)`. Fields: `a_type`, live `a_x a_y a_z` (+0x3e0..; nearest uses
+these), home `a_hx a_hz` (+0x410 / +0x418: the spawn point), `a_hp` (+0x428).
 **`walk(X, Z)`** = the U/D/L/R mask toward (X, Z) relative to the camera (re-read every tick): `{walk(10, -4)}*200`. `rd walk`
-wraps it: stops on arrival, a stall (blocked: it prints where and the mask held), a map change, a scene change or an event start.
+wraps it (never nest `nearest()` inside `walk()`: the program overflows; `rd chase` re-targets on the host): stops on arrival, a stall (blocked: it prints where and the mask held), a map change, a scene change or an event start.
 
 ## Search
 
@@ -93,6 +95,8 @@ wraps it: stops on arrival, a stall (blocked: it prints where and the mask held)
 expanded with random macro-actions until the **goal** holds, then `--refine` s shortening the path.
 - **Cell** (required: no Chantelise default yet; or define `_cell` in the run's `vars.json`): what
   counts as a different situation. Put the mechanic's state in it (a cursor, a fade, a counter).
+- **Stays on the map:** a goal that names neither `map` nor `scene` gets `--avoid map != M or scene != S` added (a back exit
+  → world map → town reloads the map and "reaches" kill goals) — `--leave` lifts it.
 - **Avoid** every constraint that must survive. **On the title, always `--avoid "titem == 5 and
   tconfirm > 0"`**: confirming Quit Game ends the process (the session dies; the run is kept).
 - **Actions:** ~4–8-tick macros for the sub-goal: a menu = `--actions "U ." "D ." "A .*3" ".*4"`.
@@ -149,6 +153,12 @@ expanded with random macro-actions until the **goal** holds, then `--refine` s s
   `stage.idx` order (2..8 = Terran 1-1..1-7, EX). Names: `warp` / `warp_to` (map change pending), `leaving` (world-map
   exit), `clear`, `practice`, `mapscript`, `sbase` (save slot base: story bytes `u8(sbase + 14271)` ..). A door you find
   that `rd exits` lacks: report it (the orchestrator adds it to `exits.json`).
+
+- leg02 (2026-12-06, `tests/scenarios/leg-02-town-terran1`, 26,484 f): villager talks = speech bubbles (`event` 0); story bytes
+  `st_talk9 st_talk10 st_aira1 st_elma_out` (`u8(sbase + 1425x / 1426x)`); world map `wm_point wm_menu wm_sub wm_go`
+  (L from town → Terran Ruins, A → submenu, A on Story Mode → `map` 2); `money`; `banner` (clear banner, Elise frozen).
+  Enemy hits land (6 dmg in Terran 1-1). `rd tap --text` shows a bubble's start only (typed out later): read it a few
+  ticks on with `rd text`.
 
 ## What not to do
 

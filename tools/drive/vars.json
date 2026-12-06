@@ -167,22 +167,22 @@
    "stride": 2848,
    "n": 128,
    "live": "s32(slot + 0x424) != 0",
-   "x": "f32(slot + 0x410)",
-   "z": "f32(slot + 0x418)"
+   "x": "f32(slot + 0x3e0)",
+   "z": "f32(slot + 0x3e8)"
   },
-  "note": "actor array 0x57fd30, stride 2848 (0xb20), 128 slots (FUN_0042d050 loop); live = +0x424 != 0. Use with count / total / minof / maxof / argmin / argmax / nearest / nearest_dist / at; fields a_* below read `slot`. [RD leg01]"
+  "note": "actor array 0x57fd30, stride 2848 (0xb20), 128 slots (FUN_0042d050 loop); live = +0x424 != 0. Use with count / total / minof / maxof / argmin / argmax / nearest / nearest_dist / at; fields a_* below read `slot`. nearest / nearest_dist use the LIVE position +0x3e0 / +0x3e8 ([RD leg02]; was +0x410 / +0x418 = home). [RD leg01]"
  },
  "a_type": {
   "expr": "s32(slot + 0x420)",
-  "note": "actor +0x420 type: 11 green slime, 12 purple slime, 60 Aira event actor [RD leg01]. Only inside a pool function"
+  "note": "actor +0x420 type: 11 green slime, 12 purple slime, 60 Aira event actor [RD leg01]. Only inside a pool function; [RD leg02] 1 / 2 Terran 1-1 caterpillars / blue slimes (25), 12 also spawned by script 0x449b80 at the clear; town villagers 9, 10, 57, 58, 59"
  },
  "a_x": {
-  "expr": "f32(slot + 0x410)",
-  "note": "actor +0x410 x (player px space) [RD leg01]. Only inside a pool function"
+  "expr": "f32(slot + 0x3e0)",
+  "note": "actor +0x3e0 live x. [RD leg02] picture f22293: caterpillars around Elise while +0x410 stayed at the spawn. Only inside a pool function"
  },
  "a_z": {
-  "expr": "f32(slot + 0x418)",
-  "note": "actor +0x418 z [RD leg01]. Only inside a pool function"
+  "expr": "f32(slot + 0x3e8)",
+  "note": "actor +0x3e8 live z [RD leg02]. Only inside a pool function"
  },
  "camx": {
   "addr": "0x9b27580",
@@ -239,5 +239,73 @@
   "addr": "0x9dc0ff0",
   "type": "s32",
   "note": "target map of the pending map change (0x458c70 arg 1). Code-read"
+ },
+ "a_y": {
+  "expr": "f32(slot + 0x3e4)",
+  "note": "actor +0x3e4 live height [RD leg02]. Only inside a pool function"
+ },
+ "a_hx": {
+  "expr": "f32(slot + 0x410)",
+  "note": "actor +0x410 home / spawn x (was a_x until leg02) [RD leg01/02]. Only inside a pool function"
+ },
+ "a_hz": {
+  "expr": "f32(slot + 0x418)",
+  "note": "actor +0x418 home / spawn z [RD leg01/02]. Only inside a pool function"
+ },
+ "a_hp": {
+  "expr": "f32(slot + 0x428)",
+  "note": "actor +0x428 current HP (float); +0x42c max: 60 for Terran stage-1 enemies [RD leg02]. Only inside a pool function"
+ },
+ "money": {
+  "expr": "s32(sbase + 0x20)",
+  "event": true,
+  "note": "money (pix) = save slot +0x20. [RD leg02] 570 \u2192 890 picking up coins (10 each in Terran 1-1)"
+ },
+ "banner": {
+  "addr": "0x9b27404",
+  "type": "s32",
+  "note": "stage-clear banner countdown (sub-screen 0x446ff0 while > 0; Elise frozen): 120 \u2192 0 after `clear`, then 0x9b27408 = 120. [RD leg02]"
+ },
+ "wm_point": {
+  "addr": "0x9e88928",
+  "type": "s32",
+  "event": true,
+  "note": "world map: point under the cursor (0 town, 1 The Plains, 2 Terran Ruins; L from town \u2192 2). Code 0x477530 + [RD leg02]"
+ },
+ "wm_menu": {
+  "addr": "0x9e88930",
+  "type": "s32",
+  "event": true,
+  "note": "world map: point submenu open (1). [RD leg02]"
+ },
+ "wm_sub": {
+  "addr": "0x9e8892c",
+  "type": "s32",
+  "note": "world map: submenu cursor (0 = Story Mode). [RD leg02]: A on Story Mode \u2192 map 2"
+ },
+ "wm_go": {
+  "addr": "0x9e88920",
+  "type": "s32",
+  "note": "world map: going (a choice confirmed). [RD leg02]"
+ },
+ "st_talk9": {
+  "expr": "u8(sbase + 14252)",
+  "event": true,
+  "note": "story byte save slot +14252: villager type 9 (near (7, -7)) talk done, all 4 bubbles. [RD leg02] ram mark/diff"
+ },
+ "st_talk10": {
+  "expr": "u8(sbase + 14253)",
+  "event": true,
+  "note": "story byte save slot +14253: villager type 10 (near (-24, 10)) talk done. [RD leg02] ram mark/diff"
+ },
+ "st_aira1": {
+  "expr": "u8(sbase + 14268)",
+  "event": true,
+  "note": "story byte save slot +14268: Aira's door Ch1 event (bed scene \u2192 morning); gate: 14268 == 0 and 14252 and 14253. [RD leg02] ram mark/diff"
+ },
+ "st_elma_out": {
+  "expr": "u8(sbase + 14269)",
+  "event": true,
+  "note": "story byte save slot +14269: Elma's door (44.2, -4.2) 'CURRENTLY OUT' (also sets +14260). [RD leg02] ram mark/diff"
  }
 }
