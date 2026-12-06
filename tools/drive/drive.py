@@ -1918,12 +1918,14 @@ def cmd_fight(a):
 
     r = Run(a.run)
     skip = set()
+    avx = f" or ({a.avoid})" if a.avoid else ""                  # [RD leg04] e.g. --avoid "py < 15": stay on a ledge
     def sel():
         c = " and ".join([f"({a.cond})"] * bool(a.cond) + [f"slot != {0x57fd30 + 2848 * i}" for i in sorted(skip)])
         return c
     def ev(*e):
         return r.ev(*e)
     t0, f_start, fails, kills = time.time(), r.movie.frame, 0, 0
+    f_floor = f_start
     def tl_left():                                             # [RD leg03b] --time overran to ~290 s: cap each search
         return f"{max(5.0, min(a.tl, a.time - (time.time() - t0))):.0f}"   # by what is left of it
     c0 = sel()
@@ -1942,15 +1944,21 @@ def cmd_fight(a):
             break
         if d > a.reach:
             r = Run(a.run); i0 = int(r.ev(f"nearest(actor, {c})" if c else "nearest(actor)")[0]); r.close()
-            out = rd("chase", a.run, *([c] if c else []), "--within", str(a.reach), "--max", "400", "--avoid", f"hp < {hp0}")
+            out = rd("chase", a.run, *([c] if c else []), "--within", str(a.reach), "--max", "400", "--avoid", f"hp < {hp0}" + avx)
             m = re.search(r"stalled on slot (\d+)", out)
             if m:
                 skip.add(int(m.group(1)))
                 print(f"f{int(f0)} slot {m.group(1)} unreachable by walking: skipped (lock on + magic, or walk around)", flush=True)
+            if a.avoid:                                        # [RD leg04] the chase ran into --avoid (fell off a ledge): undo, skip the slot
+                r = Run(a.run); bad = r.ev(a.avoid)[0]; r.close()
+                if bad:
+                    rd("undo", a.run); skip.add(i0)
+                    print(f"f{int(f0)} chasing slot {i0} hit --avoid: undone, slot skipped", flush=True)
+                    continue
             r = Run(a.run); hp1 = r.ev("hp")[0]; r.close()
             if hp1 < hp0:                                      # [RD leg03b] was undo + an unguarded ".*10": hp ratcheted to 0
                 rd("undo", a.run)                              # approach by search instead (dodges), else skip the slot
-                out = rd("search", a.run, "--goal", f"{nd} <= {a.reach}", "--avoid", f"hp < {hp0}",
+                out = rd("search", a.run, "--goal", f"{nd} <= {a.reach}", "--avoid", f"hp < {hp0}" + avx,
                          "--cell", f"(int(px//3), int(pz//3), {cnt})", "--score", f"-{nd}",
                          "--actions", "U*6", "D*6", "L*6", "R*6", "UB*8", "DB*8", "LB*8", "RB*8", ".*6",
                          "--seed", str(random.randint(1, 10 ** 6)), "--time-limit", tl_left(), "--apply")
@@ -1960,7 +1968,7 @@ def cmd_fight(a):
                       + ("found" if "found: true" in out else "failed: slot skipped"), flush=True)
             continue
         best = fails >= a.tries
-        out = rd("search", a.run, "--goal", f"{cnt} < {int(n0)} or {tot} <= {tv - a.chunk}", "--avoid", f"hp < {hp0}",
+        out = rd("search", a.run, "--goal", f"{cnt} < {int(n0)} or {tot} <= {tv - a.chunk}", "--avoid", f"hp < {hp0}" + avx,
                  "--cell", f"(int(px//3), int(pz//3), {cnt}, int({tot})//5)", "--score", f"-{tot} - 3*{nd}",
                  "--actions", *(a.actions or FIGHT_ACTIONS), "--seed", str(random.randint(1, 10 ** 6)), "--hold", str(a.hold),
                  "--time-limit", tl_left(), "--settle", str(a.hold), "--apply-best" if best else "--apply")
@@ -1970,9 +1978,10 @@ def cmd_fight(a):
         print(f"f{int(f1)} {int(n0)} -> {int(n1)} left, hp {hp0:g} -> {hp1:g}: {'found' if ok else 'best kept' if best else 'fail'}", flush=True)
         if ok or best:
             fails = 0
+            f_floor = int(f1)                                  # [RD leg04] never rewind past a kept success (it undid kills)
         else:
             fails += 1
-            back = max(f_start, int(f0) - 60 * fails)
+            back = max(f_start, f_floor, int(f0) - 60 * fails)
             if back < int(f0):
                 rd("rewind", a.run, "--to", str(back))
     r = Run(a.run)
@@ -3008,7 +3017,9 @@ def main():
     p.add_argument("--time", type=float, default=140, help="wall seconds (call budget: loop the command)")
     p.add_argument("--reach", type=float, default=6.0); p.add_argument("--chunk", type=float, default=12, help="damage that counts as progress")
     p.add_argument("--hold", type=int, default=40); p.add_argument("--tl", type=float, default=30, help="search --time-limit")
-    p.add_argument("--tries", type=int, default=4); p.add_argument("--actions", nargs="+"); p.set_defaults(fn=cmd_fight)
+    p.add_argument("--tries", type=int, default=4); p.add_argument("--actions", nargs="+")
+    p.add_argument("--avoid", help="extra BAD condition for every chase / search (or-ed with hp loss), e.g. 'py < 15' [RD leg04]")
+    p.set_defaults(fn=cmd_fight)
     p = sp.add_parser("exits", help="the current map's exits / doors (open or locked, distance, where to walk)"); p.add_argument("run")
     p.add_argument("-v", "--verbose", action="store_true"); p.set_defaults(fn=cmd_exits)
     p = sp.add_parser("tap"); p.add_argument("run"); p.add_argument("spec"); p.add_argument("--n", type=int, default=40); p.add_argument("--gap", type=int, default=8)
