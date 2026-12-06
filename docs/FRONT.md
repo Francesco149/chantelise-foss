@@ -113,8 +113,10 @@ guarded re-approach + search time cap. Still lacking: navigation for winding map
 / `scan --from` before the first checkpoint replay from boot (~135 s: call budget), no "lock onto slot N" helper, `rd walk` needs
 `--` before a negative first waypoint.
 
-★ **Next: leg 4** (Ch2 town from `leg-03b-terran`): walkthrough §Ch2 town (Elma's event, Aira's new stock, church) → Ignan Ruins
-(fire; Volcanic Crab, weak water). Before it: the navigation gap (a waypoint graph / grid search in `rd walk`) and equip a 3rd item.
+★ **Next: driver navigation** (owner 2026-12-06: fix before leg 4): `rd walk` / `chase` / `fight` route around walls on winding maps
+(Cave: straight lines stall) — a waypoint graph or grid search over walkable cells learned from play; test on `leg-03b-terran`'s Cave.
+Then **leg 4** (Ch2 town from `leg-03b-terran`): walkthrough §Ch2 town (Elma's event, Aira's new stock, church) → Ignan Ruins
+(fire; Volcanic Crab, weak water); equip a 3rd item.
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),
@@ -143,6 +145,8 @@ Then 0.8 (gates skeleton), 0.9 (retail_data / sysapi / call gates / first replac
 ## Owner decisions
 - 2026-12-05: CPUID pin stays the **unified MMX-only path** (D3DX8 x87 / MMX on every host,
   `tools/rhost/rh_pin.c`); an SSE-path reference can be added later as a second pin profile.
+- 2026-12-06: navigation in the driver is fixed **before** leg 4.
+- 2026-12-06: repo public (`Francesco149/chantelise-foss`) + Pages showcase live (old-school, information-dense design; owner).
 - 2026-12-05: the GitHub repo + Pages showcase go **public once at least a couple of legs are played**
   (then: create `Francesco149/chantelise-foss`, push, Pages source "GitHub Actions"; small JPEG frames
   from agent runs on the site, clips as release assets). Until then local only.

@@ -1,25 +1,117 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>chantelise-foss — a frame-accurate Chantelise engine</title>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>chantelise-foss :: frame-accurate Chantelise engine reimplementation</title>
 <style>
-body{font:16px/1.55 system-ui,sans-serif;max-width:860px;margin:2em auto;padding:0 1em;color:#1d1d24;background:#fbfaf7}
-h1{font-size:1.9em;margin-bottom:.2em}h2{margin-top:2em;border-bottom:2px solid #e3dccb}
-.dim{color:#777}.chart{width:100%;height:auto}.chart .bg{fill:#ece7da}.chart .ex{fill:#3d7a3a}.chart .fz{fill:#9ccf6a}
-.chart .lab{font-size:10px;text-anchor:middle;fill:#555}.chart .lab.l{text-anchor:start}.chart .cut{stroke:#b33;stroke-dasharray:4 3}
-.legend span{display:inline-block;width:12px;height:12px;vertical-align:middle}.legend .ex{background:#3d7a3a}
-.legend .fz{background:#9ccf6a}.legend .bg{background:#ece7da}img{max-width:100%;border-radius:4px}
-.tl li,.legs li{margin:.4em 0}code{background:#eee;padding:0 .2em}
-</style></head><body>
-<h1>chantelise-foss</h1>
-<p class="dim">An open-source, frame-accurate, documented drop-in replacement for <i>Chantelise — A Tale of
-Two Sisters</i> (EasyGameStation / Carpe Fulgur). You bring your own copy of the game; we ship no game
-data. Every function will be verified against the original running inside our host on identical input.</p>
-<section><h2>One engine, two games</h2>
-<p>Chantelise (2009) is built on the same EasyGameStation engine as Recettear (2007). Both exes were
-exported by the same IDA pipeline and matched function by function. <b>1332</b> of Chantelise's functions
-have a Recettear twin (52 % of all code bytes). The statically linked libraries match almost
-completely; in the game code, <b>3.0 %</b> of the bytes are byte-identical and <b>24.4 %</b> have a
-twin once codegen differences are allowed for. The rest is Chantelise's own action-RPG half.</p>
+body{margin:0;background:#d4d0c8;font:12px/1.45 Verdana,Tahoma,Geneva,sans-serif;color:#000}
+#wrap{width:1200px;margin:10px auto;background:#fff;border:1px solid #808080}
+#top{background:#000080;color:#fff;padding:6px 10px;border-bottom:3px solid #c0c0c0}
+#top h1{font:bold 20px Georgia,'Times New Roman',serif;margin:0}#top .sub{font-size:11px;color:#c0c8ff}
+#bar{background:#c0c0c0;border-bottom:1px solid #808080;padding:2px 10px;font-size:11px}
+td.nav{width:170px;vertical-align:top;background:#eeeee6;border-right:1px solid #a0a0a0;padding:8px;font-size:11px}
+td.nav b{display:block;margin-top:8px;color:#000080}td.nav a{display:block}
+td.main{vertical-align:top;padding:8px 12px}p{margin:4px 0 6px}
+h2{font:bold 13px Verdana,sans-serif;background:#dcdcf0;border:1px solid #9999bb;padding:2px 6px;margin:16px 0 6px;color:#000080}
+h2:first-child{margin-top:0}
+a{color:#0000cc}a:visited{color:#551a8b}
+table.d{border-collapse:collapse;width:100%;margin:4px 0}
+table.d th,table.d td{border:1px solid #a0a0a0;padding:2px 5px;vertical-align:top;font-size:11px;text-align:left}
+table.d th{background:#e8e8e8}table.d td:first-child{white-space:nowrap}td.ok{background:#d8f0d0}td.mid{background:#fff4c0}td.no{background:#f4d4d4}
+.warn{border:2px solid #b00000;background:#fff0f0;padding:6px 8px;margin:6px 0}
+.warn b.t{color:#b00000}
+table.shots{border-collapse:collapse}table.shots td{border:1px solid #a0a0a0;padding:3px;width:320px;vertical-align:top;font-size:10px}
+table.shots img{display:block;width:320px;height:240px;border:0}
+.dim{color:#666}.small{font-size:10px}code,tt{font:11px 'Courier New',monospace;background:#f2f2f2}
+ul{margin:4px 0 4px 18px;padding:0}li{margin:1px 0}
+.chart{width:100%;max-height:300px;border:1px solid #a0a0a0;background:#fafafa}.chart .bg{fill:#e0e0e0}.chart .ex{fill:#006000}
+.chart .fz{fill:#80c040}.chart .lab{font:9px Verdana,sans-serif;text-anchor:middle;fill:#333}.chart .lab.l{text-anchor:start}
+.chart .cut{stroke:#c00000;stroke-dasharray:3 2}
+.legend span{display:inline-block;width:10px;height:10px;border:1px solid #666;vertical-align:middle}
+.legend .ex{background:#006000}.legend .fz{background:#80c040}.legend .bg{background:#e0e0e0}
+#foot{border-top:1px solid #808080;background:#eeeee6;padding:4px 10px;font-size:10px;color:#444}
+</style></head><body><div id="wrap">
+<div id="top"><h1>chantelise-foss</h1><span class="sub">an open-source, frame-accurate reimplementation of the
+<i>Chantelise &mdash; A Tale of Two Sisters</i> engine &nbsp;::&nbsp; preservation / reverse engineering</span></div>
+<div id="bar">last updated 2026-12-06 &nbsp;|&nbsp; phase 0 (foundation) &nbsp;|&nbsp; <b>not playable</b> &nbsp;|&nbsp;
+<a href="https://github.com/Francesco149/chantelise-foss">source on GitHub</a> &nbsp;|&nbsp; MIT (our code only)</div>
+<table cellspacing="0" cellpadding="0" width="100%"><tr><td class="nav"><b>this page</b><a href="#what">What is this?</a><a href="#status">Status</a><a href="#shots">Screenshots</a><a href="#legs">Agent campaign</a><a href="#how">Verification</a><a href="#found">Findings</a><a href="#overlap">Engine overlap</a><a href="#road">Roadmap</a><a href="#log">Timeline</a><a href="#legal">Legal / FAQ</a><b>docs</b><a href="https://github.com/Francesco149/chantelise-foss/blob/master/README.md">README</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/FRONT.md">FRONT (open work)</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/PROGRESS.md">PROGRESS</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/plans/phase0-foundation.md">Phase 0 plan</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/findings/engine-overlap.md">Engine overlap</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/game/walkthrough.md">Walkthrough (agents)</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tools/drive/DRIVER.md">rd driver card</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tools/rhost/README.md">rhost</a>
+<b>siblings</b><a href="https://github.com/Francesco149/openrecet">openrecet</a><a href="https://github.com/Francesco149/OpenSummoners">OpenSummoners</a><a href="https://github.com/Francesco149/DioramaEngine">DioramaEngine</a>
+<b>numbers</b>functions: 2,334<br>Recettear twins: 1,332<br>ported: 0<br>scenarios: 7<br>agent frames: 75,104</td>
+<td class="main"><h2><a name="what"></a>What is this?</h2>
+<p><b>chantelise-foss</b> is an open-source C reimplementation, in progress, of the engine of <i>Chantelise &mdash; A Tale
+of Two Sisters</i> (EasyGameStation 2009; English release by Carpe Fulgur 2011, Steam). The goal is a drop-in
+replacement for <tt>chantelise.exe</tt> that behaves like the original <b>frame for frame</b>, reads the game data from
+your own copy, and is fully documented. It is a preservation and reverse-engineering project. It ships no game assets
+and no decompiled code. Chantelise runs on the same engine as <i>Recettear</i>, so it builds on the sibling project
+<a href="https://github.com/Francesco149/openrecet">openrecet</a>.</p>
+<div class="warn"><b class="t">EARLY STATE &mdash; NOTHING PLAYABLE.</b> As of 2026-12-06 the project is in <b>Phase 0</b> (the verification
+foundation). <b>None of the game is reimplemented yet.</b> There is nothing to download or run as a player. So far
+the work is (1) a harness that runs the <i>original</i> exe deterministically inside our own process, (2) tools that let AI
+agents play the original inside that harness, and (3) recorded, re-verified playthroughs that the port will have to
+reproduce exactly. Everything shown on this page is the <i>original game</i> running under our harness, not our code.</div>
+
+<h2><a name="status"></a>Status by component</h2><table class="d"><tr><th>component</th><th>state</th><th>notes</th></tr>
+<tr><td>Exe identity + unpack</td><td class="ok"><b>done</b></td><td>SteamStub 2.1 removed by our own unpacker (Steamless crashes on it); boots without Steam.</td></tr>
+<tr><td>IDA export + Recettear crosswalk</td><td class="ok"><b>done</b></td><td>2,334 functions; 1,332 matched to Recettear&#x27;s exe.</td></tr>
+<tr><td>rhost (retail inside our process)</td><td class="ok"><b>working</b></td><td>Deterministic run to run; Windows real devices, Windows headless and wine headless end in the same state hash on every scenario.</td></tr>
+<tr><td>rd (agent driver)</td><td class="ok"><b>working</b></td><td>Savestates, undo, named RAM, search, walk / chase / fight, on-screen text, pictures, verify, check.</td></tr>
+<tr><td>Corpus gate</td><td class="ok"><b>working</b></td><td>7 scenarios × 4 host/device kinds: end state, state-hash series, framebuffer-hash chain.</td></tr>
+<tr><td>Agent campaign</td><td class="ok"><b>Chapter 1</b></td><td>4 legs, 75,104 frames (≈ 21 min of game time at 60 fps).</td></tr>
+<tr><td>Shadow / replace hooks (per-function checks)</td><td class="no"><b>not started</b></td><td>Phase 0.9: the first ported function with an evidence line.</td></tr>
+<tr><td>C port of the game</td><td class="no"><b>0 functions</b></td><td>Nothing of the game is reimplemented yet.</td></tr>
+<tr><td>Standalone exe (no retail code executed)</td><td class="no"><b>not started</b></td><td>Phase 0.10: skeleton + prover.</td></tr>
+<tr><td>Playable build</td><td class="no"><b>no</b></td><td>Nothing to download. You cannot play Chantelise with this yet.</td></tr>
+</table>
+<h2><a name="shots"></a>Screenshots (original game, agent-driven, inside rhost)</h2>
+<p class="small dim">Frames rendered from the recorded agent runs (real Direct3D 8 on the reference Windows machine),
+downscaled to 320&times;240 JPEG for documentation. The game and its art &copy; EasyGameStation / Carpe Fulgur.</p>
+<table class="shots">
+<tr><td><img src="img/leg01-f003623.jpg" alt="Meadow tutorial: the first sword combo on green slimes."><b>leg 01, f3623</b> &mdash; Meadow tutorial: the first sword combo on green slimes.</td><td><img src="img/leg01-f015934.jpg" alt="The Plains, Tutorial 3."><b>leg 01, f15934</b> &mdash; The Plains, Tutorial 3.</td><td><img src="img/leg01-f018069.jpg" alt="Cozy Town, right after the first save."><b>leg 01, f18069</b> &mdash; Cozy Town, right after the first save.</td></tr>
+<tr><td><img src="img/leg02-f022306.jpg" alt="Terran Ruins 1-1: the first hit ever taken (30 → 24 HP), used to validate the hp address."><b>leg 02, f22306</b> &mdash; Terran Ruins 1-1: the first hit ever taken (30 → 24 HP), used to validate the hp address.</td><td><img src="img/leg03-f029535.jpg" alt="Ruined Main Gate: surrounded by caterpillars."><b>leg 03a, f29535</b> &mdash; Ruined Main Gate: surrounded by caterpillars.</td><td><img src="img/leg03-f045046.jpg" alt="A one-stone wind spell (Thunderball, 178) on an eyeball out of sword reach."><b>leg 03a, f45046</b> &mdash; A one-stone wind spell (Thunderball, 178) on an eyeball out of sword reach.</td></tr>
+<tr><td><img src="img/leg03b-f055110.jpg" alt="The Cave: the winding map where straight-line chasing stalls."><b>leg 03b, f55110</b> &mdash; The Cave: the winding map where straight-line chasing stalls.</td><td><img src="img/leg03b-f073700.jpg" alt="Terran Golem: green-then-red cast, 488 damage."><b>leg 03b, f73700</b> &mdash; Terran Golem: green-then-red cast, 488 damage.</td><td><img src="img/leg03b-f075104.jpg" alt="Back in town after the boss: third equipment slot open."><b>leg 03b, f75104</b> &mdash; Back in town after the boss: third equipment slot open.</td></tr>
+</table>
+<h2><a name="legs"></a>The agent campaign</h2>
+<p>Agents (Claude Code subagents) play the original game through <tt>rd</tt>, following routes taken from the guides.
+Each <b>leg</b> starts from the previous leg's end state and has a task file of ordered goals written over named game state
+(e.g. <tt>map == 7 and boss_live == 2</tt>). A leg is accepted when <tt>rd check</tt> passes and a fresh replay of the
+inputs ends in the same state hash as the live session. It is then filed as a regression scenario that the port must
+reproduce. Total so far: <b>75,104 frames</b> (&asymp; 21 min at 60 fps).</p>
+<table class="d"><tr><th>leg</th><th>route</th><th>frames</th><th>goals</th><th>scenario</th><th>date</th></tr>
+<tr><td>01</td><td>Meadow tutorial → Tutorials 1–3 → Cozy Town, first save</td><td>0&ndash;18,069</td><td>11</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-01-plains/trace.jsonl">leg-01-plains</a></td><td>2026-12-06</td></tr>
+<tr><td>02</td><td>Ch1 town story (villagers, Aira, Elma) → world map → Terran Ruins 1-1: first damage taken, stage cleared</td><td>18,069&ndash;26,484</td><td>9</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-02-town-terran1/trace.jsonl">leg-02-town-terran1</a></td><td>2026-12-06</td></tr>
+<tr><td>03a</td><td>Terran Ruins 1-2 Ruined Main Gate → 1-3 Grand Staircase cleared → Hall</td><td>26,484&ndash;45,447</td><td>5</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-03a-terran/trace.jsonl">leg-03a-terran</a></td><td>2026-12-06</td></tr>
+<tr><td>03b</td><td>Hall → Cave → Terran Golem defeated (1500 HP) → back in town: Chapter 1 complete</td><td>45,447&ndash;75,104</td><td>7</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-03b-terran/trace.jsonl">leg-03b-terran</a></td><td>2026-12-06</td></tr>
+</table><p class="small">Next: fix navigation on winding maps in the driver, then leg 4 (Chapter 2 town &rarr; Ignan Ruins).</p>
+<h2><a name="how"></a>How verification works</h2>
+<ul>
+<li><b>rhost</b>: the user's own <tt>chantelise.exe</tt> (unpacked) is loaded and run <b>inside our process</b>. One virtual
+clock tick per Present, scripted DirectInput 8, silent DirectSound, fixed heap / handles / stack, hermetic files, pinned CPUID
+and display modes. Same save + same input &rArr; same game-state hash.</li>
+<li><b>Headless devices</b>: fake D3D8 / DSound that answer like the reference adapter. Windows real devices, Windows
+headless and wine headless all end in the same state hash on every scenario.</li>
+<li><b>Corpus gate</b>: for every scenario, on 4 host/device kinds, the end state plus a series of state hashes and framebuffer
+hashes every 600 frames. Any change to the harness or (later) the port has to keep them.</li>
+<li><b>Porting loop</b> (from Phase 0.9): read the function, write the C port with retail data layouts, run it <i>beside</i>
+the original on every call (shadow) and <i>instead of</i> it (replace: same end state, same pixels). Each port commit
+carries an evidence line.</li>
+<li><b>Standalone</b> (the product): the exe's <tt>.text</tt> replaced by INT3, only the data sections of your copy used,
+every executed instruction ours, gated by the same corpus.</li>
+</ul>
+<h2><a name="found"></a>Selected findings so far</h2>
+<ul>
+<li>Engine: same EGS engine as Recettear; D3DX8, libpng, zlib and the MSVC6 CRT statically linked (<a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/findings/engine-overlap.md">engine-overlap</a>).</li>
+<li>Exits are hard-coded per map in a script switch (coordinate thresholds / door points), not a table (<a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/findings/map-exits.md">map-exits</a>).</li>
+<li>Magic stones: kinds 0 green / 1 yellow / 2 red / 3 blue; the <i>first</i> stone loaded sets the element. Green then
+red did 475&ndash;508 on the Terran Golem, red then green 82 (<a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/game/mechanics.md">mechanics</a>).</li>
+<li>Skeletons: a sword kill on actor types 3 / 38 sets a downed flag, refills HP and stands back up after 100 ticks. Only a
+magic killing blow is final (<a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/findings/field-state.md">field-state</a>).</li>
+<li>Terran Golem: body 1500 HP, arms 350 each; its defeat kills every other actor 60 ticks later (<a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/game/bosses.md">bosses</a>).</li>
+<li>Harness quirks fixed on the way: CRT command-line pointer and exception filter leaking the host build into game
+memory; D3D object pointers in game memory classified by type (<a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/findings/rhost-boot.md">rhost-boot</a>).</li>
+</ul>
+<h2><a name="overlap"></a>One engine, two games</h2>
+<p>Both exes were exported by the same IDA pipeline and matched function by function. <b>1332</b> of Chantelise's
+2334 functions have a Recettear twin (52% of code bytes). The static libraries match almost completely. In the game code,
+<b>3.0%</b> of the bytes are identical and <b>24.4%</b> have a twin once codegen differences are allowed for. The rest is
+Chantelise's own action-RPG half.</p>
 <svg viewBox="0 0 760 260" class="chart" role="img" aria-label="overlap per 64 KB of code">
 <rect x="32.0" y="20" width="46.0" height="200" class="bg"><title>0x400000: 125 fns, 64159 B</title></rect>
 <rect x="32.0" y="212.5" width="46.0" height="7.5" class="ex"/>
@@ -80,12 +172,29 @@ twin once codegen differences are allowed for. The rest is Chantelise's own acti
 <line x1="420.0" x2="420.0" y1="10" y2="220" class="cut"/>
 <text x="420.0" y="14" class="lab l">game code ←  → static libs (D3DX8, libpng, zlib, CRT)</text>
 <text x="380" y="256" class="lab">VA (×64 KB)</text></svg>
-<p class="legend"><span class="ex"></span> identical code &nbsp; <span class="fz"></span> same function, different codegen
-&nbsp; <span class="bg"></span> no Recettear twin</p></section>
-<section><h2>The agent campaign</h2>
-<p>Not started. Agents will play the game from a fresh save inside the verification host, leg by leg; every leg becomes a test the port must pass frame for frame.</p>
-</section><section><h2>Timeline</h2><ul class='tl'><li><span class='dim'>2026-12-05</span> <b>Project founded</b> — Exe identified and unpacked (SteamStub 2.1, boots without Steam); both exes exported with one IDA pipeline; engine overlap with Recettear measured; methodology carried over from openrecet, OpenSummoners and DioramaEngine.</li></ul></section>
-<footer class="dim"><p>Sibling projects: <a href="https://github.com/Francesco149/openrecet">openrecet</a>
-(Recettear, same engine), <a href="https://github.com/Francesco149/DioramaEngine">DioramaEngine</a>,
-<a href="https://github.com/Francesco149/OpenSummoners">OpenSummoners</a>. MIT licensed (our code only).</p></footer>
-</body></html>
+<p class="legend small"><span class="ex"></span> identical code &nbsp; <span class="fz"></span> same function, different codegen
+&nbsp; <span class="bg"></span> no Recettear twin</p>
+<h2><a name="road"></a>Roadmap (Phase 0)</h2>
+<table class="d"><tr><th>#</th><th>item</th><th>state</th></tr>
+<tr><td>0.1&ndash;0.3</td><td>repo, exe identity + unpack, IDA export + crosswalk</td><td class="ok">done</td></tr>
+<tr><td>0.4</td><td>archive reader verified against the exe's</td><td class="mid">extractor reads all 952 entries; port reader pending</td></tr>
+<tr><td>0.5&ndash;0.7</td><td>knowledge pack, rhost fork, headless devices, savestates, rd</td><td class="ok">done</td></tr>
+<tr><td>0.8</td><td>gates: state-hash series, fb-hash, per-scenario volatile, corpus bless/check</td><td class="mid">corpus works; hookbisect, undef record/feed pending</td></tr>
+<tr><td>0.9</td><td>retail data bindings, sysapi, call gates, first replace hook</td><td class="no">next after the driver work</td></tr>
+<tr><td>0.10</td><td>standalone skeleton, survey, prover</td><td class="no">not started</td></tr>
+<tr><td>0.11</td><td>game knowledge base + agent legs</td><td class="ok">Chapter 1 done</td></tr>
+<tr><td>0.12</td><td>CI, this page</td><td class="mid">page live; CI pending</td></tr>
+</table>
+<h2><a name="log"></a>Timeline</h2><table class="d"><tr><th>date</th><th>what</th></tr><tr><td>2026-12-06</td><td><b>Chapter 1 played by agents</b> &mdash; Legs 1–3: tutorial → town → Terran Ruins → Terran Golem, 75,104 frames, each leg re-verified (rd check + a fresh replay matching the live session) and filed as a regression scenario.</td></tr><tr><td>2026-12-06</td><td><b>Corpus gate</b> &mdash; Every scenario&#x27;s end state, state-hash series and framebuffer-hash chain blessed on four host / device combinations; device pointers in game memory classified by type so hashes stay comparable.</td></tr><tr><td>2026-12-05</td><td><b>rd: agents drive the game</b> &mdash; An agent-facing driver (savestates, undo, RAM names, search, on-screen text, pictures) on top of rhost; title, prologue and first dialogue scripted and filed as scenarios.</td></tr><tr><td>2026-12-05</td><td><b>rhost boots retail deterministically</b> &mdash; The original exe runs inside our host process with a virtual clock, scripted input and pinned host state: the same input gives the same state hash on Windows and under wine; fake (headless) D3D/DSound devices give the same hash as real ones.</td></tr><tr><td>2026-12-05</td><td><b>Project founded</b> &mdash; Exe identified and unpacked (SteamStub 2.1, boots without Steam); both exes exported with one IDA pipeline; engine overlap with Recettear measured; methodology carried over from openrecet, OpenSummoners and DioramaEngine.</td></tr></table>
+<h2><a name="legal"></a>Legal / FAQ</h2>
+<ul>
+<li><b>Can I play Chantelise with this?</b> No, not yet (see status). When it exists, you will need your own copy of the game.</li>
+<li><b>What is in the repo?</b> Our code (MIT), docs, and input recordings (button masks per frame) of the agent runs. No
+game assets, no decompiled code, no saves, no crosswalk tables derived from the binaries.</li>
+<li><b>Who writes it?</b> AI agents (Claude) under the owner's direction, with the methodology carried over from
+openrecet, OpenSummoners and DioramaEngine. Commits carry the model name.</li>
+<li>Chantelise &copy; EasyGameStation; English release &copy; Carpe Fulgur. Not affiliated with either.</li>
+</ul></td></tr></table>
+<div id="foot">Generated by <tt>tools/showcase/build.py</tt> from committed data. No game data is hosted here apart from
+small documentation screenshots of the original game.</div>
+</div></body></html>

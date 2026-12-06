@@ -9,9 +9,15 @@ This is an **educational reverse-engineering and game-preservation project**. It
 assets, no decompiled binary and no copyrighted content**: you bring your own copy of the game. MIT
 licensed (our code only; no rights to the original game are granted).
 
-**Showcase:** GitHub Pages, built from `site/` (`tools/showcase/build.py`).
+**Showcase:** <https://francesco149.github.io/chantelise-foss/> (built from `site/` by `tools/showcase/build.py`).
 
-## Status (2026-12-05): Phase 0, the foundation
+## Status (2026-12-06): Phase 0, the foundation — nothing playable yet
+
+**No part of the game is reimplemented yet.** What exists is the verification foundation: the original exe running
+deterministically inside our process (rhost), an agent driver on top of it (`rd`), a corpus gate, and agent
+playthroughs of Chapter 1 (4 legs, 75,104 frames: tutorial → town → Terran Ruins → Terran Golem) filed as the
+regression scenarios the port will have to reproduce frame for frame.
+
 
 - The Steam exe is identified and unpacked (SteamStub 2.1; our `tools/setup/unsteamstub21.py`, since
   Steamless crashes on it). The unpacked exe boots to the title with no Steam client.
@@ -22,9 +28,13 @@ licensed (our code only; no rights to the original game are granted).
   Recettear (window/boot, D3D8 render passes, X-file mesh and animation loading, fonts, fades, menus,
   title, game over, ending). The archive format is identical. Details:
   [docs/findings/engine-overlap.md](docs/findings/engine-overlap.md).
-- Next: the in-process verification host (the original exe running deterministically inside our
-  process), then agents playing the game leg by leg inside it. Every leg becomes a test the port must
-  pass.
+- rhost: the original exe runs inside our process with a virtual clock, scripted input and pinned host
+  state. Same input ⇒ same state hash; Windows real devices, Windows headless and wine headless agree on
+  every scenario ([tools/rhost/README.md](tools/rhost/README.md)).
+- Agents play the game through `rd` ([tools/drive/DRIVER.md](tools/drive/DRIVER.md)), leg by leg; each
+  accepted leg is re-verified and becomes a scenario under `tests/scenarios/`.
+- Next: driver navigation on winding maps, leg 4 (Chapter 2), then the first ported function with
+  shadow / replace evidence (Phase 0.9). Open work: [docs/FRONT.md](docs/FRONT.md).
 
 ## How it is verified
 

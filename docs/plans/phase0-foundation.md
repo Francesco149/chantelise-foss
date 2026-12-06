@@ -86,7 +86,7 @@ v1/v2 (OSS removal 2026-10-31, openrecet "Legacy"). `end:SCEN` starts (use `save
 | 0.9 | retail_data.h / sysapi.h / call gates / spdelta + first replace hook | first evidence line |
 | 0.10 | standalone skeleton + survey + gate record + prover | survey worklist printed for the title scenario |
 | 0.11 | `docs/game/` + leg template; leg 1 driven | first chained leg accepted |
-| 0.12 | CI (build_all, asset gate), Pages showcase | Pages live (owner: repo + Pages switch) |
+| 0.12 | CI (build_all, asset gate), Pages showcase | Pages live 2026-12-06 ✅ (repo public); CI pending |
 
 Then the loop DE proved: leg → accept → survey worklist → port → hybrid → standalone, until the
 ending; user-environment scenarios before the first nightly.

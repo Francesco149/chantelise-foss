@@ -1,1 +1,42 @@
-[]
+[
+ {
+  "leg": "01",
+  "scenario": "leg-01-plains",
+  "title": "Meadow tutorial \u2192 Tutorials 1\u20133 \u2192 Cozy Town, first save",
+  "from": "intro-event",
+  "start": 0,
+  "end": 18069,
+  "steps": 11,
+  "date": "2026-12-06"
+ },
+ {
+  "leg": "02",
+  "scenario": "leg-02-town-terran1",
+  "title": "Ch1 town story (villagers, Aira, Elma) \u2192 world map \u2192 Terran Ruins 1-1: first damage taken, stage cleared",
+  "from": "leg-01-plains",
+  "start": 18069,
+  "end": 26484,
+  "steps": 9,
+  "date": "2026-12-06"
+ },
+ {
+  "leg": "03a",
+  "scenario": "leg-03a-terran",
+  "title": "Terran Ruins 1-2 Ruined Main Gate \u2192 1-3 Grand Staircase cleared \u2192 Hall",
+  "from": "leg-02-town-terran1",
+  "start": 26484,
+  "end": 45447,
+  "steps": 5,
+  "date": "2026-12-06"
+ },
+ {
+  "leg": "03b",
+  "scenario": "leg-03b-terran",
+  "title": "Hall \u2192 Cave \u2192 Terran Golem defeated (1500 HP) \u2192 back in town: Chapter 1 complete",
+  "from": "leg-03a-terran",
+  "start": 45447,
+  "end": 75104,
+  "steps": 7,
+  "date": "2026-12-06"
+ }
+]

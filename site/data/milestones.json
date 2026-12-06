@@ -1,3 +1,27 @@
 [
- {"date": "2026-12-05", "title": "Project founded", "text": "Exe identified and unpacked (SteamStub 2.1, boots without Steam); both exes exported with one IDA pipeline; engine overlap with Recettear measured; methodology carried over from openrecet, OpenSummoners and DioramaEngine."}
+ {
+  "date": "2026-12-05",
+  "title": "Project founded",
+  "text": "Exe identified and unpacked (SteamStub 2.1, boots without Steam); both exes exported with one IDA pipeline; engine overlap with Recettear measured; methodology carried over from openrecet, OpenSummoners and DioramaEngine."
+ },
+ {
+  "date": "2026-12-05",
+  "title": "rhost boots retail deterministically",
+  "text": "The original exe runs inside our host process with a virtual clock, scripted input and pinned host state: the same input gives the same state hash on Windows and under wine; fake (headless) D3D/DSound devices give the same hash as real ones."
+ },
+ {
+  "date": "2026-12-05",
+  "title": "rd: agents drive the game",
+  "text": "An agent-facing driver (savestates, undo, RAM names, search, on-screen text, pictures) on top of rhost; title, prologue and first dialogue scripted and filed as scenarios."
+ },
+ {
+  "date": "2026-12-06",
+  "title": "Corpus gate",
+  "text": "Every scenario's end state, state-hash series and framebuffer-hash chain blessed on four host / device combinations; device pointers in game memory classified by type so hashes stay comparable."
+ },
+ {
+  "date": "2026-12-06",
+  "title": "Chapter 1 played by agents",
+  "text": "Legs 1\u20133: tutorial \u2192 town \u2192 Terran Ruins \u2192 Terran Golem, 75,104 frames, each leg re-verified (rd check + a fresh replay matching the live session) and filed as a regression scenario."
+ }
 ]
