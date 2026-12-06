@@ -62,6 +62,13 @@ only the mask does not reproduce it (to check who reads `0x9e6f6dc` before the f
   arrays chr `0x9e0d1b8..0x9e0d528`, fish models `0x9e56d70[48]`, end screens `0x9e56938[11]`, kasi `0x9e0f048[13]`,
   staff `0x9e56a28[6]`): +0 differs real vs headless and run to run on Windows real (town, pause menu) → masked in the
   global `volatile.txt` (908 slots). After it: Windows real `det leg-01-plains -n 3` to f18100 = one `state_sem`.
+- **Device pointers by TYPE** (2026-12-06, `leg-02-town-terran1`, Terran 1-1/1-2): heap objects can't be listed by address
+  (per-scenario allocation) → `rh_state.c typed_vol` (+ `rhs.py TYPED`): a dword equal to a retail vtable starts an object
+  whose COM-pointer fields are masked. D3DX8 mesh (vtable `0x4d6320`, ctor `0x48a95e`, dtor `0x4839cd` releases dwords
+  8 / 9 / 10 / 15 = +0x20 / +0x24 / +0x28 / +0x3c): 256 slots in leg 2. Static: map mesh COM array `0x9e4f1b8[100]`
+  (released at map unload `0x461640`) → global `volatile.txt`. Left in the scenario's list (41): 8-byte heap chunks
+  `{ptr, 0x200002a4}` in `0x5000xxxx` (second word = the allocator's bin table: stale data in freed chunks? not RE'd) and
+  arena `0x201597b8`. After it: Windows real `det -n 3` one sem `aa678fdd3c5055ba` = headless (`headless-check` PASS).
 - **Not pinned on real devices**: device caps (`GetDeviceCaps` → behaviour flags 0x44 / 0x80 / 0x20
   tried in order; the D3DCAPS8 copies at `0x9e0dfb4..`, stride 0x2f0, are the only cross-host
   difference left at the title). `--headless` gives them a reference (0.7).

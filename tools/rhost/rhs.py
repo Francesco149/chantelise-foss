@@ -12,6 +12,10 @@ from collections import Counter
 RT_DATA_LO, RT_DATA_HI = 0x4DE000, 0x9EA28E0   # chantelise.unpacked.exe .data .. .data1 end
 
 
+# heap object types whose COM-pointer fields are volatile (rh_state.c typed_vol): vtable → dword indices
+TYPED = {0x4d6320: (8, 9, 10, 15)}   # D3DX8 mesh: ctor 0x48a95e, dtor 0x4839cd
+
+
 class Dump:
     def __init__(self, path):
         b = open(path, "rb").read()
@@ -31,6 +35,15 @@ class Dump:
         off += 1 << 17
         (nv,) = struct.unpack_from("<I", b, off)
         self.vol = set(struct.unpack_from(f"<{nv}I", b, off + 4))
+        for lo, a in self.words.items():     # volatile by type (rh_state.c typed_vol): vtable → COM-pointer fields
+            for vt, ks in TYPED.items():
+                i = a.index(vt) if vt in a else -1
+                while i >= 0:
+                    self.vol.update(lo + 4 * (i + k) for k in ks)
+                    try:
+                        i = a.index(vt, i + 1)
+                    except ValueError:
+                        i = -1
 
     def is_ext(self, v):
         return v >= 0x10000 and (self.ext[v >> 15] >> ((v >> 12) & 7)) & 1

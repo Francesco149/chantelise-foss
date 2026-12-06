@@ -87,6 +87,19 @@ static int state_ranges(uint32_t (*r)[2])
     return 1 + rh_heap_ranges(r + 1, MAXR - 1);
 }
 
+/* Volatile BY TYPE (heap objects, addresses vary per scenario): a dword equal to a retail vtable marks an object
+ * start; its COM-pointer fields are masked. D3DX8 mesh (ctor 0x48a95e, dtor 0x4839cd releases dwords 8, 9, 10, 15).
+ * docs/findings/rhost-boot.md "Device pointers retail keeps". Mirrored in rhs.py (TYPED). */
+#define TYPED_VT_MESH 0x4d6320u
+static int typed_vol(const uint32_t *p, const uint32_t **obj)
+{
+    if (*p == TYPED_VT_MESH) { *obj = p; return 0; }
+    if (!*obj) return 0;
+    ptrdiff_t k = p - *obj;
+    if (k > 15) { *obj = 0; return 0; }
+    return k == 8 || k == 9 || k == 10 || k == 15;
+}
+
 void rh_state_hash(rh_hash_t *h)
 {
     static uint32_t r[MAXR][2];
@@ -94,10 +107,11 @@ void rh_state_hash(rh_hash_t *h)
     uint64_t f = 1469598103934665603ull, s = f;
     uint32_t masked = 0, bytes = 0;
     for (int i = 0; i < n; i++) {
+        const uint32_t *obj = 0;
         for (const uint32_t *p = (const uint32_t *)(uintptr_t)r[i][0]; p < (const uint32_t *)(uintptr_t)r[i][1]; p++) {
             uint32_t v = *p;
             f ^= v; f *= 1099511628211ull;
-            if (g_nvol && is_vol((uint32_t)(uintptr_t)p)) { v = 0x9e3779b9u; masked++; }
+            if (typed_vol(p, &obj) || (g_nvol && is_vol((uint32_t)(uintptr_t)p))) { v = 0x9e3779b9u; masked++; }
             s ^= v; s *= 1099511628211ull;
         }
         bytes += r[i][1] - r[i][0];
