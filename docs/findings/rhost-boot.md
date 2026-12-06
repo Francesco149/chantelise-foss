@@ -52,6 +52,10 @@ only the mask does not reproduce it (to check who reads `0x9e6f6dc` before the f
 - **Command line pointer**: the CRT keeps `GetCommandLineA`'s pointer at `0x9ea1600` (`_acmdln`): rhost's buffer
   must sit at a fixed VA (`0x5a010000`), else any rhost rebuild that shifts its `.bss` splits `state_sem` at f0
   (measured 2026-12-06: one dword, +0x20 for a 28-byte struct change).
+- **Previous exception filter**: the CRT stores `SetUnhandledExceptionFilter`'s answer (mingw's handler in rhost's image)
+  at `0x9ea0220` (`lpfn`, `sub_4CEBEC`; chained by `__CxxUnhandledExceptionFilter`): retail gets a trampoline at
+  `0x5a000ff8` (thunk page) → the real filter. Found 2026-12-06: corpus blessed with one build split at f0 under the next
+  (one dword, 0x21f7e0 vs 0x21eaa0); after it a 70 KB `.bss` + code shift keeps f1 `state_sem`.
 - **Device pointers retail keeps** (2026-12-06, `leg-01-plains`): texture records `{IDirect3DTexture8*, w, h, mode}`
   (16 B; ctor `sub_45C120`; `r_read_asset_45E2E0` → D3DX `sub_49459B` writes +0) in `0x9dc1038[30]`, `0x9dc3e30[30]`
   (event pictures, 1024×512), `0x9dc5e20[20]`, and every record the loaders are handed (43 globals `0x9dc5e10..0x9e56d60`;

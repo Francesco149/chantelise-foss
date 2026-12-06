@@ -16,6 +16,7 @@
  *   RegOpenKeyA     ERROR_FILE_NOT_FOUND: retail reads only HKLM\Software\Microsoft\Direct3D
  *                   (DisableMMX, LoadDebugRuntime, a D3DX value) — host configuration.
  *   GetSystemMetrics  a fixed table for the indices retail asks (window frame / caption / menu sizes).
+ *   SetUnhandledExceptionFilter  the previous filter (kept by the CRT at 0x9ea0220) = a trampoline on that page.
  *   GetProcAddress  results become thunks on a fixed page (THUNK_VA), so a
  *                   saved function pointer is the same in every run on every host; names pinned here
  *                   (IsProcessorFeaturePresent) resolve to the pin.
@@ -134,6 +135,23 @@ static FARPROC WINAPI my_GetProcAddress(HMODULE m, LPCSTR name)
     return (FARPROC)(void *)t;
 }
 
+/* ---- SetUnhandledExceptionFilter: the previous filter, at a fixed address ----
+ * The CRT keeps the answer (the previous filter: mingw's handler in rhost's own image) at 0x9ea0220 (`lpfn`,
+ * sub_4CEBEC, chained by __CxxUnhandledExceptionFilter). An rhost rebuild that moves its .text moved retail state at f1
+ * (2026-12-06: one dword, 0x21f7e0 vs 0x21eaa0, corpus split at f0). Retail gets a trampoline on the thunk page that
+ * jumps to the real previous filter: the same pointer in every build, crash handling unchanged. */
+#define UEF_TRAMP_OFF 0xff8u
+typedef LPTOP_LEVEL_EXCEPTION_FILTER (WINAPI *suef_t)(LPTOP_LEVEL_EXCEPTION_FILTER);
+static suef_t real_suef;
+static LPTOP_LEVEL_EXCEPTION_FILTER WINAPI my_SetUnhandledExceptionFilter(LPTOP_LEVEL_EXCEPTION_FILTER f)
+{
+    LPTOP_LEVEL_EXCEPTION_FILTER prev = real_suef(f);
+    uint8_t *t = (uint8_t *)g_thunk + UEF_TRAMP_OFF;
+    if (!prev || (uint8_t *)(void *)prev == t) return prev;
+    t[0] = 0xe9; *(int32_t *)(t + 1) = (int32_t)((uint32_t)(uintptr_t)prev - ((uint32_t)(uintptr_t)t + 5));
+    return (LPTOP_LEVEL_EXCEPTION_FILTER)(void *)t;
+}
+
 /* ---- desktop display mode (real devices) ---- */
 typedef IDirect3D8 *(WINAPI *create8_t)(UINT);
 static create8_t real_create8;
@@ -197,6 +215,8 @@ void rh_pin_install(void)
     g_thunk = VirtualAlloc((void *)(uintptr_t)THUNK_VA, 0x1000, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
     if (g_thunk != (void *)(uintptr_t)THUNK_VA) rh_fatal("pin: cannot map the GetProcAddress thunk page at %08x (err %lu)", THUNK_VA, GetLastError());
     iat_override("GetProcAddress", my_GetProcAddress);
+    real_suef = (suef_t)iat_lookup("SetUnhandledExceptionFilter");
+    iat_override("SetUnhandledExceptionFilter", my_SetUnhandledExceptionFilter);
     if (!O.headless && !O.d3d_probe) {            /* headless: rh_dev.c's reference adapter; --d3d-probe: the real answers */
         real_create8 = (create8_t)iat_lookup("Direct3DCreate8");
         iat_override("Direct3DCreate8", my_Direct3DCreate8);
