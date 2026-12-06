@@ -1,0 +1,51 @@
+# Bosses
+
+Order = story order. EN names per **[FAN]** / **[LYNX]**; JP-v1 names per **[DEV]** (fan translation of the
+Hawaiian-style JP names). Paraphrased; every fact tagged; guide facts = leads until `[RD]`. **No source gives boss
+HP** — read it from rhost actor state. Source table: `walkthrough.md` §Sources (same tags).
+
+General
+- 7 bosses: 4 ruin bosses (stage 6 of each ruin), 2 in the Sealed Palace, 1 in Familiar Forest [FAN].
+- Each boss stage also has a hidden-chest trick; the stage clears the instant the boss body dies, so do part-
+  breaking first (or in Practice Mode, which never advances the plot) [DEV][MAN][LYNX].
+- Rehearse in Practice Mode before the Story run; a death restarts the ruin from stage 1 [LYNX].
+- Stones: bring stones from the previous stage; adds / barrels / torches / grass in the room drop more [LYNX][DEV][C71].
+- Lock-on can be cycled to boss parts (arms, horns) with the camera/target button [DEV][WUR].
+- Dodge = attack+jump together (jump-step/dash) — essential vs most bosses [LYNX][JILL].
+- Strong generic opener once 4 stones exist: R,R then Y,Y (any 2 reds then 2 yellows) cast at once = strength-boosted
+  Super Armor, then sword [DEV][CLAY]. [DEV] calls this the "easy boss strategy"; fails on Electrojelly and on the
+  last Archdevil form [DEV].
+
+| # | boss (EN / [DEV] JP-tr) | where | element / weak | attacks | strategy + gear | hidden chest | |
+|---|---|---|---|---|---|---|---|
+| 1 | **Terran Golem** / Kane Lu Honua | Terran Ruins › Deepest Caverns (Ch1) | weak **wind/green** (lightning) [LYNX][FAN][C71] | **Beat** (raises 1 arm → fist slam; dash the other way); **Trample** (leaps, body slam; dash as it lands); **Rotation Lariat** (both arms up, spins when you're close; blinks first); **Beam** from head once an arm is gone (long range, step off-line) [DEV][LYNX][FAN] | high physical resist → magic. Gear 1 staff + 1 shield (or Speedboots) [LYNX][DEV]. Lock on, keep distance; best spell = Thunderball + red (pick red first, then green) [LYNX]. Green slimes respawn = stone source [DEV]. Ham Sandwich chest in room (one-time) [LYNX][DEV] | break both arms before the body (target arms) → Ferromin [DEV][WUR][NEO] | after: equip slot 3 [LYNX] |
+| 2 | **Volcanic Crab** ([LYNX]; "Volcanicrab" [FAN]) / Peleka Mapuaa | Ignan Ruins › Mural Room (Ch2) | fire; weak **water** [LYNX][FAN][DEV] | **Scissors** pincer strikes (when you stand in front); **Eruption**: lava/flames from its back land around it (stay far, or right beside the shell); **Bubbles** stream ahead; body swing when turning; spin-jump at you if you stay behind/beside [DEV][LYNX] | shell immune. Weak spot CONFLICT: face only [DEV] / behind the pincers after baiting a pincer strike [LYNX] / face or behind pincers [C71]. A full 3-hit combo pushes it back → knock it into one of the 4 lava pits → it lands upside-down mid-room → free hits, more stone drops [LYNX][DEV][C71]. Icicle Edge (2 blue) = best spell [LYNX]. Gear: Water Crystal (Aira, 20,000) + 2 gloves, or 2 staves + shield/Speedboots [LYNX]; Speedboots + Solid Gauntlet + Water Crystal [DEV] | push it into all 4 pits (unequip gloves to avoid killing it) → Strongarm Band (crit up) [NEO][DEV] | |
+| 3 | **Electrojelly** / Kanaloa Haoli | Aquan Ruins › Guardian of the Ruins (Ch3, played as Elma) | weak **fire** [LYNX][FAN] | **Bubbles** (slow, homing for a while); **Electric Shock**: line of electricity from each side arm while it spins once — jump it when the arm is low; **Current/whirlpool** pushes you round (move with it) [DEV][LYNX][FAN] | sword never damages the body. Hit both side arms (any hit) within a short window → cap lifts → magic: Fire Wall (3 red) best, 2 casts can end it [LYNX][DEV][FAN]. An arm left active revives the other on its next shock [DEV]. Respawning jellyfish = stones [DEV]. Gear: 2 staves + charm/Speedboots [LYNX]; staff + stick + charm [DEV] | dodge the electric attack 4× (jump) → Ferromin G [DEV][WUR][NEO] | first boss not summoned by Elma [FAN] |
+| 4 | **Aeolian Wyvern** ([FAN]; "Atolian" [LYNX]) / Laa Maomao | Zephyran Ruins › Mountain Summit (Ch4) | weak **earth/yellow** [LYNX][FAN] (C71 suggests 2-blue ice shards for range — accuracy, not weakness) | airborne: poison/green gas breath on random spots, 2 thunder balls; grounded: same breaths aimed, head swing / spin if you're beside/behind (knockdown), wing gust pushes back [DEV][LYNX][FAN] | any magic hit on the **body** brings it down (horn hits count less); lock on in the first moments of the fight and don't touch the camera [LYNX]. Ground phase: Meteor Impact (3 yellow) 2–4× kills, or Earth Crystal + 2 gloves sword combo from slightly to the side [LYNX]. Stockpile yellows before calling it down (pick the 1-stone trigger colour last) [LYNX]. Retreating downhill toward the entrance makes grounded breaths pass over [DEV]. Ice floor slides; Eskimo Shoes optional [LYNX][DEV] | break both horns before the body → Soul Pendant (JP: revival ring) [NEO][DEV][WUR] | |
+| 5 | **Shadow Elise** ("The Silhouette"; "Shadow" [CLAY]) | Sealed Palace › The Silhouette (Ch5; wave 1 of 3) | resists magic heavily (1–2 dmg) [JILL][CLAY] | sword; picks stones from the room centre and casts: red = winding ground fire trail (fixed path, multi-hit), green = lightning balls around her, blue = ice block dropped on you, yellow = her own Super Armor [DEV]; a 2nd shadow joins halfway (shared HP bar) [JILL][CLAY] | sword it: Super Armor (2 yellow) or R,R,Y,Y boosted version + Darkness Crystal charged hits to heal [CLAY][DEV]. Or keep Aquamarine (4 water summon) up to heal, Sylphid (4 wind) vs the 2nd shadow [JILL]. Gear: Darkness Crystal + glove + charms [CLAY][DEV]; 2 charms + shield + glove [JILL] | get hit once by each elemental spell (fire, water, wind [DEV]; "every element" [NEO]) → Ferromin R. CONFLICT: [C71] reads riddle as hit her right side then stand on her left | ⚠ don't waste HP: waves 2–3 follow without a save [JILL] |
+| 6 | **Archdevil** (The Showdown; "The Forgotten Archdevil" [CLAY]) / Puu Honua o Hornaunau form 1 | Sealed Palace › The Showdown (wave 2) | body immune until a 4-stone summon; the summoned element becomes its element [FAN][DEV] | hands: seeking water droplets, black hammer sphere, rocket punch, joined-hands fire streams / giant laser (100+ dmg), thunderball, firewall shielding hands, quake, small blue lasers, summons red bombs; body: laser from the back; enrage at half HP (red, faster spiral fire) [DEV][JILL][FAN] | destroy a hand (always vulnerable; respawns later) → stone spill → cast **4 identical stones** = summon → barrier ring drops → hit the body hard until damage shows 0, repeat [DEV][CLAY][FAN][JILL]. Wind summon + strong sword / earth crystal = fast kill [FAN]. Darkness Crystal charged hits on hands to heal [DEV][CLAY]. Gear: Darkness Crystal, ATK glove, MDEF charms [CLAY][DEV]; 3 charms + 1–2 gloves [JILL] | hit it with the fishing rod → Legendary Shield [DEV][NEO][C71] | Elma returns (true form) after it [DEV] |
+| 7 | **Archdevil** last form (The Last Battle; "Archdevil Out of Reach" [CLAY], "The Coward" [JILL]) / Puu Honua o Hornaunau form 2 | Sealed Palace › The Last Battle (wave 3), in space | — | red-sphere spread, curved red waves, aimed red stream (repeated), laser net [DEV][JILL] | Elise can't reach it: first hit Elma's light ball 3×, then Chante joins; press attack to fire Chante's charged ball (wait between shots) [CLAY][JILL]. Spread / laser net → stand at the centre circle; curved wave → just take it; aimed stream → edge slowly sideways, shoot in the pause [DEV]. No healing here [CLAY]. Damage taken: CONFLICT — uses physical DEF (shields; Legendary Shield → 1 dmg) [FAN][JILL comments][CLAY comments] vs keep MDEF high [DEV]. Gear: 2 ATK + 2 DEF/MDEF; Strongarm Band good, crystals useless here [FAN][CLAY] | jump on each of the 3 magic circles → Spirit Staff (JP: Ghost Staff) [NEO][DEV][C71] | end: ⚠ QTE — press Attack (Z) [DEV]; then ending |
+| F | **Reginald Drisby** ([FAN]) / Johnny Jijio | Familiar Forest › Rat Hole (post-game) | none until it eats a stone, then that element [DEV] | hammer: downward swing, triple strike, trample, aura when rising; eats floor stones (mark shown first): red = flame (long), blue = bubbles, yellow = sticky glue (roots you), green = paralysis breath (short) [DEV][NEO][C71] | R,R,Y,Y boosted Super Armor + sword [DEV]; or let it eat one non-earth stone, wear the counter emblem, magic it with the opposite element, dash away [C71]. 3 hits topple it — back off before it rises [DEV] | step in its yellow-stone glue 3× → Ferromin L [NEO][DEV] | |
+
+## Survival Dungeon bosses [DEV][NEO]
+| floor | boss | EN reward [NEO] |
+|---|---|---|
+| 10 | random ruin boss (1–4) | Wind Emblem |
+| 20 | Rat Hole boss variant (sword) | Omega Ferromin |
+| 30 | random ruin boss | Food Emblem |
+| 40 | random ruin boss, "dark" (harder hits) | TH Shield; Divine Staff buyable after |
+| 50 | Rat Hole boss variant (big blade) | Star Glove |
+| 60 | **Gold Wyvern** (Wyvern variant; Meteor Impact weaker) | none [NEO]; break horns → Golden Horn ×2 (sell ~197,000) [DEV] |
+4-stone combos: R,R,Y,Y vs Golem/Crab; Y,Y,B,B in theory vs Jelly/Wyvern but R,R,Y,Y after grounding the Wyvern works better [DEV].
+
+## Other notable fights (not bosses)
+- Tutorial 3: 4 purple high-defence slimes (optional; gloves) [LYNX].
+- Ignan › Entrance to the Ruins: giant floating fireball after the room is cleared (finish with magic) [LYNX].
+- Aquan › Silent Church: giant blue bomb (fire) [LYNX]; Underwater City: giant skeleton (hidden-chest spawn) [WUR].
+- Zephyran: giant green bombs (Emperor-Bug's Tomb top, The Tempest east) [LYNX].
+- Terran › Insect King's Lair: 3 giant bugs [LYNX].
+
+## Gaps
+- Boss HP / damage numbers: none sourced → rhost.
+- Volcanic Crab weak-spot CONFLICT; last-form DEF-vs-MDEF CONFLICT → settle in a leg.
+- [DEV] is JP v1: EN v1.x may differ in rewards / tuning.

@@ -35,10 +35,16 @@ title menu → slot picker → prologue → Chante's first dialogue; savestates 
 file on wine (and one `RD_HOST=win` session: verify `--real` MATCH). Input bits re-measured: held `0x1` = right,
 `0x2` = left (title-flow.md corrected). Scenario `title-newgame-rd` filed by `rd`.
 
-★ **Next: rest of 0.7.** Field state for leg 1: scene-1 overlay flags (`0x9b27290` shop, `0x9b27294`,
-`0x9b27298`, `0x9b2729c`), field tick `0x440890`, player position / control, map id `0x9b272dc`, load →
-`vars.json` names + anchors + a default `rd search` cell; dialogue names (`dialogue.md`) into `vars.json`.
+0.7 (6) / 0.11 head (2026-12-06): **field state** (`docs/findings/field-state.md`): player `px/py/pz`, `hp` (float) /
+`maxhp`, save-slot struct `0x9c3c368 + 17068·slot`, `ptime`, `map` → `vars.json`; field buttons (0x10 attack, 0x20
+jump, 0x80 camera; dash) confirmed in the meadow tutorial (run `fld`); scene-1 overlay flags → handlers (leads).
+**`docs/game/` written** (walkthrough, bosses, mechanics, side-content, exercise-checklist): full route from
+guides + the game's manual / data; every fact a lead until `[RD]`.
 
+★ **Next: leg 1** (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
+town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),
+map)` worked as a probe); see `hp` drop (first hit) to validate it; name the overlay flags as legs open them;
+stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.json`.
 
 Then 0.8 (gates skeleton), 0.9 (retail_data / sysapi / call gates / first replace hook), 0.10
 (standalone skeleton), 0.11 (`docs/game/` + leg 1).
@@ -57,7 +63,8 @@ Then 0.8 (gates skeleton), 0.9 (retail_data / sysapi / call gates / first replac
   is RE'd.
 
 ## Human queue (ranked by what it unblocks)
-- Nothing yet: agents drive the game; no recording needed.
+- Optional: live GameFAQs (Cloudflare check parked by `fetch` 2026-12-06): lynx10 #62794 newest version (we have
+  v0.7, Wayback 2013) and Lucy_Caboosey #62755 would firm up `docs/game/` leads. Not a blocker: legs verify anyway.
 
 ## Owner decisions
 - 2026-12-05: CPUID pin stays the **unified MMX-only path** (D3DX8 x87 / MMX on every host,

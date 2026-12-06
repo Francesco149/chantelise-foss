@@ -1,0 +1,215 @@
+# Walkthrough — route spine (EN, Steam)
+
+Spine = **[LYNX]** (EN, prologue..Zephyran) + **[DEV]** (JP v1 fan-translated, complete incl. Sealed Palace,
+ending, extras); stage names per **[EXE]** (EN). Paraphrased. Every fact tagged; guide fact = lead until `[RD legNN]`.
+🔑 = progress-required · 💎 = optional loot · ⚠ = danger / missable. Boss detail → `bosses.md`. Hidden-chest
+recipes in full → side-content (other agent); here only the ones that gate movement / the route.
+[DEV] names are from a JP-version translation (e.g. "The remains of Earth" = Terran Ruins, "Fuelmin" =
+Ferromin, "Kane Lu Honua" = Terran Golem); EN names used below, JP-guide name in brackets where it helps.
+
+## Sources
+
+| tag | author / title | URL | good for | got |
+|---|---|---|---|---|
+| [EXE] | chantelise.exe strings (`$CHF_EPHE/decompiled-ida/steam/strings_ida.tsv`: stages 0x52dbf8..0x52de84, NPC lines 0x52fb03..0x530d00, event titles 0x531f28..0x5323ec, bgm 0x531740..) | local | EN stage names, NPC hints, Event Player titles | local |
+| [MAN] | game HTML manual `$CHF_EPHE/game/chan_manual/manual/data/{story,rul,sinan,magic,cotrol}.htm` (ASCII / cp932) | local | premise, stage-clear rule, Practice Mode, treasure, save rule | local |
+| [LYNX] | lynx10 (Kelvin Soh), *FAQ/Walkthrough* v0.7 (2011-08-12; covers Plains..Zephyran, Sealed Palace "coming soon") | https://gamefaqs.gamespot.com/pc/980250-chantelise-a-tale-of-two-sisters/faqs/62794 | best EN spine: chapter events, per-stage enemies, boss tactics | **Wayback** 20131128144654 (www.gamefaqs.com URL; the 2019 gamespot snapshot gave "not archived" during IA recovery); live not tried (Cloudflare per brief) |
+| [DEV] | Devastator (Illusion.Subs), *Chantelise ~Chante & Elise's Story~* site (JP v1, 2010) | http://blackguard.darkstargamers.com/Chantelise/Walkthrough | only complete route: town events per chapter, shop lists, Sealed Palace, ending, Survival Dungeon, Familiar Forest, church hint costs | **Wayback** 20100806 / 20101002 (found via [LYNX] link); collapsed "Show" sections expanded by clicking in the laptop browser |
+| [NEO] | NeoRash, *All Treasures* (Steam) | https://steamcommunity.com/sharedfiles/filedetails/?id=460357491 | full EN stage list of every area + extras | fetch cache (sibling agent's laptop fetch) |
+| [WUR] | Wurugai, *Secret Treasure Guide* (Steam; Plains..Zephyran) | https://steamcommunity.com/sharedfiles/filedetails/?id=153767053 | EN priest riddles, stage layout notes | fetch cache (sibling) |
+| [C71] | 博丽神社的巫女小姐, *(C71) Chantelise攻略档* (Steam, Chinese) | https://steamcommunity.com/sharedfiles/filedetails/?id=2809472019 | short boss tactics per ruin | fetch cache (sibling) |
+| [FISH] | ArkTicP, *Fish! Fish everywhere!* (Steam) | https://steamcommunity.com/sharedfiles/filedetails/?id=231786423 | fishing-rod gate | fetch cache (sibling) |
+| [FAN] | Chantelise Wiki (fandom): Bosses, Boss guides, Town, Tips & Tricks | https://chantelise.fandom.com/wiki/Bosses | EN boss names, short boss notes | live (laptop) |
+| [JILL] | Jill of Trades, *Chantelise Final Battle Guide* (Steam) | https://steamcommunity.com/sharedfiles/filedetails/?id=117859714 | 3-wave final battle | live (laptop) |
+| [CLAY] | Claytonic, *Chantelise: Easy Final Boss Guide* (Steam) | https://steamcommunity.com/sharedfiles/filedetails/?id=1112879490 | Darkness Crystal route for the final battle | live (laptop) |
+| [STEAMD] | Steam discussion "Question regarding completing the game" | https://steamcommunity.com/app/70420/discussions/0/618453594750395344/ | Survival Dungeon open before Sealed Palace | live (laptop) |
+| [STEAMD2] | Steam discussion "The game crashes when I beat the final boss" | https://steamcommunity.com/app/70420/discussions/0/358416600606377629/ | final-kill crash report | live (laptop) |
+| — | GamerFuzion 9-part walkthrough | https://www.gamerfuzion.com/chantelise-a-tale-of-two-sisters-walkthrough-strategy-guide-pc/ | nothing: index page = embedded videos only, no text | live (laptop) |
+| — | Hardcore Gaming 101 | https://www.hardcoregaming101.net/chantelise/ | nothing: "under maintenance" | live (laptop) |
+| — | GOG forum thread | (brief) | not tried (time; [DEV]+[LYNX] covered the route) | — |
+
+No source returned `BLOCKED:`.
+
+## Game structure
+- Premise: Elise (human, greatsword) + sister Chante (turned into a fairy on a red-moon night, casts magic)
+  seek the witch to undo it [MAN].
+- Hub = small town [EXE "Cozy Town"]: Aira's shop (only shop: gear + Ferromin = max HP), fortune-teller's purple
+  house on the west side (Elma), church north side (priest, from Ch2), fountain [LYNX][DEV][FAN]. Town = respawn
+  point after game over [FAN].
+- Leaving town → world map: pick town / The Plains / an unlocked ruin [DEV]. Each ruin = 6 story stages (stage 6 =
+  boss) + 1 hidden 7th stage [FAN][NEO][DEV].
+- Stage rule: kill every red-dot enemy to unlock the exit; cleared exits stay open on later visits (enemies
+  respawn but need not be killed) [MAN][LYNX].
+- Death mid-ruin: re-enter via **Story Mode**, restart from stage 1 of that ruin; Practice Mode never advances the
+  plot [LYNX][MAN].
+- Save: pause-menu Save anywhere; a save inside a dungeon reloads at the world map [MAN].
+- Practice Mode: world map → single stage (timer, best time, "Clear!" = hidden chest found); use it to rehearse
+  bosses and farm [MAN][LYNX][EXE].
+- Hidden chest per stage (riddle condition); priest sells riddle hints for max HP (−1..−5 per hint, paid once)
+  [DEV][FAN]. Repeating a found secret only gives a token treasure [FAN].
+- Hidden 7th stage of a ruin opens once all hidden chests of that ruin's stages 1–6 are taken [LYNX][DEV].
+- Shop prices double per purchase of the same item [FAN] UNVERIFIED (single source). Money best spent on Ferromins
+  (max HP) [LYNX][DEV].
+- Growth by story (not by EXP): stones per spell 2 → 3 at Ch3 [LYNX][DEV] → 4 by the Sealed Palace [DEV]
+  (exact unlock point: gap); equip slots 2 → 3 after the Terran boss [LYNX] → 4 at Ch4 [LYNX][DEV]
+  (→ 5 via a post-game dungeon [CLAY]).
+- Elements: Fire(red) ↔ Water(blue), Earth(yellow) ↔ Wind(green) are mutual weaknesses; reticle colour = enemy
+  element [LYNX][MAN]. Skeletons revive unless the killing blow is magic (or an elemental crystal is equipped)
+  [LYNX][FAN].
+
+## Area order (story)
+| ch | title (EN [LYNX] / JP-tr [DEV]) | town trigger → unlock | area |
+|---|---|---|---|
+| prologue | — | title → Start Game | The Plains: Tutorial 1–3 [EXE][LYNX] |
+| 1 | The Fairy and the Swordsmaiden / Fencer and Fairy | talk to villagers → back to Aira → fortune-teller → **Terran Ruins** [LYNX][DEV] | Terran Ruins |
+| 2 | Welcome to My Mansion of... Wait, What? | beat Terran boss → fortune-teller event → **Ignan Ruins** + **Familiar Forest** (merchant) + church [LYNX][DEV] | Ignan Ruins |
+| 3 | The Blue Rose / The flower that lives in the water | beat Ignan boss → play as **Elma** (Elise look-alike) → **Aquan Ruins** [LYNX][DEV] | Aquan Ruins |
+| 4 | On the Night of the Red Moon | beat Aquan boss → Elma's house → **Zephyran Ruins** [LYNX][DEV] | Zephyran Ruins |
+| 5 | Fortuna Favors the Bold | beat Wyvern → 3 scenes at Aira's → save → **Sealed Palace** + **Survival Dungeon** [LYNX][DEV] | Sealed Palace → ending |
+| post | — | all hidden chests (incl. Sealed Palace) → Familiar Forest stages fightable [DEV][C71] | Familiar Forest, Survival Dungeon |
+Order earth→fire→water→wind also in NPC line "Earth, Fire, Water, Wind..." [EXE]. Ruins open one at a time (no
+free order) [LYNX][DEV].
+
+---
+## 0. The Plains (prologue)
+- Stages: Tutorial 1 (controls), Tutorial 2 (magic), Tutorial 3 (first free control; kill all green slimes, exit
+  north) [EXE][LYNX][DEV]. Later selectable from the map, incl. "Full Tutorial" [DEV][EXE].
+- Chante casts the **last-picked** stone first; stones can't be reordered [LYNX].
+- 💎 Tutorial 3 east slope: 4 purple slimes, very high defence → Golden Pedestal (money item); come back with gloves
+  [LYNX][WUR][NEO].
+- Ch4+: fisherman by the west lake of Tutorial 3 → Fishing Rod after a few talks [LYNX][FISH].
+
+## Ch1 town
+1. 🔑 Scene at Aira's (meal) → free roam [DEV].
+2. 🔑 Talk to villagers — CONFLICT: all 5, each conversation to the end [LYNX] vs only the old man + woman by the
+   fountain [DEV] → talk to everyone to be safe.
+3. 🔑 Back to Aira's (event) → fortune-teller's purple house (west) → map shows Terran Ruins [LYNX][DEV].
+- Shop: Leather Glove, a MATK stick, Wooden Shield, Ferromin (+10 max HP) [DEV]. Start HP 30 [LYNX].
+
+## 1. Terran Ruins (earth) — Ch1
+Stages [EXE]: Path to the Ruins → Ruined Main Gate → Grand Staircase → Hall → Cave → 🔑 Deepest Caverns (boss) →
+Insect King's Lair (hidden).
+1. Path to the Ruins: blue slimes, caterpillars (rolling) [LYNX].
+2. Ruined Main Gate: 💎 open chest in a small cave west of the bridge = Souvenir Charm (MDEF) [LYNX]; 💎 hidden:
+   hit one of the 4 pillars → Wooden Shield [WUR][NEO]. Stock 6 attack stones before moving on [LYNX].
+3. Grand Staircase: ⚠ floating eyeballs (magic hits hurt; jump-attack or 1-stone spell) + flame caterpillars;
+   💎 hidden: break all torches (9) → Leather Gloves [LYNX][NEO].
+4. Hall: skeletons (finish with magic), yellow slimes, eyeballs — kill eyeballs first [LYNX].
+5. Cave: crowded; ⚠ for its hidden chest **do nothing first**: run to the exit, kill the skeleton that spawns there
+   as the first kill → **Speedboots** 💎 (route-useful) [LYNX][WUR][NEO].
+6. 🔑 Deepest Caverns: **Terran Golem** (bosses.md #1). 💎 west chest Ham Sandwich (heal, one-time only) [LYNX][DEV].
+   After: equip slot 3 [LYNX].
+7. Insect King's Lair (hidden): 3 giant bugs [LYNX].
+
+## Ch2 town
+- 🔑 Fortune-teller event (Elma) [LYNX][DEV]. Aira: new dialogue + stock (Solid Gauntlet, Wizard's Staff, Water
+  Crystal 20,000 — strong vs Ignan boss, Ferromin G) [LYNX][DEV].
+- Church (north, middle-left, not on minimap) now open: hints for max HP [LYNX][DEV].
+- Map: Ignan Ruins + Familiar Forest (travelling merchant, slightly different stock) [LYNX][DEV].
+
+## 2. Ignan Ruins (fire) — Ch2
+Stages [EXE]: The Mountain Path → Volcano Path → Lava Pools → Entrance to the Ruins → Halls of Flame → 🔑 Mural
+Room (boss) → Colliseum (hidden).
+1. Mountain Path: mushrooms; ⚠ bees inflict paralysis (slow) and respawn until their 2 hives are destroyed [LYNX].
+2. Volcano Path: spiral climb, ⚠ rolling boulders (hug the side); 💎 small cave on the left near the top =
+   Focus Staff; hermits near exit (magic from range) [LYNX].
+3. Lava Pools: red slimes spawn endlessly (not required); floating fireballs explode on death — last hit by magic
+   from range. Right path blocked by barrels: smash them unless doing the hidden chest [LYNX].
+4. Entrance to the Ruins: skeleton piles on both landings (3 flights up); after all dead a **giant fireball** spawns
+   mid-room [LYNX].
+5. Halls of Flame: ⚠ armored knight — only its back is vulnerable (slip behind as it raises the sword); upper floor
+   ghouls (hittable only when opaque); ⚠ 3 floor gaps on the north corridor; exit = drop into the rightmost gap
+   [LYNX]. 💎 hidden: one non-stop lap of the upper corridor → **Winged Boots** (air-dash; many later chests need
+   it) [LYNX][WUR][NEO].
+6. 🔑 Mural Room: **Volcanic Crab** (bosses.md #2). Story: Elma appears at the mural; Elise collapses [EXE].
+7. Colliseum (hidden): giant versions of known enemies [LYNX].
+
+## Ch3 town — play as Elma
+- 🔑 Elma takes Elise's place (pink hair) for the Aquan Ruins; spells up to **3 stones** (Heal = 3 blue) [LYNX][DEV].
+- ⚠ Visit Aira now: her event must be seen to shop during Ch3; skippable/missable [DEV].
+- ⚠ Church visit as Elma = a scene only reachable now [DEV].
+
+## 3. Aquan Ruins (water) — Ch3
+Stages [EXE]: Wetlands → Bridge to the Ruins → Spiral Corridor → Underwater City → Silent Church → 🔑 Guardian of the
+Ruins (boss) → Waterways (hidden).
+1. Wetlands: yellow fish (dash, paralysis), red fish (jump); hit from the side [LYNX].
+2. Bridge to the Ruins: 2 blue bombs (fire, last hit magic), 3 armored knights — lure one at a time [LYNX].
+3. Spiral Corridor: 💎 open chest to the left before climbing = **Music Box** (unlocks title Sound Test/Jukebox;
+   don't sell) [LYNX][C71].
+4. Underwater City: bubble-shooting blue fish groups; jellyfish (touch = damage + paralysis) [LYNX].
+5. Silent Church: many jellyfish; ⚠ giant blue bomb with long-range ice — strafe while locked on, use fire [LYNX].
+6. 🔑 Guardian of the Ruins: **Electrojelly** (bosses.md #3). Story: Blue Lily found/obtained [EXE]
+   (CONFLICT: "Blue Rose" in [LYNX] chapter title).
+7. Waterways (hidden): endurance; kill the giant ghouls (red blips far from you); porcupines respawn [LYNX].
+
+## Ch4 town
+- 🔑 Chante flies to Aira's → go to Elma's house (across town from Aira's) → Zephyran Ruins [DEV][LYNX].
+- Equip slot 4 [LYNX][DEV]. Aira's stock changes; plain Ferromin leaves her list (still at the forest merchant) [DEV].
+- Fishing unlocked (rod: Plains fisherman) [LYNX][FISH].
+
+## 4. Zephyran Ruins (wind; high and cold [EXE]) — Ch4
+Stages [EXE]: Forest of Miasma → Emperor-Bug's Tomb → The Windmill Bridge → Engine Room → The Tempest → 🔑 Mountain
+Summit (boss) → Floating Gardens (hidden).
+1. Forest of Miasma: green slimes with long poison mist (attack from behind); green fish in the west lake [LYNX].
+2. Emperor-Bug's Tomb: masses of green fish (side/back attacks, or shield + Super Armor 2Y); final enemy = giant
+   green bomb atop the fossil — jump between fossil segments (gaps) [LYNX].
+3. Windmill Bridge: north bridge broken → air-dash across with Winged Boots (also the hidden chest), else go east
+   via the lower level [LYNX]. ⚠ wandering under the bridge can void the hidden trigger until reload [WUR].
+4. Engine Room: wear charms (strong eyeballs) + green slimes on the bottom floor; exit on the top level: entrance
+   path down → south stairs → gear platform → stairs up [LYNX].
+5. The Tempest: confusing loop; to progress jump down to the lower level (left at fork 1, straight at fork 2, jump
+   by the stairs on the left); giant green bomb on the east of the bottom (high HP, lightning columns); skeletons = endless
+   stones if killed by sword [LYNX]. 💎 hidden: exit within 30 s → Eskimo Shoes (anti-slip on summit ice) [NEO][WUR].
+6. 🔑 Mountain Summit: **Aeolian Wyvern** (bosses.md #4).
+7. Floating Gardens (hidden): kill all floating eyeballs [LYNX].
+
+## Ch5 town
+- 🔑 Three long scenes (Aira, night talks) → save allowed again → Aira's new stock [DEV]. Map: Sealed Palace +
+  Survival Dungeon [DEV][STEAMD].
+- Prep for the end [JILL][CLAY][DEV]: HP ~300 (JILL says 500), Darkness Crystal (Crystal Hall hidden chest),
+  2 ATK gloves (White Gauntlet from shop, Rocket Gloves = Sealed Door hidden), 2 MDEF charms (Hallowed Charm =
+  Engine Room hidden, Miracle Charm = Path to the Palace hidden), Winged Boots to skip enemies.
+
+## 5. Sealed Palace (floating castle island [FAN]) — Ch5, final
+Stages [EXE]: Path to the Palace → Crystal Hall → Sealed Door → 🔑 The Silhouette → 🔑 The Showdown → 🔑 The Last
+Battle → The Lonely Ship (hidden).
+1. Path to the Palace: jellyfish, red bombs, grey shield mushrooms, Gold Knight on the north bridge [DEV]. 💎 hidden:
+   step on every floating platform incl. far left/right (Winged Boots) → Miracle Charm [DEV][NEO].
+2. Crystal Hall: mixed enemies [DEV]. 💎 hidden (get it): break both floating crystals (air-dash or magic), THEN the
+   barrel guarded by a green fish where the stairs meet → **Darkness Crystal** (charged hit steals HP; key item for
+   the finale) [DEV][NEO][CLAY].
+3. Sealed Door: alternating red ahrimans (kill the solid one), crown slimes (knockdown landing; fire crystal),
+   ghosts, green bombs [DEV]. 💎 hidden (room empty, Aira not in the middle): walk to the blue diamond near the
+   door, run back to the entrance → Rocket Gloves (JP: Destruction Gauntlet ATK+60) [DEV][NEO][CLAY].
+   🔑 Approach the door → Aira opens it with a spell [DEV].
+4. 🔑 **Final battle = 3 boss stages in ONE run**: The Silhouette (Shadow Elise) → The Showdown (Archdevil) → The
+   Last Battle (Archdevil, last form) [JILL][CLAY][FAN][DEV]. Between 2 and 3 Elma returns in true form [DEV].
+   ⚠ End of 3: scripted prompt — press **Attack** (default Z) when Chante decides to push him through [DEV].
+   After reaching them once, stages 2/3 can be retried from the map in Practice/time trial [CLAY].
+5. The Lonely Ship (hidden): fishing at the bow [NEO][C71].
+
+## Ending
+- Epilogue "several years later"; then you may keep playing the cleared save: Aira's stock resets (no more Ferromin
+  G/FX/R; S available), revisit ruins for hidden chests / hidden stages, replay the Sealed Palace to rewatch the
+  ending [DEV]. Single ending per [DEV]; exe has `ed01`/`ed02` bgm [EXE] (two tracks, not proven two endings).
+- ⚠ A Steam user reports a crash on the final-boss kill (another saw the ending fine) [STEAMD2] UNVERIFIED.
+
+## Post-game / extras
+- **Survival Dungeon** (opens with Sealed Palace, Ch5 [DEV][STEAMD]): 60 floors of random stages from the 4 ruins incl.
+  hidden ones; boss every 10th floor; picnic merchant + chest after each boss (chest = next floor) [DEV][NEO].
+  Floors: 10/30 random ruin boss, 40 dark random ruin boss, 20/50 Rat Hole boss variants, 60 Gold Wyvern [DEV];
+  rewards (EN) F10 Wind Emblem, F20 Omega Ferromin, F30 Food Emblem, F40 TH Shield, F50 Star Glove [NEO]; Divine
+  Staff buyable from F40 [NEO]. Advised HP 300–400 and Darkness Crystal; 2–4 h; completable [DEV][STEAMD].
+  Finish → short Chante/Elise scene [DEV].
+- **Familiar Forest** (node opens Ch2 with merchant; fight stages need ALL hidden chests incl. Sealed Palace)
+  [LYNX][DEV][C71]: Forest, the First → Forest, the Second → Cave → Rat Hole (boss) [EXE]. Priest gives no hints for
+  it [DEV]; in-game "Forest 1–4 Hint" lines exist [EXE].
+- Fishing → trade fish for gear with the master fisherman [LYNX][FAN] (side-content).
+
+## Open gaps
+- When Chante gets 4-stone spells (Ch5 start? after Wyvern?) — rhost check.
+- Exact Ch1 villager requirement (CONFLICT above).
+- Per-stage puzzles: Chantelise stages are arenas, not switch puzzles; only movement gaps (Winged Boots) per
+  sources [LYNX][DEV] — confirm in legs.
+- Return-to-town / game-over money penalty: not sourced.
+- [DEV] = JP v1; EN v1.x content/rewards may differ (e.g. hidden-chest rewards renamed / rebalanced).
