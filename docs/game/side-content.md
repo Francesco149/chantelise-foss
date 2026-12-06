@@ -11,7 +11,7 @@ Leads for drivers going for 100%. Guide facts = leads until `[RD legNN]`. `[DATA
 | `[GUIDE:FISH]` | ArkTicP, "Fish! Fish everywhere!" (2014/2021) | https://steamcommunity.com/sharedfiles/filedetails/?id=231786423 | live; fish-per-level table is an IMAGE (not read) | fishing rules, teacher trade list, per-pond fish; comments add town fountain, ZR2, AR3, Floating Gardens |
 | `[GUIDE:ZHID]` | vern.zimm, "Zephyran Ruins Hidden Area" | https://steamcommunity.com/sharedfiles/filedetails/?id=653420249 | **FAILED**: fetch hung ×2 (exit 124, 0 bytes; page-specific?) + laptop busy; Wayback snapshot exists `web.archive.org/web/20251127214447/...?id=653420249` (not fetched) | — |
 | `[GUIDE:C71]` | 博丽神社的巫女小姐, （C71）Chantelise攻略档 (zh) | https://steamcommunity.com/sharedfiles/filedetails/?id=2809472019 | live on 4th try (laptop; text, 5.6k chars) | per-stage secret conditions incl. Sealed + Familiar Forest, hidden-stage/Speed-mode rule, boss tips (translated/paraphrased here) |
-| `[GUIDE:LUCY]` | Lucy_Caboosey, Hidden Treasure Guide, GameFAQs #62755 | Wayback `web.archive.org/web/20190430061243/https://gamefaqs.gamespot.com/pc/980250-chantelise-a-tale-of-two-sisters/faqs/62755` | **FAILED**: snapshot exists (availability API 200) but fetch timed out (exit 124, 0 bytes) then "laptop busy"; live GameFAQs not tried (Cloudflare) | — |
+| `[GUIDE:LUCY]` | Lucy_Caboosey, Hidden Treasure Guide v2.0 (2011-08-04), GameFAQs #62755 | Wayback `web.archive.org/web/20131010022329/http://www.gamefaqs.com:80/pc/980250-chantelise-a-tale-of-two-sisters/faqs/62755` (laptop, 2026-12-06; GameFAQs index of 2018-12 still lists v2.0 = newest) | got: full text | every stage incl. Sealed Palace + Familiar Forest; cross-check §1.9 |
 | `[DATA]` | `fish.txt` (48 fish + per-stage pools), `item.txt` (item table) | `$CHF_EPHE/extract/` | local | names, prices, effects, exact fish pools per stage |
 
 TODO next session: re-fetch ZHID, LUCY (Wayback) when the laptop queue is free; reconcile.
@@ -146,6 +146,24 @@ Unlock: UNVERIFIED.
 
 **Counts** (secret chests): Plains 1, Terran 7, Ignan 7, Aquan 7, Zephyran 7, Sealed 7, Familiar 4 = **40**,
 + 5 Survival boss rewards. WUR covers Plains + 4 ruins (29); NEO all 40.
+
+### 1.9 [LUCY] cross-check (2026-12-06)
+Agrees with §1.1–1.7 on every other condition. Differences (all leads until `[RD]`):
+- Tutorial 3: **4 silver slimes** on the SE slope; the last hit of a combo does 4 damage and their HP is low: no
+  charged magic needed (vs [WUR] 2-gem charged magic). [RD leg01]: 4 purple slimes idle at (-162, -92), type 12.
+- Ruined Main Gate: the **upper-left** pillar of the four (vs [NEO] NE): orientation-dependent, check in a leg.
+- Insect King's Lair: lure all big bugs **into** the right-side pool (vs stand in it ~10 s).
+- Rewards CONFLICT: Underwater City **Popular Charm** / Forest of Miasma **Magic Necklace** (swapped vs §1.4/1.5);
+  Waterways **Wind Emblem** (vs Coin Emblem); Windmill Bridge **Wind Crystal** (vs Earth Crystal); Engine Room "Some
+  Amulet" (vs Hallowed Charm); Lonely Ship **Soul Ring** (vs Soul Pendant 2nd); FF Cave Water Charm (vs Water Emblem).
+- Silent Church: killing the rest first only recommended (supports "may not be required").
+- The Silhouette: hit once by fire, ice, wind and earth (earth = its physical hit while the earth shield is up):
+  sides with [NEO] against [C71].
+- Sealed Door: after the clear, from the raised platform before the exit doors dash back to halfway down the entry
+  stairs (a timed run).
+- Rat Hole: boss swallows a **water** crystal, spits snow patches: get stuck 3× (vs yellow stones / glue).
+- Familiar Forest stages open once **every other stage is marked clear** on the world map: walk to the back of the
+  forest (scene).
 
 ## 2. Fishing
 - Rod: finish Chapter 3, then talk to the Fisherman ("teacher") on the Plains (tutorial map) several

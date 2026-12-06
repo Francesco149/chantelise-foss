@@ -24,7 +24,8 @@ disagree (both given).
 - Guides: `[LYNX]` lynx10 GameFAQs #62794 v0.7 (Wayback 2013; Plains..Zephyran), `[DEV]` Devastator's JP-v1 site
   (Wayback 2010; the only complete route; fan-translated names), Steam guides (`[NEO]` `[WUR]` `[C71]` `[FISH]`
   `[JILL]` `[CLAY]`), fandom wiki `[FAN]`.
-- Not got (2026-12-06): live GameFAQs = Cloudflare check (parked for the owner by `fetch`); Lucy_Caboosey
+- GameFAQs (2026-12-06): no live copy needed — the 2018 index lists lynx10 v0.7 and Lucy_Caboosey v2.0 as newest; both read
+  from Wayback (`[LYNX]`, `[GUIDE:LUCY]` in side-content.md §1.9).
   *Hidden Treasure Guide* #62755 and vern.zimm *Zephyran Ruins Hidden Area* (laptop timeouts: retry); GamerFuzion
   (videos only), HG101 (maintenance).
 

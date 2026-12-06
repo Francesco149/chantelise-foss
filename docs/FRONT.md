@@ -90,8 +90,7 @@ Then 0.8 (gates skeleton), 0.9 (retail_data / sysapi / call gates / first replac
   is RE'd.
 
 ## Human queue (ranked by what it unblocks)
-- Optional: live GameFAQs (Cloudflare check parked by `fetch` 2026-12-06): lynx10 #62794 newest version (we have
-  v0.7, Wayback 2013) and Lucy_Caboosey #62755 would firm up `docs/game/` leads. Not a blocker: legs verify anyway.
+- (none)
 
 ## Owner decisions
 - 2026-12-05: CPUID pin stays the **unified MMX-only path** (D3DX8 x87 / MMX on every host,
