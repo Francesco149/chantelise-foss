@@ -230,5 +230,53 @@
     "open": "0"
    }
   ]
+ },
+ "9": {
+  "name": "Ignan Ruins 1 The Mountain Path (stage 2-1)",
+  "script": "0x44ed30",
+  "exits": [
+   {
+    "kind": "edge",
+    "when": "py > 20 and pz > (px + 2) * 0.43 + 100",
+    "walk": [
+     -1.5,
+     103
+    ],
+    "to": "map 10",
+    "open": "clear != 0",
+    "note": "[RD leg04] upper exit pad at (-1.5, 100), height 22: reach it from the crest (-30, 20) h33 (zigzag ramp (23, 72) -> (33, 68) -> (30, 59) -> (20, 55) -> (-7, 37)); bees (type 18) respawn while a hive (type 30) lives; 5-flag hidden chest at 0x9dbe6bc[5]"
+   },
+   {
+    "kind": "edge",
+    "when": "pz < -91",
+    "walk": [
+     0,
+     -95
+    ],
+    "to": "world map",
+    "open": "practice == 0",
+    "note": "[RD leg04] code-read (not walked)"
+   }
+  ]
+ },
+ "10": {
+  "name": "Ignan Ruins 2 Volcano Path (stage 2-2)",
+  "script": "0x4406b0 case 11",
+  "exits": [
+   {
+    "kind": "edge",
+    "when": "py > 115 and pz < (px + 146) * 0.5 + 240",
+    "to": "map 11",
+    "open": "clear != 0",
+    "note": "[RD leg04] code-read; boulders = actor type 38 spawned every 220 ticks"
+   },
+   {
+    "kind": "edge",
+    "when": "py < 2 and pz < -16",
+    "to": "map 9 (arrive at its far end: 0x9dbe610 = 1)",
+    "open": "practice == 0",
+    "note": "[RD leg04] code-read"
+   }
+  ]
  }
 }

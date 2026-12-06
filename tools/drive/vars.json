@@ -407,5 +407,59 @@
  "boss_type": {
   "expr": "s32(0x57fd30 + 2848 * s32(0x9dbe618) + 0x420)",
   "note": "boss body actor type (Terran Golem = 4) [RD leg03b]"
+ },
+ "st_ignan": {
+  "expr": "u8(sbase + 14261)",
+  "event": true,
+  "note": "story byte save slot +14261: world-map point 3 Ignan Ruins open (world-map builder adds point k+2 for each byte +14260+k == 1; +14260 Terran). Set by Elma's Ch2 door event f76984 [RD leg04 ram diff + 5 map points]"
+ },
+ "st_forest": {
+  "expr": "u8(sbase + 14265)",
+  "event": true,
+  "note": "story byte save slot +14265: world-map point 7 (Familiar Forest, lead) open; set with +14261 by Elma's Ch2 event [RD leg04]"
+ },
+ "st_elma2": {
+  "expr": "u8(sbase + 14271)",
+  "event": true,
+  "note": "story byte save slot +14271: Elma's Ch2 door event done (town script: iv1_9 then iv2_1); opens the map-info door (23, 42) [RD leg04 ram diff f76984]"
+ },
+ "st_terran": {
+  "expr": "u8(sbase + 14260)",
+  "note": "story byte save slot +14260: world-map point 2 Terran Ruins open (set by Elma 'CURRENTLY OUT', leg02) [RD leg04 code 0x4770xx]"
+ },
+ "st_aira2": {
+  "expr": "u8(sbase + 14274)",
+  "event": true,
+  "note": "story byte save slot +14274: Aira's door Ch2 event (iv2_3) done [RD leg04 ram diff f79920]"
+ },
+ "eq_slots": {
+  "expr": "s16(sbase + 36)",
+  "note": "equip slots usable (int16 save slot +36; 2 new game, 3 after the Terran boss): equip menu loop bound (code 0x4718xx reads *(int16*)(slot+36)); live 3 [RD leg04]"
+ },
+ "equip0": {
+  "expr": "s32(sbase + 13880)",
+  "event": true,
+  "note": "equip slot 1 item id (-1 empty), save slot +13880 + 4*i (i 0..4); +13900 + 4*i = its inventory index. [RD leg04] ram diff around equipping Wooden Shield: -1 -> 16, Defense 13 -> 28"
+ },
+ "equip1": {
+  "expr": "s32(sbase + 13884)",
+  "note": "equip slot 2 item id (-1 empty) [RD leg04]"
+ },
+ "equip2": {
+  "expr": "s32(sbase + 13888)",
+  "note": "equip slot 3 item id (-1 empty) [RD leg04]"
+ },
+ "inv_n": {
+  "expr": "s32(sbase + 13868)",
+  "note": "item inventory count (save slot +13868; add fn 0x46e700 appends s8 id at slot+44+n, max 99 of one id) [RD leg04] 0 -> 1 buying a Wooden Shield"
+ },
+ "inv0": {
+  "expr": "s8(sbase + 44)",
+  "note": "inventory entry 0 item id (s8 array save slot +44) [RD leg04] 16 = Wooden Shield"
+ },
+ "vy": {
+  "addr": "0x9c48da0",
+  "type": "f32",
+  "note": "player vertical velocity (f32 player +0x10 after x/y/z at 0x9c48d90): 0 on the ground, + rising after a jump (0.3585 4 ticks after B) [RD leg04 ram diff]"
  }
 }
