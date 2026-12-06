@@ -61,12 +61,20 @@ runs ~45 fps (a 1024×768 readback per Present: 18k frames ≈ 7 min): hash on t
 control f17877, then pause › Save f18028). `rd check` PASS 11 steps, `rd verify` MATCH (orchestrator re-run), end frame
 looked at; corpus blessed. The hp-drop step moved to leg 2 (Plains slimes can't hurt Elise). Names → `vars.json`.
 
-★ **Next: tool gaps from leg 1, then leg 2** (Ch1 town talks → fortune-teller → Terran Ruins 1–6 + Golem; first `hp`
-drop). Gaps (driver report): (1) `rd walk X Z` / `goto` — camera-relative steering (camera `0x9b27580`, look-at
-`0x9b27598`), stall report; (2) actor pool helpers (`count / nearest(POOL, COND)` over 128 slots without the 598-token
-cap; OSS has them); (3) `rd tap --text` printed nothing in the first town event (f16112–16473); (4) `rd look` 55 s →
-170–200 s (measured while wine real corpus batches ran: contention? re-measure); (5) a map / exit query (exit found
-from a minimap picture).
+Leg-1 tool gaps (2026-12-06): (1) **`rd walk X Z [X Z ..]`** + expression `walk(X, Z)` (camera-relative 8-way mask
+re-read per tick; stops on arrival / stall with position + held mask / map change / event start; tested in town:
+37 units in 125 ticks, stall at a shop-sign stand confirmed by a picture); (2) **pools** in the live VM (`each.K.L` folds +
+`slot`: `count / total / minof / maxof / argmin / argmax / nearest / nearest_dist / at(actor, ..)`, all 128 slots in
+10–34 tokens; `actors` / `greens` redefined: 9 live in town vs per-slot reads); (3) the silent town event was the chapter
+card (a picture): **`rd text` lists pictures** (file-backed quads `0x405980`, names from the loaders,
+`screen-text.md`), `tap --text` shows full-screen ones; (4) `rd look` 199 s on wine (software GL, box load 10) vs
+24 s on the Windows runner → **look / strip default to Windows** when it answers. Found on the way: the CRT keeps the
+previous exception filter (rhost's image) at `0x9ea0220` → build-dependent f0 `state_sem` (the corpus had silently gone
+stale) → trampoline on the fixed thunk page (`rhost-boot.md`); corpus re-blessed ×4 (fb chains unchanged).
+
+★ **Next: leg 2** (Ch1 town talks → fortune-teller → Terran Ruins 1–6 + Golem; first `hp` drop). Open tool gap: (5) a
+map / exit query (exit found from a minimap picture in leg 1): RE the map's exit / door table into `rd` (an `exits`
+command or names), before or during leg 2.
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),

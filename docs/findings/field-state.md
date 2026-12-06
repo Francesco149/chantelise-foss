@@ -39,7 +39,7 @@ field f18039.
 
 ## Actors, stones (leg01; names in `tools/drive/vars.json`)
 
-Actor array `0x57fd30`, stride 2848, 128 slots (`FUN_0042d050`): +0x424 live, +0x420 type (11 green slime, 12 purple
+(rd: pool `actor` + fields `a_type a_x a_z`: `count / nearest / at(actor, ..)`, DRIVER.md.) Actor array `0x57fd30`, stride 2848, 128 slots (`FUN_0042d050`): +0x424 live, +0x420 type (11 green slime, 12 purple
 slime, 60 Aira's event actor), +0x410 / +0x418 x / z. Field objects `0x9cd2808` (stride 128, +0x28 kind, count
 `0x57fd08`): magic stones. Held stones `0x9c48dc4[6]` (-1 empty; newest at [0]); a cast loads them into `0x9c48ddc` /
 `0x9c48de0` one per ~20–35 ticks of held `C`. Kind 2 = Fire (confirmed); 3 = Water (lead, blue gem); 0 / 1 open.

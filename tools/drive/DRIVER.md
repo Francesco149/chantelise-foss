@@ -5,7 +5,8 @@ into an input movie that a fresh retail process replays to the same state. Local
 are the cost: one `play`, `tap` or `search` per sub-goal, not one per button.
 
 `rd` = `./rd` at the repo root. Retail runs headless (no window): state is numbers and screen text;
-a picture costs a real-device replay (~10–50 s under wine), ask for one when it answers something.
+a picture costs a real-device replay (the Windows runner when it answers: ~25 s for 18k frames; wine fallback: minutes),
+ask for one when it answers something.
 
 ## Call budget (mandatory)
 
@@ -39,7 +40,8 @@ One command at a time per run (a run is locked while a command works).
 ```
 rd new R --from fresh | SCENARIO[@F] | RUN[:CK|@F] | save:PATH  [--force] [--ini sec.key=v,..]
 rd play R "SPEC" [--until EXPR] [--avoid EXPR] [--watch EXPR,EXPR] [--every N] [--rows N] [--changes]
-rd tap R "A" [--n 40] [--gap 8] [--until EXPR] [--text]     # (A .*gap) x n; --text = transcript
+rd tap R "A" [--n 40] [--gap 8] [--until EXPR] [--text]     # (A .*gap) x n; --text = transcript (+ full-screen pictures)
+rd walk R X Z [X Z ..] [--tol 1] [--max 1800] [--stall 0.5] [--until E] [--avoid E] [--add MASK]   # steer, waypoints
 rd status R      rd text R [--at-frame F]      rd eval R EXPR [EXPR..] [--at CK | --at-frame F] [--raw]
 rd scan R --from F [--to T] --watch "EXPR,EXPR" [--every N] [--changes] [--where EXPR] [--at-run RUN] [--fresh]
 rd ram R list | read VA [NBYTES] | dwords VA [N] | str VA [N] | define NAME --addr HEX --type s32 | --expr ".." [--status] [--event]
@@ -75,6 +77,14 @@ to (re-read before every tick; the movie records the masks given).
 f64` (nestable), `+ - * / // % ** & | ^ << >> ~`, comparisons, `and or not`, `x in (1, 2)`,
 `a if c else b`, `min max abs int sqrt sin cos atan2 hypot pow`, `pi`, `sum(e1, e2, ..)`, button
 letters as masks (`A`, `UR`). `--watch` splits on top-level commas. State is read AFTER the tick.
+
+**Pools** (`actor` = the 128-slot actor array; the server loops, no slot cap): `count(actor[, COND])`,
+`total(actor, EXPR[, COND])`, `minof / maxof / argmin / argmax(actor, KEY[, COND])`, `nearest(actor[, COND])` (slot index,
+−1 none; xz distance to the player), `nearest_dist(actor[, COND])` (inf none), `at(actor, I, EXPR)` (one slot; check
+`I >= 0` first). COND / KEY / EXPR read the slot through `a_type a_x a_z` or `s32(slot + 0x..)`. Example: the nearest
+green slime's x = `at(actor, nearest(actor, a_type == 11), a_x)`.
+**`walk(X, Z)`** = the U/D/L/R mask toward (X, Z) relative to the camera (re-read every tick): `{walk(10, -4)}*200`. `rd walk`
+wraps it: stops on arrival, a stall (blocked: it prints where and the mask held), a map change or an event start.
 
 ## Search
 
@@ -115,6 +125,8 @@ expanded with random macro-actions until the **goal** holds, then `--refine` s s
   `A` advances; a row types out first (its `budget` = characters revealed: `rd text` marks the cut with ▏).
 - `rd text` = the strings drawn this tick through `FUN_00466d00` (font_draw_text) and `FUN_0040a750`
   (dialogue row): x, y in 640×480 units (the frame is 1024×768: ×1.6). The speaker name is a sprite.
+  Then **pictures**: file-backed 2D quads this tick (file, count, bbox): e.g. the chapter card
+  `bmp/ivent/title01_bg.bmp` (its title text is in the picture, no text draws), `bmp/map/minimap_town.bmp` (HUD).
 - The title idle counter starts the opening movie (`chan_op.wmv`) at `tidle` 3960: not exercised under
   rhost yet — keep title idles shorter or expect the unknown.
 - Loads take one tick (deferred loader threads run at the tick boundary): wait for state, never wall time.
@@ -124,7 +136,9 @@ expanded with random macro-actions until the **goal** holds, then `--refine` s s
 - A run that was poked (`w` on the live socket) is flagged POKED and cannot be filed.
 - leg01 (2026-12-06, `tests/scenarios/leg-01-plains`, 18,069 f): The Plains = `map` 1 (Tutorials 1–3, no reload), town =
   `map` 0; pause menu = `scene` 9 (Save works in town). Names: `event`, `stones`, `stone0`, `hud`, `actors` / `greens`
-  (actor array `0x57fd30`, stride 2848: `docs/findings/field-state.md`), `nobj`. Plains slimes never damage Elise.
+  (= `count(actor)` / `count(actor, a_type == 11)` over all 128 slots: `docs/findings/field-state.md`), `nobj`. Plains
+  slimes never damage Elise. Camera `camx camz lookx lookz` (U = toward the look-at). Town: a shop-sign stand near
+  (−31, −12) blocks a straight walk from the arrival (`rd walk` reports the stall).
 - Task files: a bare `start: SCENARIO` is judged after the prefix your run replayed (`rd new` records it); a
   **forbid** expression is the BAD condition (`scene == 1 and hp <= 0`), never the invariant.
 

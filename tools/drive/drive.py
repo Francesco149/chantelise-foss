@@ -166,15 +166,24 @@ MAX_RUN_OPS = 16
 MAX_LINE = 60000
 
 _ARITY = {"r8": 1, "r16": 1, "r32": 1, "s8": 1, "s16": 1, "s32": 1, "f32": 1, "f64": 1, "~": 1, "not": 1, "neg": 1, "abs": 1,
-          "sqrt": 1, "sin": 1, "cos": 1, "sel": 3, "frame": 0, "rng": 0}
+          "sqrt": 1, "sin": 1, "cos": 1, "sel": 3, "frame": 0, "rng": 0, "slot": 0}
 _BINARY = {"+", "-", "*", "/", "//", "%", "&", "|", "^", "<<", ">>", "<", "<=", ">", ">=", "==", "!=", "and", "or", "min", "max",
            "atan2", "hypot", "pow"}
 
 
 def stack_depth(tokens):
-    """the VM stack's high-water mark for a postfix program"""
+    """the VM stack's high-water mark for a postfix program (an each.K.L body runs on its own stack)"""
     sp = hi = 0
-    for t in tokens:
+    i = 0
+    while i < len(tokens):
+        t = tokens[i]
+        i += 1
+        if t.startswith("each."):
+            k, L = t.split(".")[1], int(t.split(".")[2])
+            hi = max(hi, stack_depth(tokens[i:i + L]))
+            i += L
+            sp += 0 if k == "with" else -2
+            continue
         if t in _BINARY:
             sp -= 1
         elif t in _ARITY:
@@ -212,6 +221,7 @@ def split_top(s, sep=","):
     return [x.strip() for x in out if x.strip()]
 
 
+POOL_FNS = ("count", "total", "minof", "maxof", "argmin", "argmax", "nearest", "nearest_dist", "at")
 TYPES ={"u8": "r8", "s8": "s8", "u16": "r16", "s16": "s16", "u32": "r32", "s32": "s32", "i32": "s32", "f32": "f32", "f64": "f64"}
 BINOP = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*", ast.Div: "/", ast.FloorDiv: "//", ast.Mod: "%", ast.BitAnd: "&",
          ast.BitOr: "|", ast.BitXor: "^", ast.LShift: "<<", ast.RShift: ">>"}
@@ -251,6 +261,11 @@ class Vars:
         if isinstance(n, ast.Name):
             if n.id in ("frame", "rng"):
                 return [n.id]
+            if n.id == "slot":
+                if not self._in_pool:
+                    raise SystemExit(f"`slot` is the pool slot's address: only inside count / total / minof / maxof / argmin / argmax / "
+                                     f"nearest / at ({src!r})")
+                return ["slot"]
             if n.id == "pi" and "pi" not in self.defs:
                 return [repr(math.pi)]
             if n.id not in self.defs and n.id.isupper() and all(ch in BTN for ch in n.id):
@@ -260,6 +275,8 @@ class Vars:
             if depth > 12:
                 raise SystemExit(f"variable definitions recurse at {n.id!r}")
             d = self.defs[n.id]
+            if "pool" in d:
+                raise SystemExit(f"{n.id!r} is a pool: use it as count({n.id}, COND), nearest({n.id}), at({n.id}, I, EXPR) .. ({src!r})")
             if "expr" in d:
                 return self.compile(d["expr"], depth + 1)
             return [str(int(str(d["addr"]), 16)), TYPES[d.get("type", "s32")]]
@@ -282,7 +299,12 @@ class Vars:
                 return c(n.args[0]) + [f]
             if f in ("atan2", "hypot", "pow") and len(n.args) == 2:
                 return c(n.args[0]) + c(n.args[1]) + [f]
-            raise SystemExit(f"unknown function {f}() in {src!r} (u8 s8 u16 s16 u32 s32 f32 f64 min max abs int sqrt sin cos atan2 hypot pow sum)")
+            if f in POOL_FNS:
+                return self._pool_fn(f, n, depth, src)
+            if f == "walk" and len(n.args) == 2:
+                return self._walk(n.args[0], n.args[1], depth, src)
+            raise SystemExit(f"unknown function {f}() in {src!r} (u8 s8 u16 s16 u32 s32 f32 f64 min max abs int sqrt sin cos atan2 hypot pow sum; "
+                             f"pools: {' '.join(POOL_FNS)}; walk)")
         if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Pow):
             return c(n.left) + c(n.right) + ["pow"]
         if isinstance(n, ast.BinOp) and type(n.op) in BINOP:
@@ -323,6 +345,76 @@ class Vars:
                 left = right
             return out
         raise SystemExit(f"unsupported syntax in {src!r}: {ast.dump(n)[:80]}")
+
+    _in_pool = 0
+
+    def _pool(self, n, src):
+        if not isinstance(n, ast.Name) or "pool" not in self.defs.get(n.id, {}):
+            pools = [k for k, d in self.defs.items() if isinstance(d, dict) and "pool" in d]
+            raise SystemExit(f"first argument must be a pool name ({', '.join(pools) or 'none defined'}) in {src!r}")
+        return self.defs[n.id]["pool"]
+
+    def _body(self, expr_or_node, depth, src):
+        """compile with `slot` bound (a pool body)"""
+        self._in_pool += 1
+        try:
+            if isinstance(expr_or_node, str):
+                return self.compile(expr_or_node, depth + 1)
+            return self._c(expr_or_node, depth, src)
+        finally:
+            self._in_pool -= 1
+
+    def _pool_fn(self, f, n, depth, src):
+        """count(P[, COND]) total(P, EXPR[, COND]) minof / maxof / argmin / argmax(P, KEY[, COND]) nearest(P[, COND])
+        nearest_dist(P[, COND]) at(P, I, EXPR): one each.K.L fold the server loops (no unrolling, no slot cap). COND is ANDed
+        with the pool's `live`; KEY / EXPR / COND see the slot through `slot` and names defined over it."""
+        a = n.args
+        P = self._pool(a[0], src) if a else self._pool(None, src)
+        hdr = [str(int(str(P["base"]), 16)), str(int(P["stride"])), str(int(P["n"]))]
+        live = self._body(P["live"], depth, src) if P.get("live") else None
+        def cond(node):
+            cc = self._body(node, depth, src) if node is not None else None
+            if live and cc:
+                return live + cc + ["and"]
+            return live or cc or ["1"]
+        dist = None
+        if P.get("x") and P.get("z") and "px" in self.defs and "pz" in self.defs:
+            dist = self._body(f"hypot({P['x']} - px, {P['z']} - pz)", depth, src)
+        need = {"count": (1, 2), "total": (2, 3), "minof": (2, 3), "maxof": (2, 3), "argmin": (2, 3), "argmax": (2, 3),
+                "nearest": (1, 2), "nearest_dist": (1, 2), "at": (3, 3)}[f]
+        if not need[0] <= len(a) <= need[1]:
+            raise SystemExit(f"{f}() takes {need[0]}..{need[1]} arguments ({src!r})")
+        if f == "count":
+            body, k = cond(a[1] if len(a) > 1 else None), "count"
+        elif f == "total":
+            v = self._body(a[1], depth, src)
+            body, k = cond(a[2] if len(a) > 2 else None) + v + ["*"], "sum"
+        elif f in ("minof", "maxof", "argmin", "argmax"):
+            body = cond(a[2] if len(a) > 2 else None) + self._body(a[1], depth, src)
+            k = {"minof": "min", "maxof": "max"}.get(f, f)
+        elif f in ("nearest", "nearest_dist"):
+            if dist is None:
+                raise SystemExit(f"{f}() needs the pool's x / z fields and names px / pz ({src!r})")
+            body, k = cond(a[1] if len(a) > 1 else None) + dist, "argmin" if f == "nearest" else "min"
+        else:                                                  # at(P, I, EXPR): slot = base + I*stride
+            idx = self._c(a[1], depth, src)
+            body = self._body(a[2], depth, src)
+            return idx + [str(int(P["stride"])), "*", hdr[0], "+", f"each.with.{len(body)}"] + body
+        return hdr + [f"each.{k}.{len(body)}"] + body
+
+    def _walk(self, xn, zn, depth, src):
+        """walk(X, Z): the 8-way mask (U D L R) steering the player toward (X, Z) relative to the camera: forward f =
+        look-at − camera (xz), right r = (−fz, fx) (field-state.md: camera looking +z ⇒ R = −x). Pressed: U when the
+        target's forward part F > 0.4142·|its right part S|, D when F < −0.4142·|S|, R / L when ±S > 0.4142·|F| (22.5° sectors)."""
+        for nm in ("px", "pz", "camx", "camz", "lookx", "lookz"):
+            if nm not in self.defs:
+                raise SystemExit(f"walk() needs the name {nm!r} ({src!r})")
+        X, Z = ast.unparse(xn), ast.unparse(zn)
+        dx, dz, fx, fz = f"(({X}) - px)", f"(({Z}) - pz)", "(lookx - camx)", "(lookz - camz)"
+        F, S = f"({dx} * {fx} + {dz} * {fz})", f"({dz} * {fx} - {dx} * {fz})"
+        e = (f"(4 if {F} > 0.4142 * abs({S}) else 0) + (8 if {F} < -0.4142 * abs({S}) else 0) + "
+             f"(1 if {S} > 0.4142 * abs({F}) else 0) + (2 if {S} < -0.4142 * abs({F}) else 0)")
+        return self.compile(e, depth + 1)
 
     @staticmethod
     def _fold(terms):
@@ -1325,6 +1417,55 @@ def cmd_play(a):
     r.close()
 
 
+def cmd_walk(a):
+    """steer toward (X, Z) with walk(X, Z) (camera-relative, re-read every tick) in chunks; stop on arrival (within --tol),
+    --until / --avoid, a map change or an event start, or a stall (distance gained < --stall over the last 60 ticks)"""
+    if len(a.points) % 2 or not a.points:
+        raise SystemExit("walk takes X Z [X Z ..] (waypoints in order)")
+    pts = [(a.points[i], a.points[i + 1]) for i in range(0, len(a.points), 2)]
+    for i, (X, Z) in enumerate(pts):
+        if not walk_one(a, X, Z, last=i == len(pts) - 1):
+            break
+
+
+def walk_one(a, X, Z, last):
+    """one leg of cmd_walk → True when it arrived"""
+    r = Run(a.run)
+    tol = a.tol if last else max(a.tol, 1.5)
+    d_expr = f"hypot(px - ({X}), pz - ({Z}))"
+    stop = f"{d_expr} < {tol}"
+    if a.until:
+        stop = f"({stop}) or ({a.until})"
+    lv = r.attach()
+    ev = lambda e: float(Live.kv(lv.cmd(f"eval {lv.prog(r.vars.program(e))}"))["v"])
+    map0, ev0, f0 = ev("map"), ev("event"), r.movie.frame
+    avoid = f"map != {int(map0)}" + ("" if ev0 else " or event != 0") + (f" or ({a.avoid})" if a.avoid else "")
+    mask = f"walk({X}, {Z})" + (f" | {a.add}" if a.add else "")
+    r.push_undo()
+    hist, why = [(r.movie.frame, ev(d_expr))], "max ticks"
+    while r.movie.frame - f0 < a.max:
+        n = min(30, a.max - (r.movie.frame - f0))
+        o = r.play(f"{{{mask}}}*{n}", until=stop, avoid=avoid, quiet=True, undo=False)
+        hist.append((r.movie.frame, ev(d_expr)))
+        if o["stop"] == "until":
+            why = "arrived" if ev(d_expr) < tol else "until"
+            break
+        if o["stop"] == "avoid":
+            why = "map changed" if ev("map") != map0 else "event started" if (not ev0 and ev("event")) else "avoid"
+            break
+        old = [h for h in hist if h[0] <= r.movie.frame - 60]
+        if old and old[-1][1] - hist[-1][1] < a.stall:
+            why = f"stalled (distance {old[-1][1]:.2f} at f{old[-1][0]} → {hist[-1][1]:.2f})"
+            break
+    px, pz = ev("px"), ev("pz")
+    print(f"walk → ({X}, {Z}): {why} after {r.movie.frame - f0} ticks; at ({px:.2f}, {pz:.2f}), distance {ev(d_expr):.2f}, "
+          f"mask now {mask_name(int(ev(mask)))}  " + r.status_line())
+    if why.startswith("stalled"):
+        print("  (an obstacle / wall / a slope: try a waypoint around it, `rd look` the spot, or `rd search` with a distance --score)")
+    r.close()
+    return why == "arrived"
+
+
 def cmd_tap(a):
     r = Run(a.run)
     if not a.text:
@@ -1351,6 +1492,7 @@ def cmd_tap(a):
     def show():
         nonlocal held
         rows = [(x, y, t if bud < 0 else t[:bud]) for x, y, col, bud, t in screen_text(lv) if t.strip()]
+        rows += [(p[2], p[3], f"[picture {p[0]}]") for p in screen_pics(lv) if (p[4] - p[2]) * (p[5] - p[3]) >= 640 * 480 // 4]
         flush(rows)
         new = [w for w in rows if w not in seen]
         if new:
@@ -1378,6 +1520,27 @@ def screen_text(lv):
     return rows
 
 
+def screen_pics(lv, k=None):
+    """the file-backed 2D quads the last tick drew, grouped by file → [(name, n, x0, y0, x1, y1, argb of the first)]
+    (640×480 units; the chapter card, event pictures, HUD panels)"""
+    k = k or Live.kv(lv.cmd("text"))
+    by = {}
+    for t in filter(None, k.get("pics", "").split(";")):
+        x, y, w, h, col, name = t.split(":", 5)
+        x, y, w, h = int(x), int(y), int(w), int(h)
+        g = by.get(name)
+        by[name] = [name, 1, x, y, x + w, y + h, int(col, 16)] if not g else \
+            [name, g[1] + 1, min(g[2], x), min(g[3], y), max(g[4], x + w), max(g[5], y + h), g[6]]
+    return [tuple(v) for v in by.values()]
+
+
+def show_pics(pics, indent="  "):
+    if pics:
+        print(f"{indent}pictures (file-backed quads: file ×n, bbox x0,y0–x1,y1 in 640×480, argb):")
+        for name, n, x0, y0, x1, y1, col in sorted(pics, key=lambda p: -(p[4] - p[2]) * (p[5] - p[3])):
+            print(f"{indent}  {name}" + (f" ×{n}" if n > 1 else "") + f"  {x0},{y0}–{x1},{y1}  {col:08x}")
+
+
 def cmd_text(a):
     r = Run(a.run)
     if a.at_frame is not None:
@@ -1391,6 +1554,7 @@ def cmd_text(a):
             try:
                 lv.cmd("ping")                          # answers once the replay to FR is done
                 rows = screen_text(lv)
+                pics = screen_pics(lv)
             finally:
                 lv.close()
         finally:
@@ -1398,12 +1562,13 @@ def cmd_text(a):
         print(f"(a side session at frame {fr} on {h['host']}; the run stays at frame {r.movie.frame})")
         shown_frame = fr
     else:
-        rows = screen_text(r.attach())
+        rows, pics = screen_text(r.attach()), screen_pics(r.attach())
         shown_frame = r.movie.frame
     print(f"frame {shown_frame}: {len(rows)} text draws (x, y: 640x480 px, the frame is 1024x768 = x1.6; draw order)" + ("" if rows else " — none this tick (step a tick: rd play R .)"))
     for x, y, col, bud, txt in rows:
         shown = txt if bud < 0 else txt[:bud] + ("▏" + txt[bud:] if bud < len(txt) else "")
         print(f"  {x:5d} {y:4d}  {col:08x}  '{shown}'")
+    show_pics(pics)
     r.close()
 
 
@@ -1493,7 +1658,8 @@ def cmd_ram(a):
     r = Run(a.run)
     if a.op == "list":
         for n, d in sorted(r.vars.defs.items()):
-            what = d.get("expr") or f"{d.get('type', 's32')} @ {d['addr']}"
+            P = d.get("pool")
+            what = (f"pool {P['base']} + {P['stride']}·i, i < {P['n']}" if P else None) or d.get("expr") or f"{d.get('type', 's32')} @ {d['addr']}"
             flags = "".join(f" [{f}]" for f in ("status", "event") if d.get(f))
             print(f"{n:16s} {what:44s}{flags}  {d.get('note', '')}")
     elif a.op == "status":
@@ -1897,7 +2063,9 @@ def shots(r, frames, target=None, tag="look"):
     frames = sorted(set(f for f in frames if 0 < f <= r.movie.frame))
     if not frames:
         raise SystemExit("no frames to shoot (1..movie length)")
-    target = target or os.environ.get("RD_LOOK_TARGET") or "wine"
+    # default: the Windows runner when it answers (real GPU: 18k frames ≈ 25 s) — wine + Xvfb renders in software (~90 f/s,
+    # 199 s for the same replay, 2026-12-06 leg-02 tool gaps); RD_LOOK_TARGET / --target pins one
+    target = target or os.environ.get("RD_LOOK_TARGET") or ("win" if win_up() else "wine")
     tr = os.path.join(r.dir, "look.trace.jsonl")
     r.movie.truncated(max(frames)).write(tr, comment=r.name, rel_to=r.dir)
     a = RH.replay_args(shot_at=",".join(map(str, frames)), frames=max(frames) + 1, target=target)
@@ -2225,6 +2393,10 @@ def main():
     p.add_argument("--rows", type=int, default=40, help="watch rows shown (the last N)")
     p.add_argument("--changes", action="store_true", help="--watch rows only where a watched value changed")
     p.set_defaults(fn=cmd_play)
+    p = sp.add_parser("walk", help="steer the player to (X, Z) camera-relative; stops on arrival, a stall, a map change or an event")
+    p.add_argument("run"); p.add_argument("points", nargs="+", help="X Z [X Z ..]: waypoints"); p.add_argument("--tol", type=float, default=1.0)
+    p.add_argument("--max", type=int, default=1800); p.add_argument("--stall", type=float, default=0.5); p.add_argument("--until")
+    p.add_argument("--avoid"); p.add_argument("--add", help="mask OR-ed in every tick (e.g. B to jump while walking)"); p.set_defaults(fn=cmd_walk)
     p = sp.add_parser("tap"); p.add_argument("run"); p.add_argument("spec"); p.add_argument("--n", type=int, default=40); p.add_argument("--gap", type=int, default=8)
     p.add_argument("--until"); p.add_argument("--avoid")
     p.add_argument("--text", action="store_true", help="a transcript: print the text on screen before each press (rows new since the last one)")

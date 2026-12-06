@@ -27,7 +27,8 @@
  *
  * Programs are postfix: numbers (dec / 0x hex / float), `frame`, `rng`, memory reads that pop an
  * address (r8 r16 r32 s8 s16 s32 f32 f64), and + - * / // % & | ^ << >> ~ < <= > >= == != and or
- * not neg abs min max sel(c a b). Values are doubles. The driver compiles infix + names to this.
+ * not neg abs min max sel(c a b), `slot` + each.K.L folds over a pool (at OP_EACH). Values are doubles. The driver compiles
+ * infix + names to this.
  *
  * The movie: every input the game has seen since boot (mask changes, ESC posts, rngseed
  * ops of a replayed trace), as a persistent list whose head is part of each savestate — a
@@ -137,7 +138,47 @@ __attribute__((naked)) static void text_thunk_row(void)
     __asm__("movl %esp, _g_txt_esp\n\t movl _g_txt_stack, %esp\n\t pushl $1\n\t call _text_record\n\t"
             "movl _g_txt_esp, %esp\n\t movl _g_va_text_row, %eax\n\t jmp *%eax");
 }
-void rh_text_begin(void) { g_ntrow = 0; }             /* rhost.c: before each tick */
+/* ---------------- screen pictures ----------------
+ * 2D quads of file-backed textures: r_read_asset_45E2E0(kind, rec, name, w, h) (14 callers) and
+ * r_make_easydisp_variant_45EFA0(rec, name) (3) load a texture record {IDirect3DTexture8*, w, h, mode} from a file;
+ * their call sites note (rec → name) in a persistent list (head in each savestate, like the movie: a restore forgets
+ * the abandoned future's loads). r_render_quad_add_405980(float dst[4] x y w h (640×480), float src[4], rec, argb)
+ * (recet:0x404efc) call sites note each quad whose rec has a name (glyph / render-target records have none): the chapter
+ * card, event pictures, HUD panels. `text` lists them after the rows (kind 2). Same no-retail-writes rule as text. */
+static int mem_ok(uint32_t a, uint32_t n);
+typedef struct nnode { struct nnode *parent; uint32_t rec; char name[52]; } nnode_t;
+static nnode_t *g_nhead;
+typedef struct { float x, y, w, h; uint32_t rec, color; } prow_t;
+#define MAX_PROW 512
+static prow_t g_prow[MAX_PROW]; static int g_nprow;
+uint32_t g_va_load_asset = 0x45e2e0, g_va_load_easy = 0x45efa0, g_va_quad = 0x405980;
+static const char *pic_name(uint32_t rec)
+{
+    for (nnode_t *n = g_nhead; n; n = n->parent) if (n->rec == rec) return n->name;
+    return NULL;
+}
+__attribute__((used)) void __cdecl pic_record(uint32_t kind)
+{
+    const uint32_t *a = (const uint32_t *)(uintptr_t)g_txt_esp;
+    if (kind == 2) {                                            /* quad: [1] dst, [2] src, [3] rec, [4] argb */
+        if (g_nprow >= MAX_PROW || !mem_ok(a[1], 16) || !pic_name(a[3])) return;
+        prow_t *q = &g_prow[g_nprow++]; memcpy(&q->x, (const void *)(uintptr_t)a[1], 16); q->rec = a[3]; q->color = a[4];
+        return;
+    }
+    uint32_t rec = kind == 0 ? a[2] : a[1], nm = kind == 0 ? a[3] : a[2];   /* 45e2e0: [2] rec [3] name; 45efa0: [1] rec [2] name */
+    if (!rec || nm < 0x10000u || !mem_ok(nm, 1)) return;
+    nnode_t *n = malloc(sizeof *n); if (!n) return;
+    const char *src = (const char *)(uintptr_t)nm; size_t k = 0;
+    while (k < sizeof n->name - 1 && mem_ok(nm + (uint32_t)k, 1) && src[k]) { n->name[k] = src[k]; k++; }
+    n->name[k] = 0; n->rec = rec; n->parent = g_nhead; g_nhead = n;
+}
+#define PIC_THUNK(fn, kind, target) __attribute__((naked)) static void fn(void) { \
+    __asm__("movl %esp, _g_txt_esp\n\t movl _g_txt_stack, %esp\n\t pushl $" #kind "\n\t call _pic_record\n\t" \
+            "movl _g_txt_esp, %esp\n\t movl _" #target ", %eax\n\t jmp *%eax"); }
+PIC_THUNK(pic_thunk_asset, 0, g_va_load_asset)
+PIC_THUNK(pic_thunk_easy, 1, g_va_load_easy)
+PIC_THUNK(pic_thunk_quad, 2, g_va_quad)
+void rh_text_begin(void) { g_ntrow = 0; g_nprow = 0; }             /* rhost.c: before each tick */
 static void text_install(void)
 {
     uint8_t *st = VirtualAlloc(NULL, 0x10000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
@@ -145,15 +186,19 @@ static void text_install(void)
     if (!g_va_text_plain) { rh_log("live: screen text not mapped for Chantelise yet\n"); return; }
     int a = redirect_calls(g_va_text_plain, text_thunk_plain), b = g_va_text_row ? redirect_calls(g_va_text_row, text_thunk_row) : 0;
     rh_log("live: screen text from %d + %d draw call sites\n", a, b);
+    int c = redirect_calls(g_va_load_asset, pic_thunk_asset), d = redirect_calls(g_va_load_easy, pic_thunk_easy), e = redirect_calls(g_va_quad, pic_thunk_quad);
+    rh_log("live: screen pictures from %d + %d load and %d quad call sites\n", c, d, e);
 }
 /* a savestate keeps the rows too (a restore must not show the abandoned future's screen) */
 void *rh_text_snap(void)
 {
-    size_t n = sizeof(int);
+    size_t n = 2 * sizeof(int) + (size_t)g_nprow * sizeof(prow_t);
     for (int i = 0; i < g_ntrow; i++) n += offsetof(trow_t, s) + g_trow[i].len;
     uint8_t *b = malloc(n), *p = b;
     memcpy(p, &g_ntrow, sizeof(int)); p += sizeof(int);
     for (int i = 0; i < g_ntrow; i++) { size_t l = offsetof(trow_t, s) + g_trow[i].len; memcpy(p, &g_trow[i], l); p += l; }
+    memcpy(p, &g_nprow, sizeof(int)); p += sizeof(int);
+    memcpy(p, g_prow, (size_t)g_nprow * sizeof(prow_t));
     return b;
 }
 void rh_text_unsnap(void *blob)
@@ -165,16 +210,23 @@ void rh_text_unsnap(void *blob)
         memcpy(&g_trow[i], p, offsetof(trow_t, s)); p += offsetof(trow_t, s);
         memcpy(g_trow[i].s, p, g_trow[i].len); p += g_trow[i].len;
     }
+    memcpy(&g_nprow, p, sizeof(int)); p += sizeof(int);
+    memcpy(g_prow, p, (size_t)g_nprow * sizeof(prow_t));
 }
 
 /* ---------------- programs (postfix) ---------------- */
 enum { OP_NUM, OP_R8, OP_R16, OP_R32, OP_S8, OP_S16, OP_S32, OP_F32, OP_F64, OP_FRAME, OP_RNG, OP_ADD, OP_SUB, OP_MUL, OP_DIV, OP_FDIV,
        OP_MOD, OP_AND, OP_OR, OP_XOR, OP_SHL, OP_SHR, OP_INV, OP_LT, OP_LE, OP_GT, OP_GE, OP_EQ, OP_NE, OP_LAND, OP_LOR, OP_LNOT,
-       OP_NEG, OP_ABS, OP_MIN, OP_MAX, OP_SEL, OP_SQRT, OP_SIN, OP_COS, OP_ATAN2, OP_HYPOT, OP_POW };
+       OP_NEG, OP_ABS, OP_MIN, OP_MAX, OP_SEL, OP_SQRT, OP_SIN, OP_COS, OP_ATAN2, OP_HYPOT, OP_POW, OP_SLOT, OP_EACH };
 static const char *const OPN[] = { "", "r8", "r16", "r32", "s8", "s16", "s32", "f32", "f64", "frame", "rng", "+", "-", "*", "/", "//", "%",
                                    "&", "|", "^", "<<", ">>", "~", "<", "<=", ">", ">=", "==", "!=", "and", "or", "not", "neg", "abs",
-                                   "min", "max", "sel", "sqrt", "sin", "cos", "atan2", "hypot", "pow" };
-typedef struct { uint8_t op; double v; } ins_t;
+                                   "min", "max", "sel", "sqrt", "sin", "cos", "atan2", "hypot", "pow", "slot" };
+/* each.K.L (K = count sum min max argmin argmax with): pops BASE STRIDE N (with: pops ADDR), runs the next L instructions
+ * once per slot on a fresh stack with `slot` = BASE + i*STRIDE, folds; count / sum: the body leaves VALUE; min..argmax: COND
+ * KEY (slots whose COND is 0 skipped; none: min +inf, max -inf, arg -1); with: the body once at slot = ADDR. Nests. */
+enum { EK_COUNT, EK_SUM, EK_MIN, EK_MAX, EK_ARGMIN, EK_ARGMAX, EK_WITH };
+static const char *const EKN[] = { "count", "sum", "min", "max", "argmin", "argmax", "with" };
+typedef struct { uint8_t op, kind; int len; double v; } ins_t;
 typedef struct { int n; ins_t *c; } prog_t;
 #define NPROG 256
 static prog_t g_prog[NPROG];
@@ -192,11 +244,12 @@ static int mem_ok(uint32_t a, uint32_t n)
     }
     return 1;
 }
-static double vm_eval(const prog_t *p)
+/* TWO: when set, receives the final stack's top two values (a fold body's COND KEY) */
+static double vm_run(const ins_t *c, int n, double slot, int depth, double *two)
 {
     double st[64]; int sp = 0;
-    for (int i = 0; i < p->n; i++) {
-        const ins_t *x = &p->c[i];
+    for (int i = 0; i < n; i++) {
+        const ins_t *x = &c[i];
         #define A st[sp - 2]
         #define B st[sp - 1]
         #define BIN(expr) do { if (sp < 2) return 0; double r_ = (expr); sp--; st[sp - 1] = r_; } while (0)
@@ -247,25 +300,66 @@ static double vm_eval(const prog_t *p)
         case OP_HYPOT: BIN(sqrt(A * A + B * B)); break;
         case OP_POW: BIN((A < 0 && B != floor(B)) || (A == 0 && B < 0) ? 0 : pow(A, B)); break;
         case OP_SEL: if (sp < 3) return 0; { double r = st[sp - 3] != 0 ? st[sp - 2] : st[sp - 1]; sp -= 2; st[sp - 1] = r; } break;
+        case OP_SLOT: if (sp < 64) st[sp++] = slot; break;
+        case OP_EACH: {
+            int L = x->len < n - i - 1 ? x->len : n - i - 1;
+            const ins_t *body = x + 1;
+            if (depth > 4) return 0;
+            if (x->kind == EK_WITH) {
+                if (sp < 1) return 0;
+                st[sp - 1] = vm_run(body, L, st[sp - 1], depth + 1, NULL);
+            } else {
+                if (sp < 3) return 0;
+                double base = st[sp - 3], stride = st[sp - 2]; int64_t cnt = I64(st[sp - 1]);
+                double acc = x->kind == EK_MIN ? INFINITY : x->kind == EK_MAX ? -INFINITY : 0, best = 0; int64_t bi = -1;
+                if (cnt > 4096) cnt = 4096;
+                for (int64_t k = 0; k < cnt; k++) {
+                    double s2 = base + (double)k * stride;
+                    if (x->kind == EK_COUNT || x->kind == EK_SUM) {
+                        double v = vm_run(body, L, s2, depth + 1, NULL);
+                        acc += x->kind == EK_COUNT ? (v != 0) : v;
+                    } else {
+                        double kv[2] = { 0, 0 }; vm_run(body, L, s2, depth + 1, kv);
+                        if (kv[0] == 0) continue;
+                        int lo = x->kind == EK_MIN || x->kind == EK_ARGMIN;
+                        if (bi < 0 || (lo ? kv[1] < best : kv[1] > best)) { best = kv[1]; bi = k; }
+                    }
+                }
+                if (x->kind == EK_MIN || x->kind == EK_MAX) acc = bi < 0 ? acc : best;
+                else if (x->kind == EK_ARGMIN || x->kind == EK_ARGMAX) acc = (double)bi;
+                sp -= 2; st[sp - 1] = acc;
+            }
+            i += L;
+            break;
+        }
         }
         #undef A
         #undef B
         #undef BIN
         #undef I64
     }
+    if (two) { two[0] = sp >= 2 ? st[sp - 2] : 0; two[1] = sp >= 1 ? st[sp - 1] : 0; }
     return sp ? st[sp - 1] : 0;
 }
+static double vm_eval(const prog_t *p) { return vm_run(p->c, p->n, 0, 0, NULL); }
 static int prog_define(int id, char **tok, int ntok, sb_t *err)
 {
     ins_t *c = malloc((ntok ? ntok : 1) * sizeof *c);
     for (int i = 0; i < ntok; i++) {
         int op = -1;
         for (int k = 1; k < (int)(sizeof OPN / sizeof OPN[0]); k++) if (!strcmp(tok[i], OPN[k])) { op = k; break; }
+        if (op < 0 && !strncmp(tok[i], "each.", 5)) {
+            char kn[16] = ""; int L = -1, k = -1;
+            if (sscanf(tok[i] + 5, "%15[a-z].%d", kn, &L) == 2) for (int q = 0; q < (int)(sizeof EKN / sizeof EKN[0]); q++) if (!strcmp(kn, EKN[q])) k = q;
+            if (k < 0 || L < 0 || L > ntok - i - 1) { sb_f(err, "bad token '%s'", tok[i]); free(c); return -1; }
+            c[i].op = OP_EACH; c[i].kind = (uint8_t)k; c[i].len = L; c[i].v = 0;
+            continue;
+        }
         if (op < 0) {
             char *e; double v = (tok[i][0] == '0' && (tok[i][1] == 'x' || tok[i][1] == 'X')) ? (double)strtoull(tok[i], &e, 16) : strtod(tok[i], &e);
             if (*e || e == tok[i]) { sb_f(err, "bad token '%s'", tok[i]); free(c); return -1; }
-            c[i].op = OP_NUM; c[i].v = v;
-        } else { c[i].op = (uint8_t)op; c[i].v = 0; }
+            c[i].op = OP_NUM; c[i].v = v; c[i].kind = 0; c[i].len = 0;
+        } else { c[i].op = (uint8_t)op; c[i].v = 0; c[i].kind = 0; c[i].len = 0; }
     }
     free(g_prog[id].c); g_prog[id].c = c; g_prog[id].n = ntok;
     return 0;
@@ -510,7 +604,7 @@ void rh_live_install(void)
     char q[MAX_PATH]; snprintf(q, sizeof q, "%s\\live.port", O.rundir);
     FILE *f = fopen(p, "w"); if (f) { fprintf(f, "%d %lu\n", O.live_port, (unsigned long)GetCurrentProcessId()); fclose(f); MoveFileExA(p, q, MOVEFILE_REPLACE_EXISTING); }
     rh_snap_register("movie.head", &g_mhead, sizeof g_mhead); rh_snap_register("movie.rec", &g_mrec, sizeof g_mrec);
-    rh_snap_register("live.mask", &g_cur_mask, sizeof g_cur_mask);
+    rh_snap_register("live.mask", &g_cur_mask, sizeof g_cur_mask); rh_snap_register("pics.head", &g_nhead, sizeof g_nhead);
     g_xs = 0x9E3779B97F4A7C15ull;
     text_install();
     rh_log("live: serving on 127.0.0.1:%d\n", O.live_port);
@@ -667,6 +761,12 @@ static void command(char *line, sb_t *o)
             h[t->len * 2] = 0;
             sb_f(o, "%s%.0f:%.0f:%08x:%d:", i ? ";" : "", (double)x, (double)y, t->color, t->budget);
             sb_put(o, h, (size_t)t->len * 2);
+        }
+        /* pictures: x:y:w:h:argb:name;.. (dst rect in 640×480 units, as drawn) */
+        sb_f(o, " pics=");
+        for (int i = 0; i < g_nprow; i++) {
+            const prow_t *q = &g_prow[i]; const char *nm = pic_name(q->rec);
+            sb_f(o, "%s%.0f:%.0f:%.0f:%.0f:%08x:%s", i ? ";" : "", (double)q->x, (double)q->y, (double)q->w, (double)q->h, q->color, nm ? nm : "?");
         }
     }
     else if (!strcmp(c, "dump")) { if (nt < 2 || rh_state_dump(tok[1])) sb_f(o, "err dump PATH"); else sb_f(o, "ok"); }
