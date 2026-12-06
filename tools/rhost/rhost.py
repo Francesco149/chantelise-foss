@@ -790,6 +790,15 @@ def cmd_corpus(a):
     runs = [(n,) + tuple(scenario_inputs(n)) for n in names]
     a.jobs = max(a.jobs, min(len(runs), 6))
     kind = f"{a.target}{'-headless' if a.headless else ''}"
+    if a.target == "wine" and not a.headless:
+        # wine real --fb-hash runs ~40 fps (a 1024x768 readback per Present): leg-03b-terran (75k f) passed 1800 s.
+        # The batch waits for its longest scenario (jobs run in parallel): allow it at 30 fps + 10 min.
+        longest = 0
+        for n, tr, _ in runs:
+            if tr:
+                for m in re.finditer(r'"frame":\s*(\d+)', open(tr).read()[-4000:]):
+                    longest = max(longest, int(m.group(1)))
+        a.wine_timeout = max(a.wine_timeout, longest // 30 + 600)
     bdir, res = run_batch(a, runs, f"corpus-{kind}", ("rhost.log",))
     bad = 0
     for name, tr, _ in runs:
