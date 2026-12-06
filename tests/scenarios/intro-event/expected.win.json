@@ -1,0 +1,23 @@
+{
+ "fb": "d5a0f8120dd5bdaa",
+ "fb_frames": "2273",
+ "fb_series": {
+  "0": "cbf29ce484222325",
+  "1200": "e02b08d6759d6767",
+  "1800": "95c6195b0d55a10f",
+  "600": "72e2846f86062da5"
+ },
+ "frame": "2273",
+ "reason": "frames",
+ "rng": "fe5bc475",
+ "scene": "1",
+ "sem_series": {
+  "0": "b0d6bef68e891b5f",
+  "1200": "4a7a166e5010dc1f",
+  "1800": "95324050c831dce4",
+  "600": "685e7d2973f312df"
+ },
+ "state_sem": "ce09ad5ee080a004",
+ "status": "ok",
+ "vol": "8ce1ccdc3cb5"
+}
