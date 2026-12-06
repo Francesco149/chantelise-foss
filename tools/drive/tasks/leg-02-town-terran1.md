@@ -2,10 +2,14 @@
 name: leg-02-town-terran1
 start: leg-01-plains
 steps:
-  - town free roam, a villager talk started: map == 0 and event == 1
+  - town free roam, villager talks done (type 10 then type 9 set their story bytes; speech bubbles, event stays 0): map == 0 and u8(sbase + 14253) == 1 and u8(sbase + 14252) == 1
+  - Aira's door story event (morning after the bed): map == 0 and event == 1 and u8(sbase + 14268) == 1
+  - Elma's door (44.2, -4.2) "CURRENTLY OUT" event: map == 0 and u8(sbase + 14269) == 1 and u8(sbase + 14260) == 1
+  - world map, Terran Ruins point picked, Story Mode submenu open: scene == 8 and s32(0x9e88928) == 2 and s32(0x9e88930) == 1
   - Terran Ruins stage 1 (Path to the Ruins) entered: map == 2
   - first damage taken: map == 2 and hp < maxhp
   - stage 1 cleared (no live actor): map == 2 and clear != 0
+  - stage-clear banner over, control back: map == 2 and clear != 0 and s32(0x9b27404) == 0 and s32(0x9b27408) == 120
   - stage 2 (Ruined Main Gate) entered through the forward exit: map == 3
 forbid:
   - dies: scene == 1 and hp <= 0

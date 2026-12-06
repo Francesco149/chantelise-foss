@@ -88,14 +88,27 @@ free order) [LYNX][DEV].
 1. 🔑 Scene at Aira's (meal) → free roam [DEV]. [RD leg01] meal event → post-meal talk at the shop door → free roam
    (control at f17877); arrival at (0, -40).
 2. 🔑 Talk to villagers — CONFLICT: all 5, each conversation to the end [LYNX] vs only the old man + woman by the
-   fountain [DEV] → talk to everyone to be safe.
+   fountain [DEV] → talk to everyone to be safe. [RD leg02] DEV is right: only villager types 9 (near (7, −7), all 4
+   bubbles) and 10 (near (−24, 10)) gate the next event (save-slot bytes +14252 / +14253); types 57 / 58 / 59 are
+   flavour. Villagers talk in speech bubbles (`event` stays 0).
 3. 🔑 Back to Aira's (event) → fortune-teller's purple house (west) → map shows Terran Ruins [LYNX][DEV].
+   [RD leg02] Aira's door (−34, −14.2) + A = bed scene → next morning (+14268; Chante: "goin' t'talk t'the
+   fortune-teller"). Elma's house = the door at (44.2, −4.2) (east of the arrival in world x; on screen it depends
+   on the camera): its event reads "CURRENTLY OUT … at the Terran Ruins" (+14269, +14260); no visit inside. The
+   world map (town south edge) then has 3 points: town, The Plains, Terran Ruins (L from town); Story Mode → `map` 2.
+- [RD leg02] Town obstacles for `rd walk`: a planter x −19..−7, z −30..−16; south of (8, −14) blocked. Detours:
+  (−19, −10) ↔ (2, −10), (2, −14) ↔ (2, −32).
 - Shop: Leather Glove, a MATK stick, Wooden Shield, Ferromin (+10 max HP) [DEV]. Start HP 30 [LYNX].
 
 ## 1. Terran Ruins (earth) — Ch1
 Stages [EXE]: Path to the Ruins → Ruined Main Gate → Grand Staircase → Hall → Cave → 🔑 Deepest Caverns (boss) →
 Insect King's Lair (hidden).
-1. Path to the Ruins: blue slimes, caterpillars (rolling) [LYNX].
+1. Path to the Ruins: blue slimes, caterpillars (rolling) [LYNX]. [RD leg02] `map` 2: 25 enemies (actor types 1 / 2),
+   60 HP each; one hit = 6 damage to a fresh Elise (HP 30, Def 13): the first damage observed (f22306). Coins 10 pix.
+   The clear (`clear`, last kill f25976) starts a 120-tick banner that freezes Elise, and the script spawns a type-12
+   actor at (4, −55) (so `count(actor)` = 1 after the clear). Forward exit `pz > 128` → `map` 3 (Ruined Main Gate:
+   41 actors incl. 12 of type 11). [RD] The back exit goes to the world map; town from there respawns at (0, −40)
+   with HP refilled (seen in a search branch).
 2. Ruined Main Gate: 💎 open chest in a small cave west of the bridge = Souvenir Charm (MDEF) [LYNX]; 💎 hidden:
    hit one of the 4 pillars → Wooden Shield [WUR][NEO]. Stock 6 attack stones before moving on [LYNX].
 3. Grand Staircase: ⚠ floating eyeballs (magic hits hurt; jump-attack or 1-stone spell) + flame caterpillars;

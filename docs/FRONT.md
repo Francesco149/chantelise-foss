@@ -77,7 +77,19 @@ table in the game — per-map scripts (`0x4406b0` switch on map record +0) hardc
 `stage.idx` order; names `warp warp_to leaving clear practice mapscript sbase`; town south edge → world map (scene 8) and
 shop door → scene 6 confirmed; Terran exits code-read (leg 2 confirms). `rd walk` also stops on a scene change.
 
-★ **Next: leg 2** (Ch1 town talks → fortune-teller → Terran Ruins 1–6 + Golem; first `hp` drop).
+**Leg 2 accepted** (2026-12-06): `tests/scenarios/leg-02-town-terran1` (from `leg-01-plains`, 26,484 f): villager talks
+(types 9 / 10 gate it: +14252 / +14253) → Aira's (bed → morning, +14268) → Elma's door "CURRENTLY OUT" (+14269) → world map →
+Terran 1-1: **first `hp` drop** (30 → 24, f22306), clear f25976, forward exit → `map` 3 f26453. Driver `rd check` PASS 9
+steps, orchestrator re-ran `check` PASS + `verify` MATCH, frames f22306 / f26484 looked at. Corpus re-blessed ×4 (5 scenarios;
+fb chains unchanged). **Device pointers by type** (`rh_state.c typed_vol`: D3DX8 mesh vtable `0x4d6320`) + map mesh array
+`0x9e4f1b8[100]` global → Windows real det ×3 one sem = headless; 41 leftover slots in the scenario list (8-byte heap chunks
+`{ptr, 0x200002a4}`: RE them, `rhost-boot.md`). Leg-2 tool gaps fixed: pools read the **live** actor position (+0x3e0; +0x410 was
+the spawn), **`rd chase`** (nearest actor, host-side re-target), `search` stays on the map unless the goal names map / scene
+(`--leave`); names (world map, story bytes, money, banner) → `vars.json`; `exits.json` corrected (Elma = (44.2, −4.2)).
+Open from the driver: `rd tap --text` shows only a bubble's start.
+
+★ **Next: leg 3** (Terran Ruins 1-2 Ruined Main Gate → 1-6 Golem; from `leg-02-town-terran1`): write
+`tools/drive/tasks/leg-03-terran.md` (walkthrough §1 steps 2–6; hidden chests optional; split at ~50k f).
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),

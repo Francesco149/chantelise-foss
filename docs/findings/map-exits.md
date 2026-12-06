@@ -15,7 +15,8 @@ Confirmed = seen live; code = read from the decompile only (lead).
 - Exits are **hardcoded in the script**: a coordinate threshold (Terran: `pz > N` forward, `pz < −M` back) or a door
   point (within 4 of (x, z) + the attack bit `0x10` of the pad struct `*(0x9c48eb0)+4`).
 - **Forward exit** opens on `clear` (`0x9dbe614`): set when no actor is live (loop over actor +0x424, = `count(actor) == 0`),
-  with the stage-clear banner (`0x9b27404` = 120). Locked = the script clamps `pz` at the threshold. Ruined Main Gate:
+  with the stage-clear banner (`banner` `0x9b27404` = 120 → 0, Elise frozen). Terran 1-1's script then spawns a type-12
+  actor at (4, −55) (`count(actor)` = 1 after the clear; [RD leg02]). Locked = the script clamps `pz` at the threshold. Ruined Main Gate:
   a gate object `0x9ce398c[167·0x9dbe63c]` (stride 668) == 1 instead.
 - On leaving forward: save-slot byte `+14960 + mapscript` = 1 (exit cleared: stays open later); all-killed byte
   `+15060 + mapscript`. **Back exit** → `map − 1` with `0x9dbe610` = 1 (arrive at the far end); stage 1 of a ruin → world map.
@@ -36,8 +37,8 @@ Confirmed = seen live; code = read from the decompile only (lead).
 |---|---|---|---|
 | `pz < −50` | walk | world map (scene 8) | confirmed (z −50.8 from (0, −40)) |
 | (−34, −14.2) r 4 | A | Aira's shop: story events first (slot bytes +14271 / +14276 / +14274 / +14277 / +14287 / +14280 / +14268), else shop (scene 6) | confirmed after leg 1: shop |
-| (23, 42) r 4 | A, needs +14271 | events (+14275 / +14279 / +14283), then scene 11 | code |
-| (44.2, −4.2) r 4 | A, story-gated | events; sets +14271 / +14261 / +14265 | code |
+| (23, 42) r 4 | A, needs +14271 | events (+14275 / +14279 / +14283), then scene 11 (map info) | code; locked through leg 2 |
+| (44.2, −4.2) r 4 | A, story-gated | **Elma's (fortune-teller's) house**: Ch1 first open (+14268 set, +14269 = 0) → "CURRENTLY OUT", sets +14269 / +14260; later (+14270, not +14271) → event, sets +14271 / +14261 / +14265 | leg02 confirmed the first open |
 
 The leg-1 "shop-sign stand" stall near (−31, −12) = beside the shop door point. Villager talks: the same script's
 actor loop (distance to actor +0x410 / +0x418; story stage 0..6 from bytes +14270 / +14271 / +14276 / +14287 /
@@ -47,7 +48,7 @@ actor loop (distance to actor +0x410 / +0x418; story stage 0..6 from bytes +1427
 
 | map | stage | forward | back |
 |---|---|---|---|
-| 2 | 1-1 Path to the Ruins | `pz > 128`, clear | `pz < −112` → world map |
+| 2 | 1-1 Path to the Ruins | `pz > 128`, clear ([RD leg02] f26453) | `pz < −112` → world map ([RD leg02] search branch) |
 | 3 | 1-2 Ruined Main Gate | `pz > 85`, gate object | `pz < −140` → map 2 |
 | 4 | 1-3 Grand Staircase | `pz > 122`, clear (torches: kind-3 objects all hit → hidden chest `0x446dd0(0, 3)`) | `pz < −117` → map 3 |
 | 5 | 1-5 Hall | `pz > 77`, clear | `pz < −25 and py < 10` → map 4 |
