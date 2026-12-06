@@ -74,13 +74,19 @@ free order) [LYNX][DEV].
 ## 0. The Plains (prologue)
 - Stages: Tutorial 1 (controls), Tutorial 2 (magic), Tutorial 3 (first free control; kill all green slimes, exit
   north) [EXE][LYNX][DEV]. Later selectable from the map, incl. "Full Tutorial" [DEV][EXE].
-- Chante casts the **last-picked** stone first; stones can't be reordered [LYNX].
+- Chante casts the **last-picked** stone first; stones can't be reordered [LYNX]. [RD leg01] confirmed: a kind-3
+  stone picked last was cast before two kind-2 (Fire) stones.
+- [RD leg01] Tutorials 1–3 are **one map** (`map` 1, no reload): the slime fight → Aira rescue event (right after it,
+  on the meadow) → magic lesson → Tutorial 3 = the full HUD turning on (f8491); Tutorial 3 = 22 green slimes + 4
+  purple (inactive at their spawn (-162, -92), not needed); exit north-west at ~(-58, 196) → town (`map` 0).
+- [RD leg01] Plains slimes do no damage to a fresh Elise (HP 30, Def 13): a green slime sat on her ~600 ticks.
 - 💎 Tutorial 3 east slope: 4 purple slimes, very high defence → Golden Pedestal (money item); come back with gloves
   [LYNX][WUR][NEO].
 - Ch4+: fisherman by the west lake of Tutorial 3 → Fishing Rod after a few talks [LYNX][FISH].
 
 ## Ch1 town
-1. 🔑 Scene at Aira's (meal) → free roam [DEV].
+1. 🔑 Scene at Aira's (meal) → free roam [DEV]. [RD leg01] meal event → post-meal talk at the shop door → free roam
+   (control at f17877); arrival at (0, -40).
 2. 🔑 Talk to villagers — CONFLICT: all 5, each conversation to the end [LYNX] vs only the old man + woman by the
    fountain [DEV] → talk to everyone to be safe.
 3. 🔑 Back to Aira's (event) → fortune-teller's purple house (west) → map shows Terran Ruins [LYNX][DEV].

@@ -122,6 +122,11 @@ expanded with random macro-actions until the **goal** holds, then `--refine` s s
   (float) / `maxhp`, `ptime`. Move + `A` + `B` together = dash. The meadow tutorial bubbles wait for the
   action they teach (jump `B`, lock-on `X`, hold `X`, dash): an `A` tap does not pass them.
 - A run that was poked (`w` on the live socket) is flagged POKED and cannot be filed.
+- leg01 (2026-12-06, `tests/scenarios/leg-01-plains`, 18,069 f): The Plains = `map` 1 (Tutorials 1–3, no reload), town =
+  `map` 0; pause menu = `scene` 9 (Save works in town). Names: `event`, `stones`, `stone0`, `hud`, `actors` / `greens`
+  (actor array `0x57fd30`, stride 2848: `docs/findings/field-state.md`), `nobj`. Plains slimes never damage Elise.
+- Task files: a bare `start: SCENARIO` is judged after the prefix your run replayed (`rd new` records it); a
+  **forbid** expression is the BAD condition (`scene == 1 and hp <= 0`), never the invariant.
 
 ## What not to do
 

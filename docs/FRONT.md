@@ -48,7 +48,18 @@ opts out; Windows `headless-check intro-event` PASS with it); **`--fb-hash`** re
 Hashes now **stable across rhost builds** (CRT `_acmdln` pointed into rhost's `.bss`: fixed page `0x5a010000`).
 Left for 0.8: chain leaves (when legs chain), hookbisect + undef record / feed (with the first replace hooks, 0.9).
 
-★ **Now: leg 1** (driver running, task `tools/drive/tasks/leg-01-plains.md`) (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
+**Leg 1 accepted** (2026-12-06): `tests/scenarios/leg-01-plains` (from `intro-event`, 18,069 f: Tutorials 1–3 → town,
+control f17877, then pause › Save f18028). `rd check` PASS 11 steps, `rd verify` MATCH (orchestrator re-run), end frame
+looked at; corpus blessed. The hp-drop step moved to leg 2 (Plains slimes can't hurt Elise). Names → `vars.json`.
+
+★ **Next: tool gaps from leg 1, then leg 2** (Ch1 town talks → fortune-teller → Terran Ruins 1–6 + Golem; first `hp`
+drop). Gaps (driver report): (1) `rd walk X Z` / `goto` — camera-relative steering (camera `0x9b27580`, look-at
+`0x9b27598`), stall report; (2) actor pool helpers (`count / nearest(POOL, COND)` over 128 slots without the 598-token
+cap; OSS has them); (3) `rd tap --text` printed nothing in the first town event (f16112–16473); (4) `rd look` 55 s →
+170–200 s (measured while wine real corpus batches ran: contention? re-measure); (5) a map / exit query (exit found
+from a minimap picture).
+
+(Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),
 map)` worked as a probe); see `hp` drop (first hit) to validate it; name the overlay flags as legs open them;
 stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.json`.

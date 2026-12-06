@@ -24,12 +24,26 @@
 | +0x4 | `0x9c3c36c` | 0x341843a9 | unknown (seed / id?) |
 | +0x8 | `0x9c3c370` | ticks | play time, +1 per field tick (confirmed) |
 | +0xc | `0x9c3c374` | 30 | max HP (code: `FUN_0046e5b0` adds, cap 999; `FUN_00477800` upgrade grid spends it: `MAXHP%3d` prompt, cost table `0x52d4bc`, bought flags at +16872) |
-| +0x10..+0x1c | | 24, 13, 5, 10 | lead: Attack / Defense / Magic / M-Defense by the manual's stat order (`docs/game/mechanics.md`); not checked |
-| +0x20 | `0x9c3c388` | 500 | lead: money (pix) |
+| +0x10..+0x1c | | 24, 13, 5, 10 | Attack / Defense / Magic / M-Defense: the pause screen shows these values (leg01; offset↔stat order by the manual, not poked) |
+| +0x20 | `0x9c3c388` | 500 | money (pix): pause screen 570 after 70 picked up on The Plains (leg01) |
 | +0x24 | | 0x00020002 | unknown |
 
 Map id `0x9b272dc` (`title-flow.md`): 1 on the new-game meadow. Per-map record `0x9c5b01c[1742·map]`
 (6968 B, code).
+
+## Pause menu (leg01)
+
+Scene **9** (not a scene-1 overlay): `P` on the field. Items: Return to Game / Equipment / Items / Spell List /
+Options / Save / Return to Title, stats above them. Save → "Game Saved" (f18028 in `leg-01-plains`), back to the
+field f18039.
+
+## Actors, stones (leg01; names in `tools/drive/vars.json`)
+
+Actor array `0x57fd30`, stride 2848, 128 slots (`FUN_0042d050`): +0x424 live, +0x420 type (11 green slime, 12 purple
+slime, 60 Aira's event actor), +0x410 / +0x418 x / z. Field objects `0x9cd2808` (stride 128, +0x28 kind, count
+`0x57fd08`): magic stones. Held stones `0x9c48dc4[6]` (-1 empty; newest at [0]); a cast loads them into `0x9c48ddc` /
+`0x9c48de0` one per ~20–35 ticks of held `C`. Kind 2 = Fire (confirmed); 3 = Water (lead, blue gem); 0 / 1 open.
+Camera position `0x9b27580` (x, y, z), look-at `0x9b27598`: held U moves toward the look-at point.
 
 ## Scene-1 overlays (dispatcher `FUN_00459170`, scene 1)
 
