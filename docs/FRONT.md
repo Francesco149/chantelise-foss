@@ -44,7 +44,8 @@ guides + the game's manual / data; every fact a lead until `[RD]`.
 0.8 partial (2026-12-06): **real-device runs silent by default** (fake DirectMusic / DirectShow + real D3D8; `--audible`
 opts out; Windows `headless-check intro-event` PASS with it); **`--fb-hash`** render gate; **per-scenario volatile**;
 **`corpus --bless/--check`** (`expected.TARGET[-headless].json`: end state + sem series / fb chain every 600 f) —
-3/3 PASS on all four kinds (wine / win × real / headless; win real ≡ win headless ≡ wine headless `state_sem`).
+4/4 PASS on all four kinds incl. `leg-01-plains` (wine / win × real / headless; win real ≡ win headless ≡ wine headless
+`state_sem`).
 Hashes now **stable across rhost builds** (CRT `_acmdln` pointed into rhost's `.bss`: fixed page `0x5a010000`).
 Left for 0.8: chain leaves (when legs chain), hookbisect + undef record / feed (with the first replace hooks, 0.9);
 **device pointers in retail memory**: `leg-01-plains` showed real ≠ headless (39 slots: D3D object pointers stored as the
