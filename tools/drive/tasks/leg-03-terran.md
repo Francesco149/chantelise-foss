@@ -1,11 +1,7 @@
 ---
 name: leg-03-terran
-start: leg-02-town-terran1
+start: leg-03a-terran
 steps:
-  - stage 2 (Ruined Main Gate) cleared, gate open: map == 3 and clear != 0
-  - stage 3 (Grand Staircase) entered: map == 4
-  - stage 3 cleared: map == 4 and clear != 0
-  - stage 4 (Hall) entered: map == 5
   - stage 4 cleared: map == 5 and clear != 0
   - stage 5 (Cave) entered: map == 6
   - stage 5 cleared: map == 6 and clear != 0
@@ -14,6 +10,10 @@ steps:
 forbid:
   - dies: scene == 1 and hp <= 0
 ---
+**Part b** (2026-12-06): part a = `tests/scenarios/leg-03a-terran` (maps 3–4 done, ends on Hall arrival f45447, task copy
+`leg-03-terran-a.md`); play part b as run `leg03b` (`rd new leg03b --from leg-03a-terran`) from step 3 below; file name
+`leg-03b-terran`. Skeletons revive unless the killing blow is magic: `rd fight` damages them but does not finish them.
+
 **Campaign leg 03** (owner policy: agents play the game, route from the guides). Start = leg 02's filed scenario
 (`rd new leg03 --from leg-02-town-terran1`: Terran Ruins stage 2 Ruined Main Gate (`map` 3) just entered, f26484).
 Route = `docs/game/walkthrough.md` §1 Terran Ruins steps 2–6 + `docs/game/bosses.md` #1 (read every `[RD …]` note in

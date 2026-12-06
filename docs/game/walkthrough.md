@@ -111,8 +111,16 @@ Insect King's Lair (hidden).
    with HP refilled (seen in a search branch).
 2. Ruined Main Gate: 💎 open chest in a small cave west of the bridge = Souvenir Charm (MDEF) [LYNX]; 💎 hidden:
    hit one of the 4 pillars → Wooden Shield [WUR][NEO]. Stock 6 attack stones before moving on [LYNX].
+   [RD leg03] 41 actors = 12 blue slimes (type 1, 30 HP), 17 caterpillars (type 2, 60 HP), 12 green slimes (type 11,
+   never hit). Caterpillar groups ≈ (−13, −65), (−96, −55), (−57, 30), (47, 53); greens ≈ (92, −46), (75, 36); north half over
+   the central bridge (x ≈ 0, z −30 → 15). Clear f36415 opens the gate (same tick) + 120-tick banner. Ungeared, a caterpillar
+   pile-up kills from 24 HP in 4 hits (2 deaths in throwaway branches). Drops: stones, coins (kind 6), heals (kind 87: `A`).
+   Pillar trigger not found (script `0x44a010` has no pillar logic: lives elsewhere); Souvenir Charm chest not visited.
 3. Grand Staircase: ⚠ floating eyeballs (magic hits hurt; jump-attack or 1-stone spell) + flame caterpillars;
    💎 hidden: break all torches (9) → Leather Gloves [LYNX][NEO].
+   [RD leg03] 17 actors = 10 eyeballs (type 0, 25 HP, float 4–8 above Elise), 4 blue slimes, 3 flame caterpillars (type 14,
+   60 HP). Eyeball magic = 9 dmg; jump attack (`B`, `A` 4 ticks later) = 22. One eyeball hangs over the stair edge out of sword
+   reach: lock on + 1-stone green = **Thunderball, 178** (f45046, picture). Clear f45046 → Hall f45406. Torches not attempted.
 4. Hall: skeletons (finish with magic), yellow slimes, eyeballs — kill eyeballs first [LYNX].
 5. Cave: crowded; ⚠ for its hidden chest **do nothing first**: run to the exit, kill the skeleton that spawns there
    as the first kill → **Speedboots** 💎 (route-useful) [LYNX][WUR][NEO].

@@ -65,7 +65,7 @@ Held word `0x9e6d7f8`; game tests edge|autorepeat dword `0x9e6d7fc` [REPO docs/f
 - Dungeon = chain of **areas**; each area has monsters; **kill all to open the exit** to the next area. Once cleared,
   an area can be passed without killing again on later visits [MAN rul]. Area map (top-left) shows foes left as red dots [MAN rul].
 - Exception hint: `A hint? Hmm. In the prologue, isn't it odd that you don't need to beat everything to move on?` [EXE].
-- Melee: sword combo on attack (combo length not documented: lead); hold-attack power attack needs a Crystal [DATA].
+- Melee: sword combo on attack ([RD leg03] 3 hits: 3 + 2 + 15 at Atk 24, §4b); hold-attack power attack needs a Crystal [DATA].
 - Jump; jumpstep dodge (§1a). `config.idx`: `stepspeed:30`, `steptime:35` (step speed / step recovery frames, lead) [DATA].
 - Lock-on (§1a). **Reticle colour = enemy element**; attacks/spells of the **same element are ineffective** on that foe [MAN magic, lock.jpg].
 - Some foes: guard when you are close (mushroom: use magic from range), eat magic stones, resist sword
@@ -111,6 +111,10 @@ Rows 1–2 from the manual image; rows 3–4 are `[EXE infer]` (16 names in 4 gr
 - Modifiers (Hammerball examples) [MAN magic]: +Fire = bigger, harder ball; +Air = two balls; +Water = paralysis.
   Pattern: Fire ≈ power, Air ≈ range/area/count, Water ≈ status effect [MAN magic]. Effect of mixes on other spells: unknown.
 - Casting lines (voice/text): `Fire!`, `Water!`, `Thunderball!`, `Hammerball! Go!`, `Meteor Impact!` … [EXE].
+- [RD leg03] Measured damage (ungeared Elise, Atk 24, Terran 1-2 / 1-3; lock on `X`, hold `C`: `C*12` = 1 stone, `C*50` = 2):
+  red+red 197 over 4 caterpillars (~50 each); red+blue 60; yellow+red 26 (earth caterpillars); green ×1 Thunderball 178 on
+  an eyeball (f45046); yellow ×1 and red ×1: 0 in the measured casts (missed / target out of range: not separated).
+  Melee: combo 3 + 2 + 15 (3rd hit needs `A` re-pressed every ~6–7 ticks; knocks back ~4 units); jump attack 22.
 
 ## 5. HP, stats, growth
 - Stats (pause screen): `HP`, `Attack`, `Defense`, `Magic`, `M-Defense`, `Money` + `Play Time` [MAN gamemenu01.jpg][EXE].

@@ -42,7 +42,11 @@ field f18039.
 (rd: pool `actor` + fields `a_type a_x a_z`: `count / nearest / at(actor, ..)`, DRIVER.md.) Actor array `0x57fd30`, stride 2848, 128 slots (`FUN_0042d050`): +0x424 live, +0x420 type (11 green slime, 12 purple
 slime, 60 Aira's event actor), +0x410 / +0x418 x / z. Field objects `0x9cd2808` (stride 128, +0x28 kind, count
 `0x57fd08`): magic stones. Held stones `0x9c48dc4[6]` (-1 empty; newest at [0]); a cast loads them into `0x9c48ddc` /
-`0x9c48de0` one per ~20–35 ticks of held `C`. Kind 2 = Fire (confirmed); 3 = Water (lead, blue gem); 0 / 1 open.
+`0x9c48de0` one per ~20–35 ticks of held `C`. Stone kinds **0 green (wind), 1 yellow (earth), 2 red (fire), 3 blue (water)**
+([RD leg03]: held array vs the HUD gem bar, newest left, f30734 / f27166). Pickup = stand on it + `A`. Other field-object
+kinds [RD leg03]: 6 = coin (10 pix, walk over), 87 = heal (`A`: hp 21 → 30 = max, kind → −1, f36642). Cast [RD leg03]: lock on
+`X`, hold `C`: stone 1 loads ~5 ticks in, stone 2 ~+40 (`C*12` = 1 stone, `C*50` = 2). Props `0x9ce398c` (stride 668): +0 state,
++56/+60/+64 position; Ruined Main Gate gate = prop `s32(0x9dbe63c)` (53), 0 → 1 the tick `clear` sets (f36415).
 Camera position `0x9b27580` (x, y, z), look-at `0x9b27598`: held U moves toward the look-at point.
 
 ## Scene-1 overlays (dispatcher `FUN_00459170`, scene 1)

@@ -88,8 +88,19 @@ the spawn), **`rd chase`** (nearest actor, host-side re-target), `search` stays 
 (`--leave`); names (world map, story bytes, money, banner) → `vars.json`; `exits.json` corrected (Elma = (44.2, −4.2)).
 Open from the driver: `rd tap --text` shows only a bubble's start.
 
-★ **Next: leg 3** (Terran Ruins 1-2 Ruined Main Gate → 1-6 Golem; from `leg-02-town-terran1`): write
-`tools/drive/tasks/leg-03-terran.md` (walkthrough §1 steps 2–6; hidden chests optional; split at ~50k f).
+**Leg 3a accepted** (2026-12-06): `tests/scenarios/leg-03a-terran` (from `leg-02-town-terran1`, 45,447 f; split at the Hall entry):
+Ruined Main Gate cleared f36415 (gate prop opens the same tick) → heal pickup f36642 → Grand Staircase f37954 → cleared f45046
+(last eyeball over the ledge: lock on + 1-stone green Thunderball, 178) → Hall (`map` 5) f45406. Driver `rd check` PASS 5 steps,
+orchestrator re-ran check PASS + verify MATCH, f45046 / f45447 looked at. headless-check PASS after the scenario `volatile.txt`
+(the same 41 heap-chunk slots as leg 2 + arena `0x200955e8`: still to RE by structure); corpus blessed ×4. Named: stone kinds
+0 green 1 yellow 2 red 3 blue, field-object kinds 6 coin / 87 heal, cast timing (`C*12` / `C*50`), gate prop, damage numbers
+(`mechanics.md` §4b). Tool gaps fixed: **`rd fight`** (chase + search loop, unreachable slots skipped), `rd chase` stall stop
+(exit 3), `search --apply-best --settle N` (drops a best path with a hit on its way), pools **`obj`** (field objects) / **`prop`**
+(map props, torches = kind 3), `rd ram` VA guard (a decimal VA crashed the session). Open: the live server still faults on an
+in-range unmapped read (guard it server-side with SEH); `rd fight` has no magic finisher (skeletons revive).
+
+★ **Next: leg 3b** (`rd new leg03b --from leg-03a-terran`: Hall → Cave → Terran Golem; task `tools/drive/tasks/leg-03-terran.md`
+steps from the Hall on): name the skeleton downed state and finish them with magic; Speedboots optional; Golem: boss hp + post-boss state.
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),

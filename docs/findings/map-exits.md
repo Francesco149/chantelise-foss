@@ -49,8 +49,8 @@ actor loop (distance to actor +0x410 / +0x418; story stage 0..6 from bytes +1427
 | map | stage | forward | back |
 |---|---|---|---|
 | 2 | 1-1 Path to the Ruins | `pz > 128`, clear ([RD leg02] f26453) | `pz < −112` → world map ([RD leg02] search branch) |
-| 3 | 1-2 Ruined Main Gate | `pz > 85`, gate object | `pz < −140` → map 2 |
-| 4 | 1-3 Grand Staircase | `pz > 122`, clear (torches: kind-3 objects all hit → hidden chest `0x446dd0(0, 3)`) | `pz < −117` → map 3 |
+| 3 | 1-2 Ruined Main Gate | `pz > 85`, gate object ([RD leg03] opens the tick `clear` sets, f36415; map 4 f37954) | `pz < −140` → map 2 |
+| 4 | 1-3 Grand Staircase | `pz > 122`, clear (torches: kind-3 objects all hit → hidden chest `0x446dd0(0, 3)`; [RD leg03] map 5 f45406) | `pz < −117` → map 3 |
 | 5 | 1-5 Hall | `pz > 77`, clear | `pz < −25 and py < 10` → map 4 |
 | 6 | 1-6 Cave | `pz > 115`, clear | `pz < −77` → map 5 |
 | 7 | 1-7 boss | none (z ≥ −85; the boss script moves on) | — |
