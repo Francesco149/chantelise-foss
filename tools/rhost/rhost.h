@@ -96,6 +96,7 @@ int  redirect_calls(uint32_t va, void *hook);
 int  rh_heap_init(void);
 void rh_heap_install(void);
 int  rh_heap_ranges(uint32_t (*out)[2], int max);
+int  rh_heap_free_payloads(uint32_t (**out)[2]);
 void rh_heap_stats(char *buf, size_t n);
 int  rh_is_det_addr(uint32_t v);   /* image / host / arena: deterministic address space */
 void *rh_heap_meta_save(void);
@@ -115,7 +116,7 @@ void *rh_handles_snap(void);
 void rh_handles_unsnap(void *s);
 
 /* rh_state.c */
-typedef struct { uint64_t full, semantic; uint32_t masked, ranges, bytes; } rh_hash_t;
+typedef struct { uint64_t full, semantic; uint32_t masked, freed, ranges, bytes; } rh_hash_t;
 void rh_state_hash(rh_hash_t *h);
 int  rh_state_dump(const char *path);
 void rh_state_volatile_add(uint32_t va);

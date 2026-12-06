@@ -668,7 +668,7 @@ def cmd_det(a):
             print(f"--- r0 vs r{i}: dump missing"); bad += 1; continue
         print(f"--- r0 vs r{i}")
         rows = rhs.diff(base, other, show=20)
-        bad += sum(1 for r in rows if r[3] not in ("ext-ptr(both)", "ext-ptr(stale)", "volatile-addr"))
+        bad += sum(1 for r in rows if r[3] not in ("ext-ptr(both)", "ext-ptr(stale)", "volatile-addr", "freed"))
         learned |= {r[0] for r in rows if r[3] in ("ext-ptr(both)", "ext-ptr(stale)")}
     sems = {res.get(r[0], {}).get("state_sem") for r in runs}
     ok = not bad and len(sems) == 1 and None not in sems

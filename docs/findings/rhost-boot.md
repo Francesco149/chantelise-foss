@@ -69,6 +69,29 @@ only the mask does not reproduce it (to check who reads `0x9e6f6dc` before the f
   (released at map unload `0x461640`) → global `volatile.txt`. Left in the scenario's list (41): 8-byte heap chunks
   `{ptr, 0x200002a4}` in `0x5000xxxx` (second word = the allocator's bin table: stale data in freed chunks? not RE'd) and
   arena `0x201597b8`. After it: Windows real `det -n 3` one sem `aa678fdd3c5055ba` = headless (`headless-check` PASS).
+- **Device pointers by WALK: xfile model texture arrays** (2026-12-06; the "8-byte heap chunks" above, 38 more in leg 3b).
+  The arena at `0x20000000` is MSVC6's **V6 small-block heap** (region header = self-linked list-head pairs `{p-4, p-4}`;
+  block header = size | 1 in use; `0x200002a4`.. were stale `pEntryPrev` links, not data). `--watch-write` on three slots
+  (leg 3b, town load f75044): last writer D3DX `0x494509` ← `0x4945d4` ← `sub_45E4B0(IDirect3DTexture8 **out, file)` ←
+  `FUN_00402ED0` = xfile **mesh container** loader (new 0x54, ctor `sub_4016C0`; `D3DXLoadMeshFromXof` `sub_4929B6`: mesh
+  +0x20, material count +0x10, materials +0x04 (68 B each), **texture array +0x08 = new(4 · count)**; list next +0x18,
+  `sub_402270`). Container lists hang off **frames** (new 0x140, ctor `sub_401820`: +0 container list, +0x130 sibling,
+  +0x134 first child, `sub_402230`; +0x128 / +0x12c other links), frames off the **root object** (new 0x1AC, ctor
+  `sub_402750`: +0 name, +4 / +8 frames; `FUN_00402820`), the root off the **model record** +0x204 (records stride 0x2f0:
+  `0x9e0de98 + 0x2f0·k`, `0x9e55a48`.., `0x9e56028`; = the "stride 0x2f0 D3D records" open question, settled). 1–2
+  materials → a 16-byte SBH block = the `{ptr, ptr}` / `{ptr, stale link}` pattern. → `rh_state.c model_tex_slots`:
+  roots = `.data/.bss` dwords pointing at an SBH block with header 0x1c1 whose +4 / +8 is a 0x151 frame; DFS frames,
+  containers (header 0x61), mask `+0x08[0 .. +0x10)`; dumps append these slots to their volatile list. leg 3b end: 10 roots,
+  41 slots, every value 0 or a device pointer. All 0x5000xxxx lines left the scenario lists (legs 1–3b; leg 1's were mesh
+  fields the vtable rule already covered, its `0x9e4f204..23c` lie inside `0x9e4f1b8[100]`); `headless-check` PASS ×4.
+  **Then the last 3** (`0x200955e8`, `0x201597b8`, `0x2003463c`): **freed D3DX8 blit-codec blocks** (ctor `sub_49FBD5`,
+  vtable `0x4d7e6c` overwritten = freed): +0x18 = source bits pointer (driver memory on real devices: run to run on
+  Windows real, the leg-2 corpus split at f4800), +0x2c = dither table (real `0x534238` vs headless `0x5342b8`: rh_dev
+  steers D3DX down another filter path — a behaviour lead, in freed memory). Freed memory can't be walked, and retail
+  must not read it → **`state_sem` leaves out the payloads of freed heap blocks** (`rh_heap_free_payloads`: SMALL blocks
+  with `MAGIC_FREE`, dword 0 = free-list link kept; LARGE free spans); dumps carry them (`FREE` section, `rhs.py` row kind
+  `freed`). Retail memory untouched. After it: **every scenario `volatile.txt` is empty** (legs 1–3b), headless-check
+  PASS ×4, Windows real `det leg-02 --frames 4800 -n 3` one sem.
 - **Not pinned on real devices**: device caps (`GetDeviceCaps` → behaviour flags 0x44 / 0x80 / 0x20
   tried in order; the D3DCAPS8 copies at `0x9e0dfb4..`, stride 0x2f0, are the only cross-host
   difference left at the title). `--headless` gives them a reference (0.7).

@@ -4,84 +4,8 @@
 # 2003463c = D3DX8 blit codec field this+0x2c (ctor sub_49FBD5, vtable 0x4d7e6c): table 0x534238 vs 0x5342b8 picked by
 # descriptor +0x40 = filter & D3DX_FILTER_DITHER: 0x534238 = flat 0.5 (real), 0x5342b8 = ordered dither (headless; the loaders'
 # default filter 0x80004). Real devices took a no-dither filter: rh_dev texture answers differ somewhere (RE open, FRONT).
-200955e8
-201597b8
-50000010
-50000630
-50000770
-50000bd0
-50001050
-50001510
-50001700
-50002ea0
-50003140
-50003780
-50004010
-50004380
-50006130
-500061a0
-500063e0
-50007210
-500074c0
-50007740
-5000c140
-5000d240
-5000d7e0
-5000f060
-50010ab0
-50012020
-50012a30
-50013010
-500135d0
-50013920
-500142a0
-50016010
-50017070
-50017fd0
-50018b00
-50019220
-5001a1c0
-5001a1c4
-5001a200
-5001a204
-50020010
-500240c0
-50024a10
-50028040
-5002a010
-5002c010
-50034060
-50034064
-50037010
-50037014
-50037020
-50038c80
-5003c010
-5003d010
-50040570
-50040580
-50040790
-50042010
-50042050
-50042760
-50042dc0
-50043f80
-500442d0
-50044310
-500449f0
-50044a00
-50044fe0
-500460b0
-50058570
-50058580
-50059010
-50059380
-50059390
-5005a4d0
-5005ab40
-5005b500
-5005b510
-5005b8b0
-5005bb30
-5005bf90
-2003463c
+# 2026-12-06: heap-chunk slots 0x5000xxxx removed: xfile model texture arrays (IDirect3DTexture8* per material), masked
+#   by structure now (rh_state.c model_tex_slots: model record +0x204 -> frame tree -> mesh container +0x08[+0x10]).
+#   Left: freed D3DX8 blit-codec blocks (vtable 0x4d7e6c gone): +0x18 bits pointer (arena 2xxxxxxx) / +0x2c dither table.
+# 2026-12-06: arena 200955e8 / 201597b8 / 2003463c removed: payloads of FREED heap blocks (D3DX8 blit codec) are
+#   left out of state_sem now (rh_heap_free_payloads).

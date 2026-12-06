@@ -4,6 +4,7 @@ Layout (little-endian): "RHS2" frame x87cw nranges, nranges×(lo,hi), the bytes 
 each range in order, a 128 KB bitmap (1 bit per 4 KB page: value points into a
 non-deterministic committed mapping at dump time), nvol, nvol×volatile address.
 """
+import bisect
 import struct
 import sys
 from array import array
@@ -35,6 +36,13 @@ class Dump:
         off += 1 << 17
         (nv,) = struct.unpack_from("<I", b, off)
         self.vol = set(struct.unpack_from(f"<{nv}I", b, off + 4))
+        off += 4 + 4 * nv
+        self.free = []                       # payloads of freed heap blocks (rh_heap_free_payloads): not state
+        if len(b) >= off + 8 and b[off:off + 4] == b"FREE":
+            (nf,) = struct.unpack_from("<I", b, off + 4)
+            fl = struct.unpack_from(f"<{2 * nf}I", b, off + 8)
+            self.free = [(fl[2 * i], fl[2 * i + 1]) for i in range(nf)]
+        self._free_lo = [f[0] for f in self.free]
         for lo, a in self.words.items():     # volatile by type (rh_state.c typed_vol): vtable → COM-pointer fields
             for vt, ks in TYPED.items():
                 i = a.index(vt) if vt in a else -1
@@ -44,6 +52,10 @@ class Dump:
                         i = a.index(vt, i + 1)
                     except ValueError:
                         i = -1
+
+    def is_free(self, va):
+        i = bisect.bisect_right(self._free_lo, va) - 1
+        return i >= 0 and va < self.free[i][1]
 
     def is_ext(self, v):
         return v >= 0x10000 and (self.ext[v >> 15] >> ((v >> 12) & 7)) & 1
@@ -57,6 +69,8 @@ class Dump:
 def classify(da, db, va, a, b):
     if va in da.vol:
         return "volatile-addr"
+    if da.is_free(va) and db.is_free(va):
+        return "freed"
     ea, eb = da.is_ext(a), db.is_ext(b)
     if ea and eb:
         return "ext-ptr(both)"

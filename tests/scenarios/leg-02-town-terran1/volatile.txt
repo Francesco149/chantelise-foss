@@ -2,44 +2,8 @@
 # headless-check leg-02-town-terran1 2026-12-06 leftovers after the D3DX mesh type rule (rh_state.c typed_vol) and
 # the map-mesh array 0x9e4f1b8[100] (global): 8-byte heap chunks {ptr, 0x200002a4} in 0x5000xxxx (second word =
 # the allocator's bin table: stale data in freed chunks? not RE'd) + one arena slot 0x201597b8. To retire by structure.
-201597b8
-50000010
-50000630
-50000770
-50000bd0
-50001510
-50002ea0
-50003140
-50004380
-50007210
-500074c0
-5000c140
-5000d240
-50012a30
-50013010
-50016010
-50017070
-50017fd0
-50019220
-5001a1c0
-5001a1c4
-5001a200
-5001a204
-500240c0
-50024a10
-50028040
-5002a010
-5002c010
-50038c80
-50040570
-50040580
-50040790
-50042050
-50042760
-50042dc0
-50043f80
-500442d0
-50044310
-500449f0
-50044a00
-50044fe0
+# 2026-12-06: heap-chunk slots 0x5000xxxx removed: xfile model texture arrays (IDirect3DTexture8* per material), masked
+#   by structure now (rh_state.c model_tex_slots: model record +0x204 -> frame tree -> mesh container +0x08[+0x10]).
+#   Left: freed D3DX8 blit-codec blocks (vtable 0x4d7e6c gone): +0x18 bits pointer (arena 2xxxxxxx) / +0x2c dither table.
+# 2026-12-06: arena 200955e8 / 201597b8 / 2003463c removed: payloads of FREED heap blocks (D3DX8 blit codec) are
+#   left out of state_sem now (rh_heap_free_payloads).

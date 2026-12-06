@@ -12,12 +12,12 @@
  "rng": "fe5bc475",
  "scene": "1",
  "sem_series": {
-  "0": "5a0dd9ebe57de160",
-  "1200": "777d2d739b62afc8",
-  "1800": "f1882fc9ecbaf23f",
-  "600": "69deb9269fb3cd68"
+  "0": "c1c0a2ab7e075ef2",
+  "1200": "c5d36d51d1f8a778",
+  "1800": "07d40575722ed378",
+  "600": "39b418f4247d36d8"
  },
- "state_sem": "c8a1a09c71626537",
+ "state_sem": "197b09f4dc0bfa80",
  "status": "ok",
  "vol": "fc4a469f00d7"
 }

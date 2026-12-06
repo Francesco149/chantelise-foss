@@ -11,8 +11,9 @@
  *                 ranges DLLs occupy in THAT run (masked 580k dwords, differently
  *                 per run). The per-page value map is still written into dumps so
  *                 the offline differ can classify a diff as "external pointer".
+ *                 Payloads of FREED heap blocks (rh_heap_free_payloads) are left out of it.
  * Dump (.rhs)   : "RHS2" frame x87cw nranges {lo,hi}* bytes* extpage-bitmap(128K)
- *                 nvol vol* — read by tools/rhost/rhost.py diff. */
+ *                 nvol vol* ["FREE" nfree {lo,hi}*] — read by tools/rhost/rhs.py. */
 #include "rhost.h"
 
 #define MAXR 4096
@@ -100,23 +101,85 @@ static int typed_vol(const uint32_t *p, const uint32_t **obj)
     return k == 8 || k == 9 || k == 10 || k == 15;
 }
 
+/* Volatile BY WALK: xfile model texture arrays (IDirect3DTexture8* per material). Model record (stride 0x2f0, loader
+ * FUN_00402820) +0x204 → root object (new 0x1AC, ctor sub_402750: +0 name, +4 / +8 frames) → frame tree (new 0x140,
+ * ctor sub_401820: +0 mesh-container list, +0x130 sibling, +0x134 first child; sub_402230) → mesh container (new 0x54,
+ * ctor sub_4016C0, FUN_00402ED0: +0x08 texture array = new(4 * +0x10 material count), +0x18 next; sub_402270) → array
+ * dwords filled by sub_45E4B0 → D3DX 0x49459B. Objects are recognised by their MSVC6 small-block-heap headers
+ * (in-use size | 1: 0x1c1 / 0x151 / 0x61). Roots = .data/.bss dwords pointing at a 0x1c1 block with a frame at +4 / +8.
+ * Dumps append these slots to their volatile list (rhs.py reads them there). docs/findings/rhost-boot.md "Device pointers retail keeps". */
+#define MT_MAX 4096
+static uint32_t g_mt[MT_MAX]; static int g_nmt;
+static uint32_t (*g_mt_r)[2]; static int g_mt_n;
+static int mt_in(uint32_t a, uint32_t len)
+{
+    for (int i = 0; i < g_mt_n; i++) if (a >= g_mt_r[i][0] && a + len <= g_mt_r[i][1] && a + len > a) return 1;
+    return 0;
+}
+static uint32_t mt_rd(uint32_t a) { return mt_in(a, 4) ? *(const uint32_t *)(uintptr_t)a : 0; }
+static int mt_blk(uint32_t a, uint32_t hdr) { return a > 4 && !(a & 3) && mt_in(a - 4, 4) && mt_rd(a - 4) == hdr; }
+static void mt_frame(uint32_t fr, int depth)
+{
+    for (int guard = 0; fr && guard < 4096 && depth < 64; guard++) {       /* siblings iteratively, children recursively */
+        if (!mt_blk(fr, 0x151)) return;
+        uint32_t c = mt_rd(fr);
+        for (int g2 = 0; c && g2 < 4096 && mt_blk(c, 0x61); g2++) {
+            uint32_t arr = mt_rd(c + 8), cnt = mt_rd(c + 0x10);
+            if (arr && cnt <= 1024 && mt_in(arr, 4 * cnt))
+                for (uint32_t k = 0; k < cnt && g_nmt < MT_MAX; k++) g_mt[g_nmt++] = arr + 4 * k;
+            c = mt_rd(c + 0x18);
+        }
+        mt_frame(mt_rd(fr + 0x134), depth + 1);
+        fr = mt_rd(fr + 0x130);
+    }
+}
+static int mt_seen(uint32_t root, uint32_t *roots, int nr) { for (int i = 0; i < nr; i++) if (roots[i] == root) return 1; return 0; }
+static void model_tex_slots(uint32_t (*r)[2], int n)
+{
+    static uint32_t roots[1024]; int nr = 0;
+    g_mt_r = r; g_mt_n = n; g_nmt = 0;
+    for (const uint32_t *p = (const uint32_t *)(uintptr_t)r[0][0]; p < (const uint32_t *)(uintptr_t)r[0][1]; p++) {
+        uint32_t v = *p;
+        if (v < RT_DATA_HI || !mt_blk(v, 0x1c1) || mt_seen(v, roots, nr)) continue;
+        uint32_t f1 = mt_rd(v + 4), f2 = mt_rd(v + 8);
+        if (!mt_blk(f1, 0x151) && !mt_blk(f2, 0x151)) continue;
+        if (nr < 1024) roots[nr++] = v;
+        mt_frame(f1, 0); mt_frame(f2, 0);
+    }
+    qsort(g_mt, g_nmt, 4, cmp_u32);
+}
+static int is_mt(uint32_t a, int *cur)
+{
+    while (*cur < g_nmt && g_mt[*cur] < a) ++*cur;
+    return *cur < g_nmt && g_mt[*cur] == a;
+}
+
 void rh_state_hash(rh_hash_t *h)
 {
     static uint32_t r[MAXR][2];
     int n = state_ranges(r);
+    model_tex_slots(r, n);
+    uint32_t (*fr)[2]; int nfr = rh_heap_free_payloads(&fr);
     uint64_t f = 1469598103934665603ull, s = f;
-    uint32_t masked = 0, bytes = 0;
+    uint32_t masked = 0, bytes = 0, freed = 0;
     for (int i = 0; i < n; i++) {
         const uint32_t *obj = 0;
+        int lo = 0, hi = g_nmt;                       /* cursor = lower bound of this range in g_mt */
+        while (lo < hi) { int m = (lo + hi) / 2; if (g_mt[m] < r[i][0]) lo = m + 1; else hi = m; }
+        int cur = lo;
+        int fc = 0;                                   /* free-payload cursor (ascending ranges) */
+        { int a = 0, b = nfr; while (a < b) { int m = (a + b) / 2; if (fr[m][1] <= r[i][0]) a = m + 1; else b = m; } fc = a; }
         for (const uint32_t *p = (const uint32_t *)(uintptr_t)r[i][0]; p < (const uint32_t *)(uintptr_t)r[i][1]; p++) {
-            uint32_t v = *p;
+            uint32_t v = *p, va = (uint32_t)(uintptr_t)p;
             f ^= v; f *= 1099511628211ull;
-            if (typed_vol(p, &obj) || (g_nvol && is_vol((uint32_t)(uintptr_t)p))) { v = 0x9e3779b9u; masked++; }
+            while (fc < nfr && va >= fr[fc][1]) fc++;
+            if (fc < nfr && va >= fr[fc][0]) { freed++; continue; }   /* freed payload: not state (undefined data) */
+            if (typed_vol(p, &obj) || is_mt(va, &cur) || (g_nvol && is_vol(va))) { v = 0x9e3779b9u; masked++; }
             s ^= v; s *= 1099511628211ull;
         }
         bytes += r[i][1] - r[i][0];
     }
-    h->full = f; h->semantic = s; h->masked = masked; h->ranges = (uint32_t)n; h->bytes = bytes;
+    h->full = f; h->semantic = s; h->masked = masked; h->freed = freed; h->ranges = (uint32_t)n; h->bytes = bytes;
 }
 
 uint64_t rh_state_dev_hash(void)
@@ -141,7 +204,10 @@ int rh_state_dump(const char *path)
     fwrite(r, 8, n, f);
     for (int i = 0; i < n; i++) fwrite((void *)(uintptr_t)r[i][0], 1, r[i][1] - r[i][0], f);
     fwrite(g_ext, 1, sizeof g_ext, f);
-    uint32_t nv = (uint32_t)g_nvol; fwrite(&nv, 4, 1, f); fwrite(g_vol, 4, g_nvol, f);
+    model_tex_slots(r, n);
+    uint32_t nv = (uint32_t)(g_nvol + g_nmt); fwrite(&nv, 4, 1, f); fwrite(g_vol, 4, g_nvol, f); fwrite(g_mt, 4, g_nmt, f);
+    { uint32_t (*fr)[2]; uint32_t nfr = (uint32_t)rh_heap_free_payloads(&fr), tag = 0x45455246u /* "FREE" */;
+      fwrite(&tag, 4, 1, f); fwrite(&nfr, 4, 1, f); fwrite(fr, 8, nfr, f); }
     fclose(f);
     rh_log("dump frame=%u ranges=%d -> %s\n", g_frame, n, path);
     return 0;

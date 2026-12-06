@@ -799,9 +799,9 @@ static void finish(const char *why)
     if (O.headless) dn += snprintf(devs, sizeof devs, " state_dev=%016llx", (unsigned long long)rh_state_dev_hash());
     if (O.fb_hash && !O.headless) { devs[dn++] = ' '; rh_fb_status(devs + dn, sizeof devs - dn); dn = strlen(devs); }
     if (!O.no_pin) { devs[dn++] = ' '; rh_pin_report(devs + dn, sizeof devs - dn); }
-    rh_log("RESULT status=%s reason=%s frame=%u rng=%08x scene=%d state_full=%016llx state_sem=%016llx masked=%u state_bytes=%u wall_ms=%.0f threads=%ld %s%s%s%s%s\n",
+    rh_log("RESULT status=%s reason=%s frame=%u rng=%08x scene=%d state_full=%016llx state_sem=%016llx masked=%u freed=%u state_bytes=%u wall_ms=%.0f threads=%ld %s%s%s%s%s\n",
            !strcmp(why, "stalled") ? "stalled" : "ok", why, g_frame, G32(DAT_RNG), (int)G32(DAT_SCENE), (unsigned long long)h.full, (unsigned long long)h.semantic,
-           h.masked, h.bytes, (t.QuadPart - g_t0.QuadPart) * 1000.0 / g_qf.QuadPart, g_threads_created, rh_trace_status(),
+           h.masked, h.freed, h.bytes, (t.QuadPart - g_t0.QuadPart) * 1000.0 / g_qf.QuadPart, g_threads_created, rh_trace_status(),
            O.cut || O.preamble ? " " : "", O.cut || O.preamble ? rh_play_status() : "", devs, rh_snap_test_status());
     if (g_sbh) fclose(g_sbh);
     rh_log_flush();

@@ -360,6 +360,35 @@ int rh_heap_ranges(uint32_t (*out)[2], int max)
     return n;
 }
 
+/* payloads of FREE blocks, ascending [lo, hi): retail must not read them (stale data of freed objects: D3DX codec
+ * blocks keep device pointers there, real != headless and run to run), so rh_state leaves them out of state_sem.
+ * SMALL: bump-contiguous {hdr, cap} blocks from SMALL_LO to top; free = MAGIC_FREE, payload dword 0 = free-list link
+ * (deterministic, kept). LARGE: host-side free spans (stale header included, lo + 16 on). Returns the count. */
+int rh_heap_free_payloads(uint32_t (**out)[2])
+{
+    static uint32_t (*v)[2]; static int cap;
+    int n = 0;
+    if (!g_active) { *out = v; return 0; }
+    lock();
+    for (uint32_t a = SMALL_LO; a + sizeof(hdr_t) <= R_SMALL.top; ) {
+        const hdr_t *h = (const hdr_t *)(uintptr_t)a;
+        if (h->cap == 0 || a + sizeof(hdr_t) + h->cap > R_SMALL.top || a + sizeof(hdr_t) + h->cap < a) break;   /* corrupt: stop */
+        if (h->magic == MAGIC_FREE && h->cap > 4) {
+            if (n == cap) { cap = cap ? cap * 2 : 4096; v = realloc(v, cap * sizeof *v); }
+            v[n][0] = a + sizeof(hdr_t) + 4; v[n][1] = a + sizeof(hdr_t) + h->cap; n++;
+        }
+        a += sizeof(hdr_t) + h->cap;
+    }
+    for (int i = 0; i < R_LARGE.nfree; i++) {
+        if (R_LARGE.free[i].sz <= sizeof(hdr_t)) continue;
+        if (n == cap) { cap = cap ? cap * 2 : 4096; v = realloc(v, cap * sizeof *v); }
+        v[n][0] = R_LARGE.free[i].lo + sizeof(hdr_t); v[n][1] = R_LARGE.free[i].lo + R_LARGE.free[i].sz; n++;
+    }
+    unlock();
+    *out = v;
+    return n;
+}
+
 /* allocator metadata snapshot (host-side state that is NOT inside the arena), so a
  * shadow run can roll back allocations made by the shadowed function */
 typedef struct {
