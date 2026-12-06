@@ -5,7 +5,7 @@
   "type": "s32",
   "status": true,
   "event": true,
-  "note": "scene dword (dispatcher FUN_00459170): 0 title, 1 field, 10 prologue crawl"
+  "note": "scene dword (dispatcher FUN_00459170): 0 title, 1 field, 6 shop (Aira, 0x479510(0)), 8 world map, 9 pause menu, 10 prologue crawl, 11 fortune-teller map info (0x430df0, code). [RD 2026-12-06] 6 and 8 seen"
  },
  "tsub": {
   "addr": "0x9e9f208",
@@ -203,5 +203,41 @@
   "addr": "0x9b275a0",
   "type": "f32",
   "note": "camera look-at z (field-state.md: held U moves toward the look-at point). walk(X, Z) steers with these"
+ },
+ "sbase": {
+  "expr": "0x9c3c368 + 17068 * s32(0x9b272ac)",
+  "note": "save-slot struct base of the current slot (field-state.md); story bytes at +14252.. (town script 0x447eb0 tests +14268..+14309), per-stage bytes +14960 + mapscript (exit cleared) and +15060 + mapscript (all killed): docs/findings/map-exits.md"
+ },
+ "mapscript": {
+  "expr": "s32(0x9c5b01c + 6968 * map)",
+  "note": "map record +0 = key of the per-map script switch 0x4406b0 (maps 0..44 \u2192 0..4, 6..16, 18..24, 26..47: stage.idx order). [RD 2026-12-06] read live after leg 1"
+ },
+ "clear": {
+  "addr": "0x9dbe614",
+  "type": "s32",
+  "event": true,
+  "note": "stage clear: set by the map script when no actor is live (count(actor) == 0; stage-clear banner countdown 0x9b27404 = 120); opens the forward exit (map-exits.md). Code-read; Plains / Terran scripts"
+ },
+ "practice": {
+  "addr": "0x9b272b0",
+  "type": "s32",
+  "note": "Practice Mode flag: map scripts clamp the back exit instead of leaving, the forward exit goes to the next practice stage (0x477510). Code-read"
+ },
+ "leaving": {
+  "addr": "0x9dbe638",
+  "type": "s32",
+  "event": true,
+  "note": "world-map exit armed (fade out, then scene 8). [RD 2026-12-06] 1 at the town south edge (z < -50) the tick scene became 8"
+ },
+ "warp": {
+  "addr": "0x9dc0fec",
+  "type": "s32",
+  "event": true,
+  "note": "map change requested (0x458c70(map, entry, flag)): the scene-1 tick sets map = warp_to after the fade (map-exits.md). Code-read"
+ },
+ "warp_to": {
+  "addr": "0x9dc0ff0",
+  "type": "s32",
+  "note": "target map of the pending map change (0x458c70 arg 1). Code-read"
  }
 }

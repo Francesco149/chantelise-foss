@@ -42,6 +42,7 @@ rd new R --from fresh | SCENARIO[@F] | RUN[:CK|@F] | save:PATH  [--force] [--ini
 rd play R "SPEC" [--until EXPR] [--avoid EXPR] [--watch EXPR,EXPR] [--every N] [--rows N] [--changes]
 rd tap R "A" [--n 40] [--gap 8] [--until EXPR] [--text]     # (A .*gap) x n; --text = transcript (+ full-screen pictures)
 rd walk R X Z [X Z ..] [--tol 1] [--max 1800] [--stall 0.5] [--until E] [--avoid E] [--add MASK]   # steer, waypoints
+rd exits R [-v]  # this map's exits / doors: open or locked now, distance, where to walk (tools/drive/exits.json)
 rd status R      rd text R [--at-frame F]      rd eval R EXPR [EXPR..] [--at CK | --at-frame F] [--raw]
 rd scan R --from F [--to T] --watch "EXPR,EXPR" [--every N] [--changes] [--where EXPR] [--at-run RUN] [--fresh]
 rd ram R list | read VA [NBYTES] | dwords VA [N] | str VA [N] | define NAME --addr HEX --type s32 | --expr ".." [--status] [--event]
@@ -84,7 +85,7 @@ letters as masks (`A`, `UR`). `--watch` splits on top-level commas. State is rea
 `I >= 0` first). COND / KEY / EXPR read the slot through `a_type a_x a_z` or `s32(slot + 0x..)`. Example: the nearest
 green slime's x = `at(actor, nearest(actor, a_type == 11), a_x)`.
 **`walk(X, Z)`** = the U/D/L/R mask toward (X, Z) relative to the camera (re-read every tick): `{walk(10, -4)}*200`. `rd walk`
-wraps it: stops on arrival, a stall (blocked: it prints where and the mask held), a map change or an event start.
+wraps it: stops on arrival, a stall (blocked: it prints where and the mask held), a map change, a scene change or an event start.
 
 ## Search
 
@@ -141,6 +142,13 @@ expanded with random macro-actions until the **goal** holds, then `--refine` s s
   (−31, −12) blocks a straight walk from the arrival (`rd walk` reports the stall).
 - Task files: a bare `start: SCENARIO` is judged after the prefix your run replayed (`rd new` records it); a
   **forbid** expression is the BAD condition (`scene == 1 and hp <= 0`), never the invariant.
+
+- Exits (`docs/findings/map-exits.md`, `rd exits R`): no exit table; each map's script hardcodes them. Ruins: forward
+  exit = a `pz` threshold, open once `clear` (no live actor; else z is clamped there); back exit = `map − 1` / world map.
+  Town: south edge `pz < −50` → world map (`scene` 8); doors = a point + `A` (shop (−34, −14.2) → `scene` 6). Map index =
+  `stage.idx` order (2..8 = Terran 1-1..1-7, EX). Names: `warp` / `warp_to` (map change pending), `leaving` (world-map
+  exit), `clear`, `practice`, `mapscript`, `sbase` (save slot base: story bytes `u8(sbase + 14271)` ..). A door you find
+  that `rd exits` lacks: report it (the orchestrator adds it to `exits.json`).
 
 ## What not to do
 

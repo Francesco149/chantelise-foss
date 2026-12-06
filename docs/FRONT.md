@@ -72,9 +72,12 @@ card (a picture): **`rd text` lists pictures** (file-backed quads `0x405980`, na
 previous exception filter (rhost's image) at `0x9ea0220` → build-dependent f0 `state_sem` (the corpus had silently gone
 stale) → trampoline on the fixed thunk page (`rhost-boot.md`); corpus re-blessed ×4 (fb chains unchanged).
 
-★ **Next: leg 2** (Ch1 town talks → fortune-teller → Terran Ruins 1–6 + Golem; first `hp` drop). Open tool gap: (5) a
-map / exit query (exit found from a minimap picture in leg 1): RE the map's exit / door table into `rd` (an `exits`
-command or names), before or during leg 2.
+Leg-1 tool gap (5) done (2026-12-06): **`rd exits R`** (`tools/drive/exits.json`, `docs/findings/map-exits.md`): no exit
+table in the game — per-map scripts (`0x4406b0` switch on map record +0) hardcode thresholds / door points; map index =
+`stage.idx` order; names `warp warp_to leaving clear practice mapscript sbase`; town south edge → world map (scene 8) and
+shop door → scene 6 confirmed; Terran exits code-read (leg 2 confirms). `rd walk` also stops on a scene change.
+
+★ **Next: leg 2** (Ch1 town talks → fortune-teller → Terran Ruins 1–6 + Golem; first `hp` drop).
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),

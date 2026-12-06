@@ -1438,8 +1438,8 @@ def walk_one(a, X, Z, last):
         stop = f"({stop}) or ({a.until})"
     lv = r.attach()
     ev = lambda e: float(Live.kv(lv.cmd(f"eval {lv.prog(r.vars.program(e))}"))["v"])
-    map0, ev0, f0 = ev("map"), ev("event"), r.movie.frame
-    avoid = f"map != {int(map0)}" + ("" if ev0 else " or event != 0") + (f" or ({a.avoid})" if a.avoid else "")
+    map0, ev0, f0, sc0 = ev("map"), ev("event"), r.movie.frame, ev("scene")
+    avoid = f"map != {int(map0)} or scene != {int(sc0)}" + ("" if ev0 else " or event != 0") + (f" or ({a.avoid})" if a.avoid else "")
     mask = f"walk({X}, {Z})" + (f" | {a.add}" if a.add else "")
     r.push_undo()
     hist, why = [(r.movie.frame, ev(d_expr))], "max ticks"
@@ -1451,7 +1451,7 @@ def walk_one(a, X, Z, last):
             why = "arrived" if ev(d_expr) < tol else "until"
             break
         if o["stop"] == "avoid":
-            why = "map changed" if ev("map") != map0 else "event started" if (not ev0 and ev("event")) else "avoid"
+            why = "map changed" if ev("map") != map0 else f"scene changed → {int(ev('scene'))}" if ev("scene") != sc0 else "event started" if (not ev0 and ev("event")) else "avoid"
             break
         old = [h for h in hist if h[0] <= r.movie.frame - 60]
         if old and old[-1][1] - hist[-1][1] < a.stall:
@@ -1464,6 +1464,43 @@ def walk_one(a, X, Z, last):
         print("  (an obstacle / wall / a slope: try a waypoint around it, `rd look` the spot, or `rd search` with a distance --score)")
     r.close()
     return why == "arrived"
+
+
+EXITS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "exits.json")
+
+
+def cmd_exits(a):
+    """the current map's exits / interact points (tools/drive/exits.json, read from the map scripts): open or locked now,
+    distance, where to walk; plus a pending map change / world-map exit"""
+    r = Run(a.run)
+    tab = json.load(open(EXITS))
+    mp, ms, px, pz, py, wp, wt, lv = r.ev("map", "mapscript", "px", "pz", "py", "warp", "warp_to", "leaving")
+    m = tab.get(str(int(mp)))
+    print(f"map {int(mp)} (script key {int(ms)}): {m['name'] + ' — script ' + m['script'] if m else 'not in exits.json yet'}; "
+          f"player ({px:.2f}, {pz:.2f}), height {py:.2f}")
+    if wp:
+        print(f"  map change pending → map {int(wt)}")
+    if lv:
+        print("  world-map exit armed (fading out → scene 8)")
+    for e in (m or {}).get("exits", []):
+        ok = r.ev(e["open"])[0] if e.get("open") else 1
+        state = "OPEN  " if ok else "locked"
+        if e["kind"] == "point":
+            X, Z = e["at"]
+            d = math.hypot(px - X, pz - Z)
+            where = f"point ({X}, {Z}) r {e['r']} + {e.get('press', 'A')} press; distance {d:.2f}"
+        else:
+            hit = ""
+            try:
+                hit = " (holds now)" if r.ev(e["when"])[0] else ""
+            except Exception:
+                pass
+            where = f"edge {e['when']}{hit}" + (f"; walk toward {tuple(e['walk'])}" if e.get("walk") else "")
+        print(f"  {state} {where} → {e['to']}" + (f"  [{e['note']}]" if e.get("note") else "")
+              + (f"  {e['rd']}" if e.get("rd") else "  (code-read)"))
+        if a.verbose:
+            print(f"         open = {e.get('open')}")
+    r.close()
 
 
 def cmd_tap(a):
@@ -2397,6 +2434,8 @@ def main():
     p.add_argument("run"); p.add_argument("points", nargs="+", help="X Z [X Z ..]: waypoints"); p.add_argument("--tol", type=float, default=1.0)
     p.add_argument("--max", type=int, default=1800); p.add_argument("--stall", type=float, default=0.5); p.add_argument("--until")
     p.add_argument("--avoid"); p.add_argument("--add", help="mask OR-ed in every tick (e.g. B to jump while walking)"); p.set_defaults(fn=cmd_walk)
+    p = sp.add_parser("exits", help="the current map's exits / doors (open or locked, distance, where to walk)"); p.add_argument("run")
+    p.add_argument("-v", "--verbose", action="store_true"); p.set_defaults(fn=cmd_exits)
     p = sp.add_parser("tap"); p.add_argument("run"); p.add_argument("spec"); p.add_argument("--n", type=int, default=40); p.add_argument("--gap", type=int, default=8)
     p.add_argument("--until"); p.add_argument("--avoid")
     p.add_argument("--text", action="store_true", help="a transcript: print the text on screen before each press (rows new since the last one)")
