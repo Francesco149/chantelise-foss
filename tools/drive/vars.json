@@ -27,5 +27,12 @@
  "held": {"addr": "0x9e6d7f8", "type": "u16",
           "note": "pad slot 0 held mask (= the movie's mask this tick)"},
  "edge": {"addr": "0x9e6d7fc", "type": "u32",
-          "note": "what game code tests: press edge (low word) | autorepeat (high word): 0x10 confirm, 0x20 cancel, 0x40000 / 0x80000 up / down, 0x10000 / 0x20000 right / left"}
+          "note": "what game code tests: press edge (low word) | autorepeat (high word): 0x10 confirm, 0x20 cancel, 0x40000 / 0x80000 up / down, 0x10000 / 0x20000 right / left"},
+ "map": {"addr": "0x9b272dc", "type": "s32", "status": true, "event": true, "note": "map id; 1 = new-game field (meadow tutorial, run fld 2026-12-06); title sets 1 on new game (title-flow.md). Other ids not mapped yet"},
+ "px": {"addr": "0x9c48d90", "type": "f32", "status": true, "note": "player x (field tick 0x440890 logs X:/Y:/Z: from 0x9c48d90..98). Validated: held L/R/U/D move it ~0.3/tick, camera-relative (default camera: L = +x, R = -x)"},
+ "py": {"addr": "0x9c48d94", "type": "f32", "note": "player height; jump (0x20) raises it ~3.3 then lands at ground ~-3.0 on the meadow"},
+ "pz": {"addr": "0x9c48d98", "type": "f32", "status": true, "note": "player z; default camera: U = +z, D = -z"},
+ "hp": {"addr": "0x9c48f44", "type": "f32", "status": true, "event": true, "note": "current HP (float, player struct): read from code (FUN_0046e5b0 adds max HP by item and clamps hp to maxhp; FUN_004079f0 draws the HP bar from hp*2 vs maxhp*2 when 0x9b272a8 >= 2; FUN_0046f950 compares hp - dmg). Live: 30 = maxhp at full; a drop not yet observed"},
+ "maxhp": {"addr": "0x9c3c374", "type": "s32", "event": true, "note": "max HP = save slot +0xc (slot struct 0x9c3c368 + 17068*slot, slot 0x9b272ac); FUN_0046e5b0 adds 18/20/25.. per item, capped 999. 30 on a new game; FUN_00477800 (an upgrade grid) spends it"},
+ "ptime": {"addr": "0x9c3c370", "type": "s32", "note": "play-time ticks = save slot +0x8 (slot 0): +1 per field tick, validated"}
 }

@@ -5,4 +5,5 @@
 - `title-flow.md` — scene dword values, title menu / slot picker / prologue state, input edges, anchors, headless ≡ real (2026-12-05).
 - `screen-text.md` — text-draw sinks (`0x466d00` plain, `0x40a750` dialogue row), font atlas, fontmode switch (2026-12-05).
 - `dialogue.md` — event script + message window (wait-for-confirm guard), speech bubble, DLG_/EVENT_/BUBBLE_ anchors, glyph-texture volatile range (2026-12-05).
+- `field-state.md` — player position / HP, save-slot struct, scene-1 overlay flags, field buttons, meadow tutorial (2026-12-06).
 - `engine-quirks.md` — retail quirks (`[shared]` with Recettear / `[chantelise]`).

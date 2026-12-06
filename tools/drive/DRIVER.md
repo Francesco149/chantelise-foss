@@ -59,10 +59,10 @@ rd file R NAME      rd stop R | --all      rd ls
 |---|---|---|
 | `R` `L` | 0x1 0x2 | right / left (autorepeat 0x10000 / 0x20000; Options page: R raises, L lowers a value) |
 | `U` `D` | 0x4 0x8 | up / down (autorepeat 0x40000 / 0x80000: menu cursors) |
-| `A` | 0x10 | confirm (edge; advances dialogue) |
-| `B` | 0x20 | cancel (edge); held: prologue crawl +10/tick |
-| `C` | 0x40 | held: prologue crawl +40/tick (other uses not RE'd) |
-| `X` | 0x80 | not RE'd |
+| `A` | 0x10 | confirm (edge; advances dialogue); field: attack (Button 1, key Z) |
+| `B` | 0x20 | cancel (edge); held: prologue crawl +10/tick; field: jump (Button 2, key X) |
+| `C` | 0x40 | held: prologue crawl +40/tick; field: magic (Button 3, key C; manual, not driven yet) |
+| `X` | 0x80 | field: camera (Button 4, key V): tap = lock on / next target, hold = behind the player |
 | `P` | 0x100 | pause (edge, scene ≠ 0; not driven yet) |
 
 `.` = nothing, `0x200*4` = raw mask, `~` = an ESC keypress (posted to the window; Chantelise's ESC
@@ -118,6 +118,9 @@ expanded with random macro-actions until the **goal** holds, then `--refine` s s
 - The title idle counter starts the opening movie (`chan_op.wmv`) at `tidle` 3960: not exercised under
   rhost yet — keep title idles shorter or expect the unknown.
 - Loads take one tick (deferred loader threads run at the tick boundary): wait for state, never wall time.
+- Field (`docs/findings/field-state.md`): `map`, `px`/`py`/`pz` (camera-relative movement ~0.3/tick), `hp`
+  (float) / `maxhp`, `ptime`. Move + `A` + `B` together = dash. The meadow tutorial bubbles wait for the
+  action they teach (jump `B`, lock-on `X`, hold `X`, dash): an `A` tap does not pass them.
 - A run that was poked (`w` on the live socket) is flagged POKED and cannot be filed.
 
 ## What not to do
