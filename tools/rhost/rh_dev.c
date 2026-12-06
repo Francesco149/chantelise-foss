@@ -747,13 +747,28 @@ void rh_dev_report(void)
            DH->nalloc, DH->nfree, g_ref_miss);
 }
 
-void rh_dev_install(void)
+static void dev_region(void)
 {
     if (VirtualAlloc((void *)(uintptr_t)RH_DEV_LO, RH_DEV_HI - RH_DEV_LO, MEM_RESERVE, PAGE_READWRITE) != (void *)(uintptr_t)RH_DEV_LO)
         rh_fatal("rh_dev: cannot reserve the DEV region %08x..%08x (err %lu)", RH_DEV_LO, RH_DEV_HI, GetLastError());
     g_dev_committed = RH_DEV_LO;
     dev_commit(RH_DEV_LO + 0x1000);
     DH->magic = DEV_MAGIC; DH->top = RH_DEV_LO + 0x1000;
+}
+
+/* real devices, silent (default without --audible): real D3D8 + DirectInput, the fake DirectMusic / DirectShow
+ * objects above (headless-check: these leave retail state equal to the real ones). No sound on the host, and the
+ * opening movie does not play (the fake graph never completes: same as headless). */
+void rh_dev_install_silent(void)
+{
+    dev_region();
+    iat_override("CoCreateInstance", my_CoCreateInstance);
+    rh_log("dev: silent audio (fake DirectMusic + DirectShow; real D3D8) — --audible for the system's\n");
+}
+
+void rh_dev_install(void)
+{
+    dev_region();
     iat_override("Direct3DCreate8", my_Direct3DCreate8);
     iat_override("CoCreateInstance", my_CoCreateInstance);
     iat_override("DirectInput8Create", my_DirectInput8Create);

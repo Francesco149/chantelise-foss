@@ -49,6 +49,9 @@ only the mask does not reproduce it (to check who reads `0x9e6f6dc` before the f
   windowed back buffer's).
 - **Absolute paths**: the ini path (`FileName`) and the CRT's `_pgmptr` hold the game dir; wine runs use
   the Windows layout `C:\chf-rhost\game` (a link) so they hash equal.
+- **Command line pointer**: the CRT keeps `GetCommandLineA`'s pointer at `0x9ea1600` (`_acmdln`): rhost's buffer
+  must sit at a fixed VA (`0x5a010000`), else any rhost rebuild that shifts its `.bss` splits `state_sem` at f0
+  (measured 2026-12-06: one dword, +0x20 for a 28-byte struct change).
 - **Not pinned on real devices**: device caps (`GetDeviceCaps` → behaviour flags 0x44 / 0x80 / 0x20
   tried in order; the D3DCAPS8 copies at `0x9e0dfb4..`, stride 0x2f0, are the only cross-host
   difference left at the title). `--headless` gives them a reference (0.7).

@@ -10,6 +10,7 @@ with the port). README.md is the reference.
   python3 tools/rhost/rhost.py run SCEN|boot [--frames N] [--shot-at F,..] [--dump-at F,..|end] [--target win|wine]
   python3 tools/rhost/rhost.py det SCEN|boot [-n 3] [--frames N] [--calibrate] [--target win|wine]
   python3 tools/rhost/rhost.py headless-check SCEN|boot   # Windows: --headless state_sem == real devices
+  python3 tools/rhost/rhost.py corpus --bless|--check [--only RE] [--target win|wine] [--headless]   # end state + sem series (+ fb chain on real devices) vs tests/scenarios/S/expected.TARGET[-headless].json
   python3 tools/rhost/rhost.py diff A.rhs B.rhs           # classify two state dumps (rhs.py)
   python3 tools/rhost/rhost.py prune [--hours 12]         # drop old Windows run dirs
 
@@ -276,11 +277,28 @@ def new_batch(base, tag):
             continue
 
 
+def volatile_list(trace):
+    """the volatile addresses a run masks: the global list (host / system slots) + the scenario's own
+    tests/scenarios/<s>/volatile.txt (slots only its play reaches: a calibration never re-blesses the rest)"""
+    vs = set()
+    paths = [VOLATILE] + ([os.path.join(os.path.dirname(trace), "volatile.txt")] if trace else [])
+    for p in paths:
+        if os.path.exists(p):
+            vs |= {int(l.split()[0], 16) for l in open(p) if l.strip() and not l.startswith("#")}
+    return sorted(vs)
+
+
+def volatile_digest(trace):
+    return hashlib.sha256("".join(f"{v:08x}\n" for v in volatile_list(trace)).encode()).hexdigest()[:12]
+
+
 def prep_run(rdir, trace, save):
     os.makedirs(rdir)
     put_ini(rdir, trace_ini(trace))
-    if os.path.exists(VOLATILE):
-        shutil.copy(VOLATILE, rdir)
+    vs = volatile_list(trace)
+    if vs:
+        with open(os.path.join(rdir, "volatile.txt"), "w") as f:
+            f.writelines(f"{v:08x}\n" for v in vs)
     inputs = []
     if save:
         open(os.path.join(rdir, "save.dat"), "wb").write(save_bytes(save))
@@ -658,17 +676,21 @@ def cmd_det(a):
           f"semantic hashes: {len(sems)} distinct{' ' + next(iter(sems)) if len(sems) == 1 else ''}; "
           f"external-pointer slots seen: {len(learned)}")
     if a.calibrate and learned:
+        # per-scenario list by default (a global list forces whole-corpus re-blesses: OSS); --global for host slots
+        dst = VOLATILE if (a.scenario == "boot" or a.global_list) else os.path.join(scen_dir(a.scenario), "volatile.txt")
         old = set()
-        if os.path.exists(VOLATILE):
-            old = {int(l.split()[0], 16) for l in open(VOLATILE) if l.strip() and not l.startswith("#")}
-        new = sorted(old | learned)
-        with open(VOLATILE, "w") as f:
+        if os.path.exists(dst):
+            old = {int(l.split()[0], 16) for l in open(dst) if l.strip() and not l.startswith("#")}
+        known = set(volatile_list(tr)) - old          # already masked by the other list
+        new = sorted(old | (learned - known))
+        with open(dst, "w") as f:
             f.write("# rhost volatile addresses: slots that hold system-DLL/COM pointers (masked in state_sem).\n"
                     "# Learned by `rhost.py det SCEN --calibrate` (only diffs that are external pointers in BOTH runs),\n"
-                    "# on every target (win + wine): the union.\n")
+                    f"# on every target (win + wine): the union. {'Global (host slots).' if dst == VOLATILE else 'This scenario only (added to the global list).'}\n")
             for v in new:
                 f.write(f"{v:08x}\n")
-        print(f"calibrated {VOLATILE}: {len(old)} → {len(new)} addresses (re-run det without --calibrate to check)")
+        print(f"calibrated {os.path.relpath(dst, ROOT)}: {len(old)} → {len(new)} addresses (re-run det without --calibrate to check; "
+              f"then corpus --bless the scenarios it touches)")
     if not a.keep_dumps:
         for i in range(a.n):
             p = os.path.join(bdir, f"r{i}", "state_end.rhs")
@@ -704,6 +726,93 @@ def cmd_headless_check(a):
     return 1
 
 
+# ---------------------------------------------------------------- corpus: bless / check the end state + series
+SERIES_EVERY = 600
+
+
+def corpus_scenarios(only=None):
+    base = os.path.join(ROOT, "tests", "scenarios")
+    names = sorted(n for n in os.listdir(base) if os.path.exists(os.path.join(base, n, "trace.jsonl")))
+    return [n for n in names if not only or re.search(only, n)]
+
+
+def expected_path(name, target, headless):
+    return os.path.join(scen_dir(name), f"expected.{target}{'-headless' if headless else ''}.json")
+
+
+def corpus_record(name, res, log, trace):
+    """what a run proves: the end state, the sem series (+ fb chain series on real devices) every SERIES_EVERY frames"""
+    r = res.get(name) or {}
+    rec = {k: r[k] for k in ("status", "reason", "frame", "rng", "scene", "state_sem", "fb", "fb_frames") if k in r}
+    sem, fb = {}, {}
+    if os.path.exists(log):
+        for line in open(log, errors="replace"):
+            m = re.match(r"hash f(\d+) .*?sem=([0-9a-f]{16})(?:.* fb=([0-9a-f]{16}))?", line)
+            if m:
+                sem[m.group(1)] = m.group(2)
+                if m.group(3):
+                    fb[m.group(1)] = m.group(3)
+    rec["sem_series"] = sem
+    if fb:
+        rec["fb_series"] = fb
+    rec["vol"] = volatile_digest(trace)
+    return rec
+
+
+def corpus_compare(exp, got):
+    """[] = equal; else the first differences (end keys, then the first series frame that splits)"""
+    out = []
+    for k in ("status", "frame", "rng", "scene", "state_sem", "fb", "fb_frames"):
+        if k in exp and exp.get(k) != got.get(k):
+            out.append(f"{k} {exp.get(k)} → {got.get(k)}")
+    for ser in ("sem_series", "fb_series"):
+        e, g = exp.get(ser, {}), got.get(ser, {})
+        for f in sorted(e, key=int):
+            if e[f] != g.get(f):
+                out.append(f"{ser} first split f{f}: {e[f]} → {g.get(f)}")
+                break
+    return out
+
+
+def cmd_corpus(a):
+    names = corpus_scenarios(a.only)
+    if not names:
+        print("corpus: no scenarios"); return 1
+    a.hash_every = SERIES_EVERY
+    if not a.headless:
+        a.extra = ((a.extra or "") + " --fb-hash").strip()
+    runs = [(n,) + tuple(scenario_inputs(n)) for n in names]
+    a.jobs = max(a.jobs, min(len(runs), 6))
+    kind = f"{a.target}{'-headless' if a.headless else ''}"
+    bdir, res = run_batch(a, runs, f"corpus-{kind}", ("rhost.log",))
+    bad = 0
+    for name, tr, _ in runs:
+        got = corpus_record(name, res, os.path.join(bdir, name, "rhost.log"), tr)
+        ep = expected_path(name, a.target, a.headless)
+        head = f"{name} [{kind}] f{got.get('frame')} sem {got.get('state_sem')}" + (f" fb {got['fb']}" if "fb" in got else "")
+        if got.get("status") != "ok":
+            print(f"FAIL  {head}: run status {got.get('status')} ({got.get('reason')})"); bad += 1; continue
+        if a.bless:
+            with open(ep, "w") as f:
+                json.dump(got, f, indent=1, sort_keys=True); f.write("\n")
+            print(f"BLESS {head}: {len(got['sem_series'])} sem + {len(got.get('fb_series', {}))} fb samples → {os.path.relpath(ep, ROOT)}")
+            continue
+        if not os.path.exists(ep):
+            print(f"NEW   {head}: no {os.path.basename(ep)} (corpus --bless)"); bad += 1; continue
+        exp = json.load(open(ep))
+        if exp.get("vol") != got["vol"]:
+            print(f"STALE {head}: blessed under volatile list {exp.get('vol')}, now {got['vol']} (corpus --bless)"); bad += 1; continue
+        diffs = corpus_compare(exp, got)
+        if diffs:
+            bad += 1
+            print(f"FAIL  {head}: " + "; ".join(diffs))
+        else:
+            print(f"PASS  {head}: end + {len(exp.get('sem_series', {}))} sem + {len(exp.get('fb_series', {}))} fb samples")
+    verb = "BLESS" if a.bless else "CHECK"
+    print(f"CORPUS {verb} {kind}: {len(runs) - bad}/{len(runs)} {'ok' if a.bless else 'PASS'}")
+    return 0 if not bad else 1
+
+
 def cmd_diff(a):
     rhs.diff(a.a, a.b, a.show)
 
@@ -721,9 +830,15 @@ def main():
     sp.add_parser("build").set_defaults(fn=cmd_build)
     sp.add_parser("stage").set_defaults(fn=cmd_stage)
     sp.add_parser("install-runner").set_defaults(fn=cmd_install_runner)
-    for name, fn in (("run", cmd_run), ("det", cmd_det), ("headless-check", cmd_headless_check)):
+    for name, fn in (("run", cmd_run), ("det", cmd_det), ("headless-check", cmd_headless_check), ("corpus", cmd_corpus)):
         p = sp.add_parser(name)
-        p.add_argument("scenario")
+        if name == "corpus":
+            p.add_argument("--only", help="regex over scenario names")
+            g = p.add_mutually_exclusive_group(required=True)
+            g.add_argument("--bless", action="store_true", help="write tests/scenarios/S/expected.TARGET[-headless].json")
+            g.add_argument("--check", action="store_true", help="compare with the blessed file")
+        else:
+            p.add_argument("scenario")
         p.add_argument("--target", choices=["win", "wine"], default=os.environ.get("RHOST_TARGET", "win"))
         p.add_argument("--frames", type=int)
         p.add_argument("--dump-at")
@@ -740,6 +855,7 @@ def main():
             p.add_argument("-n", type=int, default=3)
             p.add_argument("--calibrate", action="store_true")
             p.add_argument("--keep-dumps", action="store_true")
+            p.add_argument("--global", dest="global_list", action="store_true", help="--calibrate into the global volatile.txt")
         p.set_defaults(fn=fn)
     p = sp.add_parser("diff"); p.add_argument("a"); p.add_argument("b"); p.add_argument("--show", type=int, default=40)
     p.set_defaults(fn=cmd_diff)

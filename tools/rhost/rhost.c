@@ -21,7 +21,9 @@
  *   --record F        HUMAN PLAY: realtime, real input, writes a flat trace
  *   --realtime        pace ticks at 60 Hz wall clock
  *   --dump-at F[,F]   state dump(s) <rundir>\state_fNNNNNN.rhs (also "end")
- *   --hash-every N    log the state hash every N frames
+ *   --hash-every N    log the state hash every N frames (with --fb-hash: the fb chain too)
+ *   --audible         real devices with the system's DirectMusic / DirectShow (default: silent fakes)
+ *   --fb-hash         hash + chain every presented back buffer (render gate; ignored with --headless)
  *   --hook SPEC       shadow:/replace:/off: + name, comma-separated (rh_hooks.c)
  *   --coverage F      first-hit coverage over the hex VAs in F → <rundir>\coverage.txt
  *   --d3d-proxy DLL   record the D3D8 stream with the v3 proxy; --cap FROM:COUNT
@@ -233,10 +235,21 @@ static DWORD WINAPI my_GetTimeZoneInformation(TIME_ZONE_INFORMATION *z) { memset
  * The real values differ per launch (our own --run path is in the command line;
  * the runner vs an interactive shell have different environments and std
  * handles) and the CRT stores them in its heap/.data, so they must be fixed. */
-static char g_cmdline[MAX_PATH + 8];
+/* The CRT keeps these POINTERS (_acmdln at 0x9ea1600): they live on a fixed page, not in rhost's image, or every
+ * rhost build that moves .bss moves retail state (seen 2026-12-06: a 28-byte option-struct change split f0). */
+#define FIXED_STR_VA 0x5a010000u      /* beside THUNK_VA (rh_pin.c); the same in every build */
+static char *g_cmdline, *g_envA; static WCHAR *g_envW;
+static void fixed_strings(const char *gamedir)
+{
+    char *pg = VirtualAlloc((void *)(uintptr_t)FIXED_STR_VA, 0x1000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+    if (pg != (char *)(uintptr_t)FIXED_STR_VA) rh_fatal("rhost: cannot map the fixed string page %08x (err %lu)", FIXED_STR_VA, GetLastError());
+    static const char envA[] = "SystemRoot=C:\\Windows\0";          /* + the terminating second NUL (page is zeroed) */
+    static const WCHAR envW[] = L"SystemRoot=C:\\Windows\0";
+    g_envA = pg; memcpy(g_envA, envA, sizeof envA);
+    g_envW = (WCHAR *)(pg + 0x100); memcpy(g_envW, envW, sizeof envW);
+    g_cmdline = pg + 0x200; snprintf(g_cmdline, MAX_PATH + 8, "\"%s\\chantelise.exe\"", gamedir);
+}
 static LPSTR WINAPI my_GetCommandLineA(void) { return g_cmdline; }
-static char g_envA[] = "SystemRoot=C:\\Windows\0\0";
-static WCHAR g_envW[] = L"SystemRoot=C:\\Windows\0\0";
 static LPCH WINAPI my_GetEnvironmentStrings(void) { return g_envA; }
 static LPWCH WINAPI my_GetEnvironmentStringsW(void) { return g_envW; }
 static BOOL WINAPI my_FreeEnvironmentStringsA(LPCH p) { (void)p; return TRUE; }
@@ -682,6 +695,7 @@ static void boundary(void)
     }
     if (g_frame == 1 && O.d3d_probe) rh_d3dprobe_device();
     if (!O.headless) {
+        if (O.fb_hash) { static int hooked; if (!hooked) hooked = rh_present_hook(); }
         if (g_frame == 1 && (O.n_shot || O.shot_every)) rh_shot_warm();
         if (rh_shot_on_present()) {   /* wine: arm tick F-1's Present for the shot of F */
             for (int i = 0; i < O.n_shot; i++)
@@ -695,8 +709,10 @@ static void boundary(void)
     }
     if (O.hash_every && g_frame % O.hash_every == 0) {
         rh_hash_t h; rh_state_hash(&h);
-        rh_log("hash f%u full=%016llx sem=%016llx masked=%u dev=%016llx\n", g_frame, (unsigned long long)h.full, (unsigned long long)h.semantic, h.masked,
-               (unsigned long long)rh_state_dev_hash());
+        char fbs[64] = "";
+        if (O.fb_hash && !O.headless) snprintf(fbs, sizeof fbs, " fb=%016llx", (unsigned long long)rh_fb_chain());
+        rh_log("hash f%u full=%016llx sem=%016llx masked=%u dev=%016llx%s\n", g_frame, (unsigned long long)h.full, (unsigned long long)h.semantic, h.masked,
+               (unsigned long long)rh_state_dev_hash(), fbs);
     }
     if (O.has_cap && g_frame == O.cap_from && g_arm) {
         unsigned pc = g_present_count();
@@ -778,9 +794,10 @@ static void finish(const char *why)
     if (rh_snap_anchored()) { char ss[320]; rh_snap_stats(ss, sizeof ss); rh_log("%s\n", ss); }
     rh_hash_t h; rh_state_hash(&h);
     LARGE_INTEGER t; QueryPerformanceCounter(&t);
-    char devs[160] = "";                              /* one rh_log call: the driver reads the RESULT line from stdout */
+    char devs[256] = "";                              /* one rh_log call: the driver reads the RESULT line from stdout */
     size_t dn = 0;
     if (O.headless) dn += snprintf(devs, sizeof devs, " state_dev=%016llx", (unsigned long long)rh_state_dev_hash());
+    if (O.fb_hash && !O.headless) { devs[dn++] = ' '; rh_fb_status(devs + dn, sizeof devs - dn); dn = strlen(devs); }
     if (!O.no_pin) { devs[dn++] = ' '; rh_pin_report(devs + dn, sizeof devs - dn); }
     rh_log("RESULT status=%s reason=%s frame=%u rng=%08x scene=%d state_full=%016llx state_sem=%016llx masked=%u state_bytes=%u wall_ms=%.0f threads=%ld %s%s%s%s%s\n",
            !strcmp(why, "stalled") ? "stalled" : "ok", why, g_frame, G32(DAT_RNG), (int)G32(DAT_SCENE), (unsigned long long)h.full, (unsigned long long)h.semantic,
@@ -823,7 +840,7 @@ static void __cdecl skip_stub(void) {}
 static void usage(void)
 {
     fprintf(stderr, "usage: rhost --exe RETAIL --game DIR --run DIR [--frames N] [--seed S|--no-seed] [--trace F|--masks F]\n"
-                    "  [--flatten F] [--record F] [--realtime] [--dump-at F[,F|end]] [--hash-every N] [--log-every N]\n"
+                    "  [--flatten F] [--record F] [--realtime] [--dump-at F[,F|end]] [--hash-every N] [--fb-hash] [--audible] [--log-every N]\n"
                     "  [--hook SPEC] [--coverage F] [--d3d-proxy DLL --cap FROM:COUNT] [--stall-ms N] [--tail N]\n"
                     "  [--no-vtime] [--no-defer] [--no-arena] [--no-overlay] [--log-anchors] [--log-files] [--log-heap]\n"
                     "  [--watch-write VA[,VA..] --watch-exec VA[,VA..] (<= 4 in all) [--ww-frames FROM:TO]]\n"
@@ -874,6 +891,8 @@ static void parse(int argc, char **argv)
                 O.dump_at[O.n_dump++] = !strcmp(t, "end") ? 0xffffffffu : strtoul(t, 0, 0);
         }
         else if (!strcmp(a, "--hash-every")) O.hash_every = strtoul(ARG(), 0, 0);
+        else if (!strcmp(a, "--fb-hash")) O.fb_hash = 1;
+        else if (!strcmp(a, "--audible")) O.audible = 1;   /* real DirectMusic / DirectShow (sound on the host); default: fake, silent */   /* chain a hash of every presented back buffer (real devices only) */
         else if (!strcmp(a, "--shot-at")) {
             /* F[,F..|end], or LO-HI[/STEP] ranges (video clips); at most 4096 shots */
             char b[1024]; snprintf(b, sizeof b, "%s", ARG());
@@ -997,7 +1016,7 @@ int main(int argc, char **argv)
     iat_override("ExitProcess", my_ExitProcess);
     iat_override("PostQuitMessage", my_PostQuitMessage);
     iat_override("MessageBoxA", my_MessageBoxA);
-    snprintf(g_cmdline, sizeof g_cmdline, "\"%s\\chantelise.exe\"", g_gamedir_abs);
+    fixed_strings(g_gamedir_abs);
     iat_override("GetCommandLineA", my_GetCommandLineA);
     iat_override("GetEnvironmentStrings", my_GetEnvironmentStrings);
     iat_override("GetEnvironmentStringsW", my_GetEnvironmentStringsW);
@@ -1019,7 +1038,7 @@ int main(int argc, char **argv)
     if (!O.no_overlay) rh_files_install();
     rh_handles_install();                            /* after files/threads: wraps their overrides */
     iat_override("WaitMessage", my_WaitMessage);   /* --record: real pausing once a human drives (my_WaitMessage) */
-    if (O.headless) rh_dev_install(); else rh_dinput_install();
+    if (O.headless) rh_dev_install(); else { rh_dinput_install(); if (!O.audible) rh_dev_install_silent(); }
     if (O.quiet) {
         iat_override("CreateWindowExA", my_CreateWindowExA);
         iat_override("ShowWindow", my_ShowWindow);

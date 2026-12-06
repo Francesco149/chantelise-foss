@@ -119,8 +119,54 @@ typedef HRESULT (__stdcall *present_fn)(IDirect3DDevice8 *, const RECT *, const 
 static present_fn s_present;
 static char s_armed[32];
 
+/* --fb-hash (the render gate, OSS): every Present hashes the composed back buffer (visible width only, no pitch
+ * padding: FNV-1a 64 over B,G,R per pixel, X/A dropped) and chains it: fb = fnv(fb ^ frame_hash). The sysmem copy
+ * surface is created once and reused. Deterministic per platform (wine pixels != Windows pixels). */
+static IDirect3DSurface8 *s_fb_sys; static uint32_t s_fb_w, s_fb_h;
+static uint64_t s_fb = 0xcbf29ce484222325ull, s_fb_last; static uint32_t s_fb_frames, s_fb_fail;
+static uint64_t fb_frame_hash(IDirect3DDevice8 *dev, int *ok)
+{
+    IDirect3DSurface8 *bb = NULL; uint64_t h = 0xcbf29ce484222325ull; *ok = 0;
+    if (FAILED(IDirect3DDevice8_GetBackBuffer(dev, 0, D3DBACKBUFFER_TYPE_MONO, &bb)) || !bb) return 0;
+    D3DSURFACE_DESC d = {0}; IDirect3DSurface8_GetDesc(bb, &d);
+    if (d.Format != D3DFMT_X8R8G8B8 && d.Format != D3DFMT_A8R8G8B8) { IDirect3DSurface8_Release(bb); return 0; }
+    if (s_fb_sys && (s_fb_w != d.Width || s_fb_h != d.Height)) { IDirect3DSurface8_Release(s_fb_sys); s_fb_sys = NULL; }
+    if (!s_fb_sys && SUCCEEDED(IDirect3DDevice8_CreateImageSurface(dev, d.Width, d.Height, d.Format, &s_fb_sys))) { s_fb_w = d.Width; s_fb_h = d.Height; }
+    if (s_fb_sys && SUCCEEDED(IDirect3DDevice8_CopyRects(dev, bb, NULL, 0, s_fb_sys, NULL))) {
+        D3DLOCKED_RECT lr = {0};
+        if (SUCCEEDED(IDirect3DSurface8_LockRect(s_fb_sys, &lr, NULL, D3DLOCK_READONLY))) {
+            for (uint32_t y = 0; y < d.Height; y++) {
+                const uint8_t *p = (const uint8_t *)lr.pBits + (size_t)y * lr.Pitch;
+                for (uint32_t x = 0; x < d.Width; x++, p += 4) {
+                    h = (h ^ p[0]) * 0x100000001b3ull; h = (h ^ p[1]) * 0x100000001b3ull; h = (h ^ p[2]) * 0x100000001b3ull;
+                }
+            }
+            IDirect3DSurface8_UnlockRect(s_fb_sys);
+            *ok = 1;
+        }
+    }
+    IDirect3DSurface8_Release(bb);
+    return h;
+}
+static void fb_on_present(IDirect3DDevice8 *d)
+{
+    int ok; uint64_t fh = fb_frame_hash(d, &ok);
+    if (!ok) { s_fb_fail++; return; }
+    s_fb_last = fh;
+    for (int i = 0; i < 8; i++) s_fb = (s_fb ^ ((fh >> (8 * i)) & 0xff)) * 0x100000001b3ull;
+    s_fb_frames++;
+}
+void rh_fb_status(char *out, size_t n)
+{
+    if (s_fb_fail) snprintf(out, n, "fb=%016llx fb_frames=%u fb_fail=%u", (unsigned long long)s_fb, s_fb_frames, s_fb_fail);
+    else snprintf(out, n, "fb=%016llx fb_frames=%u", (unsigned long long)s_fb, s_fb_frames);
+}
+uint64_t rh_fb_chain(void) { return s_fb; }
+uint64_t rh_fb_last(void) { return s_fb_last; }
+
 static HRESULT __stdcall hk_present(IDirect3DDevice8 *d, const RECT *a, const RECT *b, HWND w, const RGNDATA *r)
 {
+    if (O.fb_hash) fb_on_present(d);
     if (s_armed[0]) {
         char path[MAX_PATH]; snprintf(path, sizeof path, "%s\\shot_%s.png", O.rundir, s_armed);
         if (shot_from_device(path, s_armed) != 0) rh_log("shot %s: Present readback failed\n", s_armed);
@@ -136,10 +182,11 @@ int rh_shot_on_present(void)
     return wine;
 }
 
-void rh_shot_arm(const char *tag)
+/* patch IDirect3DDevice8::Present (vtable slot 15) once the device exists; 1 = hooked */
+int rh_present_hook(void)
 {
     IDirect3DDevice8 *dev = (IDirect3DDevice8 *)(uintptr_t)G32(DAT_D3D_DEVICE);
-    if (!dev) return;
+    if (!dev) return 0;
     void **vt = *(void ***)dev;
     if (vt[15] != (void *)hk_present) {     /* IDirect3DDevice8::Present */
         DWORD old;
@@ -148,6 +195,12 @@ void rh_shot_arm(const char *tag)
         vt[15] = (void *)hk_present;
         VirtualProtect(&vt[15], sizeof vt[15], old, &old);
     }
+    return 1;
+}
+
+void rh_shot_arm(const char *tag)
+{
+    if (!rh_present_hook()) return;
     snprintf(s_armed, sizeof s_armed, "%s", tag);
 }
 

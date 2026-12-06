@@ -41,7 +41,14 @@ jump, 0x80 camera; dash) confirmed in the meadow tutorial (run `fld`); scene-1 o
 **`docs/game/` written** (walkthrough, bosses, mechanics, side-content, exercise-checklist): full route from
 guides + the game's manual / data; every fact a lead until `[RD]`.
 
-★ **Next: leg 1** (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
+0.8 partial (2026-12-06): **real-device runs silent by default** (fake DirectMusic / DirectShow + real D3D8; `--audible`
+opts out; Windows `headless-check intro-event` PASS with it); **`--fb-hash`** render gate; **per-scenario volatile**;
+**`corpus --bless/--check`** (`expected.TARGET[-headless].json`: end state + sem series / fb chain every 600 f) —
+3/3 PASS on all four kinds (wine / win × real / headless; win real ≡ win headless ≡ wine headless `state_sem`).
+Hashes now **stable across rhost builds** (CRT `_acmdln` pointed into rhost's `.bss`: fixed page `0x5a010000`).
+Left for 0.8: chain leaves (when legs chain), hookbisect + undef record / feed (with the first replace hooks, 0.9).
+
+★ **Now: leg 1** (driver running, task `tools/drive/tasks/leg-01-plains.md`) (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),
 map)` worked as a probe); see `hp` drop (first hit) to validate it; name the overlay flags as legs open them;
 stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.json`.

@@ -50,7 +50,7 @@ typedef struct {
     const char *record;         /* realtime human play: write a flat trace.jsonl */
     const char *flatten;        /* write the replayed trace as a flat (frame-absolute) trace */
     uint32_t dump_at[16]; int n_dump;
-    uint32_t shot_at[4096]; int n_shot; uint32_t shot_every;
+    uint32_t shot_at[4096]; int n_shot; uint32_t shot_every; int fb_hash; int audible;
     uint32_t hash_every;        /* log state hash every N frames (0 = only at end) */
     uint32_t log_every;         /* status line every N frames */
     uint32_t tail;              /* frames after the last trace entry (300) */
@@ -142,6 +142,10 @@ void rh_shot(const char *tag);
 void rh_shot_warm(void);   /* first PrintWindow is blank: warm the DWM surface */
 int  rh_shot_on_present(void);        /* wine: shots come from a Present hook */
 void rh_shot_arm(const char *tag);   /* shoot the next Present as `tag` */
+int  rh_present_hook(void);           /* patch Present once the device exists */
+void rh_fb_status(char *out, size_t n);   /* --fb-hash: "fb=… fb_frames=N" */
+uint64_t rh_fb_chain(void);
+uint64_t rh_fb_last(void);
 
 /* rh_play.c — free-play capture: cuts + the title preamble */
 void rh_play_install(void);
@@ -159,6 +163,7 @@ void rh_play_handover(void);             /* rhost.c: the preamble is done — re
 #define RH_DEV_LO 0x40000000u
 #define RH_DEV_HI 0x50000000u
 void rh_dev_install(void);
+void rh_dev_install_silent(void);   /* real devices, fake audio COM */
 void rh_dev_report(void);
 int  rh_dev_range(uint32_t *lo, uint32_t *hi);   /* [DEV_LO, top) in use, page-rounded; 0 = not headless */
 uint32_t rh_dev_committed(void);
