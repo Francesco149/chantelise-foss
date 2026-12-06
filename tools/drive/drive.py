@@ -1308,6 +1308,8 @@ def cmd_new(a):
         r.sess = dict(h, epoch=int(k["epoch"]), snaps={}, mark=None, bin=bin_id())
         r.sync_movie()
         r.save_sess()
+        r.meta["start_frame"] = r.movie.frame          # where the start prefix ends (rd check judges after it)
+        r.save_meta()
         print(f"[replayed {a.src} to frame {r.movie.frame} in {time.time() - t0:.1f}s]")
     else:
         r.movie.write(r.movie_p, comment=a.run, rel_to=r.dir)
@@ -2075,11 +2077,17 @@ def load_task(path):
     return t
 
 
-def start_frame(task):
+def start_frame(task, run=None):
     """steps are judged only after the task's start prefix (a step that already held inside it proves nothing)"""
     mv, trace, limit = resolve_start(task["start"])
     if trace:
-        return limit or 0, True
+        if limit is not None:
+            return limit, True
+        # a bare SCENARIO start: its prefix length is known only after the replay resolved its waits
+        if run is not None and run.meta.get("start") == task["start"] and "start_frame" in run.meta:
+            return run.meta["start_frame"], True
+        raise SystemExit(f"task start {task['start']!r}: a scenario start needs @FRAME (its resolved end frame; "
+                         f"`rd new` prints it), or a run created from it by this rd (meta start_frame)")
     return mv.frame, False
 
 
@@ -2109,7 +2117,7 @@ def walk_movie(movie, V, preds, after=0, stop_when=None):
 def cmd_check(a):
     r = Run(a.run)
     t = load_task(a.task)
-    after, _ = start_frame(t)
+    after, _ = start_frame(t, r)
     preds = t["steps"] + t["forbid"]
     truth, end = walk_movie(r.movie, r.vars, preds, after)
     ns, at, ok, first_step = len(t["steps"]), after, True, None
@@ -2136,9 +2144,9 @@ def cmd_check(a):
 
 def cmd_lint(a):
     t = load_task(a.task)
-    after, _ = start_frame(t)
     for name in a.on:
         r = Run(name)
+        after, _ = start_frame(t, r)
         truth, _ = walk_movie(r.movie, r.vars, t["steps"] + t["forbid"])
         print(f"{name} ({r.movie.frame} frames; the task's start prefix ends at {after}):")
         for (label, expr), fs in zip(t["steps"] + t["forbid"], truth):

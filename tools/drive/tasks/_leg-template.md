@@ -1,11 +1,11 @@
 ---
 name: leg-NN-place
-start: leg-(NN-1)-scenario          # a filed scenario (tests/scenarios/NAME); save:DIGEST once rd chains saves
+start: leg-(NN-1)-scenario          # a filed scenario (tests/scenarios/NAME[@F]); a bare name = the run's replayed prefix
 steps:
   - the first goal in state terms: name_defined >= 1
   - the leg's end state: name_defined == 1
-forbid:
-  - never dies: hp > 0
+forbid:                             # each expression is the BAD condition (fails the check on any frame it holds)
+  - dies: scene == 1 and hp <= 0
 ---
 **Campaign leg NN** (owner policy: agents play the game, route from the guides). Start = leg NN−1's filed scenario
 (`rd new legNN --from SCENARIO`). Route = `docs/game/walkthrough.md` §… (read every `[RD …]` note in
