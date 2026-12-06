@@ -122,10 +122,20 @@ Insect King's Lair (hidden).
    60 HP). Eyeball magic = 9 dmg; jump attack (`B`, `A` 4 ticks later) = 22. One eyeball hangs over the stair edge out of sword
    reach: lock on + 1-stone green = **Thunderball, 178** (f45046, picture). Clear f45046 → Hall f45406. Torches not attempted.
 4. Hall: skeletons (finish with magic), yellow slimes, eyeballs — kill eyeballs first [LYNX].
+   [RD leg03b] 31 actors = 2 skeletons (type 3, 80 HP), 21 type 13 (40 HP, no revive), 6 eyeballs, 2 flame caterpillars. A sword
+   "kill" on a skeleton refills its hp and it rises after 100 ticks; any magic killing blow finishes it (one red / one blue finished
+   low-hp ones; one green killed a full one from ≤ 5 units, missed from 11; one yellow = 2 dmg). Clear f53370. Forward exit = up
+   the central stairs (0, 22) → (0, 50) → `pz > 77`; off the stair line a pocket at x 8.8–12, z 41–47 traps Elise.
 5. Cave: crowded; ⚠ for its hidden chest **do nothing first**: run to the exit, kill the skeleton that spawns there
    as the first kill → **Speedboots** 💎 (route-useful) [LYNX][WUR][NEO].
+   [RD leg03b] winding: the straight walk north stalls at pz ≈ 62 on the east; route via the west column (x ≈ −30, z −10 → 46)
+   then north. Entered f54775, cleared f67996 (Speedboots not taken).
 6. 🔑 Deepest Caverns: **Terran Golem** (bosses.md #1). 💎 west chest Ham Sandwich (heal, one-time only) [LYNX][DEV].
    After: equip slot 3 [LYNX].
+   [RD leg03b] Entered f69756; intro until `bossclock` 970 (f71976). Golem body 1500 HP, arms 350; hits 11–12; 5 green slimes
+   spawn with it; a pot near (−31.5, −2) drops a coin. Killed f73740 with green+red casts (≈ 490 each) + one green; body tick 60
+   kills every other actor; Elma's event f74440 → town f75044 (hp refilled, **3rd equipment slot shown**). `clear` stays 1 from the
+   Cave on `map` 7. Ham Sandwich chest = likely prop kind 7 at (−54.2, −20.1), not opened. Ferromin (arms) not attempted.
 7. Insect King's Lair (hidden): 3 giant bugs [LYNX].
 
 ## Ch2 town

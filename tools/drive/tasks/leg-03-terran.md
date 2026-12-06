@@ -2,11 +2,13 @@
 name: leg-03-terran
 start: leg-03a-terran
 steps:
-  - stage 4 cleared: map == 5 and clear != 0
+  - stage 4 (Hall) cleared (2 skeletons finished by a locked-on 1-stone cast, clear banner running): map == 5 and clear != 0 and banner > 0
   - stage 5 (Cave) entered: map == 6
-  - stage 5 cleared: map == 6 and clear != 0
+  - stage 5 cleared (clear banner running; clear resets to 0 on the Cave's entry tick): map == 6 and clear != 0 and banner > 0
   - boss stage (Deepest Caverns) entered: map == 7
-  - Terran Golem defeated (name the boss hp / defeat state and replace this predicate): map == 7 and clear != 0
+  - boss intro done (bossclock 0x9b27398 passes 970), Terran Golem body spawned at the boss slot 0x9dbe618 (type 4, 1500 hp; arms types 5 / 6, 350): map == 7 and boss_type == 4 and boss_live == 1
+  - Terran Golem defeated (body actor[0x9dbe618] +0x424 live 1 -> 2 = dying; clear is NOT reset on map 7, stays 1 from the Cave): map == 7 and boss_live == 2
+  - post-boss story done, back in town (map 0, hp refilled): map == 0 and scene == 1 and hp >= maxhp
 forbid:
   - dies: scene == 1 and hp <= 0
 ---

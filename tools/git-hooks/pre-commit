@@ -8,7 +8,8 @@ bad="$(printf '%s\n' "$staged" | grep -E '\.(bin|wav|wmv|tga|bmp|ivt|idx|x|dat|s
 if [ -n "$bad" ]; then
     echo "pre-commit: refusing game data / derived-from-binary files:" >&2; echo "$bad" >&2; exit 1
 fi
-big="$(printf '%s\n' "$staged" | while read -r f; do [ -f "$f" ] && [ "$(stat -c%s "$f")" -gt 400000 ] && echo "$f"; done || true)"
+# rd input movies (tests/scenarios/*/trace.jsonl: text, our own inputs) grow with a leg (leg-03b-terran 418 KB): not assets
+big="$(printf '%s\n' "$staged" | grep -vE '^tests/scenarios/[^/]+/trace\.jsonl$' | while read -r f; do [ -f "$f" ] && [ "$(stat -c%s "$f")" -gt 400000 ] && echo "$f"; done || true)"
 if [ -n "$big" ]; then
     echo "pre-commit: file > 400 KB staged (assets?):" >&2; echo "$big" >&2; exit 1
 fi

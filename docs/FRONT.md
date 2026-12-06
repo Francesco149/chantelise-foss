@@ -99,8 +99,22 @@ orchestrator re-ran check PASS + verify MATCH, f45046 / f45447 looked at. headle
 (map props, torches = kind 3), `rd ram` VA guard (a decimal VA crashed the session). Open: the live server still faults on an
 in-range unmapped read (guard it server-side with SEH); `rd fight` has no magic finisher (skeletons revive).
 
-★ **Next: leg 3b** (`rd new leg03b --from leg-03a-terran`: Hall → Cave → Terran Golem; task `tools/drive/tasks/leg-03-terran.md`
-steps from the Hall on): name the skeleton downed state and finish them with magic; Speedboots optional; Golem: boss hp + post-boss state.
+**Leg 3b accepted** (2026-12-06): `tests/scenarios/leg-03b-terran` (from `leg-03a-terran`, 75,104 f): Hall cleared f53370 (2
+skeletons finished by locked-on casts) → Cave f54775 → cleared f67996 → boss stage f69756 → Golem spawned f71976 (`bossclock` 970)
+→ **Terran Golem defeated f73740** (body 1500 HP; green-then-red casts ≈ 490) → Elma event → **town f75044** (Ch1 done, 3rd equip
+slot). Driver `rd check` PASS 7 steps, orchestrator re-ran check PASS + verify MATCH, f73700 / f75104 looked at; headless-check PASS
+(scenario volatile: 3a's list + 38 heap-chunk device pointers + **one det-ptr `0x2003463c`**: D3DX8 blit codec field (ctor
+`sub_49FBD5`, vtable `0x4d7e6c`) pointing at table `0x534238` (flat 0.5 = round, real) vs `0x5342b8` (4×4 ordered dither, headless):
+descriptor +0x40 = filter & `D3DX_FILTER_DITHER` (`sub_49EAF4`); the D3DXLoadSurface pair (`0x4934ae` / `0x49358d`) default to
+0x80004 (triangle | dither) → real devices' last blit there used an explicit no-dither filter, headless the default: lead = rh_dev
+answers a texture query (mip levels / pow2 / format → which loader path) unlike the reference adapter. RE it, then unmask); corpus blessed ×4. Named: skeleton
+downed state (+2700 / +2720, `FUN_0042a210`), `lock`, boss slot / clock / hp / live. Tool gaps: `rd chase --pool obj`, fight's
+guarded re-approach + search time cap. Still lacking: navigation for winding maps (Cave: straight chase stalls), `rd eval --at-frame`
+/ `scan --from` before the first checkpoint replay from boot (~135 s: call budget), no "lock onto slot N" helper, `rd walk` needs
+`--` before a negative first waypoint.
+
+★ **Next: leg 4** (Ch2 town from `leg-03b-terran`): walkthrough §Ch2 town (Elma's event, Aira's new stock, church) → Ignan Ruins
+(fire; Volcanic Crab, weak water). Before it: the navigation gap (a waypoint graph / grid search in `rd walk`) and equip a 3rd item.
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),

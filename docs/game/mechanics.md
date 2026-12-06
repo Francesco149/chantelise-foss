@@ -115,6 +115,9 @@ Rows 1–2 from the manual image; rows 3–4 are `[EXE infer]` (16 names in 4 gr
   red+red 197 over 4 caterpillars (~50 each); red+blue 60; yellow+red 26 (earth caterpillars); green ×1 Thunderball 178 on
   an eyeball (f45046); yellow ×1 and red ×1: 0 in the measured casts (missed / target out of range: not separated).
   Melee: combo 3 + 2 + 15 (3rd hit needs `A` re-pressed every ~6–7 ticks; knocks back ~4 units); jump attack 22.
+- [RD leg03b] **Element = the first stone loaded = the newest pickup** (leftmost): pick the modifier first, the element last
+  (green then red on the Golem 475–508 vs red then green 82). Held stones cap at **6** (`A` on a 7th does nothing); a fresh
+  drop may need a second `A`. Skeletons (type 3) revive from a sword kill; a magic killing blow is final (`field-state.md`).
 
 ## 5. HP, stats, growth
 - Stats (pause screen): `HP`, `Attack`, `Defense`, `Magic`, `M-Defense`, `Money` + `Play Time` [MAN gamemenu01.jpg][EXE].

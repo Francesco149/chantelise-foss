@@ -47,6 +47,11 @@ slime, 60 Aira's event actor), +0x410 / +0x418 x / z. Field objects `0x9cd2808` 
 kinds [RD leg03]: 6 = coin (10 pix, walk over), 87 = heal (`A`: hp 21 → 30 = max, kind → −1, f36642). Cast [RD leg03]: lock on
 `X`, hold `C`: stone 1 loads ~5 ticks in, stone 2 ~+40 (`C*12` = 1 stone, `C*50` = 2). Props `0x9ce398c` (stride 668): +0 state,
 +56/+60/+64 position; Ruined Main Gate gate = prop `s32(0x9dbe63c)` (53), 0 → 1 the tick `clear` sets (f36415).
+Actor +0x424 state 0 / 1 live / 2 dying-downed; +2700 downed flag, +2720 state counter: `FUN_0042a210` (damage) on a sword
+(a4 == 0) killing blow to types 3 / 38 sets +2700 = 1, hp = max, +0x424 = 2; `FUN_0042b6c0` rises at counter 60, live at 100; magic
+(`FUN_00438480`, a4 = 1, 2 with an elemental crystal) kills for good [RD leg03b: magic kills measured, sword-down code-read].
+Lock-on target slot `0x9c48ee0` (−1 none; `X` tap cycles) [RD leg03b]. Boss: slot `0x9dbe618`, stage counter `0x9b27398`
+(Golem spawns at 970), defeat = actor[slot] +0x424 1 → 2 [RD leg03b].
 Camera position `0x9b27580` (x, y, z), look-at `0x9b27598`: held U moves toward the look-at point.
 
 ## Scene-1 overlays (dispatcher `FUN_00459170`, scene 1)
