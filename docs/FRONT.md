@@ -121,8 +121,26 @@ from scratch ~55 s, learned 4.5 s; chase to the north skeleton 776 ticks hp 25 �
 Measured: Cave sim ~1,200 ticks/s wine headless (the title's 47k/s does not carry). `exits.json` Cave walk point was in rock: (−26, 119).
 `rd nav --show` draws the learned map. Left: `fight` still has no magic finisher (skeletons revive).
 
-★ **Next: leg 4** (Ch2 town from `leg-03b-terran`): walkthrough §Ch2 town (Elma's event, Aira's new stock, church) → Ignan Ruins
-(fire; Volcanic Crab, weak water); equip a 3rd item.
+ **Device pointers by structure** (2026-12-06, closes the 0.8 leftover): the `0x5000xxxx` heap chunks = xfile **model
+texture arrays** (`--watch-write` → `sub_45E4B0` ← mesh container `FUN_00402ED0` +0x08[+0x10]) → `rh_state.c model_tex_slots`
+walks model record +0x204 → frame tree → containers by MSVC6 SBH headers; the last arena slots = **freed** D3DX8 blit-codec
+blocks → `state_sem` leaves out freed heap payloads (`rh_heap_free_payloads`; dumps: `FREE` section). **Every scenario
+`volatile.txt` is empty**; headless-check PASS ×5 (legs 1–4); corpus re-blessed ×4; sem series now equal across win real / win
+headless / wine headless (committed blesses had differed mid-run; wine real keeps its own sem: caps not pinned). The "stride 0x2f0
+D3D records" = model records (`rhost-boot.md`).
+
+**Leg 4a accepted** (2026-12-06): `tests/scenarios/leg-04-town-ignan` (from `leg-03b-terran`, 101,900 f): Elma Ch2 (`iv1_9` →
+`iv2_1`) f76985 → Aira Ch2 + 2 Wooden Shields equipped f81269 → Ignan 2-1 f81690 → hives f85979 → clear f100921 → Volcano Path
+(`map` 10) f101859. Driver check PASS 6 steps, orchestrator re-ran check PASS + verify MATCH; headless-check PASS (no volatile list).
+Names → `vars.json` (story bytes, equip / inventory, `vy`); `exits.json` maps 9 / 10. Tool: `rd fight --avoid`, no rewind past a kept
+success. **Retail event-file over-read** (`engine-quirks.md` #6): rhost crashed on `iv1_9`; driver worked round it (world-map trip).
+Still lacking (driver): height in `nav` / `walk` goals; grounded arrival (`vy == 0`); ramp / ledge knowledge (the stage `.x` models
+are not in our extract); `rd fight` slow (30–90 s per kill, overruns `--time`; one inner search hung 6.5 min); a pre-event `.ivt`
+check; a `P` press ignored once after the shop.
+
+★ **Next: leg 4b** (from `leg-04-town-ignan`, Volcano Path `map` 10, **hp 8 / 30**): find a heal first or accept death → Story Mode
+restart at 2-1; Volcano Path (boulders type 38; 💎 Focus Staff cave) → Lava Pools (`map` 11) → Entrance to the Ruins (`map` 12). Fix
+the nav height gap first if cheap.
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),
@@ -141,12 +159,19 @@ Then 0.8 (gates skeleton), 0.9 (retail_data / sysapi / call gates / first replac
   the first batch after staging a new binary (5 of ~60 runs); serializing CreateDevice did not stop it.
   `rhost.py` now reruns such runs (`[infra: …]`). Root cause open (first launch of a new exe: AV scan /
   shader cache?); a warm-up run after `stage` would test it.
-- Retail stores D3D object records at stride 0x2f0 (`0x9e0dfb4..`, `0x9e55b..`, `0x9e69e..`): surface descs,
-  4 vertex shader handles each; `rhost-boot.md` called them D3DCAPS8 copies — to settle when the renderer
-  is RE'd.
+- **Heap policy for undefined data** (owner question, 2026-12-06): retail's `.ivt` loader reads 1 stale byte past the file
+  (`engine-quirks.md` #6); rhost's LIFO exact-size reuse keeps old contents, so a story event can crash where players don't.
+  Options: (a) zero every reused SMALL / LARGE block on allocation (= fresh-commit semantics; deterministic; changes retail-visible
+  memory → corpus re-bless + legs re-verify); (b) pillar-5 UNDEF record / feed per site (needs real-heap observation we don't have);
+  (c) keep, work round per leg. Recommendation: (a).
+- Windows real **fb ±1 LSB flake**: leg-03a f45050 (spell flash after the Grand Staircase clear), 17 px on the HUD stone icon / corner
+  differ run to run with identical `state_sem` → the cumulative fb chain splits (corpus `--check --target win` fails intermittently,
+  old build too). GPU/driver rasterisation, not retail state: options = per-frame fb tolerance / sample-only fb, or hash pre-blend.
+- D3DX blit filter real vs headless (freed codec +0x2c: real no-dither table `0x534238`, headless dither `0x5342b8`): rh_dev answers a
+  texture query differently from the reference adapter (behaviour lead; no longer in state).
 
 ## Human queue (ranked by what it unblocks)
-- (none)
+- Heap policy for undefined data (Open questions, first item): recommendation (a); unblocks reliable story events in legs.
 
 ## Owner decisions
 - 2026-12-05: CPUID pin stays the **unified MMX-only path** (D3DX8 x87 / MMX on every host,

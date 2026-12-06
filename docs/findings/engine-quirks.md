@@ -15,3 +15,11 @@ or `[chantelise]` (differs / Chantelise-only). Port notes, test counts and stubs
 5. `[chantelise]` Dialogue "fully revealed" tests read per-row drawn-char counts that the glyph path zeroes
    (message window `unk_9DC3E18[]`) or never writes (bubble `0x57cdac[]`): the event's 15-tick input guard
    counts from the reveal start (`docs/findings/dialogue.md`). Recettear: not checked.
+6. `[chantelise]` The event-file loader `sub_45C6E0` (`iv/ivN_M.ivt`; archive path: `malloc(0x10000)` +
+   `r_data_stream_read_430070`, no terminator) reads **one byte past the file end** after the last line's `\r\n`
+   (`Block[size]`); if that stale heap byte is `\r` / `\n` the line loop's `v3 != size` test is skipped over and it
+   copies past the file into the 1 KB stack line buffer `v110` → crash (`0x45c7b5`, write to `0x59800000` under rhost).
+   [RD leg04] rhost hit it on `iv1_9` (Elma Ch2, 1713 bytes): the 64 KB block still held `iv1_8` (post-Golem event),
+   whose bytes 1713..1714 are `0d 0a` (block `0x200199d0`). rhost's SMALL heap hands back the same block LIFO per size
+   class with its old contents; the real NT heap evidently doesn't keep it intact between those two events (players
+   don't crash), so the outcome depends on undefined data (pillar 5). Open: heap policy (FRONT). Recettear: not checked.

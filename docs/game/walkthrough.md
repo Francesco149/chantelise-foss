@@ -143,13 +143,27 @@ Insect King's Lair (hidden).
   Crystal 20,000 — strong vs Ignan boss, Ferromin G) [LYNX][DEV].
 - Church (north, middle-left, not on minimap) now open: hints for max HP [LYNX][DEV].
 - Map: Ignan Ruins + Familiar Forest (travelling merchant, slightly different stock) [LYNX][DEV].
+- [RD leg04] Order: Elma's door (44.2, −4.2) → events `iv1_9` → `iv2_1` (sets +14271 `st_elma2`, +14261 `st_ignan`, +14265
+  `st_forest`; world map then 5 points, Ignan = point 3) → Aira's door → `iv2_3` (+14274 `st_aira2`) → shop. Map-info door
+  (23, 42) opens with +14271 (not visited). Shop stock (Ch2): Leather Gloves 5000, Tough Gloves 10000, Focus Staff 3000,
+  Magician's Staff 5000, Wooden Shield 500, Water Crystal 20000 — no Ferromin listed. **Price doubles per purchase
+  confirmed** (Wooden Shield 500 → 1000 → 2000). Wooden Shield "can multi-equip", +15 Def each (13 → 28 → 43).
+  ⚠ rhost: `iv1_9` crashed retail once (event-file over-read, `docs/findings/engine-quirks.md`); a world-map round trip
+  before the door avoided it.
 
 ## 2. Ignan Ruins (fire) — Ch2
 Stages [EXE]: The Mountain Path → Volcano Path → Lava Pools → Entrance to the Ruins → Halls of Flame → 🔑 Mural
 Room (boss) → Colliseum (hidden).
 1. Mountain Path: mushrooms; ⚠ bees inflict paralysis (slow) and respawn until their 2 hives are destroyed [LYNX].
+   [RD leg04] `map` 9, 33 actors: hives = type 30 (250 hp) at (13, 49) / (12, 55), 7.5 up — jump attack (B, A 4 ticks
+   later) 24–26 per hit; bees type 18 (18.75 hp), mushrooms type 16 (50 hp); hits 1–2 at Def 43; heal pickup +10.
+   8 enemies dormant on a raised east band (x 65–90, h 24; in from the SW: (−33, −38) → (−1, −55) h18 → (55, −68) h22;
+   knock-back drops them). Exit = upper pad (−1.5, 100) h22 via the zigzag ramp (23, 72) → (33, 68) → (30, 59) →
+   (20, 55) → (−7, 37) → crest (−30, 20) h33; forward edge `py > 20 and pz > (px+2)·0.43 + 100`.
 2. Volcano Path: spiral climb, ⚠ rolling boulders (hug the side); 💎 small cave on the left near the top =
    Focus Staff; hermits near exit (magic from range) [LYNX].
+   [RD leg04] `map` 10, 50 actors on arrival; boulders = actor type 38 spawned every 220 ticks; forward edge
+   `py > 115 and pz < (px+146)·0.5 + 240` (code-read).
 3. Lava Pools: red slimes spawn endlessly (not required); floating fireballs explode on death — last hit by magic
    from range. Right path blocked by barrels: smash them unless doing the hidden chest [LYNX].
 4. Entrance to the Ruins: skeleton piles on both landings (3 flights up); after all dead a **giant fireball** spawns
