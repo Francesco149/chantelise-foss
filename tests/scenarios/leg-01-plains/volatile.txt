@@ -1,0 +1,37 @@
+# rhost volatile addresses for this scenario only (added to the global list).
+# D3D object pointers retail stores as the Plains / town load: real = driver memory (0x1c..), headless = rh_dev region
+# (0x40..0x50): headless-check leg-01-plains 2026-12-06 (39 slots; 0x200955e8 from ~f4800). To retire for value masking.
+# (09dc3e30 from a det --calibrate moved to the global list: texture-record +0 fields)
+# (7 of these moved to the global list 2026-12-06: texture-record +0 fields; the rest = record types not RE'd yet)
+09e4f204
+09e4f208
+09e4f20c
+09e4f210
+09e4f214
+09e4f218
+09e4f21c
+09e4f220
+09e4f224
+09e4f228
+09e4f22c
+09e4f230
+09e4f234
+09e4f238
+09e4f23c
+200955e8
+500452b0
+500452b4
+500452b8
+500452cc
+50045350
+50045354
+50045358
+5004536c
+500467d0
+500467d4
+500467d8
+500467ec
+50046960
+50046964
+50046968
+5004697c

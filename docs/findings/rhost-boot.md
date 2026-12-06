@@ -52,6 +52,12 @@ only the mask does not reproduce it (to check who reads `0x9e6f6dc` before the f
 - **Command line pointer**: the CRT keeps `GetCommandLineA`'s pointer at `0x9ea1600` (`_acmdln`): rhost's buffer
   must sit at a fixed VA (`0x5a010000`), else any rhost rebuild that shifts its `.bss` splits `state_sem` at f0
   (measured 2026-12-06: one dword, +0x20 for a 28-byte struct change).
+- **Device pointers retail keeps** (2026-12-06, `leg-01-plains`): texture records `{IDirect3DTexture8*, w, h, mode}`
+  (16 B; ctor `sub_45C120`; `r_read_asset_45E2E0` → D3DX `sub_49459B` writes +0) in `0x9dc1038[30]`, `0x9dc3e30[30]`
+  (event pictures, 1024×512), `0x9dc5e20[20]`, and every record the loaders are handed (43 globals `0x9dc5e10..0x9e56d60`;
+  arrays chr `0x9e0d1b8..0x9e0d528`, fish models `0x9e56d70[48]`, end screens `0x9e56938[11]`, kasi `0x9e0f048[13]`,
+  staff `0x9e56a28[6]`): +0 differs real vs headless and run to run on Windows real (town, pause menu) → masked in the
+  global `volatile.txt` (908 slots). After it: Windows real `det leg-01-plains -n 3` to f18100 = one `state_sem`.
 - **Not pinned on real devices**: device caps (`GetDeviceCaps` → behaviour flags 0x44 / 0x80 / 0x20
   tried in order; the D3DCAPS8 copies at `0x9e0dfb4..`, stride 0x2f0, are the only cross-host
   difference left at the title). `--headless` gives them a reference (0.7).

@@ -672,9 +672,9 @@ def cmd_det(a):
         learned |= {r[0] for r in rows if r[3] in ("ext-ptr(both)", "ext-ptr(stale)")}
     sems = {res.get(r[0], {}).get("state_sem") for r in runs}
     ok = not bad and len(sems) == 1 and None not in sems
-    print(f"DETERMINISM {'PASS' if not bad else 'FAIL'}: {bad} non-pointer differing dwords; "
+    print(f"DETERMINISM {'PASS' if ok else 'FAIL'}: {bad} non-pointer differing dwords; "
           f"semantic hashes: {len(sems)} distinct{' ' + next(iter(sems)) if len(sems) == 1 else ''}; "
-          f"external-pointer slots seen: {len(learned)}")
+          f"external-pointer slots seen: {len(learned)}" + ("" if ok or bad else " (unmasked pointer slots: --calibrate)"))
     if a.calibrate and learned:
         # per-scenario list by default (a global list forces whole-corpus re-blesses: OSS); --global for host slots
         dst = VOLATILE if (a.scenario == "boot" or a.global_list) else os.path.join(scen_dir(a.scenario), "volatile.txt")
@@ -683,10 +683,16 @@ def cmd_det(a):
             old = {int(l.split()[0], 16) for l in open(dst) if l.strip() and not l.startswith("#")}
         known = set(volatile_list(tr)) - old          # already masked by the other list
         new = sorted(old | (learned - known))
+        notes = [l for l in open(dst) if l.startswith("#")] if os.path.exists(dst) else []
         with open(dst, "w") as f:
-            f.write("# rhost volatile addresses: slots that hold system-DLL/COM pointers (masked in state_sem).\n"
-                    "# Learned by `rhost.py det SCEN --calibrate` (only diffs that are external pointers in BOTH runs),\n"
-                    f"# on every target (win + wine): the union. {'Global (host slots).' if dst == VOLATILE else 'This scenario only (added to the global list).'}\n")
+            if notes:                                    # keep the file's own header (provenance notes)
+                f.writelines(notes)
+                f.write(f"# + det --calibrate {datetime.date.today()} ({a.target}{' headless' if a.headless else ''}): "
+                        f"{', '.join(f'{v:08x}' for v in sorted(learned - known - old)) or 'nothing new'}\n")
+            else:
+                f.write("# rhost volatile addresses: slots that hold system-DLL/COM pointers (masked in state_sem).\n"
+                        "# Learned by `rhost.py det SCEN --calibrate` (only diffs that are external pointers in BOTH runs),\n"
+                        f"# on every target (win + wine): the union. {'Global (host slots).' if dst == VOLATILE else 'This scenario only (added to the global list).'}\n")
             for v in new:
                 f.write(f"{v:08x}\n")
         print(f"calibrated {os.path.relpath(dst, ROOT)}: {len(old)} → {len(new)} addresses (re-run det without --calibrate to check; "

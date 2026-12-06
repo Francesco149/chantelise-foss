@@ -46,7 +46,15 @@ opts out; Windows `headless-check intro-event` PASS with it); **`--fb-hash`** re
 **`corpus --bless/--check`** (`expected.TARGET[-headless].json`: end state + sem series / fb chain every 600 f) —
 3/3 PASS on all four kinds (wine / win × real / headless; win real ≡ win headless ≡ wine headless `state_sem`).
 Hashes now **stable across rhost builds** (CRT `_acmdln` pointed into rhost's `.bss`: fixed page `0x5a010000`).
-Left for 0.8: chain leaves (when legs chain), hookbisect + undef record / feed (with the first replace hooks, 0.9).
+Left for 0.8: chain leaves (when legs chain), hookbisect + undef record / feed (with the first replace hooks, 0.9);
+**device pointers in retail memory**: `leg-01-plains` showed real ≠ headless (39 slots: D3D object pointers stored as the
+Plains / town load — real: driver memory 0x1c..; headless: rh_dev region 0x40..0x50) and Windows real flaking run to run
+in town. Fixed **by structure** where RE'd: texture records `{IDirect3DTexture8*, w, h, mode}` (ctor `sub_45C120`, D3DX
+`sub_49459B` writes +0): every record the loaders are handed (`rhost-boot.md`) → +0 in the global `volatile.txt`; left
+per scenario (real vs headless only, not run to run): `0x9e4f204..0x9e4f23c` (a dword array), records in the VirtualAlloc
+region `0x5004xxxx`, arena `0x200955e8` → RE those types the same way (xfile models / renderer). Value masking (OSS semv) is the fallback, but rh_dev's region 0x40..0x50
+overlaps common floats (2.0..1e10): move the region to a float-rare range first if it comes to that. **wine real `--fb-hash`**
+runs ~45 fps (a 1024×768 readback per Present: 18k frames ≈ 7 min): hash on the GPU side or sample if it bites.
 
 **Leg 1 accepted** (2026-12-06): `tests/scenarios/leg-01-plains` (from `intro-event`, 18,069 f: Tutorials 1–3 → town,
 control f17877, then pause › Save f18028). `rd check` PASS 11 steps, `rd verify` MATCH (orchestrator re-run), end frame
