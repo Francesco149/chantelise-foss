@@ -1472,7 +1472,9 @@ def cmd_chase(a):
     Stops within --within of it, when none is left, on --until / --avoid, a map / scene change or an event start."""
     r = Run(a.run)
     cond = a.cond
-    sel = f"nearest(actor, {cond})" if cond else "nearest(actor)"
+    pool = getattr(a, "pool", "actor") or "actor"             # [RD leg03b] --pool obj: walk to field objects (stones, heals)
+    fx, fy, fz, ft = ("o_x", "o_y", "o_z", "o_kind") if pool == "obj" else ("a_x", "a_y", "a_z", "a_type")
+    sel = f"nearest({pool}, {cond})" if cond else f"nearest({pool})"
     map0, sc0, ev0 = r.ev("map", "scene", "event")
     avoid = f"map != {int(map0)} or scene != {int(sc0)}" + ("" if ev0 else " or event != 0") + (f" or ({a.avoid})" if a.avoid else "")
     f0, why = r.movie.frame, "max ticks"
@@ -1483,8 +1485,8 @@ def cmd_chase(a):
         if i < 0:
             why = "no target left"
             break
-        tx, tz, d, ty, dy = r.ev(f"at(actor, {i}, a_x)", f"at(actor, {i}, a_z)", f"at(actor, {i}, hypot(a_x - px, a_z - pz))",
-                                 f"at(actor, {i}, a_type)", f"at(actor, {i}, a_y) - py")
+        tx, tz, d, ty, dy = r.ev(f"at({pool}, {i}, {fx})", f"at({pool}, {i}, {fz})", f"at({pool}, {i}, hypot({fx} - px, {fz} - pz))",
+                                 f"at({pool}, {i}, {ft})", f"at({pool}, {i}, {fy}) - py")
         if d < a.within:
             why = f"within {a.within} of slot {i} (type {int(ty)}, distance {d:.2f}, height {dy:+.1f})"
             break
@@ -1537,6 +1539,8 @@ def cmd_fight(a):
     def ev(*e):
         return r.ev(*e)
     t0, f_start, fails, kills = time.time(), r.movie.frame, 0, 0
+    def tl_left():                                             # [RD leg03b] --time overran to ~290 s: cap each search
+        return f"{max(5.0, min(a.tl, a.time - (time.time() - t0))):.0f}"   # by what is left of it
     c0 = sel()
     n_start = int(ev(f"count(actor, {c0})" if c0 else "count(actor)")[0])
     r.close()
@@ -1552,20 +1556,29 @@ def cmd_fight(a):
             why = "none left" + (f" (skipped unreachable slots {sorted(skip)})" if skip else "")
             break
         if d > a.reach:
+            r = Run(a.run); i0 = int(r.ev(f"nearest(actor, {c})" if c else "nearest(actor)")[0]); r.close()
             out = rd("chase", a.run, *([c] if c else []), "--within", str(a.reach), "--max", "400", "--avoid", f"hp < {hp0}")
             m = re.search(r"stalled on slot (\d+)", out)
             if m:
                 skip.add(int(m.group(1)))
                 print(f"f{int(f0)} slot {m.group(1)} unreachable by walking: skipped (lock on + magic, or walk around)", flush=True)
             r = Run(a.run); hp1 = r.ev("hp")[0]; r.close()
-            if hp1 < hp0:
-                rd("undo", a.run); rd("play", a.run, ".*10")
+            if hp1 < hp0:                                      # [RD leg03b] was undo + an unguarded ".*10": hp ratcheted to 0
+                rd("undo", a.run)                              # approach by search instead (dodges), else skip the slot
+                out = rd("search", a.run, "--goal", f"{nd} <= {a.reach}", "--avoid", f"hp < {hp0}",
+                         "--cell", f"(int(px//3), int(pz//3), {cnt})", "--score", f"-{nd}",
+                         "--actions", "U*6", "D*6", "L*6", "R*6", "UB*8", "DB*8", "LB*8", "RB*8", ".*6",
+                         "--seed", str(random.randint(1, 10 ** 6)), "--time-limit", tl_left(), "--apply")
+                if "found: true" not in out:
+                    skip.add(i0)
+                print(f"f{int(f0)} chasing slot {i0} cost hp {hp0:g} -> {hp1:g}: undone; approach by search "
+                      + ("found" if "found: true" in out else "failed: slot skipped"), flush=True)
             continue
         best = fails >= a.tries
         out = rd("search", a.run, "--goal", f"{cnt} < {int(n0)} or {tot} <= {tv - a.chunk}", "--avoid", f"hp < {hp0}",
                  "--cell", f"(int(px//3), int(pz//3), {cnt}, int({tot})//5)", "--score", f"-{tot} - 3*{nd}",
                  "--actions", *(a.actions or FIGHT_ACTIONS), "--seed", str(random.randint(1, 10 ** 6)), "--hold", str(a.hold),
-                 "--time-limit", str(a.tl), "--settle", str(a.hold), "--apply-best" if best else "--apply")
+                 "--time-limit", tl_left(), "--settle", str(a.hold), "--apply-best" if best else "--apply")
         r = Run(a.run); n1, hp1, f1 = r.ev(cnt, "hp", "frame"); r.close()
         ok = "found: true" in out
         kills += int(n0 - n1)
@@ -2586,7 +2599,8 @@ def main():
     p.add_argument("--within", type=float, default=2.5); p.add_argument("--every", type=int, default=10); p.add_argument("--max", type=int, default=1200)
     p.add_argument("--stall", type=float, default=1.0, help="min distance gained on one target per --stall-ticks, else stop (exit 3)")
     p.add_argument("--stall-ticks", type=int, default=120)
-    p.add_argument("--until"); p.add_argument("--avoid"); p.add_argument("--add", help="mask OR-ed in every tick"); p.set_defaults(fn=cmd_chase)
+    p.add_argument("--until"); p.add_argument("--avoid"); p.add_argument("--add", help="mask OR-ed in every tick")
+    p.add_argument("--pool", choices=("actor", "obj"), default="actor", help="obj = field objects (o_kind: stones 0-3, heal 87)"); p.set_defaults(fn=cmd_chase)
     p = sp.add_parser("fight", help="kill live actors (COND) without losing hp: chase + search loop, bounded by --time")
     p.add_argument("run"); p.add_argument("cond", nargs="?", help="pool condition, e.g. 'a_type in (1, 2)'")
     p.add_argument("--time", type=float, default=140, help="wall seconds (call budget: loop the command)")

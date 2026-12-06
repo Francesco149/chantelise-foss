@@ -174,7 +174,7 @@
  },
  "a_type": {
   "expr": "s32(slot + 0x420)",
-  "note": "actor +0x420 type: 11 green slime, 12 purple slime, 60 Aira event actor [RD leg01]. Only inside a pool function; [RD leg02] 1 / 2 Terran 1-1 caterpillars / blue slimes (25), 12 also spawned by script 0x449b80 at the clear; town villagers 9, 10, 57, 58, 59"
+  "note": "actor +0x420 type: 11 green slime, 12 purple slime, 60 Aira event actor [RD leg01]. Only inside a pool function; [RD leg02] 1 / 2 Terran 1-1 caterpillars / blue slimes (25), 12 also spawned by script 0x449b80 at the clear; town villagers 9, 10, 57, 58, 59 [RD leg03] 0 eyeball (25), 13 Hall/Cave melee (40, no revive), 14 flame caterpillar (60); [RD leg03b] 3 skeleton (80, revives unless magic), 4 / 5 / 6 Terran Golem body / arms"
  },
  "a_x": {
   "expr": "f32(slot + 0x3e0)",
@@ -348,7 +348,7 @@
    "x": "f32(slot + 56)",
    "z": "f32(slot + 64)"
   },
-  "note": "map props (slot = the state dword 0x9ce398c + 668*i, 100 slots: loops end at 0x9cf3e7c); kind at slot-0x1dc (script 0x4406b0 case 4 counts kind 3 with state 0 = torches left, Grand Staircase), state +0, x/y/z +56/+60/+64 [RD leg03]. live = kind != -1 ([RD leg03] Hall: 94 slots -1, 6 live: kinds 3 ×4, 4, 8). Fields p_*"
+  "note": "map props (slot = the state dword 0x9ce398c + 668*i, 100 slots: loops end at 0x9cf3e7c); kind at slot-0x1dc (script 0x4406b0 case 4 counts kind 3 with state 0 = torches left, Grand Staircase), state +0, x/y/z +56/+60/+64 [RD leg03]. live = kind != -1 ([RD leg03] Hall: 94 slots -1, 6 live: kinds 3 \u00d74, 4, 8). Fields p_*"
  },
  "p_kind": {
   "expr": "s32(slot - 0x1dc)",
@@ -365,5 +365,47 @@
  "p_z": {
   "expr": "f32(slot + 64)",
   "note": "prop z [RD leg03]. Only inside a pool function"
+ },
+ "a_down": {
+  "expr": "s32(slot + 2700)",
+  "note": "actor +2700 downed (revivable) flag: FUN_0042a210 sets it on a sword killing blow (a4 == 0) to types 3 / 38 (skeletons), refills hp to +0x42c and sets live (+0x424) = 2; FUN_0042b6c0 plays the collapse on a_tick, gets up at 60, live back to 1 at 100. Magic (FUN_00438480, a4 = 1 / 2 with an elemental crystal) kills for good. [RD leg03b] code-read; magic kills measured (a_down stays 0, live 1 -> 2 -> 0). Only inside a pool function"
+ },
+ "a_live": {
+  "expr": "s32(slot + 0x424)",
+  "note": "actor +0x424 state: 0 empty, 1 live, 2 dying / downed [RD leg03b]. Only inside a pool function"
+ },
+ "a_tick": {
+  "expr": "s32(slot + 2720)",
+  "note": "actor +2720 state counter (downed skeleton: 60 rises, 100 live again; boss body: tick 60 after death kills every other actor) [RD leg03b]. Only inside a pool function"
+ },
+ "lock": {
+  "addr": "0x9c48ee0",
+  "type": "s32",
+  "event": true,
+  "note": "locked-on actor slot, -1 none. [RD leg03b] ram mark/diff around an X tap: -1 -> 1 (nearest), more taps cycle; holding X 15 ticks did not release it"
+ },
+ "bossslot": {
+  "addr": "0x9dbe618",
+  "type": "s32",
+  "note": "boss actor slot (map init; 2 on the Terran Golem's first story visit) [RD leg03b]"
+ },
+ "bossclock": {
+  "addr": "0x9b27398",
+  "type": "s32",
+  "note": "boss-stage script counter: the Terran Golem spawns at 970 (intro) [RD leg03b]; also gates the Grand Staircase torch count (>= 60, script case 4)"
+ },
+ "boss_hp": {
+  "expr": "f32(0x57fd30 + 2848 * s32(0x9dbe618) + 0x428)",
+  "status": true,
+  "note": "boss body hp (actor[bossslot] +0x428). [RD leg03b] Terran Golem body type 4, 1500; arms types 5 / 6, 350 each"
+ },
+ "boss_live": {
+  "expr": "s32(0x57fd30 + 2848 * s32(0x9dbe618) + 0x424)",
+  "event": true,
+  "note": "boss body state: 1 live -> 2 defeated (Terran Golem f73740) [RD leg03b]"
+ },
+ "boss_type": {
+  "expr": "s32(0x57fd30 + 2848 * s32(0x9dbe618) + 0x420)",
+  "note": "boss body actor type (Terran Golem = 4) [RD leg03b]"
  }
 }

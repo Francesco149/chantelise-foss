@@ -44,6 +44,7 @@ rd tap R "A" [--n 40] [--gap 8] [--until EXPR] [--text]     # (A .*gap) x n; --t
 rd walk R X Z [X Z ..] [--tol 1] [--max 1800] [--stall 0.5] [--until E] [--avoid E] [--add MASK]   # steer, waypoints
 rd chase R [COND] [--within 2.5] [--every 10] [--max 1200] [--stall 1 --stall-ticks 120] [--add MASK] [--until E] [--avoid E]
                  # to the nearest live actor; no progress on one target → "stalled on slot I" (unreachable), exit 3
+                 # --pool obj: to the nearest field object instead (`rd chase R "o_kind == 0" --pool obj --within 0.8`, then `A`)
 rd fight R [COND] [--time 140] [--reach 6] [--chunk 12] [--hold 40] [--tl 30] [--tries 4] [--actions SPEC ..]
                  # kill COND actors without hp loss: chase + search loop (unreachable slots skipped); loop it
 rd exits R [-v]  # this map's exits / doors: open or locked now, distance, where to walk (tools/drive/exits.json)
