@@ -1497,6 +1497,8 @@ def cmd_chase(a):
     cond = a.cond
     pool = getattr(a, "pool", "actor") or "actor"             # [RD leg03b] --pool obj: walk to field objects (stones, heals)
     fx, fy, fz, ft = ("o_x", "o_y", "o_z", "o_kind") if pool == "obj" else ("a_x", "a_y", "a_z", "a_type")
+    if pool == "obj":                                          # [RD leg11] stones fallen into the void (y ~ -2000) stay listed
+        cond = f"({cond}) and o_y > {OBJ_VOID_Y}" if cond else f"o_y > {OBJ_VOID_Y}"
     sel = f"nearest({pool}, {cond})" if cond else f"nearest({pool})"
     map0, sc0, ev0 = r.ev("map", "scene", "event")
     avoid = f"map != {int(map0)} or scene != {int(sc0)}" + ("" if ev0 else " or event != 0") + (f" or ({a.avoid})" if a.avoid else "")
@@ -1582,7 +1584,8 @@ POOL_FIELDS = {   # name: (vars.json pool, field offsets from `slot`: (label, of
     "prop": [("kind", -0x1dc, "i"), ("state", 0, "i"), ("hits", -4, "i"), ("x", -612, "f"), ("y", -608, "f"), ("z", -604, "f")],
     "haz": [("kind", 0, "i"), ("x", 88, "f"), ("y", 92, "f"), ("z", 96, "f")],
 }
-POOL_LIVE = {"actor": lambda v: v["_live"] != 0, "obj": lambda v: v["kind"] != -1, "prop": lambda v: v["kind"] != -1,
+OBJ_VOID_Y = -500                                              # [RD leg11] obj below this = fell into the void (y ~ -2000): never reachable
+POOL_LIVE = {"actor": lambda v: v["_live"] != 0, "obj": lambda v: v["kind"] != -1 and v["y"] > OBJ_VOID_Y, "prop": lambda v: v["kind"] != -1,
              "haz": lambda v: v["kind"] != 0}
 
 
@@ -2068,18 +2071,25 @@ def cmd_fight(a):
             why = "time"
             break
         if d > a.reach:
-            r = Run(a.run); i0 = int(r.ev(f"nearest(actor, {c})" if c else "nearest(actor)")[0]); r.close()
-            out = rd("chase", a.run, *([c] if c else []), "--within", str(a.reach), "--max", "400", "--avoid", f"hp < {hp0}" + avx,
+            r = Run(a.run); i0, py0 = r.ev(f"nearest(actor, {c})" if c else "nearest(actor)", "py"); i0 = int(i0)
+            ty0 = r.ev(f"at(actor, {i0}, a_y)")[0]; r.close()
+            # [RD leg11] the chase walked off ledges into void pits (-3 hp, respawn at the start): stop on a drop below both
+            # the start and the target's height, undo, skip the slot (a target further down is still reachable by stairs)
+            py0 = min(py0, ty0)
+            drop = f"py < {py0 - a.max_drop:.2f}" if a.max_drop > 0 else ""
+            out = rd("chase", a.run, *([c] if c else []), "--within", str(a.reach), "--max", "400",
+                     "--avoid", f"hp < {hp0}" + avx + (f" or ({drop})" if drop else ""),
                      "--nav-time", f"{max(3.0, min(40.0, left - margin())):.0f}", "--time", f"{max(5.0, left - margin()):.0f}")
             m = re.search(r"stalled on slot (\d+)", out)
             if m:
                 skip.add(int(m.group(1)))
                 print(f"f{int(f0)} slot {m.group(1)} unreachable by walking: skipped (lock on + magic, or walk around)", flush=True)
-            if a.avoid:                                        # [RD leg04] the chase ran into --avoid (fell off a ledge): undo, skip the slot
-                r = Run(a.run); bad = r.ev(a.avoid)[0]; r.close()
+            if a.avoid or drop:                                # [RD leg04] the chase ran into --avoid (fell off a ledge): undo, skip the slot
+                r = Run(a.run); bad = r.ev(" or ".join(f"({x})" for x in (a.avoid, drop) if x))[0]; r.close()
                 if bad:
                     rd("undo", a.run); skip.add(i0)
-                    print(f"f{int(f0)} chasing slot {i0} hit --avoid: undone, slot skipped", flush=True)
+                    print(f"f{int(f0)} chasing slot {i0} hit --avoid" + (f" / dropped > {a.max_drop:g} below py {py0:.1f}" if drop else "")
+                          + ": undone, slot skipped", flush=True)
                     continue
             r = Run(a.run); hp1 = r.ev("hp")[0]; r.close()
             if hp1 < hp0:                                      # [RD leg03b] was undo + an unguarded ".*10": hp ratcheted to 0
@@ -2095,7 +2105,7 @@ def cmd_fight(a):
             continue
         if a.magic is not None:                        # [RD leg06] sword-only fights were ~3x slower: a castable stone on top → cast
             kinds = ", ".join(map(str, a.magic or [0, 1, 2, 3])) + ("," if len(a.magic or [0, 1, 2, 3]) == 1 else "")  # one kind: (2,) is a tuple, (2) is not
-            good = f"o_kind in ({kinds})"
+            good = f"o_kind in ({kinds}) and o_y > {OBJ_VOID_Y}"
             r = Run(a.run); top, ns, sd = r.ev(f"stone0 in ({kinds})", f"count(obj, {good})", f"nearest_dist(obj, {good})"); r.close()
             if not top and ns > 0 and sd < a.stone_range and fetch_fails < 2:
                 out = rd("chase", a.run, good, "--pool", "obj", "--avoid", f"hp < {max(hp0 - a.hp_budget, a.hp_floor)}" + avx,
@@ -2122,10 +2132,12 @@ def cmd_fight(a):
                  "--cell", f"(int(px//3), int(pz//3), {cnt}, int({tot})//5)", "--score", f"-{tot} - 3*{nd}",
                  "--actions", *(a.actions or FIGHT_ACTIONS), "--seed", str(random.randint(1, 10 ** 6)), "--hold", str(a.hold),
                  "--time-limit", tl_left(), "--settle", str(a.hold), "--apply-best" if best else "--apply")
-        r = Run(a.run); n1, hp1, f1, na1 = r.ev(cnt, "hp", "frame", "count(actor)"); r.close()
+        r = Run(a.run); n1, hp1, f1, na1, ta1 = r.ev(cnt, "hp", "frame", "count(actor)", "total(actor, a_hp)"); r.close()
         ok = "found: true" in out
         kills += max(0, int(na0 - na1))
-        print(f"f{int(f1)} {int(n0)} -> {int(n1)} left, hp {hp0:g} -> {hp1:g}: {'found' if ok else 'best kept' if best else 'fail'}", flush=True)
+        # [RD leg11] "found" = a death OR >= --chunk damage (the goal), not a kill: say which
+        print(f"f{int(f1)} {int(n0)} -> {int(n1)} left, hp {hp0:g} -> {hp1:g}, damage {ta0 - ta1:g}"
+              + (f" ({int(na0 - na1)} died)" if na1 < na0 else "") + f": {'found' if ok else 'best kept' if best else 'fail'}", flush=True)
         if ok or best:
             fails = 0
             f_floor = int(f1)                                  # [RD leg04] never rewind past a kept success (it undid kills)
@@ -3250,6 +3262,8 @@ def main():
     p.add_argument("--magic", type=int, nargs="*", metavar="KIND", help="finish by 1-stone casts: keep a stone of these kinds "
                    "(0 green 1 yellow 2 red 3 blue; e.g. --magic 0 2) on top — fetch one within --stone-range, then lock-on + cast searches")
     p.add_argument("--stone-range", type=float, default=60)
+    p.add_argument("--max-drop", type=float, default=6, help="chase: stop when Elise drops more than this below where the chase began "
+                   "(undo, slot skipped; [RD leg11] void pits); 0 = off")
     p.add_argument("--hp-floor", type=float, default=0, help="never go below this hp over the whole call (every search's avoid; "
                    "stops when reached) — --hp-budget alone is per search and adds up [RD leg09: 52 -> 4]")
     p.add_argument("--hp-budget", type=float, default=0, help="hp each kill search may lose (default 0); [RD leg04b] 2-3 got "

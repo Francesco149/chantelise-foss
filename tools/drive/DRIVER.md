@@ -64,6 +64,8 @@ rd fight R [COND] [--time 140] [--reach 6] [--chunk 12] [--hold 50] [--tl 30] [-
                  # --stone-range 60), then lock-on + 1-stone cast searches; sword when none is around. [RD leg06 test] Wetlands:
                  # 5 kills / 80 s, no hp lost (sword only: 1 / 87 s). Pick kinds the enemy is not (same element = 0 damage)
                  # kill COND actors without hp loss: chase + search loop (unreachable slots skipped); loop it
+                 # --max-drop 6: the chase stops when Elise falls > 6 below min(start, target) height (undo, slot skipped;
+                 # [RD leg11] void pits); progress lines say `damage N` — "found" = a death OR >= --chunk damage, not a kill
 rd exits R [-v]  # this map's exits / doors: open or locked now, distance, where to walk (tools/drive/exits.json)
 rd status R      rd text R [--at-frame F]      rd eval R EXPR [EXPR..] [--at CK | --at-frame F] [--raw]
 rd scan R --from F [--to T] --watch "EXPR,EXPR" [--every N] [--changes] [--where EXPR] [--at-run RUN] [--fresh]
@@ -71,6 +73,7 @@ rd ram R list | read VA [NBYTES] | dwords VA [N] | str VA [N] | define NAME --ad
 rd ram R mark ; (act) ; rd ram R diff [--lo VA --hi VA] [--save NAME] [--minus NAME] [--show N]
 rd pool R [actor|obj|prop|haz] [--kind K ..] [--max N]
                  # every live slot in one memory read: slot, type / kind, hp, x y z, down, face; dist / dy to Elise, nearest first
+                 # obj below y -500 (fell into the void) is left out here, by `chase --pool obj` and by fight's stone fetch
 rd ck R save NAME | load NAME | list      rd undo R      rd rewind R --to F
 rd search R --goal EXPR --cell "(a, b)" [--avoid EXPR] [--actions SPEC ..] [--time-limit S] [--apply] [-j N]
                  # --apply: a path whose end state has --avoid true (left the map, a hit landed) is undone (exit 1); a path that
