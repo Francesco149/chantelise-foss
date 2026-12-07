@@ -2493,7 +2493,25 @@ def cmd_rewind(a):
     # a live checkpoint exactly there = this movie's own savestate: no replay
     sid = next((r.sess["snaps"][n][0] for n, c in r.meta.get("checkpoints", {}).items()
                 if r.sess and c["frame"] == fr and r.sess["snaps"].get(n, [None, -1])[1] == fr), None)
-    r.load_frame(fr, sid)
+    how = None
+    if sid is None and r.live:                         # [RD leg06] a `fight` rewind replayed ~220k frames from boot (~4 min):
+        full = r.movie                                 # restore the nearest earlier savestate of this movie (a checkpoint or an
+        cks = r.meta.get("checkpoints", {})            # undo entry) and play the movie's own inputs on to FR
+        cands = [(s[1], s[0]) for n, s in (r.sess.get("snaps") or {}).items() if n in cks and cks[n]["frame"] == s[1] <= fr]
+        cands += [(u["frame"], u["sid"]) for u in r.meta.get("undo", [])[:-1] if r.sid_ok(u) and u["frame"] <= fr]
+        for sf, s in sorted(set(cands), reverse=True):
+            rr = r.live.cmd(f"restore {s}", check=False)
+            if rr.startswith("ok") and int(Live.kv(rr)["frame"]) == sf and \
+                    Movie.from_server(r.live.cmd("movie"), None).ops == full.truncated(sf).ops:
+                replay_window(r.live, full, sf, fr, fr, r.vars, ["frame"])
+                r.sync_movie()
+                if r.movie.frame == fr and r.movie.ops == full.truncated(fr).ops:
+                    how = f"savestate f{sf} + {fr - sf} frames"
+                    break
+        if how is None and r.live:                     # nothing usable (or a mismatch): back to the head is not needed —
+            r.movie = full                             # load_frame replays from boot as before
+    if how is None:
+        r.load_frame(fr, sid)
     cks = r.meta.get("checkpoints", {})
     gone = [n for n, c in cks.items() if c["frame"] > fr]
     for n in gone:
