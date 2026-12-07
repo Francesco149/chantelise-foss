@@ -202,8 +202,19 @@ new base; epoch only moves if one had to be dropped): tested on wine headless ac
 (10262 pages, 40 decommits): restore sem equal, same inputs → same end sem, over 2 re-anchors; `--snap-test` PASS. Still open: (1) `-j N`
 workers replay from boot; (4) expression limit; (5) chase hit avoidance; (6) `round()`.
 
-★ **Next: leg 6** (Ch3 town as Elma: Aira's event (missable), church scene, → Aquan Ruins Wetlands; `walkthrough.md` "Ch3 town"), from
-`leg-05c-crab`. Before / alongside: `-j N` workers forking from the live savestate instead of a boot replay.
+**Leg 6 accepted** (2026-12-07): `tests/scenarios/leg-06-town-aquan` (from `leg-05c-crab`, 242,028 f): Ch3 town as Elma — Aira's Ch3 event
+f215859, Ferromin (max hp 40) f216685, church scene f217189 (the (23, 42) "map-info" door = church), item 40 = **Strongarm Band** (the crab
+4-pit reward: confirmed) equipped f218311 → Wetlands (`map` 16) f218919 → clear f241273 (68 actors) → Bridge (`map` 17) f241988. End hp 33 / 40,
+money 3230, 2 stones. Driver check PASS + verify MATCH; orchestrator re-ran check PASS + verify MATCH (sem 01c8bbd3), frames f217494 /
+f242028 looked at. Equip rows corrected: row 1 = save slot +13876 (`eq_s1..3`; leg 4's `equip0..2` = rows 2–4). Driver's tool fix taken:
+`rd rewind` from the nearest earlier savestate of the same movie (not from boot).
+Leg-6 tool gaps (driver): (1) **`rd fight` is sword-only** — a stone pickup + locked-on 1-stone cast loop was ~3× faster (`fight --magic`);
+(2) fight can't leave a state where every action costs hp (its rewind floor = the call's start); (3) `tools/job run` blocks 150 s > the
+Bash default 120 s (callers need an explicit timeout: lower the job default budget to ~110 s); (4) no enemy element in `rd pool` (same-
+element casts do 0). Open: when `stone_cap` 2 → 3 (crab kill?), obj kind 88, Elma's Heal amount, type 1 identity.
+
+★ **Next: tool gaps** (1) `fight --magic`, (3) job budget → then **leg 7** (from `leg-06-town-aquan`, Bridge to the Ruins `map` 17: 2 blue bombs
+(fire, last hit magic), 3 armored knights — lure one at a time → Spiral Corridor (💎 Music Box chest left before climbing) → …).
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),
