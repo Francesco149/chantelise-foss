@@ -2086,7 +2086,7 @@ def cmd_fight(a):
                       + ("found" if "found: true" in out else "failed: slot skipped"), flush=True)
             continue
         if a.magic is not None:                        # [RD leg06] sword-only fights were ~3x slower: a castable stone on top → cast
-            kinds = ", ".join(map(str, a.magic or [0, 1, 2, 3]))
+            kinds = ", ".join(map(str, a.magic or [0, 1, 2, 3])) + ("," if len(a.magic or [0, 1, 2, 3]) == 1 else "")  # one kind: (2,) is a tuple, (2) is not
             good = f"o_kind in ({kinds})"
             r = Run(a.run); top, ns, sd = r.ev(f"stone0 in ({kinds})", f"count(obj, {good})", f"nearest_dist(obj, {good})"); r.close()
             if not top and ns > 0 and sd < a.stone_range and fetch_fails < 2:
@@ -2758,8 +2758,9 @@ def search_body(r, lv, a, P, st):
         if cells <= 1 and a.avoid:                     # [RD leg05b] three 45 s rounds lost to this before the driver saw it
             print("  ⚠ 1 cell with --avoid: most likely EVERY first action hit --avoid — the start state cannot avoid it (a hit "
                   "already on its way, a fall started): `rd undo` / `rd rewind` to before it, or loosen --avoid")
-        print("  one cell only = your actions change nothing the cell sees; split the goal at where it got to, add the missing action, "
-              "or put the mechanic's state in --cell")
+        if cells <= 1:                                 # [RD leg08] printed after hundreds of cells too
+            print("  one cell only = your actions change nothing the cell sees; split the goal at where it got to, add the missing action, "
+                  "or put the mechanic's state in --cell")
         hold_report(results, a)
         if a.score:                                    # progress to keep: the best-scored cell any session reached
             cands = [(float(k["bscore"]), -int(k["bframes"]), i) for i, (k, _) in enumerate(results) if k.get("bpath")]
