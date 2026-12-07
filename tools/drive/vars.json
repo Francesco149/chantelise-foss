@@ -715,5 +715,17 @@
   "expr": "u8(sbase + 14287)",
   "event": true,
   "note": "story byte save slot +14287: set at the start of the 3rd Ch4 town event (Aira's shop, shop_bg), f329422; the event closes f329681 [RD leg08b]"
+ },
+ "st_elma4": {
+  "expr": "u8(sbase + 14288)",
+  "event": true
+ },
+ "st_zephyr": {
+  "expr": "u8(sbase + 14263)",
+  "event": true
+ },
+ "eq_s4": {
+  "expr": "s32(sbase + 13888)",
+  "event": true
  }
 }

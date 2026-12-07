@@ -267,6 +267,10 @@ Ruins (boss) → Waterways (hidden).
 - [RD leg08b] Straight to town after the Electrojelly ('Able to equip 4 items.': `eq_slots` 4): chapter card, 3 events (Aira's shop scene;
   story byte +14287 `st_ch4` f329422). Pause › D×5 › Save → 'Game Saved' (`saved_msg` 0x9e7bf14) — the save chain point `save:da9f18de51aec3d2`.
 - 🔑 Chante flies to Aira's → go to Elma's house (across town from Aira's) → Zephyran Ruins [DEV][LYNX].
+- [RD leg09] Playable: **Elise + Chante** (Elma gone). Only Elma's door is needed: her letter ("I'll be waiting at the Zephyran Ruins") sets
+  `st_elma4` (+14288) and `st_zephyr` (+14263 = world-map point 5); Aira's door = the plain shop. Ch4 stock: Tough Gloves 10000, White
+  Gauntlet 30000, Magician's Staff 5000, Big Shield 8000, Popular Charm 6000, Hallowed Charm 20000, Cat Statue 5000, Water Crystal 20000,
+  Ferromin G 5000, Ferromin FX 10000, Ferromin R 20000. Silver Gauntlet in slot 4 (`eq_s4` +13888): Attack 24 → 64.
 - Equip slot 4 [LYNX][DEV]. Aira's stock changes; plain Ferromin leaves her list (still at the forest merchant) [DEV].
 - Fishing unlocked (rod: Plains fisherman) [LYNX][FISH].
 
@@ -274,6 +278,10 @@ Ruins (boss) → Waterways (hidden).
 Stages [EXE]: Forest of Miasma → Emperor-Bug's Tomb → The Windmill Bridge → Engine Room → The Tempest → 🔑 Mountain
 Summit (boss) → Floating Gardens (hidden).
 1. Forest of Miasma: green slimes with long poison mist (attack from behind); green fish in the west lake [LYNX].
+   [RD leg09] `map` 23 (mapscript 26 = 0x4522d0), 36 actors, all must die: caterpillars type 2 ×9 (120; hit 9), mushrooms 16 ×16 (80; 2),
+   hives 30 ×2 (400, at (28, 6.8, 53) / (29.2, 6.8, 77); bees 18 (30 hp, 2) respawn ≤ 4 while one lives), type 27 ×6 (60, a pack, hits 2 from
+   ~9 away = the poison mist), lake fish 52 ×6 (50; 1). Sword at Atk 64: 62–68 per hit (160 once). Exit `px < −73 and pz > 0` after the clear
+   (`rd nav --leave`, not `walk`). Map 24: 41 actors (type 52 ×30, 2 ×6, 23 ×4, 43 ×1).
 2. Emperor-Bug's Tomb: masses of green fish (side/back attacks, or shield + Super Armor 2Y); final enemy = giant
    green bomb atop the fossil — jump between fossil segments (gaps) [LYNX].
 3. Windmill Bridge: north bridge broken → air-dash across with Winged Boots (also the hidden chest), else go east

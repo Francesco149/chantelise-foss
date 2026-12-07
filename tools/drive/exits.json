@@ -25,7 +25,7 @@
     "press": "A",
     "to": "Aira's shop door: a story event (slot bytes +14271/+14276/+14274/+14277/+14287/+14280/+14268) or the shop (scene 6)",
     "open": "1",
-    "rd": "[RD 2026-12-06: after leg 1, A at (-31.6,-16.9) → shop, scene 6]"
+    "rd": "[RD 2026-12-06: after leg 1, A at (-31.6,-16.9) → shop, scene 6] [RD leg09: Ch4 (after the 3 leg-08b events) A at (-32.44, -15.22) -> shop directly, scene 6 f2234; leave = B to the top row, R x3 to EXIT, A]"
    },
    {
     "kind": "point",
@@ -47,9 +47,9 @@
     ],
     "r": 4,
     "press": "A",
-    "to": "Elma's (fortune-teller's) house: Ch1 first open → 'CURRENTLY OUT' event, sets +14269 / +14260; later (+14270 set) → event, sets +14271 (opens (23, 42))",
+    "to": "Elma's (fortune-teller's) house: Ch1 first open → 'CURRENTLY OUT' event, sets +14269 / +14260; later (+14270 set) → event, sets +14271 (opens (23, 42)); Ch4 (+14287 set, +14288 == 0) → event (sub_447400(4, 4, 1)): sets +14288 (st_elma4) and +14263 (st_zephyr, world-map point 5 Zephyran Ruins)",
     "open": "(u8(sbase + 14268) == 1 and u8(sbase + 14269) == 0) or (u8(sbase + 14270) != 0 and u8(sbase + 14271) == 0) or (u8(sbase + 14287) != 0 and u8(sbase + 14288) == 0)",
-    "rd": "[RD leg02: f21234 'CURRENTLY OUT', +14269 / +14260]"
+    "rd": "[RD leg02: f21234 'CURRENTLY OUT', +14269 / +14260] [RD leg09: Ch4, A at (40.87, -4.60) f910 -> letter scene ('I'll be waiting at the Zephyran Ruins'), +14288 / +14263 = 1 at f910, event closes f1659]"
    }
   ]
  },
@@ -618,5 +618,82 @@
   "script": "mapscript 23 (0x4406b0 case 23 = 0x44e7c0)",
   "exits": [],
   "note": "[RD leg08] arrival (0, -2.4, -20) f295030; first-visit dialogue (event 1, pictures mizuiseki_bg / chante_01 / el_elize_03) from f295031. [RD leg08b] no walk exit: arena = ring floor (h -2.4, sloping up past radius ~40, Elma reached radius ~47) around a centre pit (falling in = -3 hp, put back); the hidden chest (prop 0 kind 8) appears at (20, -2.4, -18.4) after the riddle. After the Electrojelly dies (f324848) 'Able to equip 4 items.' shows; A taps -> town (map 0) f325876, Ch4 story events follow (last closes f329681)."
+ },
+ "23": {
+  "name": "Zephyran Ruins 1 Forest of Miasma (stage 4-1)",
+  "script": "mapscript 26 (0x4406b0 case 26 = 0x4522d0)",
+  "exits": [
+   {
+    "kind": "edge",
+    "when": "px < -73 and pz > 0",
+    "walk": [
+     -78,
+     95
+    ],
+    "to": "map 24 (Emperor-Bug's Tomb), entry 0; sets slot +14960 + mapscript",
+    "open": "clear != 0",
+    "note": "code-read: px clamped at -73 (pz > 0) until clear; clear = 1 / banner 120 when no actor is live (bossclock >= 60). While a type-30 hive lives the script spawns bees (type 18) at ((rand-0.5)*30 + 48, 0, 85) up to 4.",
+    "rd": "[RD leg09] clear f13525; `rd walk -78 98` stalled at (-69.8, 92.7) (wall), `rd nav -78 95 --leave` crossed at (-73.05, 0, 88.3) f13950 -> warp f13951 -> map 24 f13967 at (0, 2.4, -107)"
+   },
+   {
+    "kind": "edge",
+    "when": "pz < -73",
+    "walk": [
+     0,
+     -76
+    ],
+    "to": "world map (scene 8)",
+    "open": "practice == 0",
+    "note": "code-read (px >= -73 or pz <= 0); practice clamps pz at -73. Arrival from the world map (1, -0.1, -65)"
+   }
+  ],
+  "chests": [
+   {
+    "at": null,
+    "kind": "0x446dd0 reveal",
+    "note": "code-read (0x4522d0): 0x446dd0 when dword 0x9c48ed0 == 16 and 0x9c48ed4 >= 120 (lead: a fishing state; guides: catch a fish in the pool after the clear -> Popular Charm / Magic Necklace). Not tried."
+   }
+  ],
+  "note": "[RD leg09] 36 actors on arrival: type 2 x9 (120 hp, caterpillars, hit 9), type 16 x16 (80, mushrooms, hit 2), type 30 x2 (400, hives at (28, 6.8, 53) / (29.2, 6.8, 77)), type 27 x6 (60, pack; 2-dmg hits from ~9 away = the poison mist), type 52 x6 (50, fish in the lake x 58..83, z 101..119, h -2). Bees type 18 (30 hp, 2 per hit) spawn until both hives die."
+ },
+ "24": {
+  "name": "Zephyran Ruins 2 Emperor-Bug's Tomb (stage 4-2)",
+  "script": "mapscript 27 (0x4406b0 case 27, inline)",
+  "exits": [
+   {
+    "kind": "edge",
+    "when": "pz > 116 and py > 0",
+    "walk": [
+     0,
+     120
+    ],
+    "to": "map 25 (next stage); sets slot +14960 + mapscript (LABEL_442, as other stages: lead)",
+    "open": "clear != 0",
+    "note": "code-read: pz clamped at 116 until clear (only while py > 0)"
+   },
+   {
+    "kind": "edge",
+    "when": "pz < -117",
+    "walk": [
+     0,
+     -120
+    ],
+    "to": "map 23, arrive at the far end (0x9dbe610 = 1)",
+    "open": "practice == 0",
+    "note": "code-read"
+   }
+  ],
+  "chests": [
+   {
+    "at": [
+     0,
+     25,
+     106
+    ],
+    "kind": "0x446dd0 reveal",
+    "note": "code-read: within 5 of (0, 106) with py > 25 and 0x9c48ec4 == 0 (lead: never touched the ground / water; [RD leg08] the same flag on map 16), only while 0x9dbe610 == 0 (entered from the start). Not tried."
+   }
+  ],
+  "note": "[RD leg09] arrival (0, 2.4, -107) f13967; 41 actors: type 52 x30 (50 hp, fish), type 2 x6 (120), type 23 x4 (120), type 43 x1 (120)."
  }
 }
