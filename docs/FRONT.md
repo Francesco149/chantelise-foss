@@ -150,8 +150,22 @@ nearest node standing only, "not controllable" message; `chase --pool obj` press
 accepts a goal hit on the tick of an hp loss (death blasts: use `--hold`); `rd ram define` can't make pools; `exits.json` lacks map 12.
 [RD] map 12 on arrival (f133133): 37 actors + `boss_live` 1 at once; idle Elise took 16 in one hit (f133314) and died at f133565.
 
-★ **Next: leg 5** (from `leg-04b-ignan`, Entrance to the Ruins `map` 12): skeleton piles + giant fireball (magic finisher) → Halls of
-Flame (`map` 13: armored knight back-only, floor gaps; 💎 Winged Boots lap) → 🔑 Mural Room: **Volcanic Crab** (`bosses.md` #2).
+**Leg 5a accepted** (2026-12-07): `tests/scenarios/leg-05-ignan` (from `leg-04b-ignan`, 155,816 f): Entrance to the Ruins (`map` 12)
+cleared f154038 (16 skeletons by sword + 1-stone finisher, 9 eyeballs, 2 fireballs, giant fireball type 46 by a red+green cast) →
+Halls of Flame (`map` 13) f155776; hp 30 / 30, money 2280, 6 stones, Wooden Shield ×2. Driver check PASS + verify MATCH;
+orchestrator re-ran check PASS + verify MATCH. Split at map 13 (full clear of 35 actors there ≈ another 20k+ f). Named `fb_phase`,
+`fb_t0`, `gate12`, `chest_reveal` → `vars.json`; `exits.json` maps 12 / 13 (+ map-12 hidden chest, Winged Boots checkpoints);
+`[RD leg05]` lines in `walkthrough.md`. Leg-5a tool gaps (driver): (1) `search --apply` played a path ending on another map (back
+exit) — stay-on-map avoid didn't stop it; (2) `fight --time 140` ran 265 s (still not a hard cap); (3) a search path can end on a
+lone partial action (trailing `C`) → the release casts, wastes a stone; (4) search `--hold` 10–30 accepted states with a hit already
+unavoidable (needed 50); (5) `chase --pool obj` "max ticks" at 2.49 from a stone, stones at y 0.4–2 "not picked up" (stepping on works);
+(6) `eval --at CK` on an old checkpoint > 2 min; (7) no stay-out radius in nav / fight (script triggers), fight's chase gives up when
+the approach costs contact hp; (8) lock-on does not turn Elise to face the target (short spells miss) — a `face` helper.
+Open: what opens kind-7 / 8 chests (map-12 hidden chest revealed at (−35.8, −67.2), y −8.25); map-13 type 44.
+
+★ **Next: leg-5a tool gaps** (1)–(5), (8) → then **leg 5b** (from `leg-05-ignan`, Halls of Flame `map` 13): full clear (35 actors;
+knight type 36 back-only) → 💎 Winged Boots lap if cheap → drop into the rightmost gap → Mural Room arrival. Then leg 5c: **Volcanic
+Crab** (`bosses.md` #2).
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),
