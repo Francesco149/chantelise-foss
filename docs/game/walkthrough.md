@@ -185,7 +185,7 @@ Room (boss) → Colliseum (hidden).
    Giant fireball (type 46, 625 hp) spawns at (0, 10, 0) when only type-24 actors are left **and** Elise is within 30 of
    the centre (`fb_phase` 0 → 1 → 2 after 120 ticks; clear only in 2): red+green 2-stone cast 115, locked on from ~11.
    Shell enemy (type 24, (−11, 18.7, 123), not counted for the clear): its death reveals a hidden chest (prop kind 8 at
-   (−35.8, −67.2), y −8.25; not opened — Standard Charm per guides). 3 heal drops on the landings. Exit gate prop opens
+   (−35.8, −67.2), y −8.25 ⚠ old prop-pool offsets: suspect, re-read; not opened — Standard Charm per guides). 3 heal drops on the landings. Exit gate prop opens
    with the clear (`gate12`); forward edge `pz > 140`. `boss_live` here = an eyeball's slot (no boss).
 5. Halls of Flame: ⚠ armored knight — only its back is vulnerable (slip behind as it raises the sword); upper floor
    ghouls (hittable only when opaque); ⚠ 3 floor gaps on the north corridor; exit = drop into the rightmost gap
@@ -203,8 +203,8 @@ Room (boss) → Colliseum (hidden).
    (93.75 hp) = translucent wall ghoul (picture f177700, lead). East stairs up: (8, 49) → (33, 55) → (42, 81), h 22.5
    (west mirrored). Winged Boots lap done (9 checkpoints, a direction held every tick, gap at x −13..2 jumped): 0x446dd0
    only **reveals** the chest (once-byte 0x9b272e8[14] = 1; chest prop kind 8 state 3 → 0; reveal countdown 120) at
-   (−13, 32.3, 129), ~10 above the upper floor — not reached / opened. Kind 7 / 8 chests open (code-read, FUN_00438480
-   prop loop, lead) only to a **magic object** of type 2 / 3 / 4 / 22 / 25 / 27 hitting it above its base, 1 hp, item via
+   (−13, 32.3, 129) ⚠ position read with the old prop-pool offsets (next slot's: suspect, re-read), not reached / opened. Kind 7 / 8 chests open (code-read, FUN_00438480
+   prop loop) — [RD leg07] **one melee hit** opened the kind-7 Music Box chest, so "magic object" was wrong; attack object of type 2 / 3 / 4 / 22 / 25 / 27 hitting it above its base, 1 hp, item via
    0x437ef0. Exit: drop through the north-corridor gap at (−10, 172) → corridor at h 9.2 → north, `pz > 248` → `map` 14.
 6. 🔑 Mural Room: **Volcanic Crab** (bosses.md #2). Story: Elma appears at the mural; Elise collapses [EXE].
    [RD leg05c] `map` 14 (mapscript 15, `sub_44E070`): intro to bossclock 519, crab (type 34) spawned f182914 → 4 pits f192367 →
@@ -233,8 +233,18 @@ Ruins (boss) → Waterways (hidden).
    Exit: jump the low ledge at z 306.8 (from (41.3, 306.8)) → `pz > 310` → `map` 17 at (0, −239). Hidden chest (code-read): within 15 of
    (48, 287) with `0x9c48ec4` == 0 (lead: "never touched water"), not tried.
 2. Bridge to the Ruins: 2 blue bombs (fire, last hit magic), 3 armored knights — lure one at a time [LYNX].
+   [RD leg07] `map` 17, 20 actors: fish type 1 ×15 (45), blue bombs 42 ×2 (120: red cast 85, melee 21, death blast 1–3), armored knights
+   36 ×3 (300: **any player attack moving into the knight's front half does 0** (FUN_00438480); side / back melee 17–56; hits 5). Walled:
+   no drop. Clear → `clear` 2, banner 180, gate prop (0x9dbe718) 0 → 1; forward `pz > 160`. Hidden chest (code-read, not tried): reach
+   (0, −147) and (0, 79) within 20 without dropping below h 6.5.
 3. Spiral Corridor: 💎 open chest to the left before climbing = **Music Box** (unlocks title Sound Test/Jukebox;
    don't sell) [LYNX][C71].
+   [RD leg07] `map` 18: chest = prop 0 kind 7 at (45.5, −1.1, 56) on the ground floor: **one spear swing (`A`) opened it** (f258359, hit
+   counter state −4: 1 → 0, state 0 → 2); the box (obj kind 60 = item 53 + 7; scripts 18–24 give kind 60) rises and is auto-collected 121
+   ticks later (inventory 3 → 4; `0x9c5a95e |= 1` = Sound Test unlock, saved). Winged blue eyeballs type 74 (142.5 hp; blue 1-stone 41, melee
+   21–24, touch 3). Flyers over the open centre sink 0.1 / tick; any actor below y −9.5 dies (9 of 21 died that way); Elma falling = −3 hp, back
+   to the ground floor. Ramp 56 h per turn: (−8, 85) → (41, 70, h10) → (31, 18, h21) → (−4, 6, h30) → (−40, 40, h44) → (−21, 84, h55) …;
+   exit above h 150, `pz < −1.3 − (px + 26)·0.32` (crossed (−26, −1.6)) → `map` 19.
 4. Underwater City: bubble-shooting blue fish groups; jellyfish (touch = damage + paralysis) [LYNX].
 5. Silent Church: many jellyfish; ⚠ giant blue bomb with long-range ice — strafe while locked on, use fire [LYNX].
 6. 🔑 Guardian of the Ruins: **Electrojelly** (bosses.md #3). Story: Blue Lily found/obtained [EXE]
