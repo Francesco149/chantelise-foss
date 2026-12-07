@@ -213,7 +213,9 @@ Leg-6 tool gaps (driver): (1) **`rd fight` is sword-only** — a stone pickup + 
 Bash default 120 s (callers need an explicit timeout: lower the job default budget to ~110 s); (4) no enemy element in `rd pool` (same-
 element casts do 0). Open: when `stone_cap` 2 → 3 (crab kill?), obj kind 88, Elma's Heal amount, type 1 identity.
 
-★ **Next: tool gaps** (1) `fight --magic`, (3) job budget → then **leg 7** (from `leg-06-town-aquan`, Bridge to the Ruins `map` 17: 2 blue bombs
+Leg-6 gaps (1) / (3) fixed: `rd fight --magic [KIND ..]` (Wetlands test 5 kills / 80 s, no hp lost, vs sword 1 / 87 s); `tools/job` budget 110 s.
+
+★ **Next: leg 7** (from `leg-06-town-aquan`, Bridge to the Ruins `map` 17: 2 blue bombs
 (fire, last hit magic), 3 armored knights — lure one at a time → Spiral Corridor (💎 Music Box chest left before climbing) → …).
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first

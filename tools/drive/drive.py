@@ -1991,6 +1991,8 @@ def cmd_nav(a):
         raise SystemExit(3)
 
 
+MAGIC_ACTIONS = ["X . C*14 .*12", "C*14 .*12", "X .*3", "U*6", "D*6", "L*6", "R*6", "UB*8", "DB*8", "LB*8", "RB*8", ".*6"]
+# [RD leg06] lock on (X) + a 1-stone cast (C held 14, released) + walking: the driver's loop, ~3x a sword-only fight
 FIGHT_ACTIONS = ["A .*5", "(A .*6)x3", "U*6", "D*6", "L*6", "R*6", "B .*8", ".*6", "UB*8", "DB*8", "LB*8", "RB*8",
                  "B .*3 A .*12", "UB .*3 A .*12"]
 
@@ -2020,7 +2022,7 @@ def cmd_fight(a):
         return c
     def ev(*e):
         return r.ev(*e)
-    t0, f_start, fails, kills = time.time(), r.movie.frame, 0, 0
+    t0, f_start, fails, kills, fetch_fails = time.time(), r.movie.frame, 0, 0, 0
     f_floor = f_start
     over = [12.0]                                              # [RD leg05] --time 140 ran 265 s: a search's wall = its
     def margin():                                              # --time-limit + refine (6) + replay / apply / settle: measured
@@ -2076,6 +2078,30 @@ def cmd_fight(a):
                 print(f"f{int(f0)} chasing slot {i0} cost hp {hp0:g} -> {hp1:g}: undone; approach by search "
                       + ("found" if "found: true" in out else "failed: slot skipped"), flush=True)
             continue
+        if a.magic is not None:                        # [RD leg06] sword-only fights were ~3x slower: a castable stone on top → cast
+            kinds = ", ".join(map(str, a.magic or [0, 1, 2, 3]))
+            good = f"o_kind in ({kinds})"
+            r = Run(a.run); top, ns, sd = r.ev(f"stone0 in ({kinds})", f"count(obj, {good})", f"nearest_dist(obj, {good})"); r.close()
+            if not top and ns > 0 and sd < a.stone_range and fetch_fails < 2:
+                out = rd("chase", a.run, good, "--pool", "obj", "--avoid", f"hp < {hp0 - a.hp_budget}" + avx,
+                         "--time", f"{max(5.0, min(30.0, left - margin())):.0f}")
+                r = Run(a.run); top, hp1 = r.ev(f"stone0 in ({kinds})", "hp"); r.close()
+                if hp1 < hp0 - a.hp_budget:
+                    rd("undo", a.run); top = 0
+                fetch_fails = 0 if top else fetch_fails + 1
+                print(f"f{int(f0)} stone fetch ({good}, {sd:.0f} away): " + ("on top" if top else "missed"), flush=True)
+                continue
+            if top:
+                out = timed_search(a.run, "--goal", f"{cnt} < {int(n0)} or {tot} <= {tv - a.chunk}", "--avoid", f"hp < {hp0 - a.hp_budget}" + avx,
+                                   "--cell", f"(int(px//3), int(pz//3), stones, lock >= 0)", "--score", f"-{tot} - 3*{nd}",
+                                   "--actions", *MAGIC_ACTIONS, "--seed", str(random.randint(1, 10 ** 6)), "--hold", str(min(a.hold, 25)),
+                                   "--time-limit", tl_left(), "--apply")
+                r = Run(a.run); n1, hp1, f1 = r.ev(cnt, "hp", "frame"); r.close()
+                kills += int(n0 - n1)
+                print(f"f{int(f1)} cast: {int(n0)} -> {int(n1)} left, hp {hp0:g} -> {hp1:g}: {'found' if 'found: true' in out else 'fail'}", flush=True)
+                if "found: true" in out:
+                    f_floor = int(f1)
+                continue
         best = fails >= a.tries
         out = timed_search(a.run, "--goal", f"{cnt} < {int(n0)} or {tot} <= {tv - a.chunk}", "--avoid", f"hp < {hp0 - a.hp_budget}" + avx,
                  "--cell", f"(int(px//3), int(pz//3), {cnt}, int({tot})//5)", "--score", f"-{tot} - 3*{nd}",
@@ -3177,6 +3203,9 @@ def main():
     p.add_argument("--tl", type=float, default=30, help="search --time-limit")
     p.add_argument("--tries", type=int, default=4); p.add_argument("--actions", nargs="+")
     p.add_argument("--avoid", help="extra BAD condition for every chase / search (or-ed with hp loss), e.g. 'py < 15' [RD leg04]")
+    p.add_argument("--magic", type=int, nargs="*", metavar="KIND", help="finish by 1-stone casts: keep a stone of these kinds "
+                   "(0 green 1 yellow 2 red 3 blue; e.g. --magic 0 2) on top — fetch one within --stone-range, then lock-on + cast searches")
+    p.add_argument("--stone-range", type=float, default=60)
     p.add_argument("--hp-budget", type=float, default=0, help="hp each kill search may lose (default 0); [RD leg04b] 2-3 got "
                    "2-3 kills per 10-30 s where 0 got 0-1 per 90 s")
     p.set_defaults(fn=cmd_fight)
