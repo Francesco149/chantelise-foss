@@ -176,7 +176,8 @@ void rh_snap_committed(uint32_t lo, uint32_t hi);   /* a deterministic region co
 void rh_snap_decommitted(uint32_t lo, uint32_t hi); /* after a VirtualFree there: tracked pages left uncommitted → gone */
 int  rh_snap_fault(EXCEPTION_POINTERS *e);          /* 1 = a write-track fault, handled: continue */
 void rh_snap_touch(const void *p, size_t n);        /* before the system writes [p, p+n) of retail memory */
-int  rh_snap_anchor(void);                          /* base copy + write tracking; drops every savestate */
+int  rh_snap_anchor(void);                          /* base copy + write tracking; live savestates rebased (sparse) */
+int  rh_snap_dropped(void);                         /* savestates the last anchor had to drop (slab pool full) */
 int  rh_snap_take(void);                            /* → id >= 1, 0 = not anchored / pool exhausted */
 int  rh_snap_restore(int id);
 void rh_snap_free(int id);

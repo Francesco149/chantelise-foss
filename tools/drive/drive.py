@@ -2583,6 +2583,11 @@ def cmd_search(a):
         print(f"(search stays on map {int(m0)} / scene {int(s0)}: --leave lifts it, or name map / scene in the goal)")
     P = search_progs(r.vars, a)                        # before anything moves: a bad expression is just its message
     lv = r.attach()
+    if a.avoid and r.ev(a.avoid)[0]:                   # [RD leg05c] hp 4 under --avoid "hp < 9": every path is pruned at once
+        fr = r.movie.frame
+        r.close()
+        raise SystemExit(f"--avoid already holds at the start (f{fr}): no path can avoid it — undo / rewind to before it, "
+                         f"or loosen --avoid")
     if r.ev(a.goal)[0]:
         print("the goal already holds here — nothing to search")
         r.close()

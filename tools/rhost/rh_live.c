@@ -16,7 +16,7 @@
  *                                          (hex) in the T-th tick's input hook, as a trace's rngseed op does
  *   r VA LEN / w VA HEX                    read / poke memory (a poke is not in the movie: `poked` is set)
  *   prog ID tok tok ..                     define RPN program ID (0..255); eval ID,ID..
- *   anchor | snap | restore ID | free ID   savestates (rh_snap.c); an anchor invalidates every id (epoch+1)
+ *   anchor | snap | restore ID | free ID   savestates (rh_snap.c); an anchor rebases live ids (epoch+1 only if one was dropped)
  *   diff ID [max=N] [lo=VA] [hi=VA]        dwords that differ from savestate ID (mark → act → diff)
  *   text                                   the strings the last tick drew (x:y:color:budget:hex, in draw order)
  *   hash | stats | movie | dump PATH       state hashes / counters / the input movie since boot / .rhs dump
@@ -457,7 +457,7 @@ static int hold_try(const hold_t *h, int which, uint64_t *ticks)
 static void do_explore(int goal, int avoid, const int *cp, int nc, seg_t **acts, const int *alen, int nact, double tlimit, double refine,
                        int maxlen, double sticky, int apply, int score, double greed, const hold_t *hold, sb_t *out)
 {
-    if (!rh_snap_anchored() || rh_snap_dirty() > 12000) { if (rh_snap_anchor()) { sb_f(out, "err anchor failed"); return; } g_epoch++; }
+    if (!rh_snap_anchored() || rh_snap_dirty() > 12000) { if (rh_snap_anchor()) { sb_f(out, "err anchor failed"); return; } if (rh_snap_dropped()) g_epoch++; }
     int root = rh_snap_take();
     if (!root) { sb_f(out, "err no savestate (pool exhausted?)"); return; }
     mnode_t *root_head = g_mhead; uint16_t root_mask = g_mrec; uint32_t root_frame = g_frame;
@@ -495,7 +495,10 @@ static void do_explore(int goal, int avoid, const int *cp, int nc, seg_t **acts,
             for (int s = 0; s < alen[a] && !stop; s++)
                 for (uint32_t i = 0; i < acts[a][s].n && !stop; i++) {
                     tick_seg(&acts[a][s]); f++; ticks++;
-                    if (vm_eval(&g_prog[goal]) != 0) {
+                    /* [RD leg05c] avoid first: a tick where both hold (the goal met on the tick a hit lands) is pruned —
+                       goal-first applied an hp-4 path under --avoid "hp < 9" */
+                    if (avoid >= 0 && vm_eval(&g_prog[avoid]) != 0) { pruned++; stop = 1; }
+                    else if (vm_eval(&g_prog[goal]) != 0) {
                         stop = 1;
                         if (best && f >= best) break;
                         int tail = -1;
@@ -513,7 +516,6 @@ static void do_explore(int goal, int avoid, const int *cp, int nc, seg_t **acts,
                         }
                         best = f; best_head = g_mhead; best_tail = tail; tbest = now_ms();
                     }
-                    else if (avoid >= 0 && vm_eval(&g_prog[avoid]) != 0) { pruned++; stop = 1; }
                     else if (best && f + 1 >= best) stop = 1;
                 }
             if (stop) break;
@@ -717,9 +719,9 @@ static void command(char *line, sb_t *o)
         g_poked = 1;
         sb_f(o, "ok poked=%u", (unsigned)(hl / 2));
     }
-    else if (!strcmp(c, "anchor")) { if (rh_snap_anchor()) sb_f(o, "err anchor failed (see rhost.log)"); else { g_epoch++; sb_f(o, "ok epoch=%u", g_epoch); } }
+    else if (!strcmp(c, "anchor")) { if (rh_snap_anchor()) sb_f(o, "err anchor failed (see rhost.log)"); else { if (rh_snap_dropped()) g_epoch++; sb_f(o, "ok epoch=%u dropped=%d", g_epoch, rh_snap_dropped()); } }
     else if (!strcmp(c, "snap")) {
-        if (!rh_snap_anchored()) { if (rh_snap_anchor()) { sb_f(o, "err anchor failed"); return; } g_epoch++; }
+        if (!rh_snap_anchored()) { if (rh_snap_anchor()) { sb_f(o, "err anchor failed"); return; } if (rh_snap_dropped()) g_epoch++; }
         int id = rh_snap_take();
         if (!id) sb_f(o, "err savestate pool exhausted"); else sb_f(o, "ok id=%d frame=%u epoch=%u dirty=%u", id, g_frame, g_epoch, rh_snap_dirty());
     }
