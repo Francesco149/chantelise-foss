@@ -2699,6 +2699,9 @@ def search_body(r, lv, a, P, st):
         k = results[0][0]
         print(f"found: false   {cells} cells, {ticks} ticks searched in {wall:.1f}s ({ticks / max(wall, 0.01):.0f} ticks/s)")
         print(f"  newest cells (frames@{a.cell}): " + "  ".join(k.get("newest", "").split(";")))
+        if cells <= 1 and a.avoid:                     # [RD leg05b] three 45 s rounds lost to this before the driver saw it
+            print("  ⚠ 1 cell with --avoid: most likely EVERY first action hit --avoid — the start state cannot avoid it (a hit "
+                  "already on its way, a fall started): `rd undo` / `rd rewind` to before it, or loosen --avoid")
         print("  one cell only = your actions change nothing the cell sees; split the goal at where it got to, add the missing action, "
               "or put the mechanic's state in --cell")
         hold_report(results, a)
