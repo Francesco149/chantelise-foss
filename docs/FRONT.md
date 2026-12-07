@@ -215,8 +215,21 @@ element casts do 0). Open: when `stone_cap` 2 → 3 (crab kill?), obj kind 88, E
 
 Leg-6 gaps (1) / (3) fixed: `rd fight --magic [KIND ..]` (Wetlands test 5 kills / 80 s, no hp lost, vs sword 1 / 87 s); `tools/job` budget 110 s.
 
-★ **Next: leg 7** (from `leg-06-town-aquan`, Bridge to the Ruins `map` 17: 2 blue bombs
-(fire, last hit magic), 3 armored knights — lure one at a time → Spiral Corridor (💎 Music Box chest left before climbing) → …).
+**Leg 7 accepted** (2026-12-07): `tests/scenarios/leg-07-aquan` (from `leg-06-town-aquan`, 273,191 f): Bridge (`map` 17, 20 actors; knights:
+attacks into their front half do 0) cleared f256326 → Spiral Corridor f256999 → **Music Box chest opened by one spear swing** f258359 (the
+"magic object only" lead was wrong; box auto-collected f258480, Sound Test flag `0x9c5a95e |= 1`) → clear f272342 → Underwater City (`map`
+19) f273151. End hp 18 / 40, money 3490, 1 stone. Driver check PASS + verify MATCH; orchestrator re-ran check PASS + verify MATCH (sem
+69f94994), f258420 looked at. **Prop pool position fixed**: x/y/z = state −612/−608/−604 (code: the prop update moves 0x9ce3728 + 668·i);
+the old +56/+64 read the NEXT slot → prop positions recorded in legs 3–6 (map-12 / map-13 chests, Volcano Path cave) are suspect.
+Leg-7 tool gaps: (1) fixed: `fight` progress / kills counted over all actors (a height COND counted an enemy sinking out of the band);
+open: (2) no fall guard — fight / search push Elma off ledges, `search --apply` kept a falling state (a `--grounded` arrival like nav's),
+`walk` cuts the spiral's inner corner; (3) `search -j N` / `scan --at-run` / `rd check` replay from boot (~5 min at 270k frames: the
+workers should fork from a savestate file); (4) `fight --magic` vs flyers over a void, no fallback kinds; (5) no enemy element readout.
+Open: elements of types 1 / 36 / 42 / 74; hidden chests maps 17 / 18 not tried.
+
+★ **Next: tool gap (3)** (boot replays now dominate driver wall time at 270k frames) → **leg 8** (from `leg-07-aquan`, Underwater City `map` 19:
+bubble-shooting blue fish groups, jellyfish (touch = damage + paralysis) → Silent Church (giant blue bomb, long-range ice; Silver Gauntlet
+riddle: destroy the 6 unlit torches at the entrance → special fish) → 🔑 Guardian of the Ruins: **Electrojelly** (`bosses.md` #3)).
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),

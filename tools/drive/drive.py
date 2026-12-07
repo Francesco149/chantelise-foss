@@ -2043,8 +2043,10 @@ def cmd_fight(a):
         c = sel()
         cnt, tot = (f"count(actor, {c})", f"total(actor, a_hp, {c})") if c else ("count(actor)", "total(actor, a_hp)")
         nd = f"nearest_dist(actor, {c})" if c else "nearest_dist(actor)"
-        n0, hp0, d, tv, f0 = r.ev(cnt, "hp", nd, tot, "frame")
+        n0, hp0, d, tv, f0, na0, ta0 = r.ev(cnt, "hp", nd, tot, "frame", "count(actor)", "total(actor, a_hp)")
         r.close()
+        # [RD leg07] progress = a death / damage over ALL actors: with a height COND an enemy sinking out of the band counted as a kill
+        goal = f"count(actor) < {int(na0)} or total(actor, a_hp) <= {ta0 - a.chunk}"
         if n0 == 0:
             why = "none left" + (f" (skipped unreachable slots {sorted(skip)})" if skip else "")
             break
@@ -2092,24 +2094,24 @@ def cmd_fight(a):
                 print(f"f{int(f0)} stone fetch ({good}, {sd:.0f} away): " + ("on top" if top else "missed"), flush=True)
                 continue
             if top:
-                out = timed_search(a.run, "--goal", f"{cnt} < {int(n0)} or {tot} <= {tv - a.chunk}", "--avoid", f"hp < {hp0 - a.hp_budget}" + avx,
+                out = timed_search(a.run, "--goal", goal, "--avoid", f"hp < {hp0 - a.hp_budget}" + avx,
                                    "--cell", f"(int(px//3), int(pz//3), stones, lock >= 0)", "--score", f"-{tot} - 3*{nd}",
                                    "--actions", *MAGIC_ACTIONS, "--seed", str(random.randint(1, 10 ** 6)), "--hold", str(min(a.hold, 25)),
                                    "--time-limit", tl_left(), "--apply")
-                r = Run(a.run); n1, hp1, f1 = r.ev(cnt, "hp", "frame"); r.close()
-                kills += int(n0 - n1)
+                r = Run(a.run); n1, hp1, f1, na1 = r.ev(cnt, "hp", "frame", "count(actor)"); r.close()
+                kills += max(0, int(na0 - na1))
                 print(f"f{int(f1)} cast: {int(n0)} -> {int(n1)} left, hp {hp0:g} -> {hp1:g}: {'found' if 'found: true' in out else 'fail'}", flush=True)
                 if "found: true" in out:
                     f_floor = int(f1)
                 continue
         best = fails >= a.tries
-        out = timed_search(a.run, "--goal", f"{cnt} < {int(n0)} or {tot} <= {tv - a.chunk}", "--avoid", f"hp < {hp0 - a.hp_budget}" + avx,
+        out = timed_search(a.run, "--goal", goal, "--avoid", f"hp < {hp0 - a.hp_budget}" + avx,
                  "--cell", f"(int(px//3), int(pz//3), {cnt}, int({tot})//5)", "--score", f"-{tot} - 3*{nd}",
                  "--actions", *(a.actions or FIGHT_ACTIONS), "--seed", str(random.randint(1, 10 ** 6)), "--hold", str(a.hold),
                  "--time-limit", tl_left(), "--settle", str(a.hold), "--apply-best" if best else "--apply")
-        r = Run(a.run); n1, hp1, f1 = r.ev(cnt, "hp", "frame"); r.close()
+        r = Run(a.run); n1, hp1, f1, na1 = r.ev(cnt, "hp", "frame", "count(actor)"); r.close()
         ok = "found: true" in out
-        kills += int(n0 - n1)
+        kills += max(0, int(na0 - na1))
         print(f"f{int(f1)} {int(n0)} -> {int(n1)} left, hp {hp0:g} -> {hp1:g}: {'found' if ok else 'best kept' if best else 'fail'}", flush=True)
         if ok or best:
             fails = 0
