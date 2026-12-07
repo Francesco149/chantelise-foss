@@ -294,6 +294,13 @@ Summit (boss) → Floating Gardens (hidden).
    'Game Saved' (`save_step` 0x9e88770 → 15).
 3. Windmill Bridge: north bridge broken → air-dash across with Winged Boots (also the hidden chest), else go east
    via the lower level [LYNX]. ⚠ wandering under the bridge can void the hidden trigger until reload [WUR].
+   [RD leg11] `map` 25 (mapscript 28 = 0x452bb0), 33 actors: slimes 27 ×9 (60), type 22 ×4 (120, float ~3 above the deck), caterpillars
+   2 ×4 / flame caterpillars 14 ×6 (120), type 36 ×1 (400, deck (0, 30.8, 2.8)), skeletons 3 ×2 (160, lower level; revive unless a locked-on
+   1-stone cast), red clams 23 ×11 (120; 1–3 hp per approach: the leg's whole hp loss). "East via the lower level" = drop off the south deck
+   (y 29, to z ~70) to the lower level (y −26..−30) → north to (−19, 130) → east corridor (−81, −4.7, 167) → stairs (−27, 5, 141) → north deck
+   (−19, 28.3, 99) (found with `rd search --score py`, not `nav`). Lower-level pits: **−3 hp, respawn at the start** (a teleport south).
+   Clear: `clear` = **2**, banner 380; the windmill-door boulder (`door25`) opens, exit `pz > 139 and py > 28`. Hidden chest (code): within
+   12 of (0, 84) only while `bridge_under` (0x9dbe6bc, set the tick after py < 25) == 0 — [WUR] confirmed.
 4. Engine Room: wear charms (strong eyeballs) + green slimes on the bottom floor; exit on the top level: entrance
    path down → south stairs → gear platform → stairs up [LYNX].
 5. The Tempest: confusing loop; to progress jump down to the lower level (left at fork 1, straight at fork 2, jump

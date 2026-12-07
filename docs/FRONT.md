@@ -268,9 +268,17 @@ file commits 14 ticks after 'Game Saved'). Gaps: `nav --leave` takes any map cha
 `--avoid`; `fight` with no COND walks to unreachable slots (~4k frames wasted); `--magic` fetch misses on the water floor; no height map /
 3D view for `nav` (~10 calls to find the fossil exit).
 
-★ **Next: leg 11** (from `leg-10-zephyr`, The Windmill Bridge `map` 25: north bridge broken — no Winged Boots (not taken in Ch2) → the east
-lower level; Engine Room (charms vs strong eyeballs; exit top level) → The Tempest (jump down; giant green bomb; 💎 exit < 30 s → Eskimo Shoes)
-→ 🔑 Mountain Summit: **Aeolian Wyvern** (bosses.md #4)).
+**Leg 11 accepted, split** (2026-12-07): `tests/scenarios/leg-11-zephyr` (from `leg-10-zephyr`, 54,749 f): The Windmill Bridge east lower
+route → clear f52272 (`clear` 2, windmill door `door25`) → Engine Room (`map` 26) f54709; split past 50k. End **hp 23 / 52**, money 5990, 0
+stones. Hidden chest voided (`bridge_under`). Driver + orchestrator check PASS, verify MATCH (sem 53eb36ac), f54749 looked at. Gaps: `nav --y`
+can't find stair climbs between levels (60–100 s timeouts; `search --score py` found them in ~20 s); `fight` chase walks off ledges into pits
+(−3 hp each); `fight` reports found on searches that kill nothing (~25–30 s per 120–210 hp kill); `pool obj` lists stones fallen into the void
+(y ≈ −2000) and `chase` goes for them; obj kinds 88 / 107 / 116 unknown.
+
+★ **Next: leg 12** (from `leg-11-zephyr`, Engine Room `map` 26 entered, 33 actors: slimes 27 ×12, type 75 ×13 (210), 76 ×5 (130), bombs 43 ×2,
+type 25 ×1 (not in the clear; all dead = hidden chest); exit `px > 72` after the clear, top level: entrance path down → south stairs → gear
+platform → stairs up) → The Tempest (`map` 27: jump down; giant green bomb; 💎 exit < 30 s → Eskimo Shoes) → 🔑 Mountain Summit: **Aeolian
+Wyvern** (bosses.md #4). Hp 23 / 52: heal drops + `--hp-floor` first; a world-map refill costs Story Mode → maps 23 → 24 → 25 → 26 again.
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),

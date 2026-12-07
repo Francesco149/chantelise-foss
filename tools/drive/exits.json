@@ -698,5 +698,120 @@
    }
   ],
   "note": "[RD leg09] arrival (0, 2.4, -107) f13967; 41 actors: type 52 x30 (50 hp, fish), type 2 x6 (120), type 23 x4 (120), type 43 x1 (120). [RD leg10] layout: water floor py -12.8..-13.8 (fish, 30), the fossil in the middle (ridge y ~23-30 from z ~-30 to the north tip, z 116), an east ledge y 0.2..2.2 x -42..-61 z -46..-17 (caterpillars) with a ramp down north along the east wall (z 42..85: type-23 clams). The entry platform (0, 2.4, -107) slopes into the water (one way). The bomb (type 43) sits on the ridge (1.5, 30.1, -1.7)."
+ },
+ "25": {
+  "name": "Zephyran Ruins 3 The Windmill Bridge (stage 4-3)",
+  "script": "mapscript 28 (0x4406b0 case 28 = 0x452bb0)",
+  "exits": [
+   {
+    "kind": "edge",
+    "when": "pz > 139 and py > 28",
+    "walk": [
+     -2,
+     141
+    ],
+    "to": "map 26 (Engine Room), entry 0; sets slot +14960 + mapscript",
+    "open": "clear != 0",
+    "note": "code-read (0x452bb0): pz clamped at 139 while py > 28 until clear. The clear sets clear = 2 (not 1), banner 380, slot +15060 + mapscript, and flips prop 0x9dbe718 (state 0 -> 1, +612 = 1; 0x446a90(30, 4, 4, 1.0) + sound 369: lead = the bridge repair / camera shake)",
+    "rd": "[RD leg11] the windmill door (prop 7, kind 12 boulder at (0, 30, 122)) opens on the clear tick (f52272, clear = 2, banner 380). From the north deck (-19, 28.3, 99): `rd nav 0 142 --leave-to \"map == 26\" --jump`, 183 ticks, crossed z 139.44 at (-2.15, 29.0) f54693 -> map 26 f54709 at (-47, 35, -115)."
+   },
+   {
+    "kind": "edge",
+    "when": "pz < -170",
+    "walk": [
+     0,
+     -172
+    ],
+    "to": "map 24, arrive at the far end (0x9dbe610 = 1)",
+    "open": "practice == 0",
+    "note": "code-read"
+   }
+  ],
+  "chests": [
+   {
+    "at": [
+     0,
+     25,
+     84
+    ],
+    "kind": "0x446dd0 reveal",
+    "note": "code-read: within 12 of (0, 84) after tick 60 while 0x9dbe6bc[0] == 0; 0x9dbe6bc[0] = 1 as soon as py < 25 this visit (never reset in the script) = [WUR] 'wandering under the bridge voids it'; only while 0x9dbe610 == 0. Needs the broken north bridge crossed at height (Winged Boots)."
+   }
+  ],
+  "note": "[RD leg11] 33 actors: type 27 x9 (60), 22 x4 (120), 2 x4 (120), 14 x6 (120), 36 x1 (400), 3 x2 (160, skeletons, lower level), 23 x11 (120, clams). Upper deck y 29 (south half to z ~70; north part z 85..99 -> windmill door), broken between; lower level y -26..-30 with void pits (fall = -3 hp, respawn at the start). North deck from the lower level: (-19, 130) -> (-81, -4.7, 167) -> stairs (-27, 5, 141) -> (-19, 28.3, 99). West staircase: (-100, 29, -73) -> (-104, 10.6, -56) -> (-61, -8, -37)."
+ },
+ "26": {
+  "name": "Zephyran Ruins 4 Engine Room (stage 4-4)",
+  "script": "mapscript 29 (0x4406b0 case 29 = 0x453180)",
+  "exits": [
+   {
+    "kind": "edge",
+    "when": "px > 72",
+    "walk": [
+     74,
+     0
+    ],
+    "to": "map 27 (The Tempest), entry 0; sets slot +14960 + mapscript",
+    "open": "clear != 0",
+    "note": "code-read (0x453180): px clamped at 72 until clear; clear counts live actors of every type except 25 (banner 120, clear = 1). Walk z unknown (fill in)."
+   },
+   {
+    "kind": "edge",
+    "when": "px <= 72 and pz < -125",
+    "walk": [
+     0,
+     -127
+    ],
+    "to": "map 25, arrive at the far end (0x9dbe610 = 1)",
+    "open": "practice == 0",
+    "note": "code-read"
+   }
+  ],
+  "chests": [
+   {
+    "kind": "0x446dd0 reveal",
+    "note": "code-read: every live type-25 actor dead (type 25 does not count for the clear)."
+   }
+  ],
+  "note": "[RD leg11] arrival (-47, 35, -115) f54709; 33 actors: type 27 x12 (60), 75 x13 (210), 76 x5 (130), 43 x2 (120), 25 x1 (120, chest gate)."
+ },
+ "27": {
+  "name": "Zephyran Ruins 5 The Tempest (stage 4-5)",
+  "script": "mapscript 30 (0x4406b0 case 30, inline)",
+  "exits": [
+   {
+    "kind": "edge",
+    "when": "pz > 287",
+    "walk": [
+     0,
+     289
+    ],
+    "to": "map 28 (Mountain Summit), entry 0; sets slot +14960 + mapscript",
+    "open": "clear != 0",
+    "note": "code-read: pz clamped at 287 until clear (banner 120, clear = 1). Walk x unknown."
+   },
+   {
+    "kind": "edge",
+    "when": "pz < -230",
+    "walk": [
+     0,
+     -232
+    ],
+    "to": "map 26, arrive at the far end (0x9dbe610 = 1)",
+    "open": "practice == 0",
+    "note": "code-read"
+   }
+  ],
+  "chests": [
+   {
+    "at": [
+     -62,
+     87,
+     257
+    ],
+    "kind": "0x446dd0 reveal",
+    "note": "code-read: within 8 of (-62, 257) with py > 87 and 0x9b272b4 < 1800 (stage timer: [WUR] 'exit within 30 s' = Eskimo Shoes), only while 0x9dbe610 == 0."
+   }
+  ]
  }
 }
