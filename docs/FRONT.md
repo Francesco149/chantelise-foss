@@ -260,8 +260,17 @@ Ch4 playable = Elise + Chante. ⚠ End **hp 4 / 52** (per-search `--hp-budget` a
 MATCH; orchestrator re-ran both (sem f77d53ec), f14007 looked at. Gaps: no Attack readout as named state; `walk` to an edge exit stalls at
 the wall (fall back to `nav --leave`); pause ignored ~30 ticks after the shop; fight can't see a hit already in flight.
 
-★ **Next: leg 10** (`tools/drive/tasks/leg-10-zephyr.md`): hp refill via town (what refills it; Story Mode stage choice), a fresher save, then
-Emperor-Bug's Tomb → The Windmill Bridge.
+**Leg 10 accepted** (2026-12-07): `tests/scenarios/leg-10-zephyr` (from `leg-09-town-zephyr`, 32,739 f): world map refills hp (4 → 52) f15052
+→ town → save f15248 = **`save:eda1a47743de6867`** (newest chain point) → Story Mode (restarts Forest of Miasma, exit open) → Emperor-Bug's
+Tomb f16589 → clear f32127 (exit = the fossil's north tip) → The Windmill Bridge (`map` 25) f32699; hp 46 / 52, money 5790. Driver + orchestrator
+check PASS, verify MATCH (sem 2cb1d8e8), end frame looked at. `rd save` now refuses a save.dat that is still the run's start save (the
+file commits 14 ticks after 'Game Saved'). Gaps: `nav --leave` takes any map change (went forward instead of to the world map) and ignores
+`--avoid`; `fight` with no COND walks to unreachable slots (~4k frames wasted); `--magic` fetch misses on the water floor; no height map /
+3D view for `nav` (~10 calls to find the fossil exit).
+
+★ **Next: leg 11** (from `leg-10-zephyr`, The Windmill Bridge `map` 25: north bridge broken — no Winged Boots (not taken in Ch2) → the east
+lower level; Engine Room (charms vs strong eyeballs; exit top level) → The Tempest (jump down; giant green bomb; 💎 exit < 30 s → Eskimo Shoes)
+→ 🔑 Mountain Summit: **Aeolian Wyvern** (bosses.md #4)).
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),

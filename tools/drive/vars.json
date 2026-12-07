@@ -721,5 +721,16 @@
  "eq_s4": {
   "expr": "s32(sbase + 13888)",
   "event": true
+ },
+ "save_step": {
+  "addr": "0x9e88770",
+  "type": "s32",
+  "event": true,
+  "note": "pause-menu Save step counter dword_9E88770 (0x4687a0 path): 'Game Saved' (saved_msg 60) sets 1, +1/tick, at 15 the slot is committed (r_save_io_commit_slot_464950 -> save.dat) and it resets 0 [RD leg10] scan f15234..f15248 + save.dat mtime"
+ },
+ "inwater": {
+  "addr": "0x9c48ec4",
+  "type": "s32",
+  "note": "player water-tick counter dword_9C48EC4: +1 per tick standing in water (splash particle branch of the player tick), reset 0 only at player/map init (0x437xxx init). Map 24 hidden chest (script case 27): within 5 of (0, 106), py > 25, inwater == 0 -> 0x446dd0. [RD leg10] 0 on the entry platform, +1/tick from f16709 on the low floor (py -12.8)"
  }
 }

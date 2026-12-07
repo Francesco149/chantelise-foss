@@ -284,6 +284,14 @@ Summit (boss) → Floating Gardens (hidden).
    (`rd nav --leave`, not `walk`). Map 24: 41 actors (type 52 ×30, 2 ×6, 23 ×4, 43 ×1).
 2. Emperor-Bug's Tomb: masses of green fish (side/back attacks, or shield + Super Armor 2Y); final enemy = giant
    green bomb atop the fossil — jump between fossil segments (gaps) [LYNX].
+   [RD leg10] `map` 24: water floor (py −12.8, fish 52 ×30, 50 hp, ~1 dmg); clams type 23 ×4 (120, 1) on a ramp along the east wall from
+   (−50.7, −6.9, 85.4) up to the east ledge (caterpillars 2 ×6); ribs up to the fossil ridge (y 23–30); giant bomb 43 (120) moves on the ridge:
+   sword to 60 then a locked-on 2-red cast (a sword kill's blast knocks Elise off). **Exit = the fossil's north tip** at h 27.5: ridge →
+   (10.9, 28.5, 50.8) → (5.5, 27.5, 106) → z 116.4. Hidden chest (code): within 5 of (0, 106), py > 25, and Elise never in the water this visit
+   (`inwater` 0x9c48ec4 == 0) — needs a water-free route.
+   [RD leg10] **Leaving to the world map refills hp to max** (scene 1 → 8; town not needed). Zephyran **Story Mode restarts at Forest of
+   Miasma** (actors respawn, but its exit is open at once); a stage row = Practice Mode. Pause › Save writes the file 14 ticks after
+   'Game Saved' (`save_step` 0x9e88770 → 15).
 3. Windmill Bridge: north bridge broken → air-dash across with Winged Boots (also the hidden chest), else go east
    via the lower level [LYNX]. ⚠ wandering under the bridge can void the hidden trigger until reload [WUR].
 4. Engine Room: wear charms (strong eyeballs) + green slimes on the bottom floor; exit on the top level: entrance

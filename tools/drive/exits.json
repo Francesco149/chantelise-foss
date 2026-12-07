@@ -633,7 +633,7 @@
     "to": "map 24 (Emperor-Bug's Tomb), entry 0; sets slot +14960 + mapscript",
     "open": "clear != 0",
     "note": "code-read: px clamped at -73 (pz > 0) until clear; clear = 1 / banner 120 when no actor is live (bossclock >= 60). While a type-30 hive lives the script spawns bees (type 18) at ((rand-0.5)*30 + 48, 0, 85) up to 4.",
-    "rd": "[RD leg09] clear f13525; `rd walk -78 98` stalled at (-69.8, 92.7) (wall), `rd nav -78 95 --leave` crossed at (-73.05, 0, 88.3) f13950 -> warp f13951 -> map 24 f13967 at (0, 2.4, -107)"
+    "rd": "[RD leg09] clear f13525; `rd walk -78 98` stalled at (-69.8, 92.7) (wall), `rd nav -78 95 --leave` crossed at (-73.05, 0, 88.3) f13950 -> warp f13951 -> map 24 f13967 at (0, 2.4, -107); [RD leg10] on a Story Mode revisit (exit byte +14960+26 set) clear = 1 from arrival with all 36 actors respawned: the edge is open at once (nav --leave -78 95, f15486 -> map 24 f16589, no hp lost)"
    },
    {
     "kind": "edge",
@@ -644,7 +644,8 @@
     ],
     "to": "world map (scene 8)",
     "open": "practice == 0",
-    "note": "code-read (px >= -73 or pz <= 0); practice clamps pz at -73. Arrival from the world map (1, -0.1, -65)"
+    "note": "code-read (px >= -73 or pz <= 0); practice clamps pz at -73. Arrival from the world map (1, -0.1, -65)",
+    "rd": "[RD leg10] `rd walk 0 -80` from (-0.07, -66.75) crossed f15052 at (-0.28, -74.65) -> scene 8 (hp refilled to maxhp the same tick). `rd nav 0 -78 --leave` from the far-end arrival went FORWARD to map 24 instead (--leave takes any map change; --avoid ignored there): nav to (0, -68) first, then walk"
    }
   ],
   "chests": [
@@ -669,7 +670,8 @@
     ],
     "to": "map 25 (next stage); sets slot +14960 + mapscript (LABEL_442, as other stages: lead)",
     "open": "clear != 0",
-    "note": "code-read: pz clamped at 116 until clear (only while py > 0)"
+    "note": "code-read: pz clamped at 116 until clear (only while py > 0)",
+    "rd": "[RD leg10] the exit tunnel is at the fossil's north tip, height ~27.5: the floor under it (water, py -12.8) is walled at z ~119. Route: fossil ridge (0, 28, 0) -> (10.9, 28.5, 50.8) -> (5.5, 27.5, 106) -> crossed (3.6, 27.48, 116.4) f32683 -> map 25 f32699 at (0, 29, -162) (`rd nav 0 122 --leave --avoid \"py < 0\" --jump`, 242 ticks). Up onto the fossil from the east ledge (y 0.2, x -58, z -25): ribs / jumps (-39, 4, -28) -> (-7.5, 7.4, -32) -> (-0.5, 12, -29) -> spine -> top (1.4, 28.6, -0.2) (`rd nav 1.5 -1.7 --y 30 --jump`, 354 ticks). East ledge from the water: ramp along the east wall from (-50.7, -6.9, 85.4) south / up (type-23 clams sit on it)"
    },
    {
     "kind": "edge",
@@ -680,7 +682,8 @@
     ],
     "to": "map 23, arrive at the far end (0x9dbe610 = 1)",
     "open": "practice == 0",
-    "note": "code-read"
+    "note": "code-read",
+    "rd": "[RD leg10] `rd walk 0 -122` from the arrival: map 23 f14059 at (-70, 0, 80) (map 23's far end)"
    }
   ],
   "chests": [
@@ -691,9 +694,9 @@
      106
     ],
     "kind": "0x446dd0 reveal",
-    "note": "code-read: within 5 of (0, 106) with py > 25 and 0x9c48ec4 == 0 (lead: never touched the ground / water; [RD leg08] the same flag on map 16), only while 0x9dbe610 == 0 (entered from the start). Not tried."
+    "note": "code-read: within 5 of (0, 106) with py > 25 and 0x9c48ec4 == 0, only while 0x9dbe610 == 0 (entered from the start). [RD leg10] 0x9c48ec4 = `inwater`: +1 per tick standing in the water (0 on the entry platform, counts from f16709 once Elise slid off it into the water); reset only by the player init at map load. The exit route along the fossil ridge passes (5.5, 27.5, 106) = inside the chest radius at py 27.5: never touch the water (entry platform -> fossil without the water) to reveal it. Not done (inwater was > 0)."
    }
   ],
-  "note": "[RD leg09] arrival (0, 2.4, -107) f13967; 41 actors: type 52 x30 (50 hp, fish), type 2 x6 (120), type 23 x4 (120), type 43 x1 (120)."
+  "note": "[RD leg09] arrival (0, 2.4, -107) f13967; 41 actors: type 52 x30 (50 hp, fish), type 2 x6 (120), type 23 x4 (120), type 43 x1 (120). [RD leg10] layout: water floor py -12.8..-13.8 (fish, 30), the fossil in the middle (ridge y ~23-30 from z ~-30 to the north tip, z 116), an east ledge y 0.2..2.2 x -42..-61 z -46..-17 (caterpillars) with a ramp down north along the east wall (z 42..85: type-23 clams). The entry platform (0, 2.4, -107) slopes into the water (one way). The bomb (type 43) sits on the ridge (1.5, 30.1, -1.7)."
  }
 }
