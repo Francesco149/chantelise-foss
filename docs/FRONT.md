@@ -145,14 +145,13 @@ Ruins (`map` 12) f133140; hp 25 / 30, money 1710, stones 0. Driver check PASS + 
 MATCH, f133180 looked at. Named: hazard pool `haz` (0x9cb0008, boulders kind 38: not actors), `lava_left`, `chest_open_map` → `vars.json`;
 `exits.json` map 11 + chests. Tool before the leg: `rd nav --y Y [--grounded]` (height goal). Open: Volcano Path cave chest (prop 7)
 did not open to sword / jump attack / cast — Focus Staff not taken (what opens a kind-7 chest?).
-Still lacking (driver, leg 4b): `rd fight --time` overruns ~100 s and walks off ledges into lava (a per-fight hp-loss budget search did
-better); `rd nav` says "walled in" when Elise is not controllable (slide / banner); nav's nearest node can be mid-fall (needs a grounded
-check); nav can't target past an exit (map change = avoid); `chase --pool obj` doesn't press `A`; `--apply-best` accepts a goal hit on the
-tick of an hp loss (death blasts); `rd ram define` can't make pools; `exits.json` lacks map 12.
+Leg-4b tool gaps fixed (2026-12-07): `rd fight --time` a hard cap + `--hp-budget N`; `rd nav --leave` (map change = arrival),
+nearest node standing only, "not controllable" message; `chase --pool obj` presses `A` (stone 0 → 1 tested). Still lacking: `--apply-best`
+accepts a goal hit on the tick of an hp loss (death blasts: use `--hold`); `rd ram define` can't make pools; `exits.json` lacks map 12.
+[RD] map 12 on arrival (f133133): 37 actors + `boss_live` 1 at once; idle Elise took 16 in one hit (f133314) and died at f133565.
 
 ★ **Next: leg 5** (from `leg-04b-ignan`, Entrance to the Ruins `map` 12): skeleton piles + giant fireball (magic finisher) → Halls of
-Flame (`map` 13: armored knight back-only, floor gaps; 💎 Winged Boots lap) → 🔑 Mural Room: **Volcanic Crab** (`bosses.md` #2). Fix the
-cheap leg-4b tool gaps first (nav controllable / grounded nearest node, fight hp budget + time cap, chase obj pickup).
+Flame (`map` 13: armored knight back-only, floor gaps; 💎 Winged Boots lap) → 🔑 Mural Room: **Volcanic Crab** (`bosses.md` #2).
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),
