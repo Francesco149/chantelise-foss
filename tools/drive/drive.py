@@ -1960,9 +1960,12 @@ def cmd_fight(a):
     rdp = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "rd")
 
     def rd(*x):
+        ts = time.time()
         p = subprocess.run([rdp, *x], capture_output=True, text=True)
+        steps.append((x[0], time.time() - ts))                 # [RD leg05b] --time 120 ran 291 s: say where the wall went
         return p.stdout + p.stderr
 
+    steps = []
     r = Run(a.run)
     skip = set()
     avx = f" or ({a.avoid})" if a.avoid else ""                  # [RD leg04] e.g. --avoid "py < 15": stay on a ledge
@@ -2046,6 +2049,8 @@ def cmd_fight(a):
                 rd("rewind", a.run, "--to", str(back))
     r = Run(a.run)
     print(f"fight: {why}; {kills} killed of {n_start} in {time.time() - t0:.0f}s, f{f_start} -> f{r.movie.frame}  " + r.status_line())
+    sub = sum(t for _, t in steps)
+    print(f"  wall: {sub:.0f}s in {len(steps)} rd calls (" + ", ".join(f"{k} {t:.0f}s" for k, t in steps) + f"), {time.time() - t0 - sub:.0f}s own")
     r.close()
 
 

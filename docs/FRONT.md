@@ -170,9 +170,20 @@ refine + measured search overrun, `chase --time` (fight --time 70 → 64 s wall 
 [orchestrator scratch run `t5gap`, map 13 from f156382 at (24, 42)] 8 ticks of `U`, a few turns, then hp 30 → 0 within ~250 ticks
 (py jumped to 1.95: knocked up) — Halls of Flame kills fast; what hit is unknown (the scan hit the call budget).
 
-★ **Next: leg 5b** (from `leg-05-ignan`, Halls of Flame `map` 13): full clear (35 actors;
-knight type 36 back-only) → 💎 Winged Boots lap if cheap → drop into the rightmost gap → Mural Room arrival. Then leg 5c: **Volcanic
-Crab** (`bosses.md` #2).
+**Leg 5b accepted** (2026-12-07): `tests/scenarios/leg-05b-ignan` (from `leg-05-ignan`, 181,396 f): Halls of Flame (35 actors; knight
+knocked into a lava pit) cleared f177806 → Winged Boots lap → chest **revealed** f180281 (not opened: platform h 32.3, opener = a magic
+object, code-read lead) → **Mural Room** (`map` 14, mapscript 15) f181356; hp 17 / 30, money 2950, 2 stones (blue, green), Wooden Shield ×2.
+Driver check PASS + verify MATCH; orchestrator re-ran check PASS + verify MATCH (sem d66210cb). `[RD leg05b]` lines in `walkthrough.md`.
+Leg-5b tool gaps (driver): (1) `fight --time` still overran (90 → 222 s, 120 → 291 s: the overrun is in a chase of an unreachable slot,
+not the searches; `fight` now prints per-rd-call wall — next overrun names it); what worked: a loop of `search --apply` "this slot's hp
+−12, no hp loss, --hold" ≈ 10 s per round; plus a skeleton mode (sword to 45, then locked-on cast); (2) `ck load` after a long command
+replays the whole prefix (~3 min) each time; (3) `search` "found: false, 1 cell" when the start can't avoid a hit — say why; (4) a
+stones-used cap for finisher searches; (5) no `rd actors` / `rd objs` list; (6) `nav --show` flattens heights; (7) `scan` / `eval --at`
+far back slow. Open: opener of kind 7 / 8 chests (which spells are magic types 2 / 3 / 4 / 22 / 25 / 27?), map 14 script + crab spawn.
+
+★ **Next: leg 5c — Volcanic Crab** (from `leg-05b-ignan`, Mural Room `map` 14, **hp 17 / 30, 2 stones**): RE the map-14 script / boss
+state first (spawn, body hp, weak spot: `bosses.md` #2 CONFLICT face vs behind pincers; knock into the 4 lava pits → upside down).
+Before it: tool gaps (1), (3), (5).
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),
