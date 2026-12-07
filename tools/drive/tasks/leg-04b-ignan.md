@@ -35,3 +35,7 @@ Finish: `rd check leg04b tools/drive/tasks/leg-04b-ignan.md` PASS → `rd verify
 (do not file: the orchestrator files `rd file leg04b leg-04b-ignan`). Report: runs, frames, each step's frame, named state,
 end stats (hp / maxhp / money / items / equipment / stones), looks, guide corrections (`[RD leg04b]` lines), exits / chests
 `rd exits` lacks or gets wrong, what the tool lacked.
+
+**Result** (2026-12-07, run `leg04b`, f101900 -> f133180, one part): Volcano Path clear f121302 (`clear` = 3 on map 10), Lava Pools
+entered f122060, clear f132885 (`clear` = 1; script `0x44f600` counts live actors with type != 40: red slimes excluded,
+`lava_left`), Entrance to the Ruins f133140, end 40 ticks later, hp 25 / 30.
