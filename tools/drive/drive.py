@@ -1703,7 +1703,7 @@ def nav_detour(m, X, Z, px, pz, tol=1.5, cs=4.0):
 
 
 def nav_to(r, X, Z, tol=1.5, cs=4.0, step=14, avoid=None, time_limit=60.0, weight=3.0, jump=False, best=True, patience=60,
-           hp_cost=30.0, Y=None, ytol=1.0, grounded=False, leave=False):
+           hp_cost=30.0, Y=None, ytol=1.0, grounded=False, leave=False, leave_to=None):
     """A* from the player's position to within `tol` of (X, Z) on in-process savestates: a node = a savestate in a grid cell
     (cs units on x / z, 6 on height); an expansion restores it and walks `step` ticks in each of 8 WORLD directions
     (`walk(px + dx, pz + dz)`, camera-relative re-read per tick), and with `jump` also each direction with a jump press;
@@ -1726,7 +1726,12 @@ def nav_to(r, X, Z, tol=1.5, cs=4.0, step=14, avoid=None, time_limit=60.0, weigh
     dist = f"hypot(px - ({X}), pz - ({Z}))"
     av = ("" if leave else f"map != {int(m0)} or ") + f"scene != {int(sc0)}" + ("" if ev0 else " or event != 0") + (f" or ({avoid})" if avoid else "")
     until = f"{dist} < {tol}" + (f" and abs(py - ({float(Y)})) < {ytol}" if Y is not None else "") + (" and vy == 0" if grounded else "")
-    if leave:
+    if leave_to:                                               # [RD leg10] --leave went FORWARD to map 24 instead of to the world map:
+        leave = True                                           # only a change where LEAVE_TO holds arrives; any other is pruned
+        chg = f"(map != {int(m0)} or scene != {int(sc0)})"
+        av = f"({chg} and not ({leave_to}))" + ("" if ev0 else f" or (event != 0 and not {chg})") + (f" or ({avoid})" if avoid else "")
+        until = f"({until}) or ({chg} and ({leave_to}))"
+    elif leave:
         until = f"({until}) or map != {int(m0)}"
     u_id, a_id = lv.prog(V.compile(until)), lv.prog(V.compile(av))
 
@@ -1987,7 +1992,7 @@ def cmd_nav(a):
     f0 = r.movie.frame
     ok, msg = nav_to(r, a.x, a.z, tol=a.tol, cs=a.cs, step=a.step, avoid=a.avoid, time_limit=a.time_limit, weight=a.weight,
                      jump=a.jump, best=not a.no_best, patience=a.patience, hp_cost=a.hp_cost, Y=a.y, ytol=a.ytol,
-                     grounded=a.grounded, leave=a.leave)
+                     grounded=a.grounded, leave=a.leave, leave_to=a.leave_to)
     px, py, pz = r.ev("px", "py", "pz")
     print(f"nav → ({a.x:g}, {a.z:g}{'' if a.y is None else f', y {a.y:g}'}): {msg}; f{f0} → f{r.movie.frame}, "
           f"at ({px:.2f}, {pz:.2f}) height {py:.2f}  " + r.status_line())
@@ -3230,6 +3235,8 @@ def main():
     p.add_argument("--y", type=float, help="arrive at this height too (|py - Y| < --ytol): a ledge / upper floor")
     p.add_argument("--ytol", type=float, default=1.0); p.add_argument("--grounded", action="store_true", help="arrive standing (vy == 0)")
     p.add_argument("--leave", action="store_true", help="a map change counts as arrival (goal past an exit) instead of a pruned move")
+    p.add_argument("--leave-to", metavar="EXPR", help="only a map / scene change where EXPR holds arrives (e.g. 'scene == 8' = the world map, "
+                   "'map == 23'); any other change is pruned [RD leg10]")
     p.add_argument("--no-best", action="store_true", help="on failure stay put (default: go to the node nearest the goal)")
     p.set_defaults(fn=cmd_nav)
     p = sp.add_parser("fight", help="kill live actors (COND) without losing hp: chase + search loop, bounded by --time")

@@ -48,6 +48,8 @@ rd walk R X Z [X Z ..] [--tol 1] [--max 1800] [--stall 0.5] [--until E] [--avoid
 rd nav R X Z [--tol 1.5] [--avoid E] [--time-limit 60] [--hp-cost 30] [--jump]   # route around walls (A* on savestates)
 rd nav R X Z --y Y [--ytol 1] [--grounded] [--jump]   # also arrive at height Y (ledge / upper floor), standing (vy == 0)
 rd nav R X Z --leave       # a map change = arrival (goal past an exit edge); best-effort "nearest node" is always a standing one
+rd nav R X Z --leave-to EXPR   # only a map / scene change where EXPR holds arrives (scene == 8 = world map, map == 23), other changes pruned
+                 # [RD leg10 fix] map 23 far end → world map: 1004 ticks, hp 4 → 52 (plain --leave went forward to map 24)
 rd nav R --show [X Z]      rd nav R --learn RUN|SCENARIO [--lo F --hi F]          # the learned map (ASCII) / learn from play
 rd chase R [COND] [--within 2.5] [--every 10] [--max 1200] [--stall 1 --stall-ticks 120] [--add MASK] [--until E] [--avoid E] [--no-nav] [--time S]
                  # to the nearest live actor; a wall in the way (learned map, or a stall) → one `rd nav` per slot;
