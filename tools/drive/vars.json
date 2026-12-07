@@ -439,15 +439,15 @@
  "equip0": {
   "expr": "s32(sbase + 13880)",
   "event": true,
-  "note": "equip slot 1 item id (-1 empty), save slot +13880 + 4*i (i 0..4); +13900 + 4*i = its inventory index. [RD leg04] ram diff around equipping Wooden Shield: -1 -> 16, Defense 13 -> 28"
+  "note": "= equipment ROW 2 (save slot +13876 + 4*1); [RD leg06] row 1 is +13876 (eq_s1): this name kept for leg-04's task. equip slot 1 item id (-1 empty), save slot +13880 + 4*i (i 0..4); +13900 + 4*i = its inventory index. [RD leg04] ram diff around equipping Wooden Shield: -1 -> 16, Defense 13 -> 28"
  },
  "equip1": {
   "expr": "s32(sbase + 13884)",
-  "note": "equip slot 2 item id (-1 empty) [RD leg04]"
+  "note": "= equipment ROW 3 (save slot +13876 + 4*2); [RD leg06] row 1 is +13876 (eq_s1): this name kept for leg-04's task. equip slot 2 item id (-1 empty) [RD leg04]"
  },
  "equip2": {
   "expr": "s32(sbase + 13888)",
-  "note": "equip slot 3 item id (-1 empty) [RD leg04]"
+  "note": "= equipment ROW 4 (save slot +13876 + 4*3); [RD leg06] row 1 is +13876 (eq_s1): this name kept for leg-04's task. equip slot 3 item id (-1 empty) [RD leg04]"
  },
  "inv_n": {
   "expr": "s32(sbase + 13868)",
@@ -578,5 +578,39 @@
   "addr": "0x9c48e1c",
   "type": "s32",
   "note": "Super Armor timer (1800 ticks; halves damage taken) [RD leg05c] live + code"
+ },
+ "st_aira3": {
+  "expr": "u8(sbase + 14280)",
+  "event": true,
+  "note": "story byte save slot +14280: Aira's door Ch3 event (iv3_4: Chante + Elma meet Aira) done; town script 0x447eb0 gate 14277 == 1, 14287 == 0, 14280 == 0 [RD leg06 f215859 watch]"
+ },
+ "st_church": {
+  "expr": "u8(sbase + 14275)",
+  "event": true,
+  "note": "story byte save slot +14275: church (door (23, 42), 'map-info' scene 11 = priest's chest-location info) first visit done [RD leg06 f217189]"
+ },
+ "st_church3": {
+  "expr": "u8(sbase + 14279)",
+  "event": true,
+  "note": "story byte save slot +14279: Elma's Ch3 church scene (iv8_3 when +14275 == 0, iv8_2 when already visited) seen [RD leg06 f217189]"
+ },
+ "eq_s1": {
+  "expr": "s32(sbase + 13876)",
+  "event": true,
+  "note": "equip slot 1 item id (-1 empty), save slot +13876; pause > Equipment row 1 (rows = +13876 + 4i; leg04's equip0..2 = +13880.. are rows 2..4) [RD leg06 equip diff]"
+ },
+ "eq_s2": {
+  "expr": "s32(sbase + 13880)",
+  "event": true,
+  "note": "equip slot 2 item id (-1 empty), save slot +13880; pause > Equipment row 2 (rows = +13876 + 4i; leg04's equip0..2 = +13880.. are rows 2..4) [RD leg06 equip diff]"
+ },
+ "eq_s3": {
+  "expr": "s32(sbase + 13884)",
+  "event": true,
+  "note": "equip slot 3 item id (-1 empty), save slot +13884; pause > Equipment row 3 (rows = +13876 + 4i; leg04's equip0..2 = +13880.. are rows 2..4) [RD leg06 equip diff]"
+ },
+ "stone_cap": {
+  "expr": "s16(sbase + 38)",
+  "note": "max stones per cast = int16 save slot +38 (fn 0x471280 cast loader loads while count < it); 2 at new game, 3 at f215000 (after the Crab kill) and in Ch3 [RD leg06 code + live]; when it rose 2 -> 3 is not pinned (after the Crab kill: lead)"
  }
 }

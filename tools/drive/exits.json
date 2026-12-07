@@ -35,9 +35,9 @@
     ],
     "r": 4,
     "press": "A",
-    "to": "map-info door: story events (slot +14275/+14279/+14283) then scene 11 (0x430df0: 'Which map do you want to know about?')",
+    "to": "church / chapel (priest = information broker: chest locations for max HP; 'Which map do you want to know about?' scene 11, 0x430df0). Story events first: first visit sets +14275 (st_church); Ch3 (+14277) as Elma: iv8_3 (+14275 == 0, sets +14275 and +14279 st_church3) or iv8_2 (+14275 already 1, sets +14279); +14283 later chapters (code)",
     "open": "u8(sbase + 14271) != 0",
-    "rd": "[RD leg02: still locked after the Ch1 Elma visit]"
+    "rd": "[RD leg02: still locked after the Ch1 Elma visit] [RD leg06: Ch3 as Elma, A at (22.2, 38.8) f217173 -> chapel scene iv8_3 f217189..f218007, +14275 / +14279 = 1]"
    },
    {
     "kind": "point",
@@ -405,6 +405,46 @@
     ],
     "kind": "hidden (0x446dd0)",
     "note": "code-read: 9 checkpoints (table 0x529fc4: (70,22,23) (92,22,106) (83,22,167) (29,22,163) (2,22,163) (-90,22,163) (-90,22,83) (-53,22,25) (-13,22,86); x,y,z) each set when within 10 (xz) and 10 (height) of Elise; all 9 flags (0x9dbe6bc[9]) -> 0x446dd0 (hidden chest = Winged Boots per guides). Every flag resets on any tick with no button held (held == 0) or py < 20. [RD leg05b] lap done f177986..f180281 (nav legs, a direction held every tick, py 22.5 throughout; north-corridor gap between x -13 and 2 jumped): 0x446dd0 = reveal only: once-byte 0x9b272e8[mapscript] = 1, chest prop (index 0x9dbe608 = 0, kind 8) state 3 -> 0, reveal countdown 0x9b273f8 = 120. Chest at (-13, 32.3, 129), ~10 above the upper floor; not reached / not opened. Code (FUN_00438480 prop loop): a kind 7/8 prop opens only to a magic object of type 2/3/4/22/25/27 whose y is above the prop base and within its height (prop hp s32(state-4) = 1) -> 0x437ef0 (item grant)"
+   }
+  ]
+ },
+ "16": {
+  "name": "Aquan Ruins 1 Wetlands (stage 3-1)",
+  "script": "0x4505f0 (0x4406b0 case 18)",
+  "exits": [
+   {
+    "kind": "edge",
+    "when": "pz > 310",
+    "walk": [
+     45,
+     312
+    ],
+    "to": "map 17 (Bridge to the Ruins); sets slot +14960 + mapscript",
+    "open": "clear != 0",
+    "note": "code-read: pz clamped to 310 until clear (clear = 1, banner 120, when no actor is live after bossclock 60; 68 actors on arrival)",
+    "rd": "[RD leg06] clear f241292 (68 actors: type 1 ×26 (45 hp), 50 ×24 (37.5), 53 ×18 (75)); exit = a low ledge at z 306.8 north of the pond, x ~36..48: walking stalls there, jump (B with U/L held) from (41.3, 306.8) lands at h ~3.6, edge crossed (47.3, h 1.6, 310.33) f241972 (warp) -> map 17 f241988 at (0, -239)"
+   },
+   {
+    "kind": "edge",
+    "when": "px > 47 and px < 70 and pz < -108",
+    "walk": [
+     57,
+     -111
+    ],
+    "to": "world map (scene 8)",
+    "open": "practice == 0",
+    "note": "code-read; practice mode clamps pz at -108 instead. Arrival (57, -97)"
+   }
+  ],
+  "chests": [
+   {
+    "at": [
+     48,
+     0,
+     287
+    ],
+    "kind": "hidden (0x446dd0)",
+    "note": "code-read: after bossclock 60, within 15 (xz) of (48, 287) with 0x9c48ec4 == 0 (lead: never touched water this visit; guides: reach the exit without touching water -> Mermaid Shoes) and not arriving from the far end (0x9dbe610 == 0) -> 0x446dd0 reveal"
    }
   ]
  }

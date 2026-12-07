@@ -216,11 +216,22 @@ Room (boss) → Colliseum (hidden).
 - 🔑 Elma takes Elise's place (pink hair) for the Aquan Ruins; spells up to **3 stones** (Heal = 3 blue) [LYNX][DEV].
 - ⚠ Visit Aira now: her event must be seen to shop during Ch3; skippable/missable [DEV].
 - ⚠ Church visit as Elma = a scene only reachable now [DEV].
+- [RD leg06] Aira's Ch3 event (iv3_4) f215859 (`st_aira3` +14280; gate +14277 == 1, +14287 == 0). Ch3 stock: Leather Gloves 5000,
+  Tough Gloves 10000, Focus Staff 3000, Magician's Staff 5000, Wooden Shield 2000, Big Shield 8000, Popular Charm 6000, Water Crystal
+  20000, Ferromin 1000 (+10 max HP, refills; next 2000), Ferromin G 5000, Ferromin FX 10000. The town (23, 42) "map-info" door = the
+  **church** (priest sells chest locations); Elma's Ch3 scene iv8_3 (`st_church3` +14279; first visit `st_church` +14275). Item 40 (from
+  the crab's 4-pit riddle) = **Strongarm Band** (crit up). Elma's stats = the same save-slot fields as Elise's (Atk 24 / Def 43 with 2
+  shields / Mag 5 / MDef 10); spear. Max stones per cast = save slot +38 (`stone_cap`): 3 already at f215000.
 
 ## 3. Aquan Ruins (water) — Ch3
 Stages [EXE]: Wetlands → Bridge to the Ruins → Spiral Corridor → Underwater City → Silent Church → 🔑 Guardian of the
 Ruins (boss) → Waterways (hidden).
 1. Wetlands: yellow fish (dash, paralysis), red fish (jump); hit from the side [LYNX].
+   [RD leg06] `map` 16, 68 actors, all must die: type 1 ×26 (45 hp, jumps out of the water), 50 ×24 (37.5), 53 ×18 (75). Sword ~9 per hit
+   on 50 / 53, ~14 on 1; their hits 8–12 at Def 43. A 1-stone red Fire Ball or green Thunder Ball killed any of them in one cast; blue Aqua
+   Splash did 0 to a type 50 (same element); yellow never killed. Sword hits drop stones, magic kills drop coins (obj kind 5 = money too).
+   Exit: jump the low ledge at z 306.8 (from (41.3, 306.8)) → `pz > 310` → `map` 17 at (0, −239). Hidden chest (code-read): within 15 of
+   (48, 287) with `0x9c48ec4` == 0 (lead: "never touched water"), not tried.
 2. Bridge to the Ruins: 2 blue bombs (fire, last hit magic), 3 armored knights — lure one at a time [LYNX].
 3. Spiral Corridor: 💎 open chest to the left before climbing = **Music Box** (unlocks title Sound Test/Jukebox;
    don't sell) [LYNX][C71].
