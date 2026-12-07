@@ -163,7 +163,14 @@ unavoidable (needed 50); (5) `chase --pool obj` "max ticks" at 2.49 from a stone
 the approach costs contact hp; (8) lock-on does not turn Elise to face the target (short spells miss) — a `face` helper.
 Open: what opens kind-7 / 8 chests (map-12 hidden chest revealed at (−35.8, −67.2), y −8.25); map-13 type 44.
 
-★ **Next: leg-5a tool gaps** (1)–(5), (8) → then **leg 5b** (from `leg-05-ignan`, Halls of Flame `map` 13): full clear (35 actors;
+Leg-5a tool gaps fixed (2026-12-07): (1) `search --apply` undoes a path whose end has `--avoid` true; (2) `fight --time` margin =
+refine + measured search overrun, `chase --time` (fight --time 70 → 64 s wall incl. startup); (3) a path ending with buttons held warns
+(⚠); (4) `fight --hold` 50; (5) `chase --pool obj` steps onto the object before `A`, reports "within at the tick limit". Open: (6) `eval
+--at` slow, (7) stay-out radius, (8) `face` helper — lead `face` 0x9c48ee4 (f32 rad, one turn seen: −0 → π/2), confirm convention first.
+[orchestrator scratch run `t5gap`, map 13 from f156382 at (24, 42)] 8 ticks of `U`, a few turns, then hp 30 → 0 within ~250 ticks
+(py jumped to 1.95: knocked up) — Halls of Flame kills fast; what hit is unknown (the scan hit the call budget).
+
+★ **Next: leg 5b** (from `leg-05-ignan`, Halls of Flame `map` 13): full clear (35 actors;
 knight type 36 back-only) → 💎 Winged Boots lap if cheap → drop into the rightmost gap → Mural Room arrival. Then leg 5c: **Volcanic
 Crab** (`bosses.md` #2).
 

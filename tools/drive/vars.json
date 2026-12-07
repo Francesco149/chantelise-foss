@@ -518,5 +518,10 @@
   "type": "s32",
   "event": true,
   "note": "hidden-chest reveal countdown (120 -> 0, Elise frozen while > 0) [RD leg05] 101 -> 0 f149583..f149683 after the map-12 shell enemy (type 24) died"
+ },
+ "face": {
+  "addr": "0x9c48ee4",
+  "type": "f32",
+  "note": "LEAD: player facing angle (rad). [orchestrator 2026-12-07 ram diff, run t5gap map 13] -0 facing after U, 1.5708 after L*2 (walked -x under that camera); one turn only: confirm the convention (0 = +z?, sign) before a `face` helper uses it"
  }
 }
