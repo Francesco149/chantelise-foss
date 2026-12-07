@@ -55,5 +55,12 @@ General
   180 ticks (every side hittable, ×2), rights itself over 120. No adds in this room (the add spawner needs a type-29 actor): stones only
   from the 30 % drop per landed damaging hit. Its hits at Def 43: pincer 8, bubbles 10, eruption lava 11 (Super Armor halves: 4). All 4 pits
   → hidden-chest reveal (f192367); the chest was not found (Strongarm Band unconfirmed).
+- [RD leg08b] **Electrojelly**: actor type 35 in slot 0, **3000 hp** (AI `sub_421040`). Any melee hit on an arm → broken 30 ticks later;
+  both broken → cap open (`jelly_st` 1) for 510 ticks; a broken arm reverts when its own timer ≥ 600 and `jelly_cyc` < 500 (not "the other arm
+  revives it"). Open body: 1 red 204–239, 1 green 95–109, 3 yellow (Meteor Impact) 337, 1 yellow 0, **sword 9** ("sword never damages the
+  body" is wrong when open); Fire Wall not measured. Bubbles (hazard 42, 8 per wave, homing) 16–18 at Def 43; shock beams (hazard 43, 3 per
+  intact arm at `jelly_cyc` 650); whirl + current at `jelly_cyc` 100; adds = jellyfish type 55 until 4 live actors (the stone source). Riddle:
+  **3** beams jumped over, run to age 205 and never hit (`kairou` 0x9dbe6d4 ≥ 3; not 4) → chest (20, −2.4, −18.4), one melee hit → **Ferromin G**
+  (item 89, max hp +12).
 - Last-form DEF-vs-MDEF CONFLICT → settle in a leg.
 - [DEV] is JP v1: EN v1.x may differ in rewards / tuning.

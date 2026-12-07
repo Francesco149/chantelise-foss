@@ -264,6 +264,8 @@ Ruins (boss) → Waterways (hidden).
 7. Waterways (hidden): endurance; kill the giant ghouls (red blips far from you); porcupines respawn [LYNX].
 
 ## Ch4 town
+- [RD leg08b] Straight to town after the Electrojelly ('Able to equip 4 items.': `eq_slots` 4): chapter card, 3 events (Aira's shop scene;
+  story byte +14287 `st_ch4` f329422). Pause › D×5 › Save → 'Game Saved' (`saved_msg` 0x9e7bf14) — the save chain point `save:da9f18de51aec3d2`.
 - 🔑 Chante flies to Aira's → go to Elma's house (across town from Aira's) → Zephyran Ruins [DEV][LYNX].
 - Equip slot 4 [LYNX][DEV]. Aira's stock changes; plain Ferromin leaves her list (still at the forest merchant) [DEV].
 - Fishing unlocked (rod: Plains fisherman) [LYNX][FISH].

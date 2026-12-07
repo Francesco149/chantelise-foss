@@ -650,5 +650,70 @@
   "expr": "sum(s8(sbase+44)==2, s8(sbase+45)==2, s8(sbase+46)==2, s8(sbase+47)==2, s8(sbase+48)==2, s8(sbase+49)==2)",
   "event": true,
   "note": "Silver Gauntlet (item 2, item.txt 002) held: inventory s8 save slot +44..+49 [RD leg08] 1 at f294613 (inv_n 4 -> 5)"
+ },
+ "jelly_hp": {
+  "expr": "f32(0x57fd30 + 0x428)",
+  "status": true,
+  "note": "Electrojelly body hp (actor slot 0 +0x428; type 35 spawned into slot 0 at bossclock 2). [RD leg08b] 3000 at spawn f295755; 0 at f324848"
+ },
+ "jelly_live": {
+  "expr": "s32(0x57fd30 + 0x424)",
+  "event": true,
+  "note": "Electrojelly slot 0 live 1 -> 2 defeated [RD leg08b] f324848 (killing blow 1-red Fire Ball)"
+ },
+ "jelly_type": {
+  "expr": "s32(0x57fd30 + 0x420)",
+  "note": "actor slot 0 type (35 = Electrojelly on map 21) [RD leg08b]"
+ },
+ "jelly_st": {
+  "expr": "s32(0x57fd30 + 2584)",
+  "status": true,
+  "event": true,
+  "note": "Electrojelly AI state (sub_421040): 10 intro, 0 closed (body immune; bubbles/adds/beams), 1 cap open (both arms broken; 510 ticks of jelly_t, no new hazards, body takes sword ~9 and magic) [RD leg08b] code + live"
+ },
+ "jelly_t": {
+  "expr": "s32(0x57fd30 + 2588)",
+  "note": "Electrojelly timer +2588: state 0 = %400 cycle (bubbles hazard 42 at 170..226 every 8, adds type 55 at 190 up to 4 live actors); state 1 = open timer (closes at 510) [RD leg08b]"
+ },
+ "jelly_cyc": {
+  "expr": "s32(0x57fd30 + 2592)",
+  "note": "Electrojelly cycle +2592 (0..899 in state 0, wraps at exactly 900 + side flip): 100 side arm whirl (state 3, 340 t, current 400 t), 500-849 spin, 650 shock beams (hazard 43, one per arm in state 0, lifetime 205); any body hit while +2612 == 8 resets it to 0; counts past 900 in state 1 (then no wrap: no beams / whirl until reset) [RD leg08b]"
+ },
+ "jelly_side": {
+  "expr": "s32(0x57fd30 + 2596)",
+  "note": "Electrojelly side arm index (whirl arm at cyc 100); flips at the 900 wrap [RD leg08b] code"
+ },
+ "arm0": {
+  "expr": "s32(0x57fd30 + 2636)",
+  "status": true,
+  "event": true,
+  "note": "Electrojelly arm 0 state (part at +1732): 0 ok, 1 hit (any melee; -> 2 after 30 t), 2 broken (back to 0 when its timer +2644 >= 600 and cyc < 500), 3 whirl arm; both 2 -> cap opens (jelly_st 1), arms reset 0 [RD leg08b] code + live"
+ },
+ "arm1": {
+  "expr": "s32(0x57fd30 + 2640)",
+  "status": true,
+  "event": true,
+  "note": "Electrojelly arm 1 state (part at +1744), as arm0 (timer +2648) [RD leg08b]"
+ },
+ "kairou": {
+  "expr": "s32(0x9dbe6d4)",
+  "status": true,
+  "event": true,
+  "note": "map 21 riddle counter (script 0x44e7c0, debug text KAIROU): +1 per shock beam (hazard 43, arm i) that Elma jumped over (0x9dbe6c4[i]) and that ran its full 205 ticks (0x9dbe6cc[i]) without hitting her (0x9dbe6bc[i] == 0); >= 3 -> 0x446dd0 chest reveal [RD leg08b] 1 f297627, 3 f298527 (reveal)"
+ },
+ "nocontrol": {
+  "expr": "s32(0x9b273a4)",
+  "note": "map 21 script: 0 while bossclock < 290 (intro, no control) [RD leg08b] code-read"
+ },
+ "saved_msg": {
+  "addr": "0x9e7bf14",
+  "type": "s32",
+  "event": true,
+  "note": "pause menu 'Game Saved' message countdown (60 -> 0; drawn while > 0, 0x46ba50) [RD leg08b] 59 at f330901 after pause > Save"
+ },
+ "st_ch4": {
+  "expr": "u8(sbase + 14287)",
+  "event": true,
+  "note": "story byte save slot +14287: set at the start of the 3rd Ch4 town event (Aira's shop, shop_bg), f329422; the event closes f329681 [RD leg08b]"
  }
 }
