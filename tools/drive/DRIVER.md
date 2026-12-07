@@ -64,7 +64,7 @@ rd fight R [COND] [--time 140] [--reach 6] [--chunk 12] [--hold 50] [--tl 30] [-
                  # --stone-range 60), then lock-on + 1-stone cast searches; sword when none is around. [RD leg06 test] Wetlands:
                  # 5 kills / 80 s, no hp lost (sword only: 1 / 87 s). Pick kinds the enemy is not (same element = 0 damage)
                  # kill COND actors without hp loss: chase + search loop (unreachable slots skipped); loop it
-                 # --max-drop 6: the chase stops when Elise falls > 6 below min(start, target) height (undo, slot skipped;
+                 # --max-drop 6: chase stops (undo, slot skipped) and every search / stone fetch prunes a fall > 6 below min(Elise, target) height;
                  # [RD leg11] void pits); progress lines say `damage N` — "found" = a death OR >= --chunk damage, not a kill
 rd exits R [-v]  # this map's exits / doors: open or locked now, distance, where to walk (tools/drive/exits.json)
 rd status R      rd text R [--at-frame F]      rd eval R EXPR [EXPR..] [--at CK | --at-frame F] [--raw]

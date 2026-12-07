@@ -2057,7 +2057,11 @@ def cmd_fight(a):
         cnt, tot = (f"count(actor, {c})", f"total(actor, a_hp, {c})") if c else ("count(actor)", "total(actor, a_hp)")
         nd = f"nearest_dist(actor, {c})" if c else "nearest_dist(actor)"
         n0, hp0, d, tv, f0, na0, ta0 = r.ev(cnt, "hp", nd, tot, "frame", "count(actor)", "total(actor, a_hp)")
+        # [RD leg12] search / fetch paths also walked off ledges to a lower floor (no hp lost, ~3k f): the same --max-drop floor
+        # (below both Elise and the nearest target) prunes them on any tick
+        ny = r.ev("py", f"at(actor, {'nearest(actor, ' + c + ')' if c else 'nearest(actor)'}, a_y)") if n0 > 0 else (0, 0)
         r.close()
+        dropx = f" or (py < {min(ny) - a.max_drop:.2f})" if a.max_drop > 0 and n0 > 0 else ""
         # [RD leg07] progress = a death / damage over ALL actors: with a height COND an enemy sinking out of the band counted as a kill
         goal = f"count(actor) < {int(na0)} or total(actor, a_hp) <= {ta0 - a.chunk}"
         if n0 == 0:
@@ -2094,7 +2098,7 @@ def cmd_fight(a):
             r = Run(a.run); hp1 = r.ev("hp")[0]; r.close()
             if hp1 < hp0:                                      # [RD leg03b] was undo + an unguarded ".*10": hp ratcheted to 0
                 rd("undo", a.run)                              # approach by search instead (dodges), else skip the slot
-                out = timed_search(a.run, "--goal", f"{nd} <= {a.reach}", "--avoid", f"hp < {hp0}" + avx,
+                out = timed_search(a.run, "--goal", f"{nd} <= {a.reach}", "--avoid", f"hp < {hp0}" + avx + dropx,
                          "--cell", f"(int(px//3), int(pz//3), {cnt})", "--score", f"-{nd}",
                          "--actions", "U*6", "D*6", "L*6", "R*6", "UB*8", "DB*8", "LB*8", "RB*8", ".*6",
                          "--seed", str(random.randint(1, 10 ** 6)), "--time-limit", tl_left(), "--apply")
@@ -2108,7 +2112,7 @@ def cmd_fight(a):
             good = f"o_kind in ({kinds}) and o_y > {OBJ_VOID_Y}"
             r = Run(a.run); top, ns, sd = r.ev(f"stone0 in ({kinds})", f"count(obj, {good})", f"nearest_dist(obj, {good})"); r.close()
             if not top and ns > 0 and sd < a.stone_range and fetch_fails < 2:
-                out = rd("chase", a.run, good, "--pool", "obj", "--avoid", f"hp < {max(hp0 - a.hp_budget, a.hp_floor)}" + avx,
+                out = rd("chase", a.run, good, "--pool", "obj", "--avoid", f"hp < {max(hp0 - a.hp_budget, a.hp_floor)}" + avx + dropx,
                          "--time", f"{max(5.0, min(30.0, left - margin())):.0f}")
                 r = Run(a.run); top, hp1 = r.ev(f"stone0 in ({kinds})", "hp"); r.close()
                 if hp1 < max(hp0 - a.hp_budget, a.hp_floor):
@@ -2117,7 +2121,7 @@ def cmd_fight(a):
                 print(f"f{int(f0)} stone fetch ({good}, {sd:.0f} away): " + ("on top" if top else "missed"), flush=True)
                 continue
             if top:
-                out = timed_search(a.run, "--goal", goal, "--avoid", f"hp < {max(hp0 - a.hp_budget, a.hp_floor)}" + avx,
+                out = timed_search(a.run, "--goal", goal, "--avoid", f"hp < {max(hp0 - a.hp_budget, a.hp_floor)}" + avx + dropx,
                                    "--cell", f"(int(px//3), int(pz//3), stones, lock >= 0)", "--score", f"-{tot} - 3*{nd}",
                                    "--actions", *MAGIC_ACTIONS, "--seed", str(random.randint(1, 10 ** 6)), "--hold", str(min(a.hold, 25)),
                                    "--time-limit", tl_left(), "--apply")
@@ -2128,7 +2132,7 @@ def cmd_fight(a):
                     f_floor = int(f1)
                 continue
         best = fails >= a.tries
-        out = timed_search(a.run, "--goal", goal, "--avoid", f"hp < {max(hp0 - a.hp_budget, a.hp_floor)}" + avx,
+        out = timed_search(a.run, "--goal", goal, "--avoid", f"hp < {max(hp0 - a.hp_budget, a.hp_floor)}" + avx + dropx,
                  "--cell", f"(int(px//3), int(pz//3), {cnt}, int({tot})//5)", "--score", f"-{tot} - 3*{nd}",
                  "--actions", *(a.actions or FIGHT_ACTIONS), "--seed", str(random.randint(1, 10 ** 6)), "--hold", str(a.hold),
                  "--time-limit", tl_left(), "--settle", str(a.hold), "--apply-best" if best else "--apply")
