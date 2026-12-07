@@ -54,7 +54,8 @@ rd chase R [COND] [--within 2.5] [--every 10] [--max 1200] [--stall 1 --stall-ti
                  # still no progress → "stalled on slot I" (unreachable), exit 3
                  # --pool obj: to the nearest field object instead (`rd chase R "o_kind <= 3" --pool obj`); presses `A .*8` on
                  # arrival and reports the count before / after (stones need A; --no-pick skips it)
-rd fight R [COND] [--time 140] [--reach 6] [--chunk 12] [--hold 40] [--tl 30] [--tries 4] [--actions SPEC ..]
+rd fight R [COND] [--time 140] [--reach 6] [--chunk 12] [--hold 40] [--tl 30] [--tries 4] [--actions SPEC ..] [--hp-budget N] [--avoid E]
+                 # --time is a hard wall cap now (no step started with < 12 s left; chase nav / search limits cut to fit); --hp-budget N = hp each kill search may lose
                  # kill COND actors without hp loss: chase + search loop (unreachable slots skipped); loop it
 rd exits R [-v]  # this map's exits / doors: open or locked now, distance, where to walk (tools/drive/exits.json)
 rd status R      rd text R [--at-frame F]      rd eval R EXPR [EXPR..] [--at CK | --at-frame F] [--raw]

@@ -1958,7 +1958,7 @@ def cmd_fight(a):
     t0, f_start, fails, kills = time.time(), r.movie.frame, 0, 0
     f_floor = f_start
     def tl_left():                                             # [RD leg03b] --time overran to ~290 s: cap each search
-        return f"{max(5.0, min(a.tl, a.time - (time.time() - t0))):.0f}"   # by what is left of it
+        return f"{max(5.0, min(a.tl, a.time - (time.time() - t0) - 8)):.0f}"   # by what is left of it
     c0 = sel()
     n_start = int(ev(f"count(actor, {c0})" if c0 else "count(actor)")[0])
     r.close()
@@ -1973,9 +1973,14 @@ def cmd_fight(a):
         if n0 == 0:
             why = "none left" + (f" (skipped unreachable slots {sorted(skip)})" if skip else "")
             break
+        left = a.time - (time.time() - t0)
+        if left < 12:                                          # [RD leg04b] --time overran ~100 s: no new step it can't finish
+            why = "time"
+            break
         if d > a.reach:
             r = Run(a.run); i0 = int(r.ev(f"nearest(actor, {c})" if c else "nearest(actor)")[0]); r.close()
-            out = rd("chase", a.run, *([c] if c else []), "--within", str(a.reach), "--max", "400", "--avoid", f"hp < {hp0}" + avx)
+            out = rd("chase", a.run, *([c] if c else []), "--within", str(a.reach), "--max", "400", "--avoid", f"hp < {hp0}" + avx,
+                     "--nav-time", f"{max(5.0, min(40.0, left - 8)):.0f}")
             m = re.search(r"stalled on slot (\d+)", out)
             if m:
                 skip.add(int(m.group(1)))
@@ -1999,7 +2004,7 @@ def cmd_fight(a):
                       + ("found" if "found: true" in out else "failed: slot skipped"), flush=True)
             continue
         best = fails >= a.tries
-        out = rd("search", a.run, "--goal", f"{cnt} < {int(n0)} or {tot} <= {tv - a.chunk}", "--avoid", f"hp < {hp0}" + avx,
+        out = rd("search", a.run, "--goal", f"{cnt} < {int(n0)} or {tot} <= {tv - a.chunk}", "--avoid", f"hp < {hp0 - a.hp_budget}" + avx,
                  "--cell", f"(int(px//3), int(pz//3), {cnt}, int({tot})//5)", "--score", f"-{tot} - 3*{nd}",
                  "--actions", *(a.actions or FIGHT_ACTIONS), "--seed", str(random.randint(1, 10 ** 6)), "--hold", str(a.hold),
                  "--time-limit", tl_left(), "--settle", str(a.hold), "--apply-best" if best else "--apply")
@@ -3054,6 +3059,8 @@ def main():
     p.add_argument("--hold", type=int, default=40); p.add_argument("--tl", type=float, default=30, help="search --time-limit")
     p.add_argument("--tries", type=int, default=4); p.add_argument("--actions", nargs="+")
     p.add_argument("--avoid", help="extra BAD condition for every chase / search (or-ed with hp loss), e.g. 'py < 15' [RD leg04]")
+    p.add_argument("--hp-budget", type=float, default=0, help="hp each kill search may lose (default 0); [RD leg04b] 2-3 got "
+                   "2-3 kills per 10-30 s where 0 got 0-1 per 90 s")
     p.set_defaults(fn=cmd_fight)
     p = sp.add_parser("exits", help="the current map's exits / doors (open or locked, distance, where to walk)"); p.add_argument("run")
     p.add_argument("-v", "--verbose", action="store_true"); p.set_defaults(fn=cmd_exits)
