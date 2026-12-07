@@ -181,9 +181,21 @@ replays the whole prefix (~3 min) each time; (3) `search` "found: false, 1 cell"
 stones-used cap for finisher searches; (5) no `rd actors` / `rd objs` list; (6) `nav --show` flattens heights; (7) `scan` / `eval --at`
 far back slow. Open: opener of kind 7 / 8 chests (which spells are magic types 2 / 3 / 4 / 22 / 25 / 27?), map 14 script + crab spawn.
 
-★ **Next: leg 5c — Volcanic Crab** (from `leg-05b-ignan`, Mural Room `map` 14, **hp 17 / 30, 2 stones**): RE the map-14 script / boss
-state first (spawn, body hp, weak spot: `bosses.md` #2 CONFLICT face vs behind pincers; knock into the 4 lava pits → upside down).
-Before it: tool gaps (1), (3), (5).
+**Leg 5c accepted — Ch2 done** (2026-12-07): `tests/scenarios/leg-05c-crab` (from `leg-05b-ignan`, 215,649 f): Volcanic Crab spawned
+f182914 (type 34, 3750 hp, slot `0x9dbe694`) → **4-pit riddle** f192367 (hidden-chest reveal; chest not found) → **crab defeated** f211965 →
+town, **Ch3** (Elma) f215552. End: hp 30 / 30, money 2950, 0 stones, inventory Wooden Shield ×2 + item 40 (source not traced). Driver
+check PASS + verify MATCH; orchestrator re-ran check PASS + verify MATCH (sem 3eb94ca7). Weak-spot CONFLICT settled: **face only**
+(±54° front cone, FUN_00438480); crab numbers → `bosses.md` Gaps; names `crabslot crab_* pits st_ch3 sarmor` → `vars.json`; `face` confirmed.
+Leg-5c tool gaps (driver): (1) `search -j N` replays from boot per worker (3–4 min at 185k frames before searching); (2) a `search
+--time-limit 50` hung > 10 min (rhost 66 % CPU) and left a bad movie tail (driver killed its client, `rd stop`, `rewind`); (3) checkpoints
+don't survive a session restart → `eval --at` / `--at-frame` / `rewind` replay from boot (~230 s); (4) expression limit 598 tokens blocks
+compound goals over long named vars; (5) `chase --pool obj` has no hit avoidance; dash + A (`DAB`) picks stones up silently (reorders the
+stack); (6) no `round()`. Open: the Mural Room chest (prop pool still shows map 13's chest: not reset per map?), item 40's source,
+Strongarm Band reward.
+
+★ **Next: tool gaps** (2) search hang (root-cause first: it corrupts a run), (1) / (3) session-restart cost (persistent checkpoints or
+-j workers forking from the live savestate), then **leg 6** (Ch3 town as Elma: Aira's event (missable), church scene, → Aquan Ruins
+Wetlands; `walkthrough.md` "Ch3 town").
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),
