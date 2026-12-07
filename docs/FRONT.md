@@ -193,9 +193,17 @@ compound goals over long named vars; (5) `chase --pool obj` has no hit avoidance
 stack); (6) no `round()`. Open: the Mural Room chest (prop pool still shows map 13's chest: not reset per map?), item 40's source,
 Strongarm Band reward.
 
-★ **Next: tool gaps** (2) search hang (root-cause first: it corrupts a run), (1) / (3) session-restart cost (persistent checkpoints or
--j workers forking from the live savestate), then **leg 6** (Ch3 town as Elma: Aira's event (missable), church scene, → Aquan Ruins
-Wetlands; `walkthrough.md` "Ch3 town").
+Leg-5c gaps (2) / (3) fixed (2026-12-07): **search hang** chain (driver's account: `--avoid "hp < 9"`, a path applied ending at hp 4,
+movie written 10 min before the kill, rhost busy): (a) explore tested the goal **before** the avoid on each tick → a goal met on the tick
+a hit lands was accepted (`rh_live.c`: avoid first now); (b) a search whose `--avoid` already holds at the start now refuses at once;
+(c) the 10 min itself = the revert / undo after a re-anchor: an explore re-anchors when D > 12000 pages, which **dropped every savestate**
+(undo, checkpoints) → replays from boot. Now **savestates survive a re-anchor** (`rh_snap.c snaps_rebase`: sparse form relative to the
+new base; epoch only moves if one had to be dropped): tested on wine headless across a map load (4423 pages) and the boss → town teardown
+(10262 pages, 40 decommits): restore sem equal, same inputs → same end sem, over 2 re-anchors; `--snap-test` PASS. Still open: (1) `-j N`
+workers replay from boot; (4) expression limit; (5) chase hit avoidance; (6) `round()`.
+
+★ **Next: leg 6** (Ch3 town as Elma: Aira's event (missable), church scene, → Aquan Ruins Wetlands; `walkthrough.md` "Ch3 town"), from
+`leg-05c-crab`. Before / alongside: `-j N` workers forking from the live savestate instead of a boot replay.
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),
