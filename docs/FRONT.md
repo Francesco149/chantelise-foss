@@ -253,8 +253,15 @@ bubble already must hit (`--hold` 12–30 missed some); `nav` refused the sloped
 the driver drove the fight with ad-hoc /tmp loops (a proper scripted loop tool is missing). Open: Fire Wall damage, closed-body damage
 (lead: needs the matching arm broken), beam damage, 3 green casts that read 0.
 
-★ **Next: leg 9** (`tools/drive/tasks/leg-09-town-zephyr.md`) — **first leg from `save:da9f18de51aec3d2`** (title → load → town ~1k frames
-instead of 331k): Ch4 town (Elma's house, 4th slot = Silver Gauntlet) → Zephyran Ruins Forest of Miasma (`map` 23) → Emperor-Bug's Tomb.
+**Leg 9 accepted — first save-chained leg** (2026-12-07): `tests/scenarios/leg-09-town-zephyr` (from `save:da9f18de51aec3d2`, 14,007 f): town
+f277 → Elma's letter (`st_elma4`, `st_zephyr`) f910 → Silver Gauntlet in slot 4 (Attack 64) f2841 → Forest of Miasma (`map` 23) f3250 → hives f9610
+→ clear f13476 → Emperor-Bug's Tomb (`map` 24) f13967. **Speed**: `rd new` 0.7 s, check ~5 s, verify 17 s (was ~5 min each at 331k frames).
+Ch4 playable = Elise + Chante. ⚠ End **hp 4 / 52** (per-search `--hp-budget` added up) → `fight --hp-floor N` added. Driver check PASS + verify
+MATCH; orchestrator re-ran both (sem f77d53ec), f14007 looked at. Gaps: no Attack readout as named state; `walk` to an edge exit stalls at
+the wall (fall back to `nav --leave`); pause ignored ~30 ticks after the shop; fight can't see a hit already in flight.
+
+★ **Next: leg 10** (`tools/drive/tasks/leg-10-zephyr.md`): hp refill via town (what refills it; Story Mode stage choice), a fresher save, then
+Emperor-Bug's Tomb → The Windmill Bridge.
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),
