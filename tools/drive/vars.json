@@ -522,6 +522,61 @@
  "face": {
   "addr": "0x9c48ee4",
   "type": "f32",
-  "note": "LEAD: player facing angle (rad). [orchestrator 2026-12-07 ram diff, run t5gap map 13] -0 facing after U, 1.5708 after L*2 (walked -x under that camera); one turn only: confirm the convention (0 = +z?, sign) before a `face` helper uses it"
+  "note": "player facing angle (rad); movement / push direction = (sin face, cos face) [RD leg05c] confirmed by the crab push direction; first seen 2026-12-07 ram diff (-0 -> 1.5708 on a turn)"
+ },
+ "crabslot": {
+  "addr": "0x9dbe694",
+  "type": "s32",
+  "note": "Mural Room (mapscript 15, sub_44E070) boss slot: the type-34 Volcanic Crab spawns into it at bossclock 300 [RD leg05c] value 1 live; the Golem used 0x9dbe618"
+ },
+ "crab_hp": {
+  "expr": "f32(0x57fd30 + 2848 * s32(0x9dbe694) + 0x428)",
+  "status": true,
+  "note": "Volcanic Crab hp (3750 = type table 3000 x 1.25) [RD leg05c]"
+ },
+ "crab_live": {
+  "expr": "s32(0x57fd30 + 2848 * s32(0x9dbe694) + 0x424)",
+  "event": true,
+  "note": "crab 1 live -> 2 defeated (f211965) [RD leg05c]"
+ },
+ "crab_st": {
+  "expr": "s32(0x57fd30 + 2848 * s32(0x9dbe694) + 2584)",
+  "event": true,
+  "note": "crab AI state: 0 approach, 1/2 pincer strikes, 3 body swing, 4 bubbles, 5 eruption, 6 pit (upside-down 180 ticks, then 120 to right itself), 9 stagger, 10 intro [RD leg05c] AI code 0x423xxx-0x424xxx + live"
+ },
+ "crab_sub": {
+  "expr": "s32(0x57fd30 + 2848 * s32(0x9dbe694) + 2592)",
+  "note": "crab AI sub-state [RD leg05c]"
+ },
+ "crab_t": {
+  "expr": "s32(0x57fd30 + 2848 * s32(0x9dbe694) + 2588)",
+  "note": "crab AI state timer [RD leg05c]"
+ },
+ "crab_face": {
+  "expr": "f32(0x57fd30 + 2848 * s32(0x9dbe694) + 1052)",
+  "note": "crab facing (actor +1052 = atan2(dx, dz)); body hits count only within +-54 deg of it (FUN_00438480) [RD leg05c]"
+ },
+ "crab_hitc": {
+  "expr": "s32(0x57fd30 + 2848 * s32(0x9dbe694) + 1080)",
+  "note": "actor hit counter (~3 quick hits -> stagger + push ~18 along Elise's facing) [RD leg05c] traced live"
+ },
+ "crab_stag": {
+  "expr": "s32(0x57fd30 + 2848 * s32(0x9dbe694) + 1072)",
+  "note": "actor stagger timer [RD leg05c] traced live"
+ },
+ "pits": {
+  "expr": "s32(0x9dbe6bc) + s32(0x9dbe6c0) + s32(0x9dbe6c4) + s32(0x9dbe6c8)",
+  "event": true,
+  "note": "Mural Room pit flags 0x9dbe6bc[4] (pits (+-28, -27) / (+-28, 24)): 4 -> sub_446DD0 hidden-chest reveal (once-byte 0x9b272e8[15]) [RD leg05c] f192367"
+ },
+ "st_ch3": {
+  "expr": "u8(sbase + 14277)",
+  "event": true,
+  "note": "story byte: Ch3 start town events done (set at the last town event close) [RD leg05c] f215552"
+ },
+ "sarmor": {
+  "addr": "0x9c48e1c",
+  "type": "s32",
+  "note": "Super Armor timer (1800 ticks; halves damage taken) [RD leg05c] live + code"
  }
 }

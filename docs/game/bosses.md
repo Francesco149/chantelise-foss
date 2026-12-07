@@ -47,5 +47,13 @@ General
 
 ## Gaps
 - Boss HP / damage numbers: none sourced → rhost ([RD leg03b] Golem done, row 1).
-- Volcanic Crab weak-spot CONFLICT; last-form DEF-vs-MDEF CONFLICT → settle in a leg.
+- ~~Volcanic Crab weak-spot CONFLICT~~ settled [RD leg05c]: **face only** — body hits count only within ±54° of the crab's facing
+  (FUN_00438480); shell and the 6 part spheres (pincers, legs) take 0. "Behind the pincers" = the same front cone.
+  [RD leg05c] 3750 hp, Def 80 / MDef 250; sword 1–5 at Atk 24; water ×2: blue 45 (flipped 80), blue+red 121 (286), Icicle Edge (2 blue)
+  ~310 (620), Blitz (2 green, range < ~16) 91–104 (~200), blue+green 8, red+red 23. Elise casts ≤ 2 stones in Ch2. ~3 quick front hits
+  stagger it and push ~18 along Elise's facing; below y −10 it drops into the nearest pit ((±28, −27) / (±28, 24)): no damage, upside-down
+  180 ticks (every side hittable, ×2), rights itself over 120. No adds in this room (the add spawner needs a type-29 actor): stones only
+  from the 30 % drop per landed damaging hit. Its hits at Def 43: pincer 8, bubbles 10, eruption lava 11 (Super Armor halves: 4). All 4 pits
+  → hidden-chest reveal (f192367); the chest was not found (Strongarm Band unconfirmed).
+- Last-form DEF-vs-MDEF CONFLICT → settle in a leg.
 - [DEV] is JP v1: EN v1.x may differ in rewards / tuning.

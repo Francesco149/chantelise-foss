@@ -207,6 +207,9 @@ Room (boss) → Colliseum (hidden).
    prop loop, lead) only to a **magic object** of type 2 / 3 / 4 / 22 / 25 / 27 hitting it above its base, 1 hp, item via
    0x437ef0. Exit: drop through the north-corridor gap at (−10, 172) → corridor at h 9.2 → north, `pz > 248` → `map` 14.
 6. 🔑 Mural Room: **Volcanic Crab** (bosses.md #2). Story: Elma appears at the mural; Elise collapses [EXE].
+   [RD leg05c] `map` 14 (mapscript 15, `sub_44E070`): intro to bossclock 519, crab (type 34) spawned f182914 → 4 pits f192367 →
+   killed f211965 (2-green Blitz) → town, Ch3 (Elma playable) f215552. Numbers: bosses.md Gaps. Item 40 appeared in the inventory
+   during the fight (source not traced).
 7. Colliseum (hidden): giant versions of known enemies [LYNX].
 
 ## Ch3 town — play as Elma
