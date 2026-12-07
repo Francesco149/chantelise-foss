@@ -37,3 +37,14 @@ Finish: `rd check leg05 tools/drive/tasks/leg-05-ignan.md` PASS → `rd verify l
 (do not file: the orchestrator files `rd file leg05 leg-05-ignan`). Report: runs, frames, each step's frame, named state,
 end stats (hp / maxhp / money / items / equipment / stones), looks, guide corrections (`[RD leg05]` lines), exits / chests
 `rd exits` lacks or gets wrong, what the tool lacked.
+
+## Result (driver, 2026-12-07) — split at Halls of Flame arrival
+Run `leg05` (from `leg-04b-ignan` f133180) → end f155816 (map 13 arrival f155776 + 40). Step 1 f154038 (`clear` 2, `banner` 240),
+step 2 f155776. hp 30 / 30, money 2280, 6 stones, equip Wooden Shield ×2. Split here: map 13 = full clear of 35 actors
+(12 skeletons type 38, 14 eyeballs type 39, 8 type 44, knight type 36 250 hp) before `pz > 248` opens → leg05b.
+Names (run vars): `fb_phase` 0x9dbe720 (map-12 script phase: 0 → 1 giant fireball spawn when no non-type-24 actor is live and
+hypot(px, pz) < 30; 2 after 120 ticks; clear only in 2), `fb_t0` 0x9dbe724, `gate12` (prop 0x9dbe718 state, 1 = exit open),
+`lock` 0x9c48ee0, `chest_reveal` 0x9b273f8 (hidden-chest reveal countdown 120, Elise frozen).
+For leg05b (map 13, script 0x4501a0): forward `pz > 248` after `clear` (clamped 248 before); back `pz < -15`. Winged Boots =
+9 checkpoint flags 0x9dbe6bc[9] (table 0x529fc4, all at y 22: (70,23) (92,106) (83,167) (29,163) (2,163) (-90,163) (-90,83)
+(-53,25) (-13,86)), each set within 10 xz / 10 height; ALL reset on any tick with held == 0 or py < 20; 9 set → 0x446dd0.

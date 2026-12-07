@@ -176,10 +176,26 @@ Room (boss) → Colliseum (hidden).
    (−31..−36, −68..−71), 1 at (7, −91)) do **not** block the exit; forward edge `pz > 106` after the clear → `map` 12.
 4. Entrance to the Ruins: skeleton piles on both landings (3 flights up); after all dead a **giant fireball** spawns
    mid-room [LYNX].
+   [RD leg05] `map` 12, 37 actors: eyeballs type 39 ×9 (106 hp, fly at y 5–6), type 17 ×9 (100), fireballs 41 ×2,
+   skeletons 38 ×16 (100: 7 per landing at h 18.8 + 1 on each upper ledge (±33, h 33.9, 107)), shell enemy 24 ×1 (75).
+   The arrival 16-hp hit = eyeball fire projectile (hazard kind 14, ~0.3 u/tick); jump attack 21 per hit on eyeballs.
+   Skeletons: sword to ≤ 45 hp, then any 1-stone cast finishes (magic kills drop stones); 1-stone red = short flame ~3.5
+   ahead (face the target: lock-on does not turn Elise). Fireballs 41: green 1-stone cast 94–95, death blast hits at 8.9
+   (−4), not at ~14. Stair rails x ±5.13: landings by jumping the rails; upper ledges by jumping E/W from the top (h 32.3).
+   Giant fireball (type 46, 625 hp) spawns at (0, 10, 0) when only type-24 actors are left **and** Elise is within 30 of
+   the centre (`fb_phase` 0 → 1 → 2 after 120 ticks; clear only in 2): red+green 2-stone cast 115, locked on from ~11.
+   Shell enemy (type 24, (−11, 18.7, 123), not counted for the clear): its death reveals a hidden chest (prop kind 8 at
+   (−35.8, −67.2), y −8.25; not opened — Standard Charm per guides). 3 heal drops on the landings. Exit gate prop opens
+   with the clear (`gate12`); forward edge `pz > 140`. `boss_live` here = an eyeball's slot (no boss).
 5. Halls of Flame: ⚠ armored knight — only its back is vulnerable (slip behind as it raises the sword); upper floor
    ghouls (hittable only when opaque); ⚠ 3 floor gaps on the north corridor; exit = drop into the rightmost gap
    [LYNX]. 💎 hidden: one non-stop lap of the upper corridor → **Winged Boots** (air-dash; many later chests need
    it) [LYNX][WUR][NEO].
+   [RD leg05] `map` 13, 35 actors: skeletons 38 ×12, eyeballs 39 ×14, type 44 ×8 (?), knight 36 ×1 (250 hp). The clear
+   needs every actor dead (no type excluded); forward `pz > 248` after it. Winged Boots (script 0x4501a0, code-read):
+   9 checkpoint flags 0x9dbe6bc[9] (table 0x529fc4, all at y 22, each within 10 xz / 10 height); every flag resets on
+   any tick with no button held or `py < 20` → "non-stop" = some button held every tick on the upper floor; 9 set →
+   0x446dd0.
 6. 🔑 Mural Room: **Volcanic Crab** (bosses.md #2). Story: Elma appears at the mural; Elise collapses [EXE].
 7. Colliseum (hidden): giant versions of known enemies [LYNX].
 

@@ -496,5 +496,27 @@
  "chest_open_map": {
   "expr": "u8(sbase + 14036 + map)",
   "note": "per-map chest-opened byte (save slot +14036 + map) [RD leg04b] code-read (decompile ~l47769); only seen 0"
+ },
+ "fb_phase": {
+  "addr": "0x9dbe720",
+  "type": "s32",
+  "event": true,
+  "note": "Entrance to the Ruins (map 12) script phase (0x44fbe0): 0 -> 1 when no non-type-24 actor is live and hypot(px, pz) < 30 (spawns the giant fireball, type 46, 625 hp, at (0, 10, 0)); 2 after a 120-tick cutscene; the stage clears only in 2. [RD leg05] code-read; live 2 at f151503"
+ },
+ "fb_t0": {
+  "addr": "0x9dbe724",
+  "type": "s32",
+  "note": "map-12 script: tick fb_phase entered 1 [RD leg05] code-read"
+ },
+ "gate12": {
+  "expr": "s32(0x9ce398c + 668 * s32(0x9dbe718))",
+  "event": true,
+  "note": "map-12 exit gate prop state (prop index at 0x9dbe718, prop stride 668, state +0): 1 = open; forward edge pz > 140 only then [RD leg05] 1 right after the clear"
+ },
+ "chest_reveal": {
+  "addr": "0x9b273f8",
+  "type": "s32",
+  "event": true,
+  "note": "hidden-chest reveal countdown (120 -> 0, Elise frozen while > 0) [RD leg05] 101 -> 0 f149583..f149683 after the map-12 shell enemy (type 24) died"
  }
 }

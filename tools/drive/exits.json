@@ -329,5 +329,83 @@
     "note": "[RD leg04b] code-read: clear with all 4 barrels intact (3 at (-31..-36, -68..-71), 1 at (7, -91)), then break one"
    }
   ]
+ },
+ "12": {
+  "name": "Ignan Ruins 4 Entrance to the Ruins (stage 2-4)",
+  "script": "0x44fbe0 (0x4406b0 case 13)",
+  "exits": [
+   {
+    "kind": "edge",
+    "when": "pz > 140",
+    "walk": [
+     0,
+     143
+    ],
+    "to": "map 13",
+    "open": "s32(0x9ce398c + 668 * s32(0x9dbe718)) == 1",
+    "note": "code-read: gate prop index 0x9dbe718 (state +0 == 1 = open; script sets its +612 at the clear, the prop then opens); pz clamped to 125 while closed. Clear = clear 2 (banner 240) once fb_phase (0x9dbe720) == 2 and no non-type-24 actor live; fb_phase 0 -> 1 needs no non-24 actor and Elise within 30 (xz) of (0, 0): spawns the giant fireball (type 46) at (0, 10, 0), 120-tick cutscene, then 2"
+   },
+   {
+    "kind": "edge",
+    "when": "pz < -100",
+    "walk": [
+     0,
+     -104
+    ],
+    "to": "map 11 (far end)",
+    "open": "practice == 0",
+    "note": "code-read"
+   }
+  ],
+  "chests": [
+   {
+    "at": [
+     -35.8,
+     -8.25,
+     -67.2
+    ],
+    "kind": "prop 8 hidden (prop index 0x9dbe608)",
+    "note": "[RD leg05] revealed (state 3 -> 0) the tick the last type-24 actor (shell enemy, 75 hp, (-11, 18.7, 123), crevice right of the stair top) died to a 1-stone cast (f149549); script calls 0x446dd0 when no type-24 actor is live. Not opened (Standard Charm per guides)"
+   }
+  ]
+ },
+ "13": {
+  "name": "Ignan Ruins 5 Halls of Flame (stage 2-5)",
+  "script": "0x4501a0 (0x4406b0 case 14)",
+  "exits": [
+   {
+    "kind": "edge",
+    "when": "pz > 248",
+    "walk": [
+     0,
+     251
+    ],
+    "to": "map 14",
+    "open": "clear != 0",
+    "note": "code-read: pz clamped to 248 before the clear (clear = 1, banner 120, when no actor is live after bossclock 60)"
+   },
+   {
+    "kind": "edge",
+    "when": "pz < -15",
+    "walk": [
+     0,
+     -19
+    ],
+    "to": "map 12 (far end)",
+    "open": "practice == 0",
+    "note": "code-read"
+   }
+  ],
+  "chests": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "kind": "hidden (0x446dd0)",
+    "note": "code-read: 9 checkpoints (table 0x529fc4: (70,22,23) (92,22,106) (83,22,167) (29,22,163) (2,22,163) (-90,22,163) (-90,22,83) (-53,22,25) (-13,22,86); x,y,z) each set when within 10 (xz) and 10 (height) of Elise; all 9 flags (0x9dbe6bc[9]) -> 0x446dd0 (hidden chest = Winged Boots per guides). Every flag resets on any tick with no button held (held == 0) or py < 20. Chest position: prop 0x9dbe608, not read yet"
+   }
+  ]
  }
 }
