@@ -49,13 +49,15 @@ rd nav R X Z [--tol 1.5] [--avoid E] [--time-limit 60] [--hp-cost 30] [--jump]  
 rd nav R X Z --y Y [--ytol 1] [--grounded] [--jump]   # also arrive at height Y (ledge / upper floor), standing (vy == 0)
 rd nav R X Z --leave       # a map change = arrival (goal past an exit edge); best-effort "nearest node" is always a standing one
 rd nav R --show [X Z]      rd nav R --learn RUN|SCENARIO [--lo F --hi F]          # the learned map (ASCII) / learn from play
-rd chase R [COND] [--within 2.5] [--every 10] [--max 1200] [--stall 1 --stall-ticks 120] [--add MASK] [--until E] [--avoid E] [--no-nav]
+rd chase R [COND] [--within 2.5] [--every 10] [--max 1200] [--stall 1 --stall-ticks 120] [--add MASK] [--until E] [--avoid E] [--no-nav] [--time S]
                  # to the nearest live actor; a wall in the way (learned map, or a stall) → one `rd nav` per slot;
                  # still no progress → "stalled on slot I" (unreachable), exit 3
                  # --pool obj: to the nearest field object instead (`rd chase R "o_kind <= 3" --pool obj`); presses `A .*8` on
-                 # arrival and reports the count before / after (stones need A; --no-pick skips it)
-rd fight R [COND] [--time 140] [--reach 6] [--chunk 12] [--hold 40] [--tl 30] [--tries 4] [--actions SPEC ..] [--hp-budget N] [--avoid E]
-                 # --time is a hard wall cap now (no step started with < 12 s left; chase nav / search limits cut to fit); --hp-budget N = hp each kill search may lose
+                 # arrival and reports the count before / after (stones need A; --no-pick skips it); steps onto the object first
+                 # (≤ 20 ticks: stones on stair steps missed A at 2.5); --time S = wall cap (nav fallbacks shrink to fit)
+rd fight R [COND] [--time 140] [--reach 6] [--chunk 12] [--hold 50] [--tl 30] [--tries 4] [--actions SPEC ..] [--hp-budget N] [--avoid E]
+                 # --time = hard wall cap (margin = refine 6 s + the worst measured search overrun, ≥ 12 s; chase gets --time too);
+                 # --hp-budget N = hp each kill search may lose
                  # kill COND actors without hp loss: chase + search loop (unreachable slots skipped); loop it
 rd exits R [-v]  # this map's exits / doors: open or locked now, distance, where to walk (tools/drive/exits.json)
 rd status R      rd text R [--at-frame F]      rd eval R EXPR [EXPR..] [--at CK | --at-frame F] [--raw]
@@ -64,6 +66,8 @@ rd ram R list | read VA [NBYTES] | dwords VA [N] | str VA [N] | define NAME --ad
 rd ram R mark ; (act) ; rd ram R diff [--lo VA --hi VA] [--save NAME] [--minus NAME] [--show N]
 rd ck R save NAME | load NAME | list      rd undo R      rd rewind R --to F
 rd search R --goal EXPR --cell "(a, b)" [--avoid EXPR] [--actions SPEC ..] [--time-limit S] [--apply] [-j N]
+                 # --apply: a path whose end state has --avoid true (left the map, a hit landed) is undone (exit 1); a path that
+                 # ends with buttons held prints ⚠ (a held C casts on the next release: release on purpose)
             [--score EXPR [--apply-best [--settle N]]] [--hold N [--hold-actions SPEC ..]] [--leave]
 rd look R [--at F,F]      rd strip R --from F --to F [--every N]       # PNGs: Read them (a map-change frame is black: +40 ticks)
 rd verify R [--real]      rd check R TASK.md      rd lint TASK.md --on RUN..

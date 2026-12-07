@@ -1499,7 +1499,14 @@ def cmd_chase(a):
     r.push_undo()
     hist = []                                                  # (frame, slot, distance): stall = same slot, no progress
     navved = set()
+    t_end = time.time() + a.time if a.time else None           # [RD leg05] fight's --time: nav fallbacks fit what is left
+    def nav_tl():
+        return a.nav_time if t_end is None else max(3.0, min(a.nav_time, t_end - time.time() - 3))
+    i = -1
     while r.movie.frame - f0 < a.max:
+        if t_end is not None and time.time() > t_end:
+            why = "time"
+            break
         i = int(r.ev(sel)[0])
         if i < 0:
             why = "no target left"
@@ -1509,9 +1516,14 @@ def cmd_chase(a):
         if d < a.within:
             why = f"within {a.within} of slot {i} (type {int(ty)}, distance {d:.2f}, height {dy:+.1f})"
             if pool == "obj" and not a.no_pick:                # [RD leg04b] stones need an `A` press; walking over one doesn't
-                n0 = r.ev(f"count({pool}, {cond})" if cond else f"count({pool})")[0]
-                r.play("A .*8", avoid=avoid, quiet=True, undo=False)
-                n1 = r.ev(f"count({pool}, {cond})" if cond else f"count({pool})")[0]
+                cn = f"count({pool}, {cond})" if cond else f"count({pool})"
+                n0 = r.ev(cn)[0]
+                # [RD leg05] A at 2.5 missed stones lying on stair steps (y 0.4-2 up): step onto it first (≤ 20 ticks), then A
+                r.play(f"{{walk({tx}, {tz})}}*20", until=f"hypot(({tx}) - px, ({tz}) - pz) < 0.6 or {cn} < {int(n0)}",
+                       avoid=avoid, quiet=True, undo=False)
+                if r.ev(cn)[0] >= n0:
+                    r.play("A .*8", avoid=avoid, quiet=True, undo=False)
+                n1 = r.ev(cn)[0]
                 why += f"; pressed A: {int(n0)} → {int(n1)} left" + ("" if n1 < n0 else " (not picked up: closer / again?)")
             break
         if not a.no_nav and i not in navved and d > 2 * a.within:
@@ -1519,7 +1531,7 @@ def cmd_chase(a):
             gd = nav_detour(map0, tx, tz, px_, pz_, tol=max(a.within, 1.5))
             if gd:                                             # the learned graph says a wall is in the way: nav first
                 navved.add(i)
-                ok, msg = nav_to(r, tx, tz, tol=max(a.within, 1.5), avoid=a.avoid, time_limit=a.nav_time)
+                ok, msg = nav_to(r, tx, tz, tol=max(a.within, 1.5), avoid=a.avoid, time_limit=nav_tl())
                 print(f"  chase: the learned map routes around to slot {i} ({gd:.0f} ticks vs straight {d / NAV_SPEED:.0f}): "
                       f"nav → ({tx:.1f}, {tz:.1f}): {msg}", flush=True)
                 hist = []
@@ -1528,7 +1540,7 @@ def cmd_chase(a):
         old = [h for h in hist if h[0] <= r.movie.frame - a.stall_ticks]
         if old and old[-1][2] - d < a.stall and not a.no_nav and i not in navved:
             navved.add(i)                                      # [owner 2026-12-06] once per slot: route to where it is now
-            ok, msg = nav_to(r, tx, tz, tol=max(a.within, 1.5), avoid=a.avoid, time_limit=a.nav_time)
+            ok, msg = nav_to(r, tx, tz, tol=max(a.within, 1.5), avoid=a.avoid, time_limit=nav_tl())
             print(f"  chase: straight line stalled on slot {i}: nav → ({tx:.1f}, {tz:.1f}): {msg}", flush=True)
             hist = []
             continue
@@ -1547,9 +1559,13 @@ def cmd_chase(a):
             m, sc, ev = r.ev("map", "scene", "event")
             why = "map changed" if m != map0 else f"scene changed → {int(sc)}" if sc != sc0 else "event started" if (ev and not ev0) else "avoid"
             break
+    if why == "max ticks" and i >= 0:                          # [RD leg05] the last step ended inside --within: say so
+        d = r.ev(f"at({pool}, {i}, hypot({fx} - px, {fz} - pz))")[0]
+        if d < a.within:
+            why = f"within {a.within} of slot {i} at the tick limit (distance {d:.2f}; not picked up: run chase again)"
     print(f"chase {cond or 'any actor'}: {why} after {r.movie.frame - f0} ticks  " + r.status_line())
     r.close()
-    if why.startswith("stalled") or why == "max ticks":
+    if why.startswith("stalled") or why in ("max ticks", "time"):
         raise SystemExit(3)                                    # loops: stop chasing this target
 
 
@@ -1957,8 +1973,16 @@ def cmd_fight(a):
         return r.ev(*e)
     t0, f_start, fails, kills = time.time(), r.movie.frame, 0, 0
     f_floor = f_start
+    over = [12.0]                                              # [RD leg05] --time 140 ran 265 s: a search's wall = its
+    def margin():                                              # --time-limit + refine (6) + replay / apply / settle: measured
+        return 6.0 + over[0]
     def tl_left():                                             # [RD leg03b] --time overran to ~290 s: cap each search
-        return f"{max(5.0, min(a.tl, a.time - (time.time() - t0) - 8)):.0f}"   # by what is left of it
+        return f"{max(3.0, min(a.tl, a.time - (time.time() - t0) - margin())):.0f}"   # by what is left of it
+    def timed_search(*x):
+        tl = float(x[x.index("--time-limit") + 1]); ts = time.time()
+        out = rd("search", *x)
+        over[0] = max(over[0], time.time() - ts - tl - 6.0)
+        return out
     c0 = sel()
     n_start = int(ev(f"count(actor, {c0})" if c0 else "count(actor)")[0])
     r.close()
@@ -1974,13 +1998,13 @@ def cmd_fight(a):
             why = "none left" + (f" (skipped unreachable slots {sorted(skip)})" if skip else "")
             break
         left = a.time - (time.time() - t0)
-        if left < 12:                                          # [RD leg04b] --time overran ~100 s: no new step it can't finish
+        if left < margin() + 5:                                # [RD leg04b] --time overran ~100 s: no new step it can't finish
             why = "time"
             break
         if d > a.reach:
             r = Run(a.run); i0 = int(r.ev(f"nearest(actor, {c})" if c else "nearest(actor)")[0]); r.close()
             out = rd("chase", a.run, *([c] if c else []), "--within", str(a.reach), "--max", "400", "--avoid", f"hp < {hp0}" + avx,
-                     "--nav-time", f"{max(5.0, min(40.0, left - 8)):.0f}")
+                     "--nav-time", f"{max(3.0, min(40.0, left - margin())):.0f}", "--time", f"{max(5.0, left - margin()):.0f}")
             m = re.search(r"stalled on slot (\d+)", out)
             if m:
                 skip.add(int(m.group(1)))
@@ -1994,7 +2018,7 @@ def cmd_fight(a):
             r = Run(a.run); hp1 = r.ev("hp")[0]; r.close()
             if hp1 < hp0:                                      # [RD leg03b] was undo + an unguarded ".*10": hp ratcheted to 0
                 rd("undo", a.run)                              # approach by search instead (dodges), else skip the slot
-                out = rd("search", a.run, "--goal", f"{nd} <= {a.reach}", "--avoid", f"hp < {hp0}" + avx,
+                out = timed_search(a.run, "--goal", f"{nd} <= {a.reach}", "--avoid", f"hp < {hp0}" + avx,
                          "--cell", f"(int(px//3), int(pz//3), {cnt})", "--score", f"-{nd}",
                          "--actions", "U*6", "D*6", "L*6", "R*6", "UB*8", "DB*8", "LB*8", "RB*8", ".*6",
                          "--seed", str(random.randint(1, 10 ** 6)), "--time-limit", tl_left(), "--apply")
@@ -2004,7 +2028,7 @@ def cmd_fight(a):
                       + ("found" if "found: true" in out else "failed: slot skipped"), flush=True)
             continue
         best = fails >= a.tries
-        out = rd("search", a.run, "--goal", f"{cnt} < {int(n0)} or {tot} <= {tv - a.chunk}", "--avoid", f"hp < {hp0 - a.hp_budget}" + avx,
+        out = timed_search(a.run, "--goal", f"{cnt} < {int(n0)} or {tot} <= {tv - a.chunk}", "--avoid", f"hp < {hp0 - a.hp_budget}" + avx,
                  "--cell", f"(int(px//3), int(pz//3), {cnt}, int({tot})//5)", "--score", f"-{tot} - 3*{nd}",
                  "--actions", *(a.actions or FIGHT_ACTIONS), "--seed", str(random.randint(1, 10 ** 6)), "--hold", str(a.hold),
                  "--time-limit", tl_left(), "--settle", str(a.hold), "--apply-best" if best else "--apply")
@@ -2653,6 +2677,7 @@ def search_body(r, lv, a, P, st):
                             return 1
                         print(f"  (--settle: stood {a.settle} ticks after it, --avoid stayed false: kept)")
                     print(f"  applied the path to that cell (--apply-best): score now {fmt(r.ev(a.score)[0])}  " + r.status_line())
+                    held_warn(r)
                     print(f"  search again from here; `rd undo {a.run}` drops it")
                     return 1
                 print(f"  path to it: {spec if len(spec) < 600 else spec[:600] + ' …'}\n  (--apply-best plays it, so the next search starts there)")
@@ -2677,10 +2702,23 @@ def search_body(r, lv, a, P, st):
         r.sync_movie()
         print(f"  applied: goal {'holds' if holds else 'DOES NOT HOLD'}" + (f", avoid {'TRUE' if av[0] else 'clear'}" if av else "")
               + "  " + r.status_line())
+        if av and av[0]:                               # [RD leg05] a path ending past the back exit (map 11) was kept
+            st["revert"] = True
+            print("  path dropped: --avoid holds at its end (left the map / a hit landed); undone to before the search")
+            return 1
+        held_warn(r)
     else:
         r.sync_movie()
         print("  not applied (--apply plays it; --save FILE keeps it: rd play R \"$(cat FILE)\")")
     return 0
+
+
+def held_warn(r):
+    """[RD leg05] a path can end mid-action (a lone `C`): the next input that releases it acts (a held C casts a stone)"""
+    m = r.movie.mask_at(r.movie.frame)
+    if m:
+        print(f"  ⚠ the path ends with buttons held (mask 0x{m:x}): the next input that releases them acts "
+              f"(a held C casts on release); release on purpose (`rd play R .`) or keep holding")
 
 
 # ------------------------------------------------------------------ pictures: a real-device replay with shots
@@ -3035,7 +3073,9 @@ def main():
     p.add_argument("--pool", choices=("actor", "obj"), default="actor", help="obj = field objects (o_kind: stones 0-3, heal 87)")
     p.add_argument("--no-nav", action="store_true", help="on a stall just stop (default: `rd nav` to the target once per slot)")
     p.add_argument("--no-pick", action="store_true", help="--pool obj: don't press A on arrival (default: A .*8 picks a stone up)")
-    p.add_argument("--nav-time", type=float, default=40, help="the nav fallback's time limit (s)"); p.set_defaults(fn=cmd_chase)
+    p.add_argument("--nav-time", type=float, default=40, help="the nav fallback's time limit (s)")
+    p.add_argument("--time", type=float, help="wall seconds for the whole chase (nav fallbacks shrink to fit; exit 3 at the cap)")
+    p.set_defaults(fn=cmd_chase)
     p = sp.add_parser("nav", help="route to (X, Z) around walls: A* on savestates over a learned cell graph (per map)")
     p.add_argument("run"); p.add_argument("x", type=float, nargs="?"); p.add_argument("z", type=float, nargs="?")
     p.add_argument("--tol", type=float, default=1.5); p.add_argument("--cs", type=float, default=4.0, help="cell size (x / z units)")
@@ -3056,7 +3096,8 @@ def main():
     p.add_argument("run"); p.add_argument("cond", nargs="?", help="pool condition, e.g. 'a_type in (1, 2)'")
     p.add_argument("--time", type=float, default=140, help="wall seconds (call budget: loop the command)")
     p.add_argument("--reach", type=float, default=6.0); p.add_argument("--chunk", type=float, default=12, help="damage that counts as progress")
-    p.add_argument("--hold", type=int, default=40); p.add_argument("--tl", type=float, default=30, help="search --time-limit")
+    p.add_argument("--hold", type=int, default=50, help="[RD leg05] 10-30 kept states with a hit already on its way")
+    p.add_argument("--tl", type=float, default=30, help="search --time-limit")
     p.add_argument("--tries", type=int, default=4); p.add_argument("--actions", nargs="+")
     p.add_argument("--avoid", help="extra BAD condition for every chase / search (or-ed with hp loss), e.g. 'py < 15' [RD leg04]")
     p.add_argument("--hp-budget", type=float, default=0, help="hp each kill search may lose (default 0); [RD leg04b] 2-3 got "
