@@ -3132,6 +3132,9 @@ def cmd_save(a):
         raise SystemExit(f"no save.dat in {h['rundir']} (has the game saved this session? pause > Save)")
     b = open(src, "rb").read()
     dg = hashlib.sha256(b).hexdigest()[:16]
+    if r.movie.save and RH.save_bytes(r.movie.save) == b:   # [leg10] pause > Save commits ~15 ticks after 'Game Saved' (save_step)
+        raise SystemExit(f"save.dat is still the run's START save (save:{dg}): the in-game save has not been written yet — "
+                         "'Game Saved' commits the file ~15 ticks later (save_step 0x9e88770 → 15): play on, then rd save again")
     os.makedirs(RH.SAVES, exist_ok=True)
     dst = os.path.join(RH.SAVES, dg + ".dat")
     if not os.path.exists(dst):
