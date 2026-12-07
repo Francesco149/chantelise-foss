@@ -191,8 +191,21 @@ def scenario_inputs(name):
     for line in open(tr):
         m = re.match(r'\s*\{\s*"savefile"\s*:\s*"([^"]+)"', line)
         if m:
-            save = None if m.group(1) == "@fresh" else os.path.normpath(os.path.join(d, m.group(1)))
+            save = None if m.group(1) == "@fresh" else save_ref_path(m.group(1), d)
     return tr, save
+
+
+SAVES = os.path.join(EPHE, "saves")      # in-game saves by digest (never committed: rd save R keeps one, traces name it save:DIGEST)
+
+
+def save_ref_path(ref, base):
+    """a trace's savefile ref → path: save:DIGEST = $CHF_EPHE/saves/DIGEST.dat (check cold storage if missing), else relative to base"""
+    if ref.startswith("save:"):
+        p = os.path.join(SAVES, ref[5:] + ".dat")
+        if not os.path.exists(p):
+            raise SystemExit(f"savefile {ref}: {p} missing (parked on cold? `offload` it back; the save is not in git)")
+        return p
+    return os.path.normpath(os.path.join(base, ref))
 
 
 def trace_ini(tr):

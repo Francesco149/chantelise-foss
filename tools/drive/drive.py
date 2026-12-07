@@ -515,7 +515,7 @@ class Movie:
                 continue
             d = json.loads(line)
             if "savefile" in d:
-                mv.save = None if d["savefile"] == "@fresh" else os.path.normpath(os.path.join(os.path.dirname(path), d["savefile"]))
+                mv.save = None if d["savefile"] == "@fresh" else RH.save_ref_path(d["savefile"], os.path.dirname(path))
             elif "ini" in d:
                 mv.ini = d["ini"]
             elif "rngseed" in d:
@@ -534,8 +534,11 @@ class Movie:
         """a flat rhost trace: replays to exactly self.frame (`--frames`), or to its last op + tail"""
         with open(path + ".tmp", "w") as f:
             f.write(f"# rhost flat trace (rd movie{': ' + comment if comment else ''}): frame-absolute from boot; replays deterministically in rhost\n")
-            if self.save:
+            if self.save and os.path.dirname(os.path.abspath(self.save)) == os.path.abspath(RH.SAVES):
+                ref = "save:" + os.path.basename(self.save)[:-4]              # by digest: saves are never committed
+            elif self.save:
                 ref = os.path.relpath(self.save, rel_to or os.path.dirname(path))
+            if self.save:
                 f.write(json.dumps({"savefile": ref}) + "\n")
             else:
                 f.write('{"savefile": "@fresh"}\n')
@@ -1346,7 +1349,9 @@ def resolve_start(src):
     """--from → (Movie, replay source trace or None, frame limit)"""
     if src == "fresh":
         return Movie(None, [], 0), None, None
-    if src.startswith("save:"):                      # a save.dat path (inside the repo to be filed; never commit game saves)
+    if src.startswith("save:"):                      # save:DIGEST (`rd save R` kept it in $CHF_EPHE/saves) or a save.dat path
+        if re.fullmatch(r"[0-9a-f]{16}", src[5:]):
+            return Movie(RH.save_ref_path(src, ""), [], 0), None, None
         if not os.path.exists(src[5:]):
             raise SystemExit(f"--from {src}: no such file")
         return Movie(os.path.abspath(src[5:]), [], 0), None, None
@@ -3101,11 +3106,34 @@ def file_scenario(r, name, note=""):
     d = os.path.join(RH.SCEN, name)
     os.makedirs(d, exist_ok=True)
     save = r.movie.save
-    if save and not os.path.realpath(save).startswith(os.path.realpath(RH.ROOT) + os.sep):
+    if save and not os.path.realpath(save).startswith(os.path.realpath(RH.ROOT) + os.sep) \
+            and os.path.dirname(os.path.realpath(save)) != os.path.realpath(RH.SAVES):
         raise SystemExit(f"the start save {save} is outside the repo")
     p = os.path.join(d, "trace.jsonl")
     r.movie.write(p, comment=f"{name}, authored with rd from {r.meta.get('start', '?')}" + (f"; {note}" if note else ""))
     return p
+
+
+def cmd_save(a):
+    """keep the live session's save.dat (what the game's last in-game save wrote) as $CHF_EPHE/saves/DIGEST.dat → save:DIGEST,
+    the start of the next chained leg (`rd new R2 --from save:DIGEST`: title → Load, ~1k frames instead of the whole prefix)"""
+    import hashlib
+    r = Run(a.run)
+    r.attach()
+    h = r.sess
+    if h.get("host", "wine") != "wine":
+        raise SystemExit(f"rd save: the session runs on {h.get('host')} — wine sessions only for now (RD_HOST unset)")
+    src = os.path.join(h["rundir"], "save.dat")
+    if not os.path.exists(src):
+        raise SystemExit(f"no save.dat in {h['rundir']} (has the game saved this session? pause > Save)")
+    b = open(src, "rb").read()
+    dg = hashlib.sha256(b).hexdigest()[:16]
+    os.makedirs(RH.SAVES, exist_ok=True)
+    dst = os.path.join(RH.SAVES, dg + ".dat")
+    if not os.path.exists(dst):
+        open(dst, "wb").write(b)
+    print(f"save:{dg}  ({len(b)} bytes, f{r.movie.frame}; {dst}) — start the next leg: rd new R2 --from save:{dg}")
+    r.close()
 
 
 def cmd_file(a):
@@ -3211,6 +3239,8 @@ def main():
     p.add_argument("--hp-budget", type=float, default=0, help="hp each kill search may lose (default 0); [RD leg04b] 2-3 got "
                    "2-3 kills per 10-30 s where 0 got 0-1 per 90 s")
     p.set_defaults(fn=cmd_fight)
+    p = sp.add_parser("save", help="keep the session's save.dat (the last in-game save) by digest → save:DIGEST (the next leg's start)")
+    p.add_argument("run"); p.set_defaults(fn=cmd_save)
     p = sp.add_parser("pool", help="list every live slot of a pool (actor / obj / prop / haz): fields + distance, nearest first")
     p.add_argument("run"); p.add_argument("pool", nargs="?", default="actor", choices=tuple(POOL_FIELDS))
     p.add_argument("--kind", type=int, nargs="+", help="only these types / kinds"); p.add_argument("--max", type=int, default=200)

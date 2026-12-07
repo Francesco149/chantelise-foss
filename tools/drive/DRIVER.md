@@ -77,6 +77,9 @@ rd search R --goal EXPR --cell "(a, b)" [--avoid EXPR] [--actions SPEC ..] [--ti
 rd look R [--at F,F]      rd strip R --from F --to F [--every N]       # PNGs: Read them (a map-change frame is black: +40 ticks)
 rd verify R [--real]      rd check R TASK.md      rd lint TASK.md --on RUN..
 rd file R NAME      rd stop R | --all      rd ls
+rd save R           # keep the session's save.dat (the game's last in-game save: pause > Save in town, or an auto-save) as
+                 # $CHF_EPHE/saves/DIGEST.dat → prints save:DIGEST (never committed); the next leg: rd new R2 --from save:DIGEST,
+                 # then title: `.*150 A .*80 A` (Start Game → slot 1 = the save) → field ~f278. Its trace names save:DIGEST.
 ```
 
 **Input spec:** tokens separated by spaces; a token = buttons + optional `*N`. Mask bits (held word
