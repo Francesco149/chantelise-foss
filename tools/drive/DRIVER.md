@@ -14,7 +14,7 @@ Driving on the Windows box (`RD_HOST=win`, whole session or one command) is allo
 
 No tool call blocks > ~4 min, no idle wait > ~4 min (prompt cache ~5 min). An `rd` command that may
 run long (`verify` of a long movie, `look`, `search -j`, `scan` from boot): `tools/job run -- ./rd …`,
-then `tools/job wait ID` (150 s cap; exit 75 = still running: call wait again). Never `sleep`,
+then `tools/job wait ID` (110 s cap; exit 75 = still running: call wait again). Never `sleep`,
 `run_in_background`, `tail -F`, re-run a pending command, or end the turn to wait. Give a `search` a
 `--time-limit` well under the budget (default 60 s + 6 s refine).
 

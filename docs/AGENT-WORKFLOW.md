@@ -12,7 +12,7 @@ there is no API credit (2026-12): drivers are Claude Code subagents.
 ## Every brief carries
 1. Goal, scope, what's ruled out, paths to read (CLAUDE.md, the task file, `tools/drive/DRIVER.md`).
 2. **Call budget:** no tool call blocks > ~4 min, no idle wait > ~4 min (subagent prompt cache
-   ~5 min). Long jobs: `tools/job run -- …` then `tools/job wait ID` (150 s cap, exit 75 = pending).
+   ~5 min). Long jobs: `tools/job run -- …` then `tools/job wait ID` (110 s cap, exit 75 = pending).
    Never `sleep`, `run_in_background`, `tail -F`, re-running a pending command, or ending the turn to
    wait. Never put a timeout on / kill ssh to the Windows box mid-command (orphans sshd).
 3. "EXACT OR FAIL": no approximations; report the divergence instead.

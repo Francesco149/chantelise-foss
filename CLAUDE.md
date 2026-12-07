@@ -81,7 +81,7 @@ recordings are optional extras for feel, never a blocker.
 - **Crosswalk:** `python3 tools/xgame/crosswalk.py && python3 tools/xgame/fuzzy.py`.
 - **Archive:** openrecet's `tools/extract/data-bin.py <game> <out>` reads Chantelise unchanged.
 - **Subagent call budget:** no call blocks > ~4 min, no idle wait > ~4 min (prompt cache ~5):
-  `tools/job run -- CMD…` / `tools/job wait ID` (detached, 150 s cap, exit 75 = PENDING). Never
+  `tools/job run -- CMD…` / `tools/job wait ID` (detached, 110 s cap, exit 75 = PENDING). Never
   `sleep`, `run_in_background`, or end the turn to wait. Put this in every subagent brief.
 - `rd` (agents drive retail): `tools/drive/DRIVER.md`. Port / gates: not built yet (FRONT).
 
