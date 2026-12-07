@@ -345,10 +345,10 @@
    "stride": 668,
    "n": 100,
    "live": "s32(slot - 0x1dc) != -1",
-   "x": "f32(slot + 56)",
-   "z": "f32(slot + 64)"
+   "x": "f32(slot - 612)",
+   "z": "f32(slot - 604)"
   },
-  "note": "map props (slot = the state dword 0x9ce398c + 668*i, 100 slots: loops end at 0x9cf3e7c); kind at slot-0x1dc (script 0x4406b0 case 4 counts kind 3 with state 0 = torches left, Grand Staircase), state +0, x/y/z +56/+60/+64 [RD leg03]. live = kind != -1 ([RD leg03] Hall: 94 slots -1, 6 live: kinds 3 \u00d74, 4, 8). Fields p_*"
+  "note": "map props (slot = the state dword 0x9ce398c + 668*i, 100 slots: loops end at 0x9cf3e7c); kind at slot-0x1dc (script 0x4406b0 case 4 counts kind 3 with state 0 = torches left, Grand Staircase), state +0, x/y/z = state -612/-608/-604 ([RD leg07] + code: the prop update moves 0x9ce3728 + 668*i = state - 612; the old +56/+60/+64 read the NEXT slot's position: prop positions recorded in legs 3-6 are suspect), hit counter state -4 (chest: 1). live = kind != -1 ([RD leg03] Hall: 94 slots -1, 6 live: kinds 3 \u00d74, 4, 8). Fields p_*"
  },
  "p_kind": {
   "expr": "s32(slot - 0x1dc)",
@@ -359,12 +359,12 @@
   "note": "prop state (+0): gate 0 closed / 1 open [RD leg03]; torch 0 = unlit/not hit (case 4). Only inside a pool function"
  },
  "p_x": {
-  "expr": "f32(slot + 56)",
-  "note": "prop x [RD leg03]. Only inside a pool function"
+  "expr": "f32(slot - 612)",
+  "note": "prop x (state - 612) [RD leg07 + code 0x9ce3728 + 668*i]. Only inside a pool function"
  },
  "p_z": {
-  "expr": "f32(slot + 64)",
-  "note": "prop z [RD leg03]. Only inside a pool function"
+  "expr": "f32(slot - 604)",
+  "note": "prop z (state - 604). Only inside a pool function"
  },
  "a_down": {
   "expr": "s32(slot + 2700)",
@@ -612,5 +612,23 @@
  "stone_cap": {
   "expr": "s16(sbase + 38)",
   "note": "max stones per cast = int16 save slot +38 (fn 0x471280 cast loader loads while count < it); 2 at new game, 3 at f215000 (after the Crab kill) and in Ch3 [RD leg06 code + live]; when it rose 2 -> 3 is not pinned (after the Crab kill: lead)"
+ },
+ "p_y": {
+  "expr": "f32(slot - 608)",
+  "note": "prop y (state - 608). Only inside a pool function"
+ },
+ "p_hits": {
+  "expr": "s32(slot - 4)",
+  "note": "prop hit counter (chest kind 7: 1; each qualifying attack-object hit subtracts 1 / 2 / 5, 0 -> state 2 = open) [RD leg07]. Only inside a pool function"
+ },
+ "has_musicbox": {
+  "expr": "sum(s8(sbase+44)==53, s8(sbase+45)==53, s8(sbase+46)==53, s8(sbase+47)==53, s8(sbase+48)==53, s8(sbase+49)==53)",
+  "event": true,
+  "note": "Music Box (item 53) held: inventory item ids s8 save slot +44..+49 [RD leg07] 1 at f258480 (ram diff + inventory count +13868 3 -> 4)"
+ },
+ "chest0": {
+  "expr": "s32(0x9ce398c)",
+  "event": true,
+  "note": "state of prop slot 0 (chests: 0 closed -> 2 open) [RD leg07] Music Box chest map 18 f258359"
  }
 }

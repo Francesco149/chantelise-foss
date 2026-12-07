@@ -1574,7 +1574,7 @@ POOL_FIELDS = {   # name: (vars.json pool, field offsets from `slot`: (label, of
     "actor": [("type", 0x420, "i"), ("hp", 0x428, "f"), ("x", 0x3e0, "f"), ("y", 0x3e4, "f"), ("z", 0x3e8, "f"), ("down", 2700, "i"),
               ("face", 1052, "f")],
     "obj": [("kind", 0x28, "i"), ("x", 0, "f"), ("y", 4, "f"), ("z", 8, "f")],
-    "prop": [("kind", -0x1dc, "i"), ("state", 0, "i"), ("x", 56, "f"), ("y", 60, "f"), ("z", 64, "f")],
+    "prop": [("kind", -0x1dc, "i"), ("state", 0, "i"), ("hits", -4, "i"), ("x", -612, "f"), ("y", -608, "f"), ("z", -604, "f")],
     "haz": [("kind", 0, "i"), ("x", 88, "f"), ("y", 92, "f"), ("z", 96, "f")],
 }
 POOL_LIVE = {"actor": lambda v: v["_live"] != 0, "obj": lambda v: v["kind"] != -1, "prop": lambda v: v["kind"] != -1,
