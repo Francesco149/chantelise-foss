@@ -234,9 +234,17 @@ ends with an in-game save → `rd save R` keeps the session's `save.dat` as `$CH
 rhost.py (`save_ref_path`) and drive.py. Tested: leg-1 end save → title `.*150 A .*80 A` → town at f278 (632 f); filed + `rhost.py run`
 wine headless ≡ win headless (sem 582e46dd). Saves live only in `$CHF_EPHE/saves` (park to cold with the rest; never in git).
 
-★ **Next: leg 8** (task `tools/drive/tasks/leg-08-aquan.md`, to the boss stage `map` 21) → orchestrator reads the Electrojelly script → **leg 8b** (from `leg-07-aquan`, Underwater City `map` 19:
-bubble-shooting blue fish groups, jellyfish (touch = damage + paralysis) → Silent Church (giant blue bomb, long-range ice; Silver Gauntlet
-riddle: destroy the 6 unlit torches at the entrance → special fish) → 🔑 Guardian of the Ruins: **Electrojelly** (`bosses.md` #3)).
+**Leg 8 accepted** (2026-12-07): `tests/scenarios/leg-08-aquan` (from `leg-07-aquan`, 295,070 f): Underwater City clear f287064 → Silent
+Church f287385 → **riddle**: 6 lamp stands broken f289017 → fish 54 killed, chest revealed f289490 → clear f294332 → **Silver Gauntlet** (item 2)
+f294613 → boss stage (`map` 21) f295030. End hp 32 / 40, money 4270, 0 stones. Driver check PASS + verify MATCH; orchestrator re-ran check
+PASS + verify MATCH (sem d6572fea), f294560 looked at. Elma's Heal (3 blue): ≥ 24, capped at max. Eyeball (type 74) projectile rows killed
+Elma from 18 in one tick (branches undone). Leg-8 tool gaps: `fight` stalls when every approach costs hp, can't finish reviving skeletons
+(sword to < 30 without downing, then cast); `--hp-budget` is per kill, not cumulative (a branch died); `chase --pool obj` misses stones at
++4.4 height; `search --apply` found:false where the same search without it found (random; not investigated); no damage readout when hp
+clamps at 0. Open: enemy elements (51, 55, 74, 83), exact Heal / eyeball damage.
+
+★ **Next: leg 8b** (`tools/drive/tasks/leg-08b-jelly.md`: Electrojelly → Ch4 town → in-game save → `rd save` = the first `save:DIGEST` chain
+point; leg 9 starts from it).
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),
