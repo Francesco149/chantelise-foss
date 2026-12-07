@@ -1569,6 +1569,52 @@ def cmd_chase(a):
         raise SystemExit(3)                                    # loops: stop chasing this target
 
 
+# ------------------------------------------------------------------ pool listing [RD leg05b: drivers wrote /tmp scripts for it]
+POOL_FIELDS = {   # name: (vars.json pool, field offsets from `slot`: (label, off, 'i' s32 | 'f' f32)); offsets = vars.json a_* / o_* / p_*
+    "actor": [("type", 0x420, "i"), ("hp", 0x428, "f"), ("x", 0x3e0, "f"), ("y", 0x3e4, "f"), ("z", 0x3e8, "f"), ("down", 2700, "i"),
+              ("face", 1052, "f")],
+    "obj": [("kind", 0x28, "i"), ("x", 0, "f"), ("y", 4, "f"), ("z", 8, "f")],
+    "prop": [("kind", -0x1dc, "i"), ("state", 0, "i"), ("x", 56, "f"), ("y", 60, "f"), ("z", 64, "f")],
+    "haz": [("kind", 0, "i"), ("x", 88, "f"), ("y", 92, "f"), ("z", 96, "f")],
+}
+POOL_LIVE = {"actor": lambda v: v["_live"] != 0, "obj": lambda v: v["kind"] != -1, "prop": lambda v: v["kind"] != -1,
+             "haz": lambda v: v["kind"] != 0}
+
+
+def cmd_pool(a):
+    """every live slot of a pool in one memory read: slot, fields, distance / height to Elise; sorted by distance"""
+    import struct
+    r = Run(a.run)
+    P = r.vars.defs[a.pool]["pool"]
+    base, stride, n = int(P["base"], 16), int(P["stride"]), int(P["n"])
+    F = POOL_FIELDS[a.pool] + ([("_live", 0x424, "i")] if a.pool == "actor" else [])
+    lo = min(0, min(o for _, o, _ in F))
+    hi = max(o for _, o, _ in F) + 4
+    lv = r.attach()
+    h = bytes.fromhex(lv.cmd(f"r {base + lo:x} {stride * (n - 1) + hi - lo}").split()[1])
+    px, py, pz = r.ev("px", "py", "pz")
+    rows = []
+    for i in range(n):
+        v = {}
+        for k, o, t in F:
+            j = i * stride + o - lo
+            v[k] = struct.unpack("<i" if t == "i" else "<f", h[j:j + 4])[0]
+        if not POOL_LIVE[a.pool](v):
+            continue
+        v.pop("_live", None)
+        d = ((v["x"] - px) ** 2 + (v["z"] - pz) ** 2) ** 0.5
+        rows.append((d, i, v))
+    rows.sort(key=lambda t: (t[0], t[1]))
+    if a.kind is not None:
+        k0 = "type" if a.pool == "actor" else "kind"
+        rows = [t for t in rows if t[2][k0] in a.kind]
+    print(f"{a.pool}: {len(rows)} live (base 0x{base:x} stride {stride}; slot VA = base + stride*i)  you ({px:.1f}, {py:.1f}, {pz:.1f})")
+    for d, i, v in rows[:a.max]:
+        print(f"  [{i:3d}] dist {d:6.1f} dy {v['y'] - py:+6.1f}  " + "  ".join(
+            f"{k} {v[k]:.4g}" if isinstance(v[k], float) else f"{k} {v[k]}" for k in v))
+    r.close()
+
+
 # ------------------------------------------------------------------ navigation: A* on savestates [owner 2026-12-06: before leg 4]
 NAV_DIR = os.path.join(RH.EPHE, "drive", "nav")               # learned cell graphs, one per map (cold-safe: rebuilt by play)
 NAV_DIRS = [(1, 0), (-1, 0), (0, 1), (0, -1), (0.7071, 0.7071), (-0.7071, 0.7071), (0.7071, -0.7071), (-0.7071, -0.7071)]
@@ -3108,6 +3154,10 @@ def main():
     p.add_argument("--hp-budget", type=float, default=0, help="hp each kill search may lose (default 0); [RD leg04b] 2-3 got "
                    "2-3 kills per 10-30 s where 0 got 0-1 per 90 s")
     p.set_defaults(fn=cmd_fight)
+    p = sp.add_parser("pool", help="list every live slot of a pool (actor / obj / prop / haz): fields + distance, nearest first")
+    p.add_argument("run"); p.add_argument("pool", nargs="?", default="actor", choices=tuple(POOL_FIELDS))
+    p.add_argument("--kind", type=int, nargs="+", help="only these types / kinds"); p.add_argument("--max", type=int, default=200)
+    p.set_defaults(fn=cmd_pool)
     p = sp.add_parser("exits", help="the current map's exits / doors (open or locked, distance, where to walk)"); p.add_argument("run")
     p.add_argument("-v", "--verbose", action="store_true"); p.set_defaults(fn=cmd_exits)
     p = sp.add_parser("tap"); p.add_argument("run"); p.add_argument("spec"); p.add_argument("--n", type=int, default=40); p.add_argument("--gap", type=int, default=8)

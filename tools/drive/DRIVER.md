@@ -64,6 +64,8 @@ rd status R      rd text R [--at-frame F]      rd eval R EXPR [EXPR..] [--at CK 
 rd scan R --from F [--to T] --watch "EXPR,EXPR" [--every N] [--changes] [--where EXPR] [--at-run RUN] [--fresh]
 rd ram R list | read VA [NBYTES] | dwords VA [N] | str VA [N] | define NAME --addr HEX --type s32 | --expr ".." [--status] [--event]
 rd ram R mark ; (act) ; rd ram R diff [--lo VA --hi VA] [--save NAME] [--minus NAME] [--show N]
+rd pool R [actor|obj|prop|haz] [--kind K ..] [--max N]
+                 # every live slot in one memory read: slot, type / kind, hp, x y z, down, face; dist / dy to Elise, nearest first
 rd ck R save NAME | load NAME | list      rd undo R      rd rewind R --to F
 rd search R --goal EXPR --cell "(a, b)" [--avoid EXPR] [--actions SPEC ..] [--time-limit S] [--apply] [-j N]
                  # --apply: a path whose end state has --avoid true (left the map, a hit landed) is undone (exit 1); a path that
