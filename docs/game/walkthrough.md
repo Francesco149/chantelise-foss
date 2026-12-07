@@ -303,6 +303,12 @@ Summit (boss) → Floating Gardens (hidden).
    12 of (0, 84) only while `bridge_under` (0x9dbe6bc, set the tick after py < 25) == 0 — [WUR] confirmed.
 4. Engine Room: wear charms (strong eyeballs) + green slimes on the bottom floor; exit on the top level: entrance
    path down → south stairs → gear platform → stairs up [LYNX].
+   [RD leg12] `map` 26 (mapscript 29 = 0x453180), 33 actors: slimes 27 ×12 (60; hit 2), **eyeballs 75 ×13** (210, fly ~6 up and follow;
+   hit **30 at M-Def 10, 16 with the Hallowed Charm** (M-Def 55) — "wear charms" confirmed), type 76 ×5 (130, flying), bombs 43 ×2 (120; blast
+   17; one hovers at y 86–88, reachable from the ramp top), type 25 ×1 (120, pillar top). Locked-on 1-stone casts: blue 74–79 (eyeball, bomb,
+   25), green 43–49, yellow 2×10 on an eyeball; no 0. Type 25 dead (sword finish is fine) → hidden chest (11.78, 24.58, 27.89) on the north
+   walkway (`chest26`) → **Hallowed Charm**. A food drop healed 21 → 51. **Exit = the highest level** (y 83.57, not the y 59.8 floor): top
+   corridor west end → ramp at z ≈ −3 rising east (−48, 59.8) → (6, 83.57) → upper platform (x 8..37) → east at z ≈ −5 to px > 72.
 5. The Tempest: confusing loop; to progress jump down to the lower level (left at fork 1, straight at fork 2, jump
    by the stairs on the left); giant green bomb on the east of the bottom (high HP, lightning columns); skeletons = endless
    stones if killed by sword [LYNX]. 💎 hidden: exit within 30 s → Eskimo Shoes (anti-slip on summit ice) [NEO][WUR].

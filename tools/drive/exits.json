@@ -748,12 +748,13 @@
     "kind": "edge",
     "when": "px > 72",
     "walk": [
-     74,
-     0
+     76,
+     -4
     ],
     "to": "map 27 (The Tempest), entry 0; sets slot +14960 + mapscript",
     "open": "clear != 0",
-    "note": "code-read (0x453180): px clamped at 72 until clear; clear counts live actors of every type except 25 (banner 120, clear = 1). Walk z unknown (fill in)."
+    "note": "code-read (0x453180): px clamped at 72 until clear; clear counts live actors of every type except 25 (banner 120, clear = 1). Walk z unknown (fill in).",
+    "rd": "[RD leg12] crossed px 72.32 at (72.3, 83.57, -4.79) f83379 -> map 27 f83380 (arrive (0, -1, -220)). The exit is on the TOP level y 83.57 (not the y-59.8 floor): from the top corridor (y 59.8, x -72..12, z ~25) west end -> ramp at z ~-3 rising east from (-48, 59.8) to (6, 83.57, -2); upper platform y 83.57 x 8..37, z -16..-7; `rd nav 70 -4 --y 83.5 --jump --avoid \"py < 79\"` from (36.1, 83.57, -8.1): 113 ticks; then walk (76, -4). Walking east at z ~+1 from x 46 falls to the bottom (y -2.8)."
    },
    {
     "kind": "edge",
@@ -770,7 +771,13 @@
   "chests": [
    {
     "kind": "0x446dd0 reveal",
-    "note": "code-read: every live type-25 actor dead (type 25 does not count for the clear)."
+    "note": "code-read: every live type-25 actor dead (type 25 does not count for the clear).",
+    "at": [
+     11.78,
+     24.58,
+     27.89
+    ],
+    "rd": "[RD leg12] type 25 (120 hp, on the pillar top (-1.8, 39.7, 0) by the cogwheel platform) killed f73222 (locked-on 1-blue cast 79, then sword) -> chest_reveal 120 -> prop 6 (kind 8, state 3 -> 0) at (11.78, 24.58, 27.89) on the narrow north walkway (y 25.28); one sword hit opens it (state 2, f73583); the item (obj kind 34) floats above: walk into it + A = Hallowed Charm (item 27, f73703)."
    }
   ],
   "note": "[RD leg11] arrival (-47, 35, -115) f54709; 33 actors: type 27 x12 (60), 75 x13 (210), 76 x5 (130), 43 x2 (120), 25 x1 (120, chest gate)."

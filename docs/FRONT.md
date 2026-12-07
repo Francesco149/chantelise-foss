@@ -275,10 +275,18 @@ can't find stair climbs between levels (60–100 s timeouts; `search --score py`
 (−3 hp each); `fight` reports found on searches that kill nothing (~25–30 s per 120–210 hp kill); `pool obj` lists stones fallen into the void
 (y ≈ −2000) and `chase` goes for them; obj kinds 88 / 107 / 116 unknown.
 
-★ **Next: leg 12** (from `leg-11-zephyr`, Engine Room `map` 26 entered, 33 actors: slimes 27 ×12, type 75 ×13 (210), 76 ×5 (130), bombs 43 ×2,
-type 25 ×1 (not in the clear; all dead = hidden chest); exit `px > 72` after the clear, top level: entrance path down → south stairs → gear
-platform → stairs up) → The Tempest (`map` 27: jump down; giant green bomb; 💎 exit < 30 s → Eskimo Shoes) → 🔑 Mountain Summit: **Aeolian
-Wyvern** (bosses.md #4). Hp 23 / 52: heal drops + `--hp-floor` first; a world-map refill costs Story Mode → maps 23 → 24 → 25 → 26 again.
+**Leg 12 accepted, split** (2026-12-08): `tests/scenarios/leg-12-zephyr` (from `leg-11-zephyr`, 83,420 f): Engine Room → type 25 → hidden
+chest → **Hallowed Charm** equipped (row 2, M-Def 10 → 55; eyeball hit 30 → 16) → clear f82751 → The Tempest (`map` 27) f83380. End **hp 43 /
+52**, money 6280, 0 stones. Split early: The Tempest clear counts all 41 actors (13 skeletons = 13 magic finishes, giant bomb type 84 1000 hp).
+Driver + orchestrator check PASS, verify MATCH (sem 0fb14a7a), f83420 looked at. Gaps: no height / level map (`nav --y` always timed out;
+`search --score py` 20–40 s per climb); search / fight paths end mid-air or walk off ledges (--max-drop guards the chase only) — ~3k f lost
+to falls; fight's stone fetch retries unreachable stones; `undo` after fight walks its internal rewinds; `scan --at-run` replays from boot
+without warning.
+
+★ **Next: leg 13** (from `leg-12-zephyr`, The Tempest `map` 27 entered, timer 40: Eskimo Shoes chest needs (−62, 257) py > 87 before tick 1800 —
+NEO: Speed + Winged needed; all 41 actors: skeletons 3 ×13 (160; magic finish), eyeballs ×10, 76 ×9, bombs ×5 (some y 99–124), slimes ×2,
+giant bomb 84 (1000) at (−191, −19.7, 110); exit `pz > 287`) → Mountain Summit arrival. Then leg 14: **Aeolian Wyvern** (bosses.md #4; read the
+map-28 script first). ~83k frames now: a town save point after the Wyvern resets the chain.
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),

@@ -743,5 +743,10 @@
   "expr": "s32(0x9ce398c + 668*s32(0x9dbe718))",
   "event": true,
   "note": "map 25 windmill-door boulder: state of prop slot s32(0x9dbe718) (prop 7, kind 12, at (0, 30, 122)); 0 -> 1 on the clear tick = door opens, exit pz > 139 and py > 28. [RD leg11] 0 -> 1 f52272"
+ },
+ "chest26": {
+  "expr": "s32(0x9ce398c + 668*6)",
+  "event": true,
+  "note": "map 26 (Engine Room) hidden chest = prop slot 6 state: 3 hidden, 0 revealed (every type-25 actor dead: the pillar-top enemy), 2 opened (one sword hit; item floats above: walk in + A). [RD leg12] 3 -> 0 f73228 (scan; driver said f73222), -> 2 f73583 (opened), slot reused on map 27 entry f83380; chest at (11.78, 24.58, 27.89) = Hallowed Charm"
  }
 }
