@@ -243,8 +243,18 @@ Elma from 18 in one tick (branches undone). Leg-8 tool gaps: `fight` stalls when
 +4.4 height; `search --apply` found:false where the same search without it found (random; not investigated); no damage readout when hp
 clamps at 0. Open: enemy elements (51, 55, 74, 83), exact Heal / eyeball damage.
 
-★ **Next: leg 8b** (`tools/drive/tasks/leg-08b-jelly.md`: Electrojelly → Ch4 town → in-game save → `rd save` = the first `save:DIGEST` chain
-point; leg 9 starts from it).
+**Leg 8b accepted — Ch3 done** (2026-12-07): `tests/scenarios/leg-08b-jelly` (from `leg-08-aquan`, 330,941 f): Electrojelly (type 35, 3000 hp,
+slot 0) intro done f296044 → **beam riddle** (3 jumped beams) f298527 → chest → **Ferromin G** (max hp 52) f299222 → **Electrojelly defeated**
+f324848 → Ch4 town f329681 (`eq_slots` 4) → **in-game save** f330901 → `rd save` = **`save:da9f18de51aec3d2`** (the first chain point). Driver
+check PASS + verify MATCH; orchestrator re-ran check PASS + verify MATCH (sem ef348ad4), kill frame f324849 looked at. Boss numbers →
+`bosses.md` Gaps; names `jelly_* arm0 arm1 kairou saved_msg st_ch4` → `vars.json`. Leg-8b tool gaps: `search --apply` ends where a homing
+bubble already must hit (`--hold` 12–30 missed some); `nav` refused the sloped ring ("not controllable"); walk / nav paths cross pits;
+`chase` stops on `--avoid` but keeps the hit; no "camera behind + lock the boss" helper; `fight` can't do "break both arms then cast";
+the driver drove the fight with ad-hoc /tmp loops (a proper scripted loop tool is missing). Open: Fire Wall damage, closed-body damage
+(lead: needs the matching arm broken), beam damage, 3 green casts that read 0.
+
+★ **Next: leg 9** (`tools/drive/tasks/leg-09-town-zephyr.md`) — **first leg from `save:da9f18de51aec3d2`** (title → load → town ~1k frames
+instead of 331k): Ch4 town (Elma's house, 4th slot = Silver Gauntlet) → Zephyran Ruins Forest of Miasma (`map` 23) → Emperor-Bug's Tomb.
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),
