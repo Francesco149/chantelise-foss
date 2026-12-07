@@ -630,5 +630,25 @@
   "expr": "s32(0x9ce398c)",
   "event": true,
   "note": "state of prop slot 0 (chests: 0 closed -> 2 open) [RD leg07] Music Box chest map 18 f258359"
+ },
+ "torches_left": {
+  "expr": "sum(s32(0x9ce398c)==0, s32(0x9ce398c+668)==0, s32(0x9ce398c+668*2)==0, s32(0x9ce398c+668*3)==0, s32(0x9ce398c+668*4)==0, s32(0x9ce398c+668*5)==0)",
+  "note": "map 20 only: unbroken lamp stands = props 0..5 (kind 14, state 0); script 0x451970 counts kind-14 props with state 0 [RD leg08] 6 -> 0 by melee, 3 hits each (hit counter state-4), f289016"
+ },
+ "chest6": {
+  "expr": "s32(0x9ce398c + 668*6)",
+  "event": true,
+  "note": "map 20 prop 6 (kind 8 hidden chest at (-15, 12)) state: 3 hidden -> 0 revealed (0x446dd0) -> 2 opened [RD leg08] reveal f289490, opened by one melee hit f294493"
+ },
+ "riddle20": {
+  "addr": "0x9dbe6bc",
+  "type": "s32",
+  "event": true,
+  "note": "map 20: 0x9dbe6bc[0] = 1 once every kind-14 prop is broken (script 0x451970 then spawns actor type 54 at (0,0,0)); map 19 reuses 0x9dbe6bc[0..7] as gravestone flags [RD leg08] 0 -> 1 f289016"
+ },
+ "has_silver": {
+  "expr": "sum(s8(sbase+44)==2, s8(sbase+45)==2, s8(sbase+46)==2, s8(sbase+47)==2, s8(sbase+48)==2, s8(sbase+49)==2)",
+  "event": true,
+  "note": "Silver Gauntlet (item 2, item.txt 002) held: inventory s8 save slot +44..+49 [RD leg08] 1 at f294613 (inv_n 4 -> 5)"
  }
 }

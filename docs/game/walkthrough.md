@@ -246,7 +246,19 @@ Ruins (boss) → Waterways (hidden).
    to the ground floor. Ramp 56 h per turn: (−8, 85) → (41, 70, h10) → (31, 18, h21) → (−4, 6, h30) → (−40, 40, h44) → (−21, 84, h55) …;
    exit above h 150, `pz < −1.3 − (px + 26)·0.32` (crossed (−26, −1.6)) → `map` 19.
 4. Underwater City: bubble-shooting blue fish groups; jellyfish (touch = damage + paralysis) [LYNX].
+   [RD leg08] `map` 19, 29 actors (all counted for the clear): fish 51 ×13 (37.5), winged eyeballs 74 ×6 (142.5; rows of hazard kind 14:
+   **killed Elma from 18 hp in one tick twice**, branches undone), type 55 ×2 (37.5), skeletons 38 ×5 (120, graveyard x −49..−77, z 131..154:
+   a sword kill revives, a 1-stone red / blue killing blow finishes). Exit `pz > 201` (px clamped −66..−59 past z 174; walk point (−62, 205)).
+   Gravestone riddle (code-read, not tried): stand on all 8 gravestones (x −79/−71/−55/−47, z 140/161, h 2.8–4.2) → skeleton type 81 at
+   (−64, 2.7, 150) → kill → chest.
 5. Silent Church: many jellyfish; ⚠ giant blue bomb with long-range ice — strafe while locked on, use fire [LYNX].
+   [RD leg08] `map` 20, 15 actors: bombs 42 ×2 (120), jellyfish 55 ×6 (37.5; 11–12 per hit, pack), eyeballs 74 ×6, giant blue bomb **type 83,
+   750 hp**, never moves (0, h4.6, 37), ~100 ice shards (hazard kind 71) over the whole hall, 8 per hit at Def 43. Meteor Impact (3 yellow)
+   locked on: area — 3 eyeballs in 3 ticks from ~49 away, 327 on the giant bomb; Fire Wall (3 red) locked on 178 + 179 + burn. **Riddle**
+   (script 0x451970, code + live): break the 6 lamp stands (props kind 14, 3 melee hits each) → fish type 54 at (0, 0, 0) → kill it → chest
+   revealed (prop 6 kind 8 at (−15, 12), one melee hit) = **Silver Gauntlet** (item 2, Atk 40). The other enemies need NOT die ([WUR] wrong);
+   type 54 is not counted for the clear. Exit: box |px| < 4, 58 < pz < 68 on a raised floor (h 4.09) after the clear (`rd nav`, not `walk`).
+   Elma's **Heal (3 blue)**: 18 / 19 / 16 → 40 each time (≥ 24, capped at max).
 6. 🔑 Guardian of the Ruins: **Electrojelly** (bosses.md #3). Story: Blue Lily found/obtained [EXE]
    (CONFLICT: "Blue Rose" in [LYNX] chapter title).
 7. Waterways (hidden): endurance; kill the giant ghouls (red blips far from you); porcupines respawn [LYNX].

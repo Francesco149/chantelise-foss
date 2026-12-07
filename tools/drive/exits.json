@@ -540,10 +540,14 @@
    {
     "kind": "edge",
     "when": "pz > 201",
-    "walk": null,
+    "walk": [
+     -62,
+     205
+    ],
     "to": "map 20 (Silent Church)",
     "open": "clear != 0",
-    "note": "code-read: clear = 1 / banner 120 when no actor is live; x clamps along the corridor"
+    "note": "code-read: clear = 1 / banner 120 when no actor is live (a spawned type-81 skeleton counts too); pz clamped to 201 until clear; past z 174 px is clamped to -66..-59",
+    "rd": "[RD leg08] clear f287064 (29 actors: fish 51 x13 (37.5), eyeballs 74 x6 (142.5), type 55 x2 (37.5), skeletons 38 x5 (120, magic killing blow)); walked (-62, 190) -> (-62, 205): map 20 f287385 at (0, 0, -55)"
    },
    {
     "kind": "edge",
@@ -556,6 +560,63 @@
     "open": "practice == 0",
     "note": "code-read; practice clamps pz at -108"
    }
+  ],
+  "chests": [
+   {
+    "at": [
+     -63,
+     3,
+     150.5
+    ],
+    "kind": "hidden (0x446dd0) via gravestones",
+    "note": "code-read (0x4512f0): stand on all 8 gravestones (within 4 xz of (-55|-47|-71|-79, 140|161), height 2.8..4.2; flags 0x9dbe6bc[0..7]) -> 0x9dbe6e0 = 1, spawns actor type 81 at (-64, 2.7, 150); once it is dead 0x446dd0 (reveal). Not tried [RD leg08]"
+   }
   ]
+ },
+ "20": {
+  "name": "Aquan Ruins 5 Silent Church (stage 3-5)",
+  "script": "0x451970 (0x4406b0 case 22)",
+  "exits": [
+   {
+    "kind": "box",
+    "when": "abs(px) < 4 and pz > 58 and pz < 68",
+    "walk": [
+     0,
+     63
+    ],
+    "to": "map 21 (Guardian of the Ruins, boss); entry 1 while slot +14282 == 0 (first visit), else 0; sets slot +14960 + mapscript",
+    "open": "clear != 0",
+    "note": "code-read: clear = 1 / banner 120 when no actor other than type 54 is live (bossclock >= 60); the clear also opens gate prop s32(0x9dbe718) (prop 7, kind 15) 0 -> 1 + sound 369",
+    "rd": "[RD leg08] clear f294332; gate prop 7 slid from x 0 to x -10; the box is on a raised floor (py 4.09): `rd walk 0 63` stalled at (1.3, 56.3), `rd nav` reached (3.47, h4.09, 62.43) -> warp f295014 -> map 21 f295030 at (0, -2.4, -20)"
+   },
+   {
+    "kind": "edge",
+    "when": "pz < -68",
+    "walk": [
+     0,
+     -70
+    ],
+    "to": "map 19, arrive at the far end (0x9dbe610 = 1)",
+    "open": "practice == 0",
+    "note": "code-read; practice clamps pz at -68. Arrival (0, 0, -55)"
+   }
+  ],
+  "chests": [
+   {
+    "at": [
+     -15,
+     0,
+     12
+    ],
+    "kind": "prop 6, kind 8 (hidden, state 3)",
+    "note": "code-read (0x451970): all kind-14 props (6 lamp stands, props 0..5 at x 11.71 / -12.16, z -47.77 / -23.73 / 0) state != 0 -> first time 0x9dbe6bc[0] = 1 + actor type 54 at (0, 0, 0); then 0x446dd0 once no type-54 actor is live (the rest need NOT die; type 54 is not counted for the clear). [RD leg08] lamp stands 3 melee hits each, last f289016; fish 54 (37.5 hp) died f289489, reveal f289490 (Elise frozen 120); one melee hit opened it f294493 -> Silver Gauntlet (item 2) in the inventory f294613"
+   }
+  ]
+ },
+ "21": {
+  "name": "Aquan Ruins 6 Guardian of the Ruins (stage 3-6, boss: Electrojelly)",
+  "script": "mapscript 23 (0x4406b0 case 23 = 0x44e7c0)",
+  "exits": [],
+  "note": "not read yet. [RD leg08] arrival (0, -2.4, -20) f295030; first-visit dialogue (event 1, pictures mizuiseki_bg / chante_01 / el_elize_03) from f295031"
  }
 }
