@@ -47,11 +47,13 @@ rd walk R X Z [X Z ..] [--tol 1] [--max 1800] [--stall 0.5] [--until E] [--avoid
                  # a stall, or a straight line the learned map says is not walkable → `rd nav` to the waypoint
 rd nav R X Z [--tol 1.5] [--avoid E] [--time-limit 60] [--hp-cost 30] [--jump]   # route around walls (A* on savestates)
 rd nav R X Z --y Y [--ytol 1] [--grounded] [--jump]   # also arrive at height Y (ledge / upper floor), standing (vy == 0)
+rd nav R X Z --leave       # a map change = arrival (goal past an exit edge); best-effort "nearest node" is always a standing one
 rd nav R --show [X Z]      rd nav R --learn RUN|SCENARIO [--lo F --hi F]          # the learned map (ASCII) / learn from play
 rd chase R [COND] [--within 2.5] [--every 10] [--max 1200] [--stall 1 --stall-ticks 120] [--add MASK] [--until E] [--avoid E] [--no-nav]
                  # to the nearest live actor; a wall in the way (learned map, or a stall) → one `rd nav` per slot;
                  # still no progress → "stalled on slot I" (unreachable), exit 3
-                 # --pool obj: to the nearest field object instead (`rd chase R "o_kind == 0" --pool obj --within 0.8`, then `A`)
+                 # --pool obj: to the nearest field object instead (`rd chase R "o_kind <= 3" --pool obj`); presses `A .*8` on
+                 # arrival and reports the count before / after (stones need A; --no-pick skips it)
 rd fight R [COND] [--time 140] [--reach 6] [--chunk 12] [--hold 40] [--tl 30] [--tries 4] [--actions SPEC ..]
                  # kill COND actors without hp loss: chase + search loop (unreachable slots skipped); loop it
 rd exits R [-v]  # this map's exits / doors: open or locked now, distance, where to walk (tools/drive/exits.json)
