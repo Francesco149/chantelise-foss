@@ -1631,7 +1631,7 @@ def nav_detour(m, X, Z, px, pz, tol=1.5, cs=4.0):
 
 
 def nav_to(r, X, Z, tol=1.5, cs=4.0, step=14, avoid=None, time_limit=60.0, weight=3.0, jump=False, best=True, patience=60,
-           hp_cost=30.0):
+           hp_cost=30.0, Y=None, ytol=1.0, grounded=False):
     """A* from the player's position to within `tol` of (X, Z) on in-process savestates: a node = a savestate in a grid cell
     (cs units on x / z, 6 on height); an expansion restores it and walks `step` ticks in each of 8 WORLD directions
     (`walk(px + dx, pz + dz)`, camera-relative re-read per tick), and with `jump` also each direction with a jump press;
@@ -1641,6 +1641,8 @@ def nav_to(r, X, Z, tol=1.5, cs=4.0, step=14, avoid=None, time_limit=60.0, weigh
     goal. Stops on arrival (the state stays there: the movie holds the path), on time_limit (best=True: goes to the node
     nearest the goal), when the open set is empty, or when within 3·cs of the goal no node got closer for `patience`
     expansions (the goal point is inside a wall / prop: [RD nav] the Cave exit's walk point was). Every arrival / move is real play: enemies, hits, doors as they are.
+    Y (+ ytol): arrival also needs |py − Y| < ytol (a ledge / upper floor; "closest" then counts height too); grounded: and
+    vy == 0 (standing, not mid-jump / falling) [leg-4 gap].
     → (arrived: bool, message)"""
     import heapq
     lv = r.attach()
@@ -1649,7 +1651,12 @@ def nav_to(r, X, Z, tol=1.5, cs=4.0, step=14, avoid=None, time_limit=60.0, weigh
     V = r.vars
     dist = f"hypot(px - ({X}), pz - ({Z}))"
     av = f"map != {int(m0)} or scene != {int(sc0)}" + ("" if ev0 else " or event != 0") + (f" or ({avoid})" if avoid else "")
-    u_id, a_id = lv.prog(V.compile(f"{dist} < {tol}")), lv.prog(V.compile(av))
+    until = f"{dist} < {tol}" + (f" and abs(py - ({float(Y)})) < {ytol}" if Y is not None else "") + (" and vy == 0" if grounded else "")
+    u_id, a_id = lv.prog(V.compile(until)), lv.prog(V.compile(av))
+
+    def gdist(p):                                              # distance to the goal (with height when Y is given)
+        d = math.hypot(p[0] - X, p[2] - Z)
+        return d if Y is None else math.hypot(d, max(0.0, abs(p[1] - float(Y)) - ytol))
     pos_ids = [lv.prog(V.compile(e)) for e in ("px", "py", "pz", "hp")]
     acts = []                                                  # (name, segments)
     for dx, dz in NAV_DIRS:
@@ -1692,7 +1699,7 @@ def nav_to(r, X, Z, tol=1.5, cs=4.0, step=14, avoid=None, time_limit=60.0, weigh
             mine.discard(sid)
 
     p0 = pos()
-    if math.hypot(p0[0] - X, p0[2] - Z) < tol:
+    if gdist(p0) < tol and r.ev(until)[0]:
         r.drop_undo()
         return True, "already there"
     root = take()
@@ -1712,7 +1719,7 @@ def nav_to(r, X, Z, tol=1.5, cs=4.0, step=14, avoid=None, time_limit=60.0, weigh
         return sorted(range(len(acts)), key=key)
     node = {c0: [root, p0, 0, order(p0)]}                      # cell → [sid, pos, g, moves not tried yet]
     heap = [(weight * h(p0, c0), 0, c0)]
-    closest = (math.hypot(p0[0] - X, p0[2] - Z), c0, root)
+    closest = (gdist(p0), c0, root)
     last_better = 0
     learned, expanded, ticks, why, goal = 0, 0, 0, "open set empty (walled in? try --jump, a smaller --cs, or a nearer goal)", None
     while heap:
@@ -1769,7 +1776,7 @@ def nav_to(r, X, Z, tol=1.5, cs=4.0, step=14, avoid=None, time_limit=60.0, weigh
                 free(old[0])
             bestg[cq] = gq
             node[cq] = [nsid, q, gq, order(q)]
-            d = math.hypot(q[0] - X, q[2] - Z)
+            d = gdist(q)
             if d < closest[0]:
                 if d < closest[0] - 0.5:
                     last_better = expanded
@@ -1890,9 +1897,11 @@ def cmd_nav(a):
         raise SystemExit("nav takes X Z (or --show)")
     f0 = r.movie.frame
     ok, msg = nav_to(r, a.x, a.z, tol=a.tol, cs=a.cs, step=a.step, avoid=a.avoid, time_limit=a.time_limit, weight=a.weight,
-                     jump=a.jump, best=not a.no_best, patience=a.patience, hp_cost=a.hp_cost)
-    px, pz = r.ev("px", "pz")
-    print(f"nav → ({a.x:g}, {a.z:g}): {msg}; f{f0} → f{r.movie.frame}, at ({px:.2f}, {pz:.2f})  " + r.status_line())
+                     jump=a.jump, best=not a.no_best, patience=a.patience, hp_cost=a.hp_cost, Y=a.y, ytol=a.ytol,
+                     grounded=a.grounded)
+    px, py, pz = r.ev("px", "py", "pz")
+    print(f"nav → ({a.x:g}, {a.z:g}{'' if a.y is None else f', y {a.y:g}'}): {msg}; f{f0} → f{r.movie.frame}, "
+          f"at ({px:.2f}, {pz:.2f}) height {py:.2f}  " + r.status_line())
     r.close()
     if not ok:
         raise SystemExit(3)
@@ -3010,6 +3019,8 @@ def main():
     p.add_argument("--show", action="store_true", help="print the cells learned on this map (ASCII), with you and X Z"); p.add_argument("--avoid", help="prune moves where this turns true (e.g. 'hp < 25')")
     p.add_argument("--time-limit", type=float, default=60); p.add_argument("--weight", type=float, default=3.0, help="A* heuristic weight (1 = shortest)")
     p.add_argument("--jump", action="store_true", help="also try each direction with a jump (ledges, gaps)")
+    p.add_argument("--y", type=float, help="arrive at this height too (|py - Y| < --ytol): a ledge / upper floor")
+    p.add_argument("--ytol", type=float, default=1.0); p.add_argument("--grounded", action="store_true", help="arrive standing (vy == 0)")
     p.add_argument("--no-best", action="store_true", help="on failure stay put (default: go to the node nearest the goal)")
     p.set_defaults(fn=cmd_nav)
     p = sp.add_parser("fight", help="kill live actors (COND) without losing hp: chase + search loop, bounded by --time")
