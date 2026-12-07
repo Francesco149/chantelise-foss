@@ -164,8 +164,16 @@ Room (boss) → Colliseum (hidden).
    Focus Staff; hermits near exit (magic from range) [LYNX].
    [RD leg04] `map` 10, 50 actors on arrival; boulders = actor type 38 spawned every 220 ticks; forward edge
    `py > 115 and pz < (px+146)·0.5 + 240` (code-read).
+   [RD leg04b] types 11 ×8 (37.5 hp), 2 ×13 (75), 16 ×19 (50), 13 ×8 (50), 22 ×2 (hermits, 75, h 100). Boulders = hazard
+   pool `haz` (0x9cb0008) kind 38, **not** actors; 1 dmg at Def 43. Two heal drops (kind 87, +10 each) took hp 8 → 28. Clear
+   sets `clear` = 3 (f121302); edge crossed at (−143.3, h 118, 241). Cave (−90, h 19.7, 108): barrel (prop 4) + chest (prop 7)
+   that did **not** open to sword / jump attack / cast (opener unknown; Focus Staff not taken).
 3. Lava Pools: red slimes spawn endlessly (not required); floating fireballs explode on death — last hit by magic
    from range. Right path blocked by barrels: smash them unless doing the hidden chest [LYNX].
+   [RD leg04b] `map` 11, 36 actors: types 17 ×26 (100 hp), 18 ×5, 41 ×5 (fireballs, 100: 4 contact / 5 death blast; a
+   locked-on 1-stone cast killed 3 unhurt). Red slimes = type 40, every 180 ticks (≤ 2 per point); clear (`clear` = 1) counts
+   live actors with type != 40 (`lava_left`, script 0x44f600). Lava pit: −3 hp, back to (0, −100). The barrels (3 at
+   (−31..−36, −68..−71), 1 at (7, −91)) do **not** block the exit; forward edge `pz > 106` after the clear → `map` 12.
 4. Entrance to the Ruins: skeleton piles on both landings (3 flights up); after all dead a **giant fireball** spawns
    mid-room [LYNX].
 5. Halls of Flame: ⚠ armored knight — only its back is vulnerable (slip behind as it raises the sword); upper floor

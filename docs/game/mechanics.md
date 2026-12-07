@@ -118,6 +118,7 @@ Rows 1–2 from the manual image; rows 3–4 are `[EXE infer]` (16 names in 4 gr
 - [RD leg03b] **Element = the first stone loaded = the newest pickup** (leftmost): pick the modifier first, the element last
   (green then red on the Golem 475–508 vs red then green 82). Held stones cap at **6** (`A` on a 7th does nothing); a fresh
   drop may need a second `A`. Skeletons (type 3) revive from a sword kill; a magic killing blow is final (`field-state.md`).
+- [RD leg04b] Stones are picked up only by `A` within ~2.5; walking over one does not (auto-pickup flag 0x9C48F0C: role open).
 
 ## 5. HP, stats, growth
 - Stats (pause screen): `HP`, `Attack`, `Defense`, `Magic`, `M-Defense`, `Money` + `Play Time` [MAN gamemenu01.jpg][EXE].

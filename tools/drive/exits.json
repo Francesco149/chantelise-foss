@@ -268,7 +268,7 @@
     "when": "py > 115 and pz < (px + 146) * 0.5 + 240",
     "to": "map 11",
     "open": "clear != 0",
-    "note": "[RD leg04] code-read; boulders = actor type 38 spawned every 220 ticks"
+    "note": "[RD leg04] code-read; crossed at (-143.3, py 118.0, 240.96) f122044 [RD leg04b]; boulders = hazard pool `haz` kind 38 (not actors) every 220 ticks"
    },
    {
     "kind": "edge",
@@ -276,6 +276,57 @@
     "to": "map 9 (arrive at its far end: 0x9dbe610 = 1)",
     "open": "practice == 0",
     "note": "[RD leg04] code-read"
+   }
+  ],
+  "chests": [
+   {
+    "at": [
+     -90.4,
+     19.7,
+     109.8
+    ],
+    "kind": "prop 7 (cave, behind a kind-4 barrel)",
+    "note": "[RD leg04b] did not open to sword / jump attack / cast (prop hp s32 slot-4 stayed 1): opener unknown; Focus Staff per guides"
+   },
+   {
+    "at": [
+     44.7,
+     -0.2,
+     88.4
+    ],
+    "kind": "prop 8 hidden",
+    "note": "[RD leg04b] code-read: breaking every kind-4 prop (sub_446DD0) sets it state 3 -> 0 + 120-tick banner 0x9b273f8; reachability unknown"
+   }
+  ]
+ },
+ "11": {
+  "name": "Ignan Ruins 3 Lava Pools (stage 2-3)",
+  "script": "0x44f600",
+  "exits": [
+   {
+    "kind": "edge",
+    "when": "pz > 106",
+    "to": "map 12",
+    "open": "clear != 0",
+    "note": "[RD leg04b] code-read (pz clamped to 103 before the clear); crossed pz 106.14 f133124, map 12 at f133140"
+   },
+   {
+    "kind": "edge",
+    "when": "pz < -112",
+    "to": "map 10",
+    "open": "",
+    "note": "[RD leg04b] code-read"
+   }
+  ],
+  "chests": [
+   {
+    "at": [
+     -68,
+     58,
+     207
+    ],
+    "kind": "prop 8 hidden",
+    "note": "[RD leg04b] code-read: clear with all 4 barrels intact (3 at (-31..-36, -68..-71), 1 at (7, -91)), then break one"
    }
   ]
  }

@@ -461,5 +461,40 @@
   "addr": "0x9c48da0",
   "type": "f32",
   "note": "player vertical velocity (f32 player +0x10 after x/y/z at 0x9c48d90): 0 on the ground, + rising after a jump (0.3585 4 ticks after B) [RD leg04 ram diff]"
+ },
+ "haz": {
+  "pool": {
+   "base": "0x9cb0008",
+   "stride": 276,
+   "n": 512,
+   "live": "s32(slot) != 0",
+   "x": "f32(slot + 88)",
+   "z": "f32(slot + 96)"
+  },
+  "note": "hazard / projectile pool 0x9cb0008, stride 276, 512 slots (spawner sub_442580: kind +0 (0 = free), +4 = 1, x/y/z +88/+92/+96). Volcano Path boulders = kind 38 (script 0x4406b0 case 11, every 220 ticks of 0x9b27398). [RD leg04b] code-read; validated live f103496 (the boulder that hit Elise = kind 38 at 4.7, no actor within 92)"
+ },
+ "h_kind": {
+  "expr": "s32(slot)",
+  "note": "haz kind (38 boulder) [RD leg04b]. Only inside a pool function"
+ },
+ "h_x": {
+  "expr": "f32(slot + 88)",
+  "note": "haz x. Only inside a pool function"
+ },
+ "h_y": {
+  "expr": "f32(slot + 92)",
+  "note": "haz y. Only inside a pool function"
+ },
+ "h_z": {
+  "expr": "f32(slot + 96)",
+  "note": "haz z. Only inside a pool function"
+ },
+ "lava_left": {
+  "expr": "count(actor, a_type != 40)",
+  "note": "Lava Pools (map 11) clear counter: script 0x44f600 counts live actors with type != 40 (red slimes respawn, excluded) [RD leg04b] code-read + 0 with clear == 1 at f132885 while a type-40 lived"
+ },
+ "chest_open_map": {
+  "expr": "u8(sbase + 14036 + map)",
+  "note": "per-map chest-opened byte (save slot +14036 + map) [RD leg04b] code-read (decompile ~l47769); only seen 0"
  }
 }

@@ -139,9 +139,20 @@ Still lacking (driver): height in `nav` / `walk` goals; grounded arrival (`vy ==
 are not in our extract); `rd fight` slow (30–90 s per kill, overruns `--time`; one inner search hung 6.5 min); a pre-event `.ivt`
 check; a `P` press ignored once after the shop.
 
-★ **Next: leg 4b** (from `leg-04-town-ignan`, Volcano Path `map` 10, **hp 8 / 30**): find a heal first or accept death → Story Mode
-restart at 2-1; Volcano Path (boulders type 38; 💎 Focus Staff cave) → Lava Pools (`map` 11) → Entrance to the Ruins (`map` 12). Fix
-the nav height gap first if cheap.
+**Leg 4b accepted** (2026-12-07): `tests/scenarios/leg-04b-ignan` (from `leg-04-town-ignan`, 133,180 f): two heal drops (hp 8 → 28) →
+Volcano Path clear f121302 (`clear` = 3) → Lava Pools f122060 → clear f132885 (`lava_left`: type-40 slimes excluded) → Entrance to the
+Ruins (`map` 12) f133140; hp 25 / 30, money 1710, stones 0. Driver check PASS + verify MATCH; orchestrator re-ran check PASS + verify
+MATCH, f133180 looked at. Named: hazard pool `haz` (0x9cb0008, boulders kind 38: not actors), `lava_left`, `chest_open_map` → `vars.json`;
+`exits.json` map 11 + chests. Tool before the leg: `rd nav --y Y [--grounded]` (height goal). Open: Volcano Path cave chest (prop 7)
+did not open to sword / jump attack / cast — Focus Staff not taken (what opens a kind-7 chest?).
+Still lacking (driver, leg 4b): `rd fight --time` overruns ~100 s and walks off ledges into lava (a per-fight hp-loss budget search did
+better); `rd nav` says "walled in" when Elise is not controllable (slide / banner); nav's nearest node can be mid-fall (needs a grounded
+check); nav can't target past an exit (map change = avoid); `chase --pool obj` doesn't press `A`; `--apply-best` accepts a goal hit on the
+tick of an hp loss (death blasts); `rd ram define` can't make pools; `exits.json` lacks map 12.
+
+★ **Next: leg 5** (from `leg-04b-ignan`, Entrance to the Ruins `map` 12): skeleton piles + giant fireball (magic finisher) → Halls of
+Flame (`map` 13: armored knight back-only, floor gaps; 💎 Winged Boots lap) → 🔑 Mural Room: **Volcanic Crab** (`bosses.md` #2). Fix the
+cheap leg-4b tool gaps first (nav controllable / grounded nearest node, fight hp budget + time cap, chase obj pickup).
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),

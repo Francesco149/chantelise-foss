@@ -72,7 +72,8 @@ stand in the pool ~10 s. Try both.
 Non-secret [NEO]: Volcano Path wall chest → Focus Staff.
 
 C71 notes: Volcano Path barrel = on cliff opposite the 1st tree, jump from near summit; extra chest in map.
-Lava Pools = open the blocking barrels only after the stage is cleared. Entrance = crevice right of 2F stairs,
+[RD leg04b] code-read hidden chests: Volcano Path prop 8 at (44.7, 88.4) unlocks when every kind-4 prop is broken (sub_446DD0);
+Lava Pools prop 8 at (−68, 58, 207): clear with all 4 barrels intact, then break one. Lava Pools = open the blocking barrels only after the stage is cleared. Entrance = crevice right of 2F stairs,
 non-elemental ball enemy, magic. Halls of Flame = 2F loop, 3 floorless gaps; Winged Boots "very important".
 Mural Room boss: hit face / behind claws; 3-hit combo knocks back → aim at pit; flipped after lava → pound.
 Colliseum (hidden): walk a stretch along the lava edge without falling (not just stand).
