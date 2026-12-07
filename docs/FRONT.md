@@ -133,7 +133,8 @@ D3D records" = model records (`rhost-boot.md`).
 `iv2_1`) f76985 → Aira Ch2 + 2 Wooden Shields equipped f81269 → Ignan 2-1 f81690 → hives f85979 → clear f100921 → Volcano Path
 (`map` 10) f101859. Driver check PASS 6 steps, orchestrator re-ran check PASS + verify MATCH; headless-check PASS (no volatile list).
 Names → `vars.json` (story bytes, equip / inventory, `vy`); `exits.json` maps 9 / 10. Tool: `rd fight --avoid`, no rewind past a kept
-success. **Retail event-file over-read** (`engine-quirks.md` #6): rhost crashed on `iv1_9`; driver worked round it (world-map trip).
+success. **Retail event-file over-read** (`engine-quirks.md` #6): rhost crashed on `iv1_9`; driver worked round it (world-map trip); fixed
+since by zeroing every heap allocation (owner policy (a)): legs 1–4 `rd check` PASS, same end rng; corpus re-blessed ×4.
 Still lacking (driver): height in `nav` / `walk` goals; grounded arrival (`vy == 0`); ramp / ledge knowledge (the stage `.x` models
 are not in our extract); `rd fight` slow (30–90 s per kill, overruns `--time`; one inner search hung 6.5 min); a pre-event `.ivt`
 check; a `P` press ignored once after the shop.
@@ -159,21 +160,20 @@ Then 0.8 (gates skeleton), 0.9 (retail_data / sysapi / call gates / first replac
   the first batch after staging a new binary (5 of ~60 runs); serializing CreateDevice did not stop it.
   `rhost.py` now reruns such runs (`[infra: …]`). Root cause open (first launch of a new exe: AV scan /
   shader cache?); a warm-up run after `stage` would test it.
-- **Heap policy for undefined data** (owner question, 2026-12-06): retail's `.ivt` loader reads 1 stale byte past the file
-  (`engine-quirks.md` #6); rhost's LIFO exact-size reuse keeps old contents, so a story event can crash where players don't.
-  Options: (a) zero every reused SMALL / LARGE block on allocation (= fresh-commit semantics; deterministic; changes retail-visible
-  memory → corpus re-bless + legs re-verify); (b) pillar-5 UNDEF record / feed per site (needs real-heap observation we don't have);
-  (c) keep, work round per leg. Recommendation: (a).
 - Windows real **fb ±1 LSB flake**: leg-03a f45050 (spell flash after the Grand Staircase clear), 17 px on the HUD stone icon / corner
   differ run to run with identical `state_sem` → the cumulative fb chain splits (corpus `--check --target win` fails intermittently,
-  old build too). GPU/driver rasterisation, not retail state: options = per-frame fb tolerance / sample-only fb, or hash pre-blend.
+  old build too). GPU/driver rasterisation, not retail state. Owner 2026-12-06: the Windows GPU was locked to the 2nd-lowest point of its
+  clock curve, now unlocked — watch the next `corpus --check --target win` runs before changing the fb gate (options then: sample-only
+  fb, per-frame tolerance).
 - D3DX blit filter real vs headless (freed codec +0x2c: real no-dither table `0x534238`, headless dither `0x5342b8`): rh_dev answers a
   texture query differently from the reference adapter (behaviour lead; no longer in state).
 
 ## Human queue (ranked by what it unblocks)
-- Heap policy for undefined data (Open questions, first item): recommendation (a); unblocks reliable story events in legs.
+- (none)
 
 ## Owner decisions
+- 2026-12-06: rhost heap **zeroes every allocation** (policy (a): undefined reads see 0; `engine-quirks.md` #6).
+- 2026-12-06: drivers (and the orchestrator) may drive the game on the Windows box as needed (`RD_HOST=win`).
 - 2026-12-05: CPUID pin stays the **unified MMX-only path** (D3DX8 x87 / MMX on every host,
   `tools/rhost/rh_pin.c`); an SSE-path reference can be added later as a second pin profile.
 - 2026-12-06: navigation in the driver is fixed **before** leg 4.

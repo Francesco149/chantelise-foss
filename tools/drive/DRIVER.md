@@ -7,6 +7,8 @@ are the cost: one `play`, `tap` or `search` per sub-goal, not one per button.
 `rd` = `./rd` at the repo root. Retail runs headless (no window): state is numbers and screen text;
 a picture costs a real-device replay (the Windows runner when it answers: ~25 s for 18k frames; wine fallback: minutes),
 ask for one when it answers something.
+Driving on the Windows box (`RD_HOST=win`, whole session or one command) is allowed whenever it helps (owner
+2026-12-06): faster real-device replays there; same disk guard and `C:\chf-*` rules.
 
 ## Call budget (mandatory)
 

@@ -17,6 +17,7 @@
  *   LARGE 0x30000000 +256MB  >64KB, 4KB-granular first-fit spans, coalescing
  *   (DEV  0x40000000 +256MB  the --headless devices' memory, rh_dev.c: its own allocator)
  *   VREG  0x50000000 +128MB  VirtualAlloc(NULL,..) reservations (CRT SBH regions)
+ * Every allocation is zeroed (reused blocks too: undefined reads see 0, engine-quirks.md #6).
  * Allocator metadata for SMALL/LARGE lives in a 16-byte header before each block;
  * free spans are tracked host-side. Single lock; retail worker threads are
  * serialized by DEFER anyway. */
@@ -158,7 +159,12 @@ static void *arena_alloc(uint32_t n, int zero)
         h->cap = chunk - sizeof(hdr_t); h->cls = CLS_LARGE;
     }
     h->req = n; h->magic = MAGIC_LIVE;
-    if (zero) memset(h + 1, 0, h->cap);
+    /* Every block starts zeroed, reused or fresh (owner 2026-12-06, policy (a)): retail reads undefined bytes (the .ivt
+     * loader sub_45C6E0 reads 1 byte past the file, docs/findings/engine-quirks.md #6) and LIFO exact-size reuse would
+     * hand it the previous object's bytes — contents the real NT heap does not reproduce. Fresh commits are zero, so
+     * this makes "never written" = 0 everywhere, deterministic on every host. */
+    (void)zero;
+    memset(h + 1, 0, h->cap);
     g_nalloc++; g_inuse += h->cap; if (g_inuse > g_inuse_max) g_inuse_max = g_inuse;
     return h + 1;
 }

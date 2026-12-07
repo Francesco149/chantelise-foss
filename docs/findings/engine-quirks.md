@@ -22,4 +22,6 @@ or `[chantelise]` (differs / Chantelise-only). Port notes, test counts and stubs
    [RD leg04] rhost hit it on `iv1_9` (Elma Ch2, 1713 bytes): the 64 KB block still held `iv1_8` (post-Golem event),
    whose bytes 1713..1714 are `0d 0a` (block `0x200199d0`). rhost's SMALL heap hands back the same block LIFO per size
    class with its old contents; the real NT heap evidently doesn't keep it intact between those two events (players
-   don't crash), so the outcome depends on undefined data (pillar 5). Open: heap policy (FRONT). Recettear: not checked.
+   don't crash), so the outcome depends on undefined data (pillar 5). Recettear: not checked.
+   rhost answer (owner 2026-12-06, policy (a)): **every heap allocation starts zeroed** (`rh_heap.c arena_alloc`), so
+   the over-read sees 0 = no crash; legs 1–4 replay to the same end rng (`rd check` PASS ×5, leg 4 verify `780aa60c`).
