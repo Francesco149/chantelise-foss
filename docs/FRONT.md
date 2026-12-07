@@ -227,7 +227,12 @@ open: (2) no fall guard — fight / search push Elma off ledges, `search --apply
 workers should fork from a savestate file); (4) `fight --magic` vs flyers over a void, no fallback kinds; (5) no enemy element readout.
 Open: elements of types 1 / 36 / 42 / 74; hidden chests maps 17 / 18 not tried.
 
-★ **Next: tool gap (3)** (boot replays now dominate driver wall time at 270k frames) → **leg 8** (from `leg-07-aquan`, Underwater City `map` 19:
+Plan for gap (3) (2026-12-07): **chain legs by `save:DIGEST`** (phase0 plan; a save resumes in town only): leg 8b (Electrojelly → Ch4 town)
+ends with an in-game save → `rd save R` keeps the session's `save.dat` as `$CHF_EPHE/saves/DIGEST.dat` (never committed), traces name it
+`{"savefile": "save:DIGEST"}` (rhost.py / drive.py resolve it), leg 9 = `rd new --from save:DIGEST` (title → Load: ~1k frames instead of
+~300k). Build it while leg 8 runs. Seen: in-game saves rewrite the session's `save.dat` (the Music Box pickup saves).
+
+★ **Next: leg 8** (task `tools/drive/tasks/leg-08-aquan.md`, to the boss stage `map` 21) → orchestrator reads the Electrojelly script → **leg 8b** (from `leg-07-aquan`, Underwater City `map` 19:
 bubble-shooting blue fish groups, jellyfish (touch = damage + paralysis) → Silent Church (giant blue bomb, long-range ice; Silver Gauntlet
 riddle: destroy the 6 unlit torches at the entrance → special fish) → 🔑 Guardian of the Ruins: **Electrojelly** (`bosses.md` #3)).
 
