@@ -3,6 +3,8 @@ name: leg-05b-ignan
 start: leg-05-ignan
 steps:
   - Halls of Flame (map 13) cleared (clear banner running): map == 13 and clear != 0 and banner > 0
+  - Winged Boots hidden chest revealed (all 9 upper-corridor checkpoints, 0x446dd0 once-byte 0x9b272e8[mapscript 14]): map == 13 and u8(0x9b272e8 + 14) == 1 and s32(0x9ce398c + 668 * s32(0x9dbe608)) == 0
+  - Mural Room entered: map == 14
 forbid:
   - dies: scene == 1 and hp <= 0
 ---
@@ -35,3 +37,21 @@ Finish: `rd check leg05b tools/drive/tasks/leg-05b-ignan.md` PASS → `rd verify
 (do not file: the orchestrator files `rd file leg05b leg-05b-ignan`). Report: runs, frames, each step's frame, named state,
 end stats (hp / maxhp / money / items / equipment / stones), looks, guide corrections (`[RD leg05b]` lines), exits / chests
 `rd exits` lacks or gets wrong, what the tool lacked.
+
+## Result (driver, 2026-12-07) — complete
+Run `leg05b` (from `leg-05-ignan` f155816) → end f181396 (25,580 f; map 14 arrival f181356 + 40). check PASS, verify MATCH (wine,
+sem d66210cb505e1eea). Step 1 f177806 (clear), step 2 f180281 (Winged Boots chest revealed), step 3 f181356 (Mural Room = `map` 14,
+mapscript 15). End: hp 17 / 30, money 2950, stones 2 (newest blue, then green), equip Wooden Shield ×2, inv_n 2. Pictures f181396
+(Mural Room: mural, centre octagon + side lava pits, intro walk-in, no crab yet), f180330 (revealed chest), f177700 (type 44).
+- Knight (type 36, slot 0, 250 hp; facing f32 actor +1052 = atan2(dx, dz)): front sword hits do land (5 / 4 / 16 combo) — no
+  shield block seen; killed when knocked into the west lava pit (f156327, 221 → 0 at once, y sinking). Lava kills enemies outright.
+- Arrival danger: two lava pits flank the entrance ramp (x ±10..25, z > 12.85, recessed): lava = 1 dmg + knock-out, repeatable;
+  eyeball fire projectiles (haz kind 14) 1–2 each, but 4 converging killed Elise from 17 hp in 3 ticks (f173837, branch undone).
+- Order used: knight → lower eyeballs (5) → lower type 44 (4) → lower skeletons (5) → climb east stairs ((8, 49) → (33, 55) →
+  (42, 81), h 22.5) → upper east → upper west (west stairs mirrored). Skeleton finisher = locked-on 1-stone cast (green / red).
+- Type 44 (93.75 hp) = translucent wall ghoul (picture f177700, lead); jump attacks / combos hit it.
+- Winged Boots: lap = nav legs (-90,163) → (2,163) [gap at x -13..2 jumped] → (29,163) → (83,167) → (92,106) → (70,23) →
+  (-13,86) → (-53,25) → (-90,83); a direction held every tick, py 22.5. 0x446dd0 = reveal only (once-byte 0x9b272e8[14] = 1,
+  chest prop 0x9dbe608 = 0, kind 8, state 3 → 0, reveal 0x9b273f8 120). Chest at (-13, 32.3, 129), ~10 above the upper floor:
+  not reached, not opened (opener code-read: magic object types 2/3/4/22/25/27 above the prop base, FUN_00438480).
+- Exit: north corridor gap at (-10, 172) → y 9.2 corridor north → `pz > 248` (warp f181339).

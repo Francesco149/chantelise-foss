@@ -382,7 +382,7 @@
     ],
     "to": "map 14",
     "open": "clear != 0",
-    "note": "code-read: pz clamped to 248 before the clear (clear = 1, banner 120, when no actor is live after bossclock 60)"
+    "note": "code-read: pz clamped to 248 before the clear (clear = 1, banner 120, when no actor is live after bossclock 60). [RD leg05b] crossed f181339 (warp) -> map 14 f181356: from the upper north corridor (y 22.5) drop through the gap at about (-10, 172) to the y 9.2 corridor, then north x -15 .. -3, z 175 -> 248"
    },
    {
     "kind": "edge",
@@ -399,12 +399,12 @@
   "chests": [
    {
     "at": [
-     0,
-     0,
-     0
+     -13,
+     32.3,
+     129
     ],
     "kind": "hidden (0x446dd0)",
-    "note": "code-read: 9 checkpoints (table 0x529fc4: (70,22,23) (92,22,106) (83,22,167) (29,22,163) (2,22,163) (-90,22,163) (-90,22,83) (-53,22,25) (-13,22,86); x,y,z) each set when within 10 (xz) and 10 (height) of Elise; all 9 flags (0x9dbe6bc[9]) -> 0x446dd0 (hidden chest = Winged Boots per guides). Every flag resets on any tick with no button held (held == 0) or py < 20. Chest position: prop 0x9dbe608, not read yet"
+    "note": "code-read: 9 checkpoints (table 0x529fc4: (70,22,23) (92,22,106) (83,22,167) (29,22,163) (2,22,163) (-90,22,163) (-90,22,83) (-53,22,25) (-13,22,86); x,y,z) each set when within 10 (xz) and 10 (height) of Elise; all 9 flags (0x9dbe6bc[9]) -> 0x446dd0 (hidden chest = Winged Boots per guides). Every flag resets on any tick with no button held (held == 0) or py < 20. [RD leg05b] lap done f177986..f180281 (nav legs, a direction held every tick, py 22.5 throughout; north-corridor gap between x -13 and 2 jumped): 0x446dd0 = reveal only: once-byte 0x9b272e8[mapscript] = 1, chest prop (index 0x9dbe608 = 0, kind 8) state 3 -> 0, reveal countdown 0x9b273f8 = 120. Chest at (-13, 32.3, 129), ~10 above the upper floor; not reached / not opened. Code (FUN_00438480 prop loop): a kind 7/8 prop opens only to a magic object of type 2/3/4/22/25/27 whose y is above the prop base and within its height (prop hp s32(state-4) = 1) -> 0x437ef0 (item grant)"
    }
   ]
  }

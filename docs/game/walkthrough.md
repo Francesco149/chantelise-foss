@@ -196,6 +196,16 @@ Room (boss) → Colliseum (hidden).
    9 checkpoint flags 0x9dbe6bc[9] (table 0x529fc4, all at y 22, each within 10 xz / 10 height); every flag resets on
    any tick with no button held or `py < 20` → "non-stop" = some button held every tick on the upper floor; 9 set →
    0x446dd0.
+   [RD leg05b] Two sunken lava pits flank the arrival ramp (x ±10..25, z > 12.85): lava = 1 dmg + knock-out (repeatable);
+   enemies knocked in die at once (knight 221 → 0, f156327 — the cheap knight kill). Knight (type 36, 250 hp; facing f32
+   actor +1052 = atan2(dx, dz)): front sword hits **do** land (5 / 4 / 16 per combo; the back-only rule did not hold).
+   Eyeball fire (hazard kind 14) 1–2 per hit at Def 43, but 4 converging killed Elise from 17 hp in 3 ticks. Type 44
+   (93.75 hp) = translucent wall ghoul (picture f177700, lead). East stairs up: (8, 49) → (33, 55) → (42, 81), h 22.5
+   (west mirrored). Winged Boots lap done (9 checkpoints, a direction held every tick, gap at x −13..2 jumped): 0x446dd0
+   only **reveals** the chest (once-byte 0x9b272e8[14] = 1; chest prop kind 8 state 3 → 0; reveal countdown 120) at
+   (−13, 32.3, 129), ~10 above the upper floor — not reached / opened. Kind 7 / 8 chests open (code-read, FUN_00438480
+   prop loop, lead) only to a **magic object** of type 2 / 3 / 4 / 22 / 25 / 27 hitting it above its base, 1 hp, item via
+   0x437ef0. Exit: drop through the north-corridor gap at (−10, 172) → corridor at h 9.2 → north, `pz > 248` → `map` 14.
 6. 🔑 Mural Room: **Volcanic Crab** (bosses.md #2). Story: Elma appears at the mural; Elise collapses [EXE].
 7. Colliseum (hidden): giant versions of known enemies [LYNX].
 
