@@ -57,7 +57,7 @@ rd chase R [COND] [--within 2.5] [--every 10] [--max 1200] [--stall 1 --stall-ti
                  # (≤ 20 ticks: stones on stair steps missed A at 2.5); --time S = wall cap (nav fallbacks shrink to fit)
 rd fight R [COND] [--time 140] [--reach 6] [--chunk 12] [--hold 50] [--tl 30] [--tries 4] [--actions SPEC ..] [--hp-budget N] [--avoid E]
                  # --time = hard wall cap (margin = refine 6 s + the worst measured search overrun, ≥ 12 s; chase gets --time too);
-                 # --hp-budget N = hp each kill search may lose
+                 # --hp-budget N = hp each kill search may lose (adds up!); --hp-floor N = never below N over the whole call
                  # --magic [KIND ..] (0 green 1 yellow 2 red 3 blue): keep a stone of those kinds on top (fetch one within
                  # --stone-range 60), then lock-on + 1-stone cast searches; sword when none is around. [RD leg06 test] Wetlands:
                  # 5 kills / 80 s, no hp lost (sword only: 1 / 87 s). Pick kinds the enemy is not (same element = 0 damage)

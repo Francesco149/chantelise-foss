@@ -531,7 +531,6 @@
  },
  "crab_hp": {
   "expr": "f32(0x57fd30 + 2848 * s32(0x9dbe694) + 0x428)",
-  "status": true,
   "note": "Volcanic Crab hp (3750 = type table 3000 x 1.25) [RD leg05c]"
  },
  "crab_live": {
@@ -653,7 +652,6 @@
  },
  "jelly_hp": {
   "expr": "f32(0x57fd30 + 0x428)",
-  "status": true,
   "note": "Electrojelly body hp (actor slot 0 +0x428; type 35 spawned into slot 0 at bossclock 2). [RD leg08b] 3000 at spawn f295755; 0 at f324848"
  },
  "jelly_live": {
@@ -667,7 +665,6 @@
  },
  "jelly_st": {
   "expr": "s32(0x57fd30 + 2584)",
-  "status": true,
   "event": true,
   "note": "Electrojelly AI state (sub_421040): 10 intro, 0 closed (body immune; bubbles/adds/beams), 1 cap open (both arms broken; 510 ticks of jelly_t, no new hazards, body takes sword ~9 and magic) [RD leg08b] code + live"
  },
@@ -685,19 +682,16 @@
  },
  "arm0": {
   "expr": "s32(0x57fd30 + 2636)",
-  "status": true,
   "event": true,
   "note": "Electrojelly arm 0 state (part at +1732): 0 ok, 1 hit (any melee; -> 2 after 30 t), 2 broken (back to 0 when its timer +2644 >= 600 and cyc < 500), 3 whirl arm; both 2 -> cap opens (jelly_st 1), arms reset 0 [RD leg08b] code + live"
  },
  "arm1": {
   "expr": "s32(0x57fd30 + 2640)",
-  "status": true,
   "event": true,
   "note": "Electrojelly arm 1 state (part at +1744), as arm0 (timer +2648) [RD leg08b]"
  },
  "kairou": {
   "expr": "s32(0x9dbe6d4)",
-  "status": true,
   "event": true,
   "note": "map 21 riddle counter (script 0x44e7c0, debug text KAIROU): +1 per shock beam (hazard 43, arm i) that Elma jumped over (0x9dbe6c4[i]) and that ran its full 205 ticks (0x9dbe6cc[i]) without hitting her (0x9dbe6bc[i] == 0); >= 3 -> 0x446dd0 chest reveal [RD leg08b] 1 f297627, 3 f298527 (reveal)"
  },

@@ -2056,6 +2056,9 @@ def cmd_fight(a):
             why = "none left" + (f" (skipped unreachable slots {sorted(skip)})" if skip else "")
             break
         left = a.time - (time.time() - t0)
+        if a.hp_floor and hp0 <= a.hp_floor:              # [RD leg09] per-search budgets added up: 52 -> 4 hp
+            why = f"hp {hp0:g} at the --hp-floor {a.hp_floor:g}"
+            break
         if left < margin() + 5:                                # [RD leg04b] --time overran ~100 s: no new step it can't finish
             why = "time"
             break
@@ -2090,16 +2093,16 @@ def cmd_fight(a):
             good = f"o_kind in ({kinds})"
             r = Run(a.run); top, ns, sd = r.ev(f"stone0 in ({kinds})", f"count(obj, {good})", f"nearest_dist(obj, {good})"); r.close()
             if not top and ns > 0 and sd < a.stone_range and fetch_fails < 2:
-                out = rd("chase", a.run, good, "--pool", "obj", "--avoid", f"hp < {hp0 - a.hp_budget}" + avx,
+                out = rd("chase", a.run, good, "--pool", "obj", "--avoid", f"hp < {max(hp0 - a.hp_budget, a.hp_floor)}" + avx,
                          "--time", f"{max(5.0, min(30.0, left - margin())):.0f}")
                 r = Run(a.run); top, hp1 = r.ev(f"stone0 in ({kinds})", "hp"); r.close()
-                if hp1 < hp0 - a.hp_budget:
+                if hp1 < max(hp0 - a.hp_budget, a.hp_floor):
                     rd("undo", a.run); top = 0
                 fetch_fails = 0 if top else fetch_fails + 1
                 print(f"f{int(f0)} stone fetch ({good}, {sd:.0f} away): " + ("on top" if top else "missed"), flush=True)
                 continue
             if top:
-                out = timed_search(a.run, "--goal", goal, "--avoid", f"hp < {hp0 - a.hp_budget}" + avx,
+                out = timed_search(a.run, "--goal", goal, "--avoid", f"hp < {max(hp0 - a.hp_budget, a.hp_floor)}" + avx,
                                    "--cell", f"(int(px//3), int(pz//3), stones, lock >= 0)", "--score", f"-{tot} - 3*{nd}",
                                    "--actions", *MAGIC_ACTIONS, "--seed", str(random.randint(1, 10 ** 6)), "--hold", str(min(a.hold, 25)),
                                    "--time-limit", tl_left(), "--apply")
@@ -2110,7 +2113,7 @@ def cmd_fight(a):
                     f_floor = int(f1)
                 continue
         best = fails >= a.tries
-        out = timed_search(a.run, "--goal", goal, "--avoid", f"hp < {hp0 - a.hp_budget}" + avx,
+        out = timed_search(a.run, "--goal", goal, "--avoid", f"hp < {max(hp0 - a.hp_budget, a.hp_floor)}" + avx,
                  "--cell", f"(int(px//3), int(pz//3), {cnt}, int({tot})//5)", "--score", f"-{tot} - 3*{nd}",
                  "--actions", *(a.actions or FIGHT_ACTIONS), "--seed", str(random.randint(1, 10 ** 6)), "--hold", str(a.hold),
                  "--time-limit", tl_left(), "--settle", str(a.hold), "--apply-best" if best else "--apply")
@@ -3237,6 +3240,8 @@ def main():
     p.add_argument("--magic", type=int, nargs="*", metavar="KIND", help="finish by 1-stone casts: keep a stone of these kinds "
                    "(0 green 1 yellow 2 red 3 blue; e.g. --magic 0 2) on top — fetch one within --stone-range, then lock-on + cast searches")
     p.add_argument("--stone-range", type=float, default=60)
+    p.add_argument("--hp-floor", type=float, default=0, help="never go below this hp over the whole call (every search's avoid; "
+                   "stops when reached) — --hp-budget alone is per search and adds up [RD leg09: 52 -> 4]")
     p.add_argument("--hp-budget", type=float, default=0, help="hp each kill search may lose (default 0); [RD leg04b] 2-3 got "
                    "2-3 kills per 10-30 s where 0 got 0-1 per 90 s")
     p.set_defaults(fn=cmd_fight)
