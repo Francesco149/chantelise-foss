@@ -124,6 +124,29 @@ def stdcall_indirect(t):
     return int(m.group(1), 16) in _iat
 
 
+_ipops = None
+
+
+def import_pops(t):
+    """`call [iat]`: the import's own stdcall byte count (import_pops.tsv: from the mingw import libraries' decorated names
+    `_Name@N`; wsprintfA = cdecl 0) — 2026-12-08: the inference took CRT start's register saves as GetVersion's arguments and
+    WinMain's 4 pushes as GetModuleHandleA's. None = not an import (or not in the table): infer."""
+    global _ipops
+    m = re.match(r"call\s+DWORD PTR ds:0x([0-9a-f]+)$", t)
+    if not m:
+        return None
+    if _ipops is None:
+        _ipops = {}
+        p = os.path.join(EPHE, "decompiled-ida", "steam", "import_pops.tsv")
+        if os.path.exists(p):
+            for l in open(p).readlines()[1:]:
+                c = l.rstrip("\n").split("\t")
+                _ipops[int(c[0], 16)] = int(c[2])
+        else:
+            print("spdelta: no %s (tools/ida/gen_import_pops.sh): import pops inferred" % p, file=sys.stderr)
+    return _ipops.get(int(m.group(1), 16))
+
+
 def caller_cleans(ins, i):
     """an `add esp,N` after the call before the next pop / other call / branch / ESP write: cdecl (0x4f3073: `call ebx;
     mov esi,eax; add esp,0xc`). Pushes and the same call again may come between: one deferred pop for both (0x4f30c7:
@@ -230,6 +253,8 @@ def main():
                     d -= callee_pops(funcs, int(m.group(1), 16))
                 elif v in extra_pops:
                     d -= extra_pops[v]
+                elif import_pops(t) is not None:
+                    d -= import_pops(t)                    # an import: its real stdcall argument bytes
                 elif not a.no_infer and not caller_cleans(ins, idx[v]) and stdcall_indirect(t):
                     d -= pend                              # stdcall (COM / an import): its pushed arguments
                 pend = 0
