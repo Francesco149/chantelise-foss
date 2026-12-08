@@ -804,10 +804,7 @@
   "addr": "0x9b27394",
   "type": "s32",
   "event": true,
-  "note": "map 28 (Mountain Summit, mapscript 31 = 0x453840) boss phase: 0 -> 1 standing on ground above y -1, 1 -> 2 within 24 of (0, 0) (intro, control locked), boss spawns at phase-2 tick 622, 3 at 892. [RD leg13] code-read; 0 on arrival (py -20.55)",
-  "maps": [
-   28
-  ]
+  "note": "map 28 (Mountain Summit, mapscript 31 = 0x453840) boss phase: 0 -> 1 standing on ground above y -1, 1 -> 2 within 24 of (0, 0) (intro, control locked), boss spawns at phase-2 tick 622, 3 at 892. [RD leg13] code-read; 0 on arrival (py -20.55) [RD leg18] the same dword is the boss-stage phase on map 34 too (0 wait, 1 spawn, 2 intro, 3 fight, 4 defeated -> next map): a generic stage-script phase"
  },
  "deathh": {
   "expr": "s32(0x9c5ca30 + 6968*map)",
@@ -960,5 +957,56 @@
   "expr": "sum(s8(sbase+44)==4, s8(sbase+45)==4, s8(sbase+46)==4, s8(sbase+47)==4, s8(sbase+48)==4, s8(sbase+49)==4, s8(sbase+50)==4, s8(sbase+51)==4, s8(sbase+52)==4, s8(sbase+53)==4)",
   "event": true,
   "note": "Rocket Glove (item 4, Atk +60) held. [RD leg17] f69923"
+ },
+ "sh_live": {
+  "expr": "count(actor, a_type == 66)",
+  "event": true,
+  "note": "live Shadow Elise actors (type 66): 1, 2 after the 50 % split (shared hp bar), 0 = phase 4. [RD leg18]",
+  "maps": [
+   34
+  ]
+ },
+ "sh2": {
+  "addr": "0x9dbe768",
+  "type": "s32",
+  "event": true,
+  "note": "map 34: 2nd shadow spawned (dword_9DBE768; at < 50 % of the shared hp). [RD leg18] f12449",
+  "maps": [
+   34
+  ]
+ },
+ "sh_armor": {
+  "expr": "s32(s32(0x9dbe744) + 2788) if s32(0x9dbe744) != 0 else -1",
+  "note": "Shadow Elise (slot dword_9DBE744) Super Armor ticks +2788 (300/600/900 by stage): our damage to that shadow halved. [RD leg18]",
+  "maps": [
+   34
+  ]
+ },
+ "rid_green": {
+  "addr": "0x9dbe6bc",
+  "type": "s32",
+  "event": true,
+  "note": "map 34 riddle: Elise hit by her green lightning balls (attack kind 61). All 3 rid_* -> hidden chest (26, -18) = Ferromin R. [RD leg18] f9219",
+  "maps": [
+   34
+  ]
+ },
+ "rid_blue": {
+  "addr": "0x9dbe6c0",
+  "type": "s32",
+  "event": true,
+  "note": "map 34 riddle: hit by her blue ice block (kind 58). [RD leg18] f8942",
+  "maps": [
+   34
+  ]
+ },
+ "rid_red": {
+  "addr": "0x9dbe6c4",
+  "type": "s32",
+  "event": true,
+  "note": "map 34 riddle: hit by her red fire-trail flames (kind 60). [RD leg18] f8403",
+  "maps": [
+   34
+  ]
  }
 }

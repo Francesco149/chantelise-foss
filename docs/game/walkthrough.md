@@ -370,6 +370,8 @@ Battle → The Lonely Ship (hidden).
    the pause menu in the field); saved = **`save:f831ca37a6967151`**. **Final run** (code): Story Mode at point 6 always starts at Path to the
    Palace (map 31); 31–33 all-killed → empty on re-entry, doors open → pz > 85 → map 37 (story) → The Silhouette. Practice rows can't be the
    final run. World map point 6 → town: D, R, A.
+   [RD leg18] Final run part 1: map 37 story (570 t, sets +14302) → **The Silhouette** (map 34) beaten (bosses.md) → map 35 **The Showdown**
+   (mapscript 38 = `sub_455F70`); hp carries over (112 / 112 after Ferromin R), held stones carry over, Soul Pendant revival still unused.
 
 ## Ending
 - Epilogue "several years later"; then you may keep playing the cleared save: Aira's stock resets (no more Ferromin

@@ -83,5 +83,14 @@ General
   sword); **Archdevil** body 62 hp 7500, Def 20, hands 63 / 64 hp 750, Mag 50; **last form** types 69–72 Atk 10, Mag 20. Incoming at our gear
   (Def 13 / M-Def 55): Shadow Elise spell ~24, hand spell ~49 per hit. Code: a Darkness Crystal charged hit reveals stage 38's hidden chest
   (guides: fishing rod → Legendary Shield; stage 38 = The Showdown? unconfirmed).
+- [RD leg18] **Shadow Elise** (The Silhouette, map 34, mapscript 37 = `sub_4558B0`; AI `sub_4278C0`; beaten without the Soul Pendant):
+  phases (`summit_phase` dword): pz > −42 for 30 t → event → spawn → 300-t intro → fight → none live → events → map 35. **Shared hp bar** in
+  code (every tick all shadows get the lowest hp); at < 50 % a 120-t cutscene adds shadow 2. Stages by hp (> 66 / 33–66 / < 33 %). She
+  wanders r 10 around the centre; within 8: single slash, double slash or backstep (physical 16); then walks to the nearest stone and casts:
+  green 16-ball rings ×1/2/3, yellow **Super Armor** 300/600/900 t (halves our damage on THAT shadow), red homing fire trail ×1/2 (flames;
+  outlives her), blue ice ×1/3/5; her spells 23–26 at M-Def 55. Stones: 2 near Elise every 240 → 60 ticks (≤ 30 on the floor). Our sword
+  59–69 / 121–135 full. **3 blue stones = Heal +50.** **Riddle (code)**: be hit once by green balls (kind 61), ice (58) and trail flames
+  (60) → chest (26, −18) → **Ferromin R** (+16 max hp; NEO right, C71 wrong). ⚠ Killing shadow 1 leaves shadow 2 at hp 0 (stale pointer):
+  one more hit; a live fire trail then burns Elise during the no-input phase 4 — finish with `--hold 150 --avoid "hp < MAX"`.
 - Last-form DEF-vs-MDEF CONFLICT → settle in a leg.
 - [DEV] is JP v1: EN v1.x may differ in rewards / tuning.

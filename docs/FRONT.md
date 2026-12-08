@@ -328,10 +328,14 @@ at. `fight --stones 3` (Meteor Impact) worked first try. Gaps: cast lines print 
 search found the kill; fight never picks up sword-hit stones outside --magic; default --chunk 12 poor vs 2500 hp; "N killed of M" counts
 non-target kills; chase to a stone backs off on look-ahead before A; no stat-row decoder (`dword_524A00`).
 
-★ **Next: leg 18 — the final run** (from `save:f831ca37a6967151`, hp 96 / 96 + one Soul Pendant revival): Story Mode → maps 31–33 (empty) →
-door → map 37 story → **The Silhouette** (Shadow Elise 5000 hp, M-Def 600: sword; 2nd shadow halfway) → **The Showdown** (Archdevil: hands
-750 → 4-stone summon → body 7500) → **The Last Battle** (last form; ⚠ scripted Attack prompt at the end) → ending. No save between. Read
-each boss AI first (as for the jelly / Wyvern); savestates make retries cheap. 96 max hp vs guides' 300: plan around it.
+**Leg 18 accepted** (2026-12-08): `tests/scenarios/leg-18-silhouette` (from `save:f831ca37a6967151`, 17,658 f): final run → map 37 story →
+**Shadow Elise beaten** f16398 (riddle: hit by her 3 spell kinds → **Ferromin R**, max hp 112) → The Showdown (map 35) f17618, hp 112 / 112,
+**Soul Pendant revival unspent**. Driver + orchestrator check PASS (6 steps), verify MATCH (sem 6f211f3c), f9580 / f17658 looked at. Gaps:
+`fight` counts shared-hp actors' damage twice (breaks --chunk); no "skip an armored target" option; no post-kill check through an
+input-locked phase (lingering trails); `chase --pool obj` mid-jump says "no standable node"; `--hp-floor N` stops at once when hp == N.
+
+★ **Next: leg 19 — The Showdown + The Last Battle + ending** (from `leg-18-silhouette`, map 35 intro, hp 112 / 112, stones red + yellow held,
+revival unspent): read `sub_455F70` (phases 0–7, hands, summon, enrage, rod chest) and the last form; ⚠ the scripted Attack prompt at the end.
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),
