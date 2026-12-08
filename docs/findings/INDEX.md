@@ -8,3 +8,4 @@
 - `field-state.md` — player position / HP, save-slot struct, scene-1 overlay flags, field buttons, meadow tutorial (2026-12-06).
 - `map-exits.md` — map index = stage.idx order, per-map scripts (`0x4406b0` switch), exits / doors / clear flag, map change + world map, town doors, Terran exits (2026-12-06).
 - `engine-quirks.md` — retail quirks (`[shared]` with Recettear / `[chantelise]`).
+- `map-collision.md` — stage.idx map files, retail's own .x collision reader, floor query (world x = −mesh x), player snap / slide; exact vs retail (2026-12-08).
