@@ -59,7 +59,13 @@ rd chase R [COND] [--within 2.5] [--every 10] [--max 1200] [--stall 1 --stall-ti
                  # --pool obj: to the nearest field object instead (`rd chase R "o_kind <= 3" --pool obj`); presses `A .*8` on
                  # arrival and reports the count before / after (stones need A; --no-pick skips it); steps onto the object first
                  # (≤ 20 ticks: stones on stair steps missed A at 2.5); --time S = wall cap (nav fallbacks shrink to fit)
+                 # --look 30 (walk + chase) [RD leg14]: the end state (or the stop on --avoid) must survive 30 neutral ticks with
+                 # --avoid false, else it backs off to the latest safe point on the way (`look-ahead: … backed off to fN`; chase exit 4);
+                 # no --avoid: only a ⚠ when standing still there gets hit. 30 = thunderball (45-tick flight) / breath (37) / head swing
+                 # (state-4 tick 50) in their last 30 ticks; a "safe" point can still be hit later (dodging = the next search's job).
+                 # [RD 2026-12-08] Wyvern f139960 chase --avoid "hp < 52": old stopped on avoid with hp 30 kept, now back to f139970 hp 52
 rd fight R [COND] [--time 140] [--reach 6] [--chunk 12] [--hold 50] [--tl 30] [--tries 4] [--actions SPEC ..] [--hp-budget N] [--avoid E]
+                 # every search + chase gets --look (default 30); a chase that backed off → approach by search, else skip the slot
                  # --time = hard wall cap (margin = refine 6 s + the worst measured search overrun, ≥ 12 s; chase gets --time too);
                  # --hp-budget N = hp each kill search may lose (adds up!); --hp-floor N = never below N over the whole call
                  # --magic [KIND ..] (0 green 1 yellow 2 red 3 blue): keep a stone of those kinds on top (fetch one within
@@ -87,7 +93,9 @@ rd ck R save NAME | load NAME | list      rd undo R      rd rewind R --to F
 rd search R --goal EXPR --cell "(a, b)" [--avoid EXPR] [--actions SPEC ..] [--time-limit S] [--apply] [-j N]
                  # --apply: a path whose end state has --avoid true (left the map, a hit landed) is undone (exit 1); a path that
                  # ends with buttons held prints ⚠ (a held C casts on the next release: release on purpose)
-            [--score EXPR [--apply-best [--settle N]]] [--hold N [--hold-actions SPEC ..]] [--leave]
+            [--score EXPR [--apply-best [--settle N]]] [--hold N [--hold-actions SPEC ..]] [--leave] [--look 30]
+                 # --look N [RD leg14]: a path's end (after --hold) counts only if N neutral ticks from it keep --avoid false
+                 # (a hit on its way = an avoid; not part of the path; `look N: K rejected`); --apply-best's path too; 0 = off
 rd look R [--at F,F]      rd strip R --from F --to F [--every N]       # PNGs: Read them (a map-change frame is black: +40 ticks)
 rd verify R [--real]      rd check R TASK.md      rd lint TASK.md --on RUN..
 rd file R NAME      rd stop R | --all      rd ls

@@ -23,6 +23,9 @@
  *   explore g=P c=P,P.. [a=P] acts=A|A|.. [t=MS] [refine=MS] [seed=N] [maxlen=N] [sticky=PCT] [apply=1]
  *           [score=P] [greed=G]            exploration on savestates (below); score = a direction + "best so far"
  *           [hold=N [hacts=A|A..] [hgoal=0]] a goal arrival counts only when it survives N more ticks (below)
+ *           [look=N]                    … and when N neutral ticks (mask 0) from the path's end keep a false (below)
+ *   peek N a=P                             look-ahead: N neutral ticks (mask 0) from here, then back (savestate): the first
+ *                                          tick a holds (hit=T, 0 = none) and P's value then; the state / movie are unchanged
  *   quit                                   end the run (RESULT line, exit)
  *
  * Programs are postfix: numbers (dec / 0x hex / float), `frame`, `rng`, memory reads that pop an
@@ -43,7 +46,10 @@
  * hold=N: an arrival is a goal only when, from it, some hold action (hacts, default idle; each one cycled to N
  * ticks, tried in order from a savestate of the arrival) runs N ticks with a never true and g still true at the
  * end (hgoal=0: not required). The first tail that survives is part of the path (frames = arrival + N); an
- * arrival none survives (`rejected`) ends its branch like a pruned one — its cell and the earlier ones stay. */
+ * arrival none survives (`rejected`) ends its branch like a pruned one — its cell and the earlier ones stay.
+ * look=N [RD leg14: accepted states with a thunderball in flight / a head swing wound up]: from the path's end (the arrival,
+ * or the end of its hold tail) N ticks of mask 0 on a throwaway savestate; a tick where a holds rejects the arrival
+ * (`lookrej`, counted in `rejected` too) — the look-ahead ticks are not part of the path. */
 #define WIN32_LEAN_AND_MEAN
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -454,8 +460,20 @@ static int hold_try(const hold_t *h, int which, uint64_t *ticks)
     }
     return !h->need_goal || vm_eval(&g_prog[h->goal]) != 0;
 }
+/* N neutral ticks (mask 0) from here on a savestate, then restored: the first tick (1-based) avoid holds, 0 = none,
+   -1 = no savestate room */
+static int look_ahead(int n, int avoid)
+{
+    if (n <= 0 || avoid < 0) return 0;
+    int hs = rh_snap_take();
+    if (!hs) return -1;
+    int hit = 0;
+    for (int k = 1; k <= n && !hit; k++) { tick(0); if (vm_eval(&g_prog[avoid]) != 0) hit = k; }
+    rh_snap_restore(hs); rh_snap_free(hs);
+    return hit;
+}
 static void do_explore(int goal, int avoid, const int *cp, int nc, seg_t **acts, const int *alen, int nact, double tlimit, double refine,
-                       int maxlen, double sticky, int apply, int score, double greed, const hold_t *hold, sb_t *out)
+                       int maxlen, double sticky, int apply, int score, double greed, const hold_t *hold, int look, sb_t *out)
 {
     if (!rh_snap_anchored() || rh_snap_dirty() > 12000) { if (rh_snap_anchor()) { sb_f(out, "err anchor failed"); return; } if (rh_snap_dropped()) g_epoch++; }
     int root = rh_snap_take();
@@ -469,7 +487,7 @@ static void do_explore(int goal, int avoid, const int *cp, int nc, seg_t **acts,
     cells[0] = (cell_t){ k0, root, 0, 0, 0, root_head, { vals[0], vals[1], vals[2], vals[3], vals[4], vals[5] }, sc0 }; map[s0] = 1; n = 1;
     #define WEIGHT(i) ((1.0 / sqrt(1.0 + cells[i].chosen)) * (it - cells[i].born <= 2 ? 3.0 : 1.0) * \
                        (score >= 0 && smax > smin ? exp(greed * (cells[i].score - smin) / (smax - smin)) : 1.0))
-    double t0 = now_ms(), tbest = 0; uint32_t best = 0, it = 0; uint64_t ticks = 0; mnode_t *best_head = NULL; long pruned = 0, evicted = 0, rejected = 0, held = 0, nosnap = 0; int best_tail = -1;
+    double t0 = now_ms(), tbest = 0; uint32_t best = 0, it = 0; uint64_t ticks = 0; mnode_t *best_head = NULL; long pruned = 0, evicted = 0, rejected = 0, held = 0, nosnap = 0, lookrej = 0; int best_tail = -1;
     uint32_t hn = hold && hold->n > 0 ? (uint32_t)hold->n : 0;
     while (1) {
         double now = now_ms();
@@ -514,6 +532,11 @@ static void do_explore(int goal, int avoid, const int *cp, int nc, seg_t **acts,
                             if (tail < 0) { rejected++; break; }
                             held++;
                         }
+                        if (look > 0 && avoid >= 0) {   /* a hit already on its way from the end state: not a goal */
+                            int lh = look_ahead(look, avoid);
+                            if (lh < 0) { evicted += evict_cells(cells, n, &cells[ei]); lh = look_ahead(look, avoid); }
+                            if (lh != 0) { rejected++; lookrej++; if (lh < 0) nosnap++; break; }
+                        }
                         best = f; best_head = g_mhead; best_tail = tail; tbest = now_ms();
                     }
                     else if (best && f + 1 >= best) stop = 1;
@@ -552,6 +575,7 @@ static void do_explore(int goal, int avoid, const int *cp, int nc, seg_t **acts,
     { int ps, pm; unsigned pmb, pcap; rh_snap_pool(&ps, &pm, &pmb, &pcap);
       sb_f(out, " nosnap=%ld pool_snaps=%d pool_mb=%u pool_cap_mb=%u", nosnap, ps, pmb, pcap); }
     if (hn) sb_f(out, " hold=%u held=%ld rejected=%ld", hn, held, rejected);
+    if (look > 0) sb_f(out, " look=%d lookrej=%ld", look, lookrej);
     if (best && hn) sb_f(out, " arrive=%u tail=%d", best, best_tail);
     if (best) {
         sb_t path = { 0 }; path_segs(best_head, root_head, root_mask, root_frame, best + hn, &path);
@@ -810,9 +834,18 @@ static void command(char *line, sb_t *o)
         int scp = ssc ? pid_of(ssc) : -1;
         if (ssc && scp < 0) { sb_f(o, "err explore score=P (undefined program)"); for (int i = 0; i < nact; i++) free(acts[i]); return; }
         do_explore(g, a, cp, nc, acts, alen, nact, st ? atof(st) : 60000, sr ? atof(sr) : 8000, maxlen, sk ? atof(sk) / 100.0 : 0.6, sap && atoi(sap),
-                   scp, sgr ? atof(sgr) : 3.0, &hold, o);
+                   scp, sgr ? atof(sgr) : 3.0, &hold, opt(tok, nt, "look") ? atoi(opt(tok, nt, "look")) : 0, o);
         for (int i = 0; i < nact; i++) free(acts[i]);
         for (int i = 0; i < nh; i++) free(hacts[i]);
+    }
+    else if (!strcmp(c, "peek")) {
+        int n = nt >= 2 ? atoi(tok[1]) : 0; const char *sa = opt(tok, nt, "a"); int a = sa ? pid_of(sa) : -1;
+        if (n <= 0 || n > 100000 || a < 0) { sb_f(o, "err peek N a=P (undefined program?)"); return; }
+        double t0 = now_ms(); uint32_t f0 = g_frame;
+        int hit = look_ahead(n, a);
+        if (hit < 0) { sb_f(o, "err peek: no savestate (pool exhausted?)"); return; }
+        if (g_frame != f0) { sb_f(o, "err peek: restore failed (frame %u, was %u)", g_frame, f0); return; }
+        sb_f(o, "ok hit=%d ms=%.1f ", hit, now_ms() - t0); status(o);
     }
     else if (!strcmp(c, "quit")) { sb_f(o, "ok bye"); send_all(o->p, o->n); send_all("\n", 1); rh_finish("live-quit"); }
     else sb_f(o, "err unknown command '%s'", c);

@@ -1416,6 +1416,85 @@ def cmd_new(a):
     r.close()
 
 
+# [RD leg14] a stop / accept state counts only if LOOK more ticks of neutral input (mask 0) from it keep --avoid false: the
+# chase / walk / search ends used to sit on a hit already on its way (hp 45 → 14 kept by chase). Measured on map 28
+# (leg-14-wyvern@139840, Elise idle): a thunderball spawns at f139960 and lands f140005 (45 ticks, 22 hp); breath shot 37 ticks
+# (f127929 → f127966), head swing at state-4 tick 50. 30 catches each of them in its last 30 ticks; earlier there are ≥ 9 units
+# of walking (0.3 / tick) left to dodge — the next search's job (50 also turned away states next to an enemy merely starting
+# an attack). Cost: rhost `peek` ≈ 2 ms / tick on wine (30 ticks ≈ 60 ms, savestate + restore included).
+LOOK = 30
+
+
+def peek(lv, V, avoid, n=LOOK):
+    """the first tick (1..n) at which `avoid` turns true over n neutral ticks from here (rhost `peek`: savestate, play,
+    restore: the state and movie stay), 0 = none"""
+    if not n or not avoid:
+        return 0
+    return int(Live.kv(lv.cmd(f"peek {int(n)} a={lv.prog(V.compile(avoid))}"))["hit"])
+
+
+class SafeTrail:
+    """[RD leg14] savestates along a walk / chase (one per step, the start always kept); finish() checks the end state with
+    a look-ahead and, when it is unsafe (or the command stopped on --avoid), goes back to the latest kept state whose
+    look-ahead is clean (the start when none is)"""
+    def __init__(self, r, avoid, n=LOOK, keep=16):
+        self.r, self.avoid, self.n, self.keep = r, avoid, n, keep
+        self.lv = r.attach()
+        self.snaps = []                                        # [(frame, sid)], [0] = the start
+
+    def mark(self):
+        if not self.avoid or not self.n:
+            return
+        k = Live.kv(self.lv.cmd("snap", check=False))
+        if "id" not in k:
+            return                                             # pool full: fewer back-off points, nothing else
+        fr, sid = int(k["frame"]), int(k["id"])
+        if self.snaps and self.snaps[-1][0] == fr:
+            self.lv.cmd(f"free {sid}", check=False)
+            return
+        self.snaps.append((fr, sid))
+        if len(self.snaps) > self.keep:
+            self.lv.cmd(f"free {self.snaps.pop(1)[1]}", check=False)
+
+    def finish(self, fired=False):
+        """→ None (the end state is kept: safe) or a message (backed off: the state is the safe point now)"""
+        try:
+            if not self.avoid or not self.n:
+                return None
+            f_end = int(Live.kv(self.lv.cmd("ping"))["frame"])
+            hit = 1 if fired else peek(self.lv, self.r.vars, self.avoid, self.n)
+            if not hit:
+                return None
+            why = "stopped on --avoid" if fired else f"a hit on its way (--avoid true {hit} ticks into standing still)"
+            for fr, sid in reversed(self.snaps):
+                if fr >= f_end:
+                    continue
+                if not self.lv.cmd(f"restore {sid}", check=False).startswith("ok"):
+                    continue
+                if not peek(self.lv, self.r.vars, self.avoid, self.n):
+                    self.r.sync_movie()
+                    return f"{why} at f{f_end}: backed off to the last safe point f{fr} ({f_end - fr} ticks back)"
+            if self.snaps:
+                self.lv.cmd(f"restore {self.snaps[0][1]}", check=False)
+                self.r.sync_movie()
+                return f"{why} at f{f_end}: no safe point on the way: back at the start f{self.snaps[0][0]} (not safe either)"
+            return f"{why} at f{f_end}: no savestate to back off to (kept)"
+        finally:
+            self.drop()
+
+    def drop(self):
+        for _, sid in self.snaps:
+            self.lv.cmd(f"free {sid}", check=False)
+        self.snaps = []
+
+
+def look_warn(r, lv, hp0, n=LOOK):
+    """no --avoid given: only say when standing still here gets hit within n ticks"""
+    h = peek(lv, r.vars, f"hp < {r.ev('hp')[0]}", n) if n else 0
+    if h:
+        print(f"  ⚠ a hit lands {h} ticks into standing still here (no --avoid given: kept; --avoid 'hp < {hp0:g}' backs off)")
+
+
 def cmd_play(a):
     r = Run(a.run)
     r.play(a.spec, until=a.until, avoid=a.avoid, watch=split_top(a.watch), every=a.every, rows=a.rows, changes=a.changes)
@@ -1453,15 +1532,24 @@ def walk_one(a, X, Z, last):
             Xf = Zf = None
         gd = Xf is not None and nav_detour(map0, Xf, Zf, ev("px"), ev("pz"), tol=max(tol, 1.5))
         if gd:                                                 # the learned graph knows a wall is in the way
+            trail = SafeTrail(r, a.avoid, a.look)
+            trail.mark()
             ok, msg = nav_to(r, Xf, Zf, tol=max(tol, 1.5), avoid=a.avoid, time_limit=a.nav_time)
+            back = trail.finish()
             px, pz = r.ev("px", "pz")
             print(f"walk → ({X}, {Z}): the learned map routes around ({gd:.0f} ticks vs straight "
                   f"{ev(d_expr) / NAV_SPEED:.0f}): nav: {msg}; at ({px:.2f}, {pz:.2f})  " + r.status_line())
+            if back:
+                print(f"  look-ahead: {back}  " + r.status_line())
+            elif not a.avoid:
+                look_warn(r, lv, r.ev("hp")[0], a.look)
             r.close()
-            return ok
+            return ok and not back
     r.push_undo()
+    trail = SafeTrail(r, a.avoid, a.look)                     # [RD leg14] back-off points: one per 30-tick step
     hist, why = [(r.movie.frame, ev(d_expr))], "max ticks"
     while r.movie.frame - f0 < a.max:
+        trail.mark()
         n = min(30, a.max - (r.movie.frame - f0))
         o = r.play(f"{{{mask}}}*{n}", until=stop, avoid=avoid, quiet=True, undo=False)
         hist.append((r.movie.frame, ev(d_expr)))
@@ -1485,6 +1573,15 @@ def walk_one(a, X, Z, last):
         why = "arrived" if ok else why
     elif why.startswith("stalled"):
         print("  (an obstacle / wall / a slope: `rd nav`, a waypoint around it, or `rd look` the spot)")
+    if why in ("map changed", "event started") or why.startswith("scene changed"):
+        trail.drop()                                           # a new map / an event: nothing to back off to
+    else:
+        back = trail.finish(fired=why == "avoid")
+        if back:
+            print(f"  look-ahead: {back}  " + r.status_line())
+            why = "backed off"
+        elif not a.avoid:
+            look_warn(r, lv, r.ev("hp")[0], a.look)
     r.close()
     return why == "arrived"
 
@@ -1504,6 +1601,7 @@ def cmd_chase(a):
     avoid = f"map != {int(map0)} or scene != {int(sc0)}" + ("" if ev0 else " or event != 0") + (f" or ({a.avoid})" if a.avoid else "")
     f0, why = r.movie.frame, "max ticks"
     r.push_undo()
+    trail = SafeTrail(r, a.avoid, a.look)                     # [RD leg14] back-off points (one per step) for the end check
     hist = []                                                  # (frame, slot, distance): stall = same slot, no progress
     navved = set()
     t_end = time.time() + a.time if a.time else None           # [RD leg05] fight's --time: nav fallbacks fit what is left
@@ -1556,6 +1654,7 @@ def cmd_chase(a):
                    f"(unreachable? a wall / ledge / a floating target: lock on + magic, or walk around)")
             break
         stop = f"hypot(({tx}) - px, ({tz}) - pz) < {a.within}" + (f" or ({a.until})" if a.until else "")
+        trail.mark()
         n = min(a.every, a.max - (r.movie.frame - f0))
         mask = f"walk({tx}, {tz})" + (f" | {a.add}" if a.add else "")
         o = r.play(f"{{{mask}}}*{n}", until=stop, avoid=avoid, quiet=True, undo=False)
@@ -1571,7 +1670,18 @@ def cmd_chase(a):
         if d < a.within:
             why = f"within {a.within} of slot {i} at the tick limit (distance {d:.2f}; not picked up: run chase again)"
     print(f"chase {cond or 'any actor'}: {why} after {r.movie.frame - f0} ticks  " + r.status_line())
+    back = None
+    if why in ("map changed", "event started") or why.startswith("scene changed"):
+        trail.drop()
+    else:                                                      # [RD leg14] kept hp 45 → 14 on --avoid; ended on hits in flight
+        back = trail.finish(fired=why == "avoid")
+        if back:
+            print(f"  look-ahead: {back}  " + r.status_line())
+        elif not a.avoid:
+            look_warn(r, r.attach(), r.ev("hp")[0], a.look)
     r.close()
+    if back:
+        raise SystemExit(4)                                    # fight: approach by search (dodging) or skip the slot
     if why.startswith("stalled") or why in ("max ticks", "time"):
         raise SystemExit(3)                                    # loops: stop chasing this target
 
@@ -2331,8 +2441,21 @@ def cmd_fight(a):
             drop = f"py < {py0 - a.max_drop:.2f}" if a.max_drop > 0 else ""
             out = rd("chase", a.run, *([c] if c else []), "--within", str(a.reach), "--max", "400",
                      "--avoid", f"hp < {hp0}" + avx + (f" or ({drop})" if drop else ""),
-                     "--nav-time", f"{max(3.0, min(40.0, left - margin())):.0f}", "--time", f"{max(5.0, left - margin()):.0f}")
+                     "--nav-time", f"{max(3.0, min(40.0, left - margin())):.0f}", "--time", f"{max(5.0, left - margin()):.0f}",
+                     "--look", str(a.look))
             m = re.search(r"stalled on slot (\d+)", out)
+            if "look-ahead:" in out and ("backed off" in out or "back at the start" in out):
+                # [RD leg14] the chase ended on a hit on its way / on --avoid and went back to a safe point: walking in
+                # straight gets hit there, so approach by search (it dodges), else skip the slot
+                out2 = timed_search(a.run, "--goal", f"{nd} <= {a.reach}", "--avoid", f"hp < {hp0}" + avx + dropx,
+                         "--cell", f"(int(px//3), int(pz//3), {cnt})", "--score", f"-{nd}",
+                         "--actions", "U*6", "D*6", "L*6", "R*6", "UB*8", "DB*8", "LB*8", "RB*8", ".*6",
+                         "--seed", str(random.randint(1, 10 ** 6)), "--time-limit", tl_left(), "--look", str(a.look), "--apply")
+                if "found: true" not in out2:
+                    skip.add(i0)
+                print(f"f{int(f0)} chasing slot {i0}: " + re.search(r"look-ahead: (.*?)  ", out + "  ").group(1)
+                      + "; approach by search " + ("found" if "found: true" in out2 else "failed: slot skipped"), flush=True)
+                continue
             if m:
                 skip.add(int(m.group(1)))
                 print(f"f{int(f0)} slot {m.group(1)} unreachable by walking: skipped (lock on + magic, or walk around)", flush=True)
@@ -2349,7 +2472,7 @@ def cmd_fight(a):
                 out = timed_search(a.run, "--goal", f"{nd} <= {a.reach}", "--avoid", f"hp < {hp0}" + avx + dropx,
                          "--cell", f"(int(px//3), int(pz//3), {cnt})", "--score", f"-{nd}",
                          "--actions", "U*6", "D*6", "L*6", "R*6", "UB*8", "DB*8", "LB*8", "RB*8", ".*6",
-                         "--seed", str(random.randint(1, 10 ** 6)), "--time-limit", tl_left(), "--apply")
+                         "--seed", str(random.randint(1, 10 ** 6)), "--time-limit", tl_left(), "--look", str(a.look), "--apply")
                 if "found: true" not in out:
                     skip.add(i0)
                 print(f"f{int(f0)} chasing slot {i0} cost hp {hp0:g} -> {hp1:g}: undone; approach by search "
@@ -2361,7 +2484,7 @@ def cmd_fight(a):
             r = Run(a.run); top, ns, sd = r.ev(f"stone0 in ({kinds})", f"count(obj, {good})", f"nearest_dist(obj, {good})"); r.close()
             if not top and ns > 0 and sd < a.stone_range and fetch_fails < 2:
                 out = rd("chase", a.run, good, "--pool", "obj", "--avoid", f"hp < {max(hp0 - a.hp_budget, a.hp_floor)}" + avx + dropx,
-                         "--time", f"{max(5.0, min(30.0, left - margin())):.0f}")
+                         "--time", f"{max(5.0, min(30.0, left - margin())):.0f}", "--look", str(a.look))
                 r = Run(a.run); top, hp1 = r.ev(f"stone0 in ({kinds})", "hp"); r.close()
                 if hp1 < max(hp0 - a.hp_budget, a.hp_floor):
                     rd("undo", a.run); top = 0
@@ -2372,7 +2495,7 @@ def cmd_fight(a):
                 out = timed_search(a.run, "--goal", goal, "--avoid", f"hp < {max(hp0 - a.hp_budget, a.hp_floor)}" + avx + dropx,
                                    "--cell", f"(int(px//3), int(pz//3), stones, lock >= 0)", "--score", f"-{tot} - 3*{nd}",
                                    "--actions", *MAGIC_ACTIONS, "--seed", str(random.randint(1, 10 ** 6)), "--hold", str(min(a.hold, 25)),
-                                   "--time-limit", tl_left(), "--apply")
+                                   "--time-limit", tl_left(), "--look", str(a.look), "--apply")
                 r = Run(a.run); n1, hp1, f1, na1 = r.ev(cnt, "hp", "frame", "count(actor)"); r.close()
                 kills += max(0, int(na0 - na1))
                 print(f"f{int(f1)} cast: {int(n0)} -> {int(n1)} left, hp {hp0:g} -> {hp1:g}: {'found' if 'found: true' in out else 'fail'}", flush=True)
@@ -2383,7 +2506,7 @@ def cmd_fight(a):
         out = timed_search(a.run, "--goal", goal, "--avoid", f"hp < {max(hp0 - a.hp_budget, a.hp_floor)}" + avx + dropx,
                  "--cell", f"(int(px//3), int(pz//3), {cnt}, int({tot})//5)", "--score", f"-{tot} - 3*{nd}",
                  "--actions", *(a.actions or FIGHT_ACTIONS), "--seed", str(random.randint(1, 10 ** 6)), "--hold", str(a.hold),
-                 "--time-limit", tl_left(), "--settle", str(a.hold), "--apply-best" if best else "--apply")
+                 "--time-limit", tl_left(), "--settle", str(a.hold), "--look", str(a.look), "--apply-best" if best else "--apply")
         r = Run(a.run); n1, hp1, f1, na1, ta1 = r.ev(cnt, "hp", "frame", "count(actor)", "total(actor, a_hp)"); r.close()
         ok = "found: true" in out
         kills += max(0, int(na0 - na1))
@@ -3024,15 +3147,21 @@ def explore_cmd(lv, V, a, seed, apply, P=None):
         cmd += f" hold={a.hold} hacts={action_arg(a.hold_actions or HOLD_ACTIONS, lambda e: lv.prog(V.compile(e)))}"
         if a.hold_no_goal:
             cmd += " hgoal=0"
+    if getattr(a, "look", 0) and P["avoid"]:
+        cmd += f" look={int(a.look)}"
     cmd += f" t={int(a.time_limit * 1000)} refine={int(a.refine * 1000)} seed={seed} maxlen={a.max_len} sticky={a.sticky} apply={1 if apply else 0}"
     return cmd
 
 
 def hold_report(results, a):
-    """--hold: how many goal arrivals the hold turned away, over every session"""
+    """--hold: how many goal arrivals the hold turned away, over every session (and --look: the look-ahead)"""
+    lr = sum(int(k.get("lookrej", 0)) for k, _ in results)
+    if lr:
+        print(f"  look {a.look}: {lr} goal arrival(s) rejected: --avoid turned true within {a.look} neutral ticks of the path's end "
+              f"(a hit on its way)")
     if not getattr(a, "hold", 0):
         return
-    rej = sum(int(k.get("rejected", 0)) for k, _ in results)
+    rej = sum(int(k.get("rejected", 0)) for k, _ in results) - lr
     held = sum(int(k.get("held", 0)) for k, _ in results)
     print(f"  hold {a.hold}: {rej} goal arrival(s) rejected (an --avoid hit or the goal lost within {a.hold} ticks on every hold action), "
           f"{held} survived")
@@ -3209,6 +3338,13 @@ def search_body(r, lv, a, P, st):
                                   f"undone to before the search")
                             return 1
                         print(f"  (--settle: stood {a.settle} ticks after it, --avoid stayed false: kept)")
+                    if a.look and a.avoid:
+                        h = peek(lv, r.vars, a.avoid, a.look)
+                        if h:
+                            st["revert"] = True
+                            print(f"  best path dropped: --avoid turns true {h} ticks into standing still after it (a hit on its "
+                                  f"way, --look {a.look}); undone to before the search")
+                            return 1
                     print(f"  applied the path to that cell (--apply-best): score now {fmt(r.ev(a.score)[0])}  " + r.status_line())
                     held_warn(r)
                     print(f"  search again from here; `rd undo {a.run}` drops it")
@@ -3622,7 +3758,9 @@ def main():
     p.add_argument("--max", type=int, default=1800); p.add_argument("--stall", type=float, default=0.5); p.add_argument("--until")
     p.add_argument("--avoid"); p.add_argument("--add", help="mask OR-ed in every tick (e.g. B to jump while walking)")
     p.add_argument("--no-nav", action="store_true", help="on a stall just stop (default: `rd nav` around it)")
-    p.add_argument("--nav-time", type=float, default=60, help="the nav fallback's time limit (s)"); p.set_defaults(fn=cmd_walk)
+    p.add_argument("--nav-time", type=float, default=60, help="the nav fallback's time limit (s)")
+    p.add_argument("--look", type=int, default=LOOK, help="end check: N neutral ticks from the end must keep --avoid false, else back off "
+                   "to the last safe point (0 = off; no --avoid: only a warning when standing still gets hit)"); p.set_defaults(fn=cmd_walk)
     p = sp.add_parser("chase", help="steer to the nearest live actor (matching COND), re-targeted every --every ticks")
     p.add_argument("run"); p.add_argument("cond", nargs="?", help="pool condition, e.g. 'a_type in (1, 2)'")
     p.add_argument("--within", type=float, default=2.5); p.add_argument("--every", type=int, default=10); p.add_argument("--max", type=int, default=1200)
@@ -3634,6 +3772,8 @@ def main():
     p.add_argument("--no-pick", action="store_true", help="--pool obj: don't press A on arrival (default: A .*8 picks a stone up)")
     p.add_argument("--nav-time", type=float, default=40, help="the nav fallback's time limit (s)")
     p.add_argument("--time", type=float, help="wall seconds for the whole chase (nav fallbacks shrink to fit; exit 3 at the cap)")
+    p.add_argument("--look", type=int, default=LOOK, help="end check: N neutral ticks from the end (or the stop on --avoid) must keep "
+                   "--avoid false, else back off to the last safe point (exit 4); 0 = off")
     p.set_defaults(fn=cmd_chase)
     p = sp.add_parser("nav", help="route to (X, Z) around walls: A* on savestates over a learned cell graph (per map)")
     p.add_argument("run"); p.add_argument("x", type=float, nargs="?"); p.add_argument("z", type=float, nargs="?")
@@ -3663,6 +3803,8 @@ def main():
     p.add_argument("--time", type=float, default=140, help="wall seconds (call budget: loop the command)")
     p.add_argument("--reach", type=float, default=6.0); p.add_argument("--chunk", type=float, default=12, help="damage that counts as progress")
     p.add_argument("--hold", type=int, default=50, help="[RD leg05] 10-30 kept states with a hit already on its way")
+    p.add_argument("--look", type=int, default=LOOK, help="[RD leg14] every search / chase end must survive N more neutral ticks "
+                   "(a hit on its way = rejected; chase backs off, then approaches by search); 0 = off")
     p.add_argument("--tl", type=float, default=30, help="search --time-limit")
     p.add_argument("--tries", type=int, default=4); p.add_argument("--actions", nargs="+")
     p.add_argument("--avoid", help="extra BAD condition for every chase / search (or-ed with hp loss), e.g. 'py < 15' [RD leg04]")
@@ -3737,6 +3879,8 @@ def main():
     p.add_argument("--hold-actions", nargs="+", help="the tails tried in order, each cycled to N ticks (default: \".\" = stand still); "
                    "e.g. . R L U D UR UL DR DL")
     p.add_argument("--hold-no-goal", action="store_true", help="--hold: only --avoid must stay false, the goal need not hold at the end")
+    p.add_argument("--look", type=int, default=LOOK, help="[RD leg14] a path's end (after --hold) counts only if N neutral ticks from it keep "
+                   "--avoid false (a hit on its way = treated as avoid; not part of the path); --apply-best: the best path too; 0 = off")
     p.set_defaults(fn=cmd_search)
     p = sp.add_parser("look"); p.add_argument("run"); p.add_argument("--at"); p.add_argument("--target", choices=("win", "wine")); p.add_argument("--scale", type=float, default=1.0); p.set_defaults(fn=cmd_look)
     p = sp.add_parser("strip"); p.add_argument("run"); p.add_argument("--from", dest="frm", type=int, required=True); p.add_argument("--to", type=int)
