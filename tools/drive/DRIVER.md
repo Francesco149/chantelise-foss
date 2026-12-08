@@ -100,6 +100,7 @@ rd scan R --from F [--to T] --watch "EXPR,EXPR" [--every N] [--changes] [--where
 rd ram R list | read VA [NBYTES] | dwords VA [N] | str VA [N] | define NAME --addr HEX --type s32 | --expr ".." [--status] [--event]
 rd ram R mark ; (act) ; rd ram R diff [--lo VA --hi VA] [--save NAME] [--minus NAME] [--show N]
 rd pool R [actor|obj|prop|haz] [--kind K ..] [--max N]
+rd typestat R TYPE [TYPE..]   # an actor type's stat row (dword_524A00): hp (× stage mult) Atk Def Magic M-Def element stone% drop
                  # every live slot in one memory read: slot, type / kind, hp, x y z, down, face; dist / dy to Elise, nearest first
                  # obj below the map death height `deathh` (void floor) is left out here, by `chase --pool obj` and by fight's stone fetch
 rd ck R save NAME | load NAME | list      rd undo R      rd rewind R --to F

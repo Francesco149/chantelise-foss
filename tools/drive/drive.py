@@ -1748,6 +1748,30 @@ POOL_LIVE = {"actor": lambda v: v["_live"] != 0, "obj": lambda v: v["kind"] != -
              "haz": lambda v: v["kind"] != 0}
 
 
+TYPE_STATS = 0x524a00                                          # [RD leg17] dword_524A00: 25 dwords per actor type
+TYPE_FIELDS = {0: "hp", 1: "coins", 2: "Atk", 3: "Def", 4: "Magic", 5: "M-Def", 6: "element", 17: "stone%/hit", 21: "drop item",
+               22: "drop chance"}
+ELEMENTS = {0: "fire", 1: "water", 2: "wind", 3: "earth", 4: "none"}
+
+
+def cmd_typestat(a):
+    """decode actor types' stat rows from the exe's table (live memory): hp (before the stage multiplier), Atk, Def, Magic, M-Def,
+    element, stone chance, drop; the rest raw"""
+    import struct
+    r = Run(a.run)
+    lv = r.attach()
+    for t in a.types:
+        h = bytes.fromhex(lv.cmd(f"r {TYPE_STATS + 100 * t:x} 100").split()[1])
+        vi, vf = struct.unpack("<25i", h), struct.unpack("<25f", h)
+        # fields 7..13, 17, 18, 19 hold floats (17 = 20.0 = the stone %): show a field as float when its bits are clearly one
+        v = [f"{vf[i]:g}" if abs(vi[i]) >= 0x01000000 else str(vi[i]) for i in range(25)]
+        named = "  ".join(f"{TYPE_FIELDS[i]} {v[i]}" + (f" ({ELEMENTS.get(vi[i], '?')})" if i == 6 else "") for i in sorted(TYPE_FIELDS))
+        rest = " ".join(f"[{i}]{v[i]}" for i in range(25) if i not in TYPE_FIELDS and vi[i])
+        print(f"type {t:3d}: {named}" + (f"   other: {rest}" if rest else ""))
+    print("(hp / damage scale by the stage multiplier: mechanics.md [RD leg15])")
+    r.close()
+
+
 def cmd_pool(a):
     """every live slot of a pool in one memory read: slot, fields, distance / height to Elise; sorted by distance"""
     import struct
@@ -2591,9 +2615,10 @@ def cmd_fight(a):
                                    "--cell", f"(int(px//3), int(pz//3), stones, lock)", "--score", f"-{tot} - 3*{nd}{lk}",
                                    "--actions", *acts, "--seed", str(random.randint(1, 10 ** 6)), "--hold", str(min(a.hold, 25)),
                                    "--time-limit", tl_left(), "--look", str(a.look), "--apply")
-                r = Run(a.run); n1, hp1, f1, na1 = r.ev(cnt, "hp", "frame", "count(actor)"); r.close()
-                kills += max(0, int(na0 - na1))
-                print(f"f{int(f1)} cast: {int(n0)} -> {int(n1)} left, hp {hp0:g} -> {hp1:g}: {'found' if 'found: true' in out else 'fail'}", flush=True)
+                r = Run(a.run); n1, hp1, f1, ta1 = r.ev(cnt, "hp", "frame", "total(actor, a_hp)"); r.close()
+                kills += max(0, int(n0 - n1))                  # [RD leg17] count target kills only ("4 killed of 1")
+                print(f"f{int(f1)} cast: {int(n0)} -> {int(n1)} left, hp {hp0:g} -> {hp1:g}, damage {ta0 - ta1:g}: "
+                      f"{'found' if 'found: true' in out else 'fail'}", flush=True)
                 if "found: true" in out:
                     f_floor = int(f1)
                 continue
@@ -2609,7 +2634,7 @@ def cmd_fight(a):
                  "--time-limit", tl_left(), "--settle", str(a.hold), "--look", str(a.look), "--apply-best" if best else "--apply")
         r = Run(a.run); n1, hp1, f1, na1, ta1 = r.ev(cnt, "hp", "frame", "count(actor)", "total(actor, a_hp)"); r.close()
         ok = "found: true" in out
-        kills += max(0, int(na0 - na1))
+        kills += max(0, int(n0 - n1))
         # [RD leg11] "found" = a death OR >= --chunk damage (the goal), not a kill: say which
         print(f"f{int(f1)} {int(n0)} -> {int(n1)} left, hp {hp0:g} -> {hp1:g}, damage {ta0 - ta1:g}"
               + (f" ({int(na0 - na1)} died)" if na1 < na0 else "") + f": {'found' if ok else 'best kept' if best else 'fail'}", flush=True)
@@ -3968,6 +3993,8 @@ def main():
     p.add_argument("run"); p.add_argument("pool", nargs="?", default="actor", choices=tuple(POOL_FIELDS))
     p.add_argument("--kind", type=int, nargs="+", help="only these types / kinds"); p.add_argument("--max", type=int, default=200)
     p.set_defaults(fn=cmd_pool)
+    p = sp.add_parser("typestat", help="decode actor types' stat rows (dword_524A00): hp Atk Def Magic M-Def element stone%% drop")
+    p.add_argument("run"); p.add_argument("types", type=int, nargs="+"); p.set_defaults(fn=cmd_typestat)
     p = sp.add_parser("floor", help="floor heights at Elise's x / z (or X Z) from the map's collision mesh; the one retail stands her on marked")
     p.add_argument("run"); p.add_argument("x", type=float, nargs="?"); p.add_argument("z", type=float, nargs="?"); p.set_defaults(fn=cmd_floor)
     p = sp.add_parser("heightmap", help="top-down floor map (colour = highest floor height) with Elise + live actors: PNG or text grid")
