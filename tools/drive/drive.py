@@ -2199,6 +2199,156 @@ def cmd_exits(a):
     r.close()
 
 
+# ------------------------------------------------------------------ floors from the map mesh [owner 2026-12-08] (tools/drive/mesh.py)
+WALLFLOOR = "u32(0x9b27418)"    # script flag: attr-7 faces (toumei / kabe materials) count as floor while set (FUN_0042ebd0)
+
+
+def mesh_mod():
+    sys.path.insert(0, HERE)
+    import mesh
+    return mesh
+
+
+def pool_slots(r, lv, pool):
+    """[(slot, {field: value})] of POOL's live slots, one memory read (cmd_pool's fields)"""
+    import struct
+    P = r.vars.defs[pool]["pool"]
+    base, stride, n = int(P["base"], 16), int(P["stride"]), int(P["n"])
+    F = POOL_FIELDS[pool] + ([("_live", 0x424, "i")] if pool == "actor" else [])
+    lo = min(0, min(o for _, o, _ in F))
+    hi = max(o for _, o, _ in F) + 4
+    h = bytes.fromhex(lv.cmd(f"r {base + lo:x} {stride * (n - 1) + hi - lo}").split()[1])
+    out = []
+    for i in range(n):
+        v = {k: struct.unpack("<i" if t == "i" else "<f", h[i * stride + o - lo:i * stride + o - lo + 4])[0] for k, o, t in F}
+        if POOL_LIVE[pool](v):
+            out.append((i, v))
+    return out
+
+
+def cmd_floor(a):
+    """floor heights over Elise's x / z (or X Z) from the map's collision mesh, retail's floor query marked"""
+    M = mesh_mod()
+    r = Run(a.run)
+    mp, px, py, pz, vy, dh, wf = r.ev("map", "px", "py", "pz", "vy", "deathh", WALLFLOOR)
+    r.close()
+    me = M.load(int(mp))
+    X, Z = (a.x, a.z) if a.x is not None else (px, pz)
+    fl = me.floors_at(X, Z, walls=bool(wf), detail=True)
+    hq, iq = me.floor(X, py, Z, walls=bool(wf))
+    here = a.x is None
+    print(f"map {int(mp)} ({', '.join(os.path.basename(f) for f in me.files)}): floors at ({X:.2f}, {Z:.2f})"
+          + ("" if here else f"; you ({px:.2f}, {py:.2f}, {pz:.2f})") + f"  deathh {dh}"
+          + ("  [wall faces count as floor now]" if wf else ""))
+    if not fl:
+        print("  none: outside the mesh (a wall / void column)")
+    stand = here and vy == 0 and any(abs(h - py) <= 0.05 for h, _, _ in fl)
+    for h, at, ti in reversed(fl):
+        tag = []
+        if stand and abs(h - py) <= 0.05:
+            tag.append("◀ standing on it")
+        elif not stand and hq is not None and abs(h - hq) < 1e-3:
+            tag.append(f"◀ under you (dy {py - h:+.2f}, vy {vy:+.3f})" if here else f"◀ retail's floor from your height {py:.2f}")
+        if h <= dh:
+            tag.append("below deathh (void)")
+        n = me.tris[ti]["n"]
+        if n[1] / math.sqrt(n[0] ** 2 + n[1] ** 2 + n[2] ** 2) < 0.5 or at in (1, 2, 7):
+            tag.append("slides")                       # FUN_00440890: normal y < 0.5 or attr gake / dame / wall
+        if M.ATTR_NAME.get(at):
+            tag.append(M.ATTR_NAME[at])
+        print(f"  {h:9.3f}  {'  '.join(tag)}")
+    if hq is None and fl:
+        print(f"  (retail's query from height {py:.2f} finds nothing: no surface here between ~28 below and 1.5 above it)")
+
+
+def parse_level(s):
+    m = re.fullmatch(r"\s*(-?[\d.]+)\s*(?:±|\+-|\+/-|:)\s*([\d.]+)\s*", s or "")
+    if not m:
+        raise SystemExit(f"--level {s!r}: Y±T (e.g. 12±3, or 12:3)")
+    return float(m.group(1)), float(m.group(2))
+
+
+def cmd_heightmap(a):
+    """top-down floor map of the current map: colour = highest floor (or the floor near --level), Elise + live actors"""
+    M = mesh_mod()
+    r = Run(a.run)
+    lv = r.attach()
+    mp, px, py, pz, dh, wf = r.ev("map", "px", "py", "pz", "deathh", WALLFLOOR)
+    actors = [(i, v) for i, v in pool_slots(r, lv, "actor")]
+    r.close()
+    me = M.load(int(mp))
+    bx0, bx1, _, _, bz0, bz1 = me.bounds
+    x0 = bx0 if a.x0 is None else a.x0
+    x1 = bx1 if a.x1 is None else a.x1
+    z0 = bz0 if a.z0 is None else a.z0
+    z1 = bz1 if a.z1 is None else a.z1
+    lvl = parse_level(a.level) if a.level else None
+    nx, nz, R = me.raster(x0, x1, z0, z1, a.cell, walls=bool(wf))
+
+    def pick(fl):
+        fl = [h for h in fl if h > dh]                      # the void floor below the death height: never stood on
+        if lvl:
+            fl = [h for h in fl if abs(h - lvl[0]) <= lvl[1]]
+        return max(fl) if fl else None
+
+    H = {k: pick(v) for k, v in R.items()}
+    hs = [h for h in H.values() if h is not None]
+    lo_h, hi_h = (min(hs), max(hs)) if hs else (0.0, 1.0)
+    span = max(hi_h - lo_h, 1e-6)
+    # columns: +x on the LEFT (default camera: L = +x, as `rd nav --show`); rows: +z on top
+    col = lambda x: nx - 1 - math.floor((x - x0) / a.cell)
+    row = lambda z: nz - 1 - math.floor((z - z0) / a.cell)
+    nlev = sum(1 for k, v in R.items() if len([h for h in v if h > dh]) > 1)
+    print(f"map {int(mp)}: x {x1:.0f} (left) .. {x0:.0f} (right), z {z1:.0f} (top) .. {z0:.0f}; cell {a.cell:g}; {nx}x{nz} cells; "
+          f"floor {lo_h:.1f} .. {hi_h:.1f}" + (f" (only {lvl[0]:g}±{lvl[1]:g})" if lvl else "") + f"; {nlev} cells with 2+ levels; "
+          f"deathh {dh}; you ({px:.1f}, {py:.1f}, {pz:.1f}); {len(actors)} live actors")
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        Image = None
+    if a.png and Image is None:
+        print("[PIL missing: text grid instead]")
+    if a.png and Image is not None:
+        s = max(1, int(a.scale))
+        im = Image.new("RGB", (nx * s, nz * s), (0, 0, 0))
+        d = ImageDraw.Draw(im)
+        ramp = [(40, 40, 160), (40, 160, 200), (60, 180, 60), (220, 210, 60), (220, 90, 40), (250, 250, 250)]
+
+        def colour(h):
+            t = (h - lo_h) / span * (len(ramp) - 1)
+            k = min(int(t), len(ramp) - 2)
+            f = t - k
+            return tuple(int(ramp[k][c] + (ramp[k + 1][c] - ramp[k][c]) * f) for c in range(3))
+        for (ix, iz), h in H.items():
+            if h is not None:
+                cx, cy = (nx - 1 - ix) * s, (nz - 1 - iz) * s
+                d.rectangle([cx, cy, cx + s - 1, cy + s - 1], fill=colour(h))
+        rad = max(2, s)
+        for i, v in actors:
+            cx, cy = col(v["x"]) * s + s // 2, row(v["z"]) * s + s // 2
+            d.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], outline=(255, 0, 255), fill=(120, 0, 120))
+        cx, cy = col(px) * s + s // 2, row(pz) * s + s // 2
+        d.ellipse([cx - rad - 2, cy - rad - 2, cx + rad + 2, cy + rad + 2], outline=(0, 0, 0), fill=(255, 255, 255))
+        d.text((4, 4), f"map {int(mp)}  {lo_h:.0f} blue .. {hi_h:.0f} white  +x left, +z up  cell {a.cell:g}"
+               + (f"  level {lvl[0]:g}±{lvl[1]:g}" if lvl else ""), fill=(255, 255, 255))
+        im.save(a.png)
+        print(f"wrote {a.png} ({im.size[0]}x{im.size[1]}): colour = floor height (blue {lo_h:.1f} → green → yellow → red → white "
+              f"{hi_h:.1f}), black = no floor{' in the level band' if lvl else ''}; white dot = you, magenta = actors")
+        return
+    marks = {(col(v["x"]), row(v["z"])): "a" for _, v in actors}
+    marks[(col(px), row(pz))] = "@"
+    glyph = "0123456789"
+    print(f"digits = floor height bins of {span / 10:.1f} from {lo_h:.1f} ('0') to {hi_h:.1f} ('9'); '.' no floor; @ you, a actor")
+    for iz in range(nz - 1, -1, -1):
+        rr = nz - 1 - iz
+        line = ""
+        for ix in range(nx - 1, -1, -1):
+            cc = nx - 1 - ix
+            h = H[(ix, iz)]
+            line += marks.get((cc, rr)) or ("." if h is None else glyph[min(9, int((h - lo_h) / span * 10))])
+        print(f"{z0 + (iz + 0.5) * a.cell:7.1f} {line}")
+
+
 def cmd_tap(a):
     r = Run(a.run)
     if not a.text:
@@ -3284,6 +3434,13 @@ def main():
     p.add_argument("run"); p.add_argument("pool", nargs="?", default="actor", choices=tuple(POOL_FIELDS))
     p.add_argument("--kind", type=int, nargs="+", help="only these types / kinds"); p.add_argument("--max", type=int, default=200)
     p.set_defaults(fn=cmd_pool)
+    p = sp.add_parser("floor", help="floor heights at Elise's x / z (or X Z) from the map's collision mesh; the one retail stands her on marked")
+    p.add_argument("run"); p.add_argument("x", type=float, nargs="?"); p.add_argument("z", type=float, nargs="?"); p.set_defaults(fn=cmd_floor)
+    p = sp.add_parser("heightmap", help="top-down floor map (colour = highest floor height) with Elise + live actors: PNG or text grid")
+    p.add_argument("run"); p.add_argument("--x0", type=float); p.add_argument("--x1", type=float); p.add_argument("--z0", type=float)
+    p.add_argument("--z1", type=float); p.add_argument("--cell", type=float, default=2.0); p.add_argument("--png")
+    p.add_argument("--scale", type=int, default=4, help="PNG pixels per cell"); p.add_argument("--level", help="Y±T: only floors within T of Y")
+    p.set_defaults(fn=cmd_heightmap)
     p = sp.add_parser("exits", help="the current map's exits / doors (open or locked, distance, where to walk)"); p.add_argument("run")
     p.add_argument("-v", "--verbose", action="store_true"); p.set_defaults(fn=cmd_exits)
     p = sp.add_parser("tap"); p.add_argument("run"); p.add_argument("spec"); p.add_argument("--n", type=int, default=40); p.add_argument("--gap", type=int, default=8)
@@ -3347,7 +3504,7 @@ def main():
     argv, i = [], 1
     while i < len(sys.argv):
         t = sys.argv[i]
-        if t in ("--goal", "--avoid", "--until", "--score", "--cell", "--watch", "--expr", "--where") and i + 1 < len(sys.argv) and sys.argv[i + 1].startswith("-") \
+        if t in ("--goal", "--avoid", "--until", "--score", "--cell", "--watch", "--expr", "--where", "--level") and i + 1 < len(sys.argv) and sys.argv[i + 1].startswith("-") \
                 and not sys.argv[i + 1].startswith("--"):
             argv.append(f"{t}={sys.argv[i + 1]}"); i += 2
         else:

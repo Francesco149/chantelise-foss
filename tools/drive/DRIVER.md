@@ -67,6 +67,13 @@ rd fight R [COND] [--time 140] [--reach 6] [--chunk 12] [--hold 50] [--tl 30] [-
                  # --max-drop 6: chase stops (undo, slot skipped) and every search / stone fetch prunes a fall > 6 below min(Elise, target) height;
                  # [RD leg11] void pits); progress lines say `damage N` — "found" = a death OR >= --chunk damage, not a kill
 rd exits R [-v]  # this map's exits / doors: open or locked now, distance, where to walk (tools/drive/exits.json)
+rd floor R [X Z] # floor heights over Elise (or X Z) from the map's collision mesh, high → low: ◀ the one she stands on
+                 # (or retail's floor from her height), void (≤ deathh), `slides` (normal y < 0.5 or gake / dame / wall faces)
+rd heightmap R [--x0 --x1 --z0 --z1] [--cell 2] [--level Y±T] [--png PATH [--scale 4]]   # top-down: colour / digit = highest
+                 # floor above deathh (--level: only floors within T of Y = one walkway level); +x LEFT, +z up; @ you, a actors
+                 # mesh = tools/drive/mesh.py (retail's own .x collision reader + floor query FUN_0042ebd0, world x = −mesh x);
+                 # [RD 2026-12-08] exact: 357,777 standing ticks on 26 maps (0–7, 9–14, 16–21, 23–28), 0 misses (≤ 4e-5)
+                 # (docs/findings/map-collision.md: who slides, walls that are floors while 0x9b27418 is set)
 rd status R      rd text R [--at-frame F]      rd eval R EXPR [EXPR..] [--at CK | --at-frame F] [--raw]
 rd scan R --from F [--to T] --watch "EXPR,EXPR" [--every N] [--changes] [--where EXPR] [--at-run RUN] [--fresh]
 rd ram R list | read VA [NBYTES] | dwords VA [N] | str VA [N] | define NAME --addr HEX --type s32 | --expr ".." [--status] [--event]
