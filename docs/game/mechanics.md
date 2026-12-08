@@ -111,6 +111,9 @@ Rows 1–2 from the manual image; rows 3–4 are `[EXE infer]` (16 names in 4 gr
 - Modifiers (Hammerball examples) [MAN magic]: +Fire = bigger, harder ball; +Air = two balls; +Water = paralysis.
   Pattern: Fire ≈ power, Air ≈ range/area/count, Water ≈ status effect [MAN magic]. Effect of mixes on other spells: unknown.
 - Casting lines (voice/text): `Fire!`, `Water!`, `Thunderball!`, `Hammerball! Go!`, `Meteor Impact!` … [EXE].
+- [RD leg16] **Cast charge** (code, player tick): holding C loads the top stone on the first tick, each next one after 35 / 40 / 45
+  more held ticks (15 with the fast-charge flag dword_9C48F14), up to `stone_cap`; release casts: 1 = C*1..34, 2 = C*35..73, 3 = C*74..117,
+  4 = C*118+ (matches the measured C*12 = 1, C*50 = 2). X locks the nearest actor; more taps cycle.
 - [RD leg03] Measured damage (ungeared Elise, Atk 24, Terran 1-2 / 1-3; lock on `X`, hold `C`: `C*12` = 1 stone, `C*50` = 2):
   red+red 197 over 4 caterpillars (~50 each); red+blue 60; yellow+red 26 (earth caterpillars); green ×1 Thunderball 178 on
   an eyeball (f45046); yellow ×1 and red ×1: 0 in the measured casts (missed / target out of range: not separated).

@@ -2413,6 +2413,9 @@ def cmd_nav(a):
         raise SystemExit(3)
 
 
+# [RD leg16] charge (player tick, cast branch): the 1st stone loads on the first held tick, each next one after 35 / 40 / 45 more
+# (15 with dword_9C48F14), up to stone_cap: 1 = C*1..34, 2 = C*35..73, 3 = C*74..117, 4 = C*118+; release casts
+CAST_HOLD = {1: 14, 2: 50, 3: 90, 4: 125}
 MAGIC_ACTIONS = ["X . C*14 .*12", "C*14 .*12", "X .*3", "U*6", "D*6", "L*6", "R*6", "UB*8", "DB*8", "LB*8", "RB*8", ".*6"]
 # [RD leg06] lock on (X) + a 1-stone cast (C held 14, released) + walking: the driver's loop, ~3x a sword-only fight
 FIGHT_ACTIONS = ["A .*5", "(A .*6)x3", "U*6", "D*6", "L*6", "R*6", "B .*8", ".*6", "UB*8", "DB*8", "LB*8", "RB*8",
@@ -2436,6 +2439,8 @@ def cmd_fight(a):
         return p.stdout + p.stderr
 
     steps = []
+    if a.keep_away > 0 and a.magic is None:
+        raise SystemExit("fight: --keep-away needs --magic [KIND ..] (it never uses the sword)")
     r = Run(a.run)
     skip = set()
     avx = f" or ({a.avoid})" if a.avoid else ""                  # [RD leg04] e.g. --avoid "py < 15": stay on a ledge
@@ -2492,6 +2497,8 @@ def cmd_fight(a):
         ny = r.ev("py", f"at(actor, {'nearest(actor, ' + c + ')' if c else 'nearest(actor)'}, a_y)") if n0 > 0 else (0, 0)
         r.close()
         dropx = f" or (py < {min(ny) - a.max_drop:.2f})" if a.max_drop > 0 and n0 > 0 else ""
+        kax = f" or ({nd} < {a.keep_away:g})" if a.keep_away > 0 else ""   # [RD leg16] bombs: blast 30-45 on any kill within ~6
+        reach = max(a.reach, a.keep_away + 6) if a.keep_away > 0 else a.reach
         # [RD leg07] progress = a death / damage over ALL actors: with a height COND an enemy sinking out of the band counted as a kill
         goal = f"count(actor) < {int(na0)} or total(actor, a_hp) <= {ta0 - a.chunk}"
         if n0 == 0:
@@ -2504,14 +2511,14 @@ def cmd_fight(a):
         if left < margin() + 5:                                # [RD leg04b] --time overran ~100 s: no new step it can't finish
             why = "time"
             break
-        if d > a.reach:
+        if d > reach:
             r = Run(a.run); i0, py0 = r.ev(f"nearest(actor, {c})" if c else "nearest(actor)", "py"); i0 = int(i0)
             ty0 = r.ev(f"at(actor, {i0}, a_y)")[0]; r.close()
             # [RD leg11] the chase walked off ledges into void pits (-3 hp, respawn at the start): stop on a drop below both
             # the start and the target's height, undo, skip the slot (a target further down is still reachable by stairs)
             py0 = min(py0, ty0)
             drop = f"py < {py0 - a.max_drop:.2f}" if a.max_drop > 0 else ""
-            out = rd("chase", a.run, *([c] if c else []), "--within", str(a.reach), "--max", "400",
+            out = rd("chase", a.run, *([c] if c else []), "--within", str(reach), "--max", "400",
                      "--avoid", f"hp < {hp0}" + avx + (f" or ({drop})" if drop else ""),
                      "--nav-time", f"{max(3.0, min(40.0, left - margin())):.0f}", "--time", f"{max(5.0, left - margin()):.0f}",
                      "--look", str(a.look), "--max-drop", str(a.max_drop))
@@ -2519,7 +2526,7 @@ def cmd_fight(a):
             if "look-ahead:" in out and ("backed off" in out or "back at the start" in out):
                 # [RD leg14] the chase ended on a hit on its way / on --avoid and went back to a safe point: walking in
                 # straight gets hit there, so approach by search (it dodges), else skip the slot
-                out2 = timed_search(a.run, "--goal", f"{nd} <= {a.reach}", "--avoid", f"hp < {hp0}" + avx + dropx,
+                out2 = timed_search(a.run, "--goal", f"{nd} <= {reach}", "--avoid", f"hp < {hp0}" + avx + dropx,
                          "--cell", f"(int(px//3), int(pz//3), {cnt})", "--score", f"-{nd}",
                          "--actions", "U*6", "D*6", "L*6", "R*6", "UB*8", "DB*8", "LB*8", "RB*8", ".*6",
                          "--seed", str(random.randint(1, 10 ** 6)), "--time-limit", tl_left(), "--look", str(a.look), "--apply")
@@ -2543,7 +2550,7 @@ def cmd_fight(a):
             r = Run(a.run); hp1 = r.ev("hp")[0]; r.close()
             if hp1 < hp0:                                      # [RD leg03b] was undo + an unguarded ".*10": hp ratcheted to 0
                 rd("undo", a.run)                              # approach by search instead (dodges), else skip the slot
-                out = timed_search(a.run, "--goal", f"{nd} <= {a.reach}", "--avoid", f"hp < {hp0}" + avx + dropx,
+                out = timed_search(a.run, "--goal", f"{nd} <= {reach}", "--avoid", f"hp < {hp0}" + avx + dropx,
                          "--cell", f"(int(px//3), int(pz//3), {cnt})", "--score", f"-{nd}",
                          "--actions", "U*6", "D*6", "L*6", "R*6", "UB*8", "DB*8", "LB*8", "RB*8", ".*6",
                          "--seed", str(random.randint(1, 10 ** 6)), "--time-limit", tl_left(), "--look", str(a.look), "--apply")
@@ -2555,26 +2562,45 @@ def cmd_fight(a):
         if a.magic is not None:                        # [RD leg06] sword-only fights were ~3x slower: a castable stone on top → cast
             kinds = ", ".join(map(str, a.magic or [0, 1, 2, 3])) + ("," if len(a.magic or [0, 1, 2, 3]) == 1 else "")  # one kind: (2,) is a tuple, (2) is not
             good = f"o_kind in ({kinds}) and o_y > deathh"
-            r = Run(a.run); top, ns, sd = r.ev(f"stone0 in ({kinds})", f"count(obj, {good})", f"nearest_dist(obj, {good})"); r.close()
+            ready = f"stone0 in ({kinds}) and stones >= {a.stones}"   # [RD leg16] --stones N: an N-stone cast needs N held
+            r = Run(a.run); top, ns, sd = r.ev(ready, f"count(obj, {good})", f"nearest_dist(obj, {good})"); r.close()
             if not top and ns > 0 and sd < a.stone_range and fetch_fails < 2:
                 out = rd("chase", a.run, good, "--pool", "obj", "--avoid", f"hp < {max(hp0 - a.hp_budget, a.hp_floor)}" + avx + dropx,
                          "--time", f"{max(5.0, min(30.0, left - margin())):.0f}", "--look", str(a.look), "--max-drop", str(a.max_drop))
-                r = Run(a.run); top, hp1 = r.ev(f"stone0 in ({kinds})", "hp"); r.close()
+                r = Run(a.run); top, hp1 = r.ev(ready, "hp"); r.close()
                 if hp1 < max(hp0 - a.hp_budget, a.hp_floor):
                     rd("undo", a.run); top = 0
-                fetch_fails = 0 if top else fetch_fails + 1
-                print(f"f{int(f0)} stone fetch ({good}, {sd:.0f} away): " + ("on top" if top else "missed"), flush=True)
+                r = Run(a.run); got = r.ev(f"stone0 in ({kinds})")[0]; r.close()
+                fetch_fails = 0 if got else fetch_fails + 1
+                print(f"f{int(f0)} stone fetch ({good}, {sd:.0f} away): " + ("ready" if top else "on top, more needed" if got else "missed"), flush=True)
+                continue
+            if top and a.keep_away > 0 and d < a.keep_away:    # already too near: back off first (the cast search's avoid holds)
+                out = timed_search(a.run, "--goal", f"{nd} >= {a.keep_away + 2:g}", "--avoid", f"hp < {hp0}" + avx + dropx,
+                                   "--cell", "(int(px//2), int(pz//2))", "--score", nd,
+                                   "--actions", "U*6", "D*6", "L*6", "R*6", "UB*8", "DB*8", "LB*8", "RB*8",
+                                   "--seed", str(random.randint(1, 10 ** 6)), "--time-limit", tl_left(), "--look", str(a.look), "--apply")
+                print(f"f{int(f0)} {d:.1f} from the target, --keep-away {a.keep_away:g}: back off "
+                      + ("done" if "found: true" in out else "failed"), flush=True)
                 continue
             if top:
-                out = timed_search(a.run, "--goal", goal, "--avoid", f"hp < {max(hp0 - a.hp_budget, a.hp_floor)}" + avx + dropx,
-                                   "--cell", f"(int(px//3), int(pz//3), stones, lock >= 0)", "--score", f"-{tot} - 3*{nd}",
-                                   "--actions", *MAGIC_ACTIONS, "--seed", str(random.randint(1, 10 ** 6)), "--hold", str(min(a.hold, 25)),
+                acts = [x.replace("C*14", f"C*{CAST_HOLD[a.stones]}") for x in MAGIC_ACTIONS]
+                # [RD leg16] X locks the NEAREST actor (a grey shield mushroom, not the bomb): the cell keeps the locked slot so
+                # X taps (cycle) are explored, and the score prefers a lock on a COND target
+                lk = f" + 40*(lock >= 0 and at(actor, lock, {c}))" if c else ""
+                out = timed_search(a.run, "--goal", goal, "--avoid", f"hp < {max(hp0 - a.hp_budget, a.hp_floor)}" + avx + dropx + kax,
+                                   "--cell", f"(int(px//3), int(pz//3), stones, lock)", "--score", f"-{tot} - 3*{nd}{lk}",
+                                   "--actions", *acts, "--seed", str(random.randint(1, 10 ** 6)), "--hold", str(min(a.hold, 25)),
                                    "--time-limit", tl_left(), "--look", str(a.look), "--apply")
                 r = Run(a.run); n1, hp1, f1, na1 = r.ev(cnt, "hp", "frame", "count(actor)"); r.close()
                 kills += max(0, int(na0 - na1))
                 print(f"f{int(f1)} cast: {int(n0)} -> {int(n1)} left, hp {hp0:g} -> {hp1:g}: {'found' if 'found: true' in out else 'fail'}", flush=True)
                 if "found: true" in out:
                     f_floor = int(f1)
+                continue
+            if a.keep_away > 0:                                # [RD leg16] death-blast enemies: never sword them
+                if ns == 0 or sd >= a.stone_range or fetch_fails >= 2:
+                    why = f"no castable stone ({a.stones} of kinds {kinds}) for a kill from >= {a.keep_away:g}"
+                    break
                 continue
         best = fails >= a.tries
         out = timed_search(a.run, "--goal", goal, "--avoid", f"hp < {max(hp0 - a.hp_budget, a.hp_floor)}" + avx + dropx,
@@ -3920,6 +3946,10 @@ def main():
     p.add_argument("--tl", type=float, default=30, help="search --time-limit")
     p.add_argument("--tries", type=int, default=4); p.add_argument("--actions", nargs="+")
     p.add_argument("--avoid", help="extra BAD condition for every chase / search (or-ed with hp loss), e.g. 'py < 15' [RD leg04]")
+    p.add_argument("--stones", type=int, default=1, choices=(1, 2, 3, 4), help="--magic: cast with N stones (charge C*14 / 50 / 90 / 125; "
+                   "needs N held, the top one of KIND): e.g. 3 yellow = Meteor Impact")
+    p.add_argument("--keep-away", type=float, default=0, help="--magic only: every cast search avoids being nearer than R to the target, "
+                   "the sword is never used ([RD leg16] bombs: death blast 30-45 within ~6 on any kill); 0 = off")
     p.add_argument("--magic", type=int, nargs="*", metavar="KIND", help="finish by 1-stone casts: keep a stone of these kinds "
                    "(0 green 1 yellow 2 red 3 blue; e.g. --magic 0 2) on top — fetch one within --stone-range, then lock-on + cast searches")
     p.add_argument("--stone-range", type=float, default=60)

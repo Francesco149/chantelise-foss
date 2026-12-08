@@ -77,6 +77,9 @@ rd fight R [COND] [--time 140] [--reach 6] [--chunk 12] [--hold 50] [--tl 30] [-
                  # --magic [KIND ..] (0 green 1 yellow 2 red 3 blue): keep a stone of those kinds on top (fetch one within
                  # --stone-range 60), then lock-on + 1-stone cast searches; sword when none is around. [RD leg06 test] Wetlands:
                  # 5 kills / 80 s, no hp lost (sword only: 1 / 87 s). Pick kinds the enemy is not (same element = 0 damage)
+                 # --stones N (1..4): N-stone casts (charge C*14 / 50 / 90 / 125, code-read); --keep-away R: casts only, never nearer
+                 # than R (backs off first; stops when no castable stone is in --stone-range) — death-blast bombs [RD leg16].
+                 # Cast searches key the locked slot: X cycles to a COND target (X alone locks the NEAREST actor)
                  # kill COND actors without hp loss: chase + search loop (unreachable slots skipped); loop it
                  # --spare EXPR [RD leg14]: actors matching EXPR must not lose hp (every chase / search avoids total(actor, a_hp, EXPR)
                  # dropping below its value at the step's start). [RD 2026-12-08] leg-14-wyvern@131330 (grounded), 100 s on the horns:
