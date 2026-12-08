@@ -759,5 +759,9 @@
   "type": "s32",
   "event": true,
   "note": "map 28 (Mountain Summit, mapscript 31 = 0x453840) boss phase: 0 -> 1 standing on ground above y -1, 1 -> 2 within 24 of (0, 0) (intro, control locked), boss spawns at phase-2 tick 622, 3 at 892. [RD leg13] code-read; 0 on arrival (py -20.55)"
+ },
+ "deathh": {
+  "expr": "s32(0x9c5ca30 + 6968*map)",
+  "note": "map record +0x1a14 'deathheight:' (stage.idx, parsed by the map loader 0x4619a0; record stride 6968 like mapscript): below it Elise dies / falls out; objects below it lie on the void floor. [RD 2026-12-08] map 27 = -50 (stage.idx 4-5), 26 = -10, 25 = -38, 28 = -70"
  }
 }

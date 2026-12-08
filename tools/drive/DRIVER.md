@@ -73,7 +73,7 @@ rd ram R list | read VA [NBYTES] | dwords VA [N] | str VA [N] | define NAME --ad
 rd ram R mark ; (act) ; rd ram R diff [--lo VA --hi VA] [--save NAME] [--minus NAME] [--show N]
 rd pool R [actor|obj|prop|haz] [--kind K ..] [--max N]
                  # every live slot in one memory read: slot, type / kind, hp, x y z, down, face; dist / dy to Elise, nearest first
-                 # obj below y -500 (fell into the void) is left out here, by `chase --pool obj` and by fight's stone fetch
+                 # obj below the map death height `deathh` (void floor) is left out here, by `chase --pool obj` and by fight's stone fetch
 rd ck R save NAME | load NAME | list      rd undo R      rd rewind R --to F
 rd search R --goal EXPR --cell "(a, b)" [--avoid EXPR] [--actions SPEC ..] [--time-limit S] [--apply] [-j N]
                  # --apply: a path whose end state has --avoid true (left the map, a hit landed) is undone (exit 1); a path that

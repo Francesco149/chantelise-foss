@@ -1498,7 +1498,7 @@ def cmd_chase(a):
     pool = getattr(a, "pool", "actor") or "actor"             # [RD leg03b] --pool obj: walk to field objects (stones, heals)
     fx, fy, fz, ft = ("o_x", "o_y", "o_z", "o_kind") if pool == "obj" else ("a_x", "a_y", "a_z", "a_type")
     if pool == "obj":                                          # [RD leg11] stones fallen into the void (y ~ -2000) stay listed
-        cond = f"({cond}) and o_y > {OBJ_VOID_Y}" if cond else f"o_y > {OBJ_VOID_Y}"
+        cond = f"({cond}) and o_y > deathh" if cond else "o_y > deathh"
     sel = f"nearest({pool}, {cond})" if cond else f"nearest({pool})"
     map0, sc0, ev0 = r.ev("map", "scene", "event")
     avoid = f"map != {int(map0)} or scene != {int(sc0)}" + ("" if ev0 else " or event != 0") + (f" or ({a.avoid})" if a.avoid else "")
@@ -1584,8 +1584,8 @@ POOL_FIELDS = {   # name: (vars.json pool, field offsets from `slot`: (label, of
     "prop": [("kind", -0x1dc, "i"), ("state", 0, "i"), ("hits", -4, "i"), ("x", -612, "f"), ("y", -608, "f"), ("z", -604, "f")],
     "haz": [("kind", 0, "i"), ("x", 88, "f"), ("y", 92, "f"), ("z", 96, "f")],
 }
-OBJ_VOID_Y = -500                                              # [RD leg11] obj below this = fell into the void (y ~ -2000): never reachable
-POOL_LIVE = {"actor": lambda v: v["_live"] != 0, "obj": lambda v: v["kind"] != -1 and v["y"] > OBJ_VOID_Y, "prop": lambda v: v["kind"] != -1,
+# [RD leg11/13] an obj below the map's death height (`deathh`, stage.idx deathheight) lies on the void floor: never reachable
+POOL_LIVE = {"actor": lambda v: v["_live"] != 0, "obj": lambda v: v["kind"] != -1, "prop": lambda v: v["kind"] != -1,
              "haz": lambda v: v["kind"] != 0}
 
 
@@ -1600,13 +1600,17 @@ def cmd_pool(a):
     hi = max(o for _, o, _ in F) + 4
     lv = r.attach()
     h = bytes.fromhex(lv.cmd(f"r {base + lo:x} {stride * (n - 1) + hi - lo}").split()[1])
-    px, py, pz = r.ev("px", "py", "pz")
+    px, py, pz, dh = r.ev("px", "py", "pz", "deathh")
     rows = []
+    void = 0
     for i in range(n):
         v = {}
         for k, o, t in F:
             j = i * stride + o - lo
             v[k] = struct.unpack("<i" if t == "i" else "<f", h[j:j + 4])[0]
+        if a.pool == "obj" and v["kind"] != -1 and v["y"] <= dh:
+            void += 1
+            continue
         if not POOL_LIVE[a.pool](v):
             continue
         v.pop("_live", None)
@@ -1616,7 +1620,8 @@ def cmd_pool(a):
     if a.kind is not None:
         k0 = "type" if a.pool == "actor" else "kind"
         rows = [t for t in rows if t[2][k0] in a.kind]
-    print(f"{a.pool}: {len(rows)} live (base 0x{base:x} stride {stride}; slot VA = base + stride*i)  you ({px:.1f}, {py:.1f}, {pz:.1f})")
+    print(f"{a.pool}: {len(rows)} live (base 0x{base:x} stride {stride}; slot VA = base + stride*i)  you ({px:.1f}, {py:.1f}, {pz:.1f})"
+          + (f"  [{void} below the death height {dh:g} left out]" if void else ""))
     for d, i, v in rows[:a.max]:
         print(f"  [{i:3d}] dist {d:6.1f} dy {v['y'] - py:+6.1f}  " + "  ".join(
             f"{k} {v[k]:.4g}" if isinstance(v[k], float) else f"{k} {v[k]}" for k in v))
@@ -2109,7 +2114,7 @@ def cmd_fight(a):
             continue
         if a.magic is not None:                        # [RD leg06] sword-only fights were ~3x slower: a castable stone on top → cast
             kinds = ", ".join(map(str, a.magic or [0, 1, 2, 3])) + ("," if len(a.magic or [0, 1, 2, 3]) == 1 else "")  # one kind: (2,) is a tuple, (2) is not
-            good = f"o_kind in ({kinds}) and o_y > {OBJ_VOID_Y}"
+            good = f"o_kind in ({kinds}) and o_y > deathh"
             r = Run(a.run); top, ns, sd = r.ev(f"stone0 in ({kinds})", f"count(obj, {good})", f"nearest_dist(obj, {good})"); r.close()
             if not top and ns > 0 and sd < a.stone_range and fetch_fails < 2:
                 out = rd("chase", a.run, good, "--pool", "obj", "--avoid", f"hp < {max(hp0 - a.hp_budget, a.hp_floor)}" + avx + dropx,
