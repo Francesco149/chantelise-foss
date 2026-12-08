@@ -9,6 +9,7 @@ typedef struct sysapi {
     int (*QueryPerformanceCounter)(int64_t *out);      /* nonzero = success */
     int (*QueryPerformanceFrequency)(int64_t *out);
     void (*Sleep)(uint32_t ms);
+    int (*CloseHandle)(void *h);                       /* nonzero = success */
 } sysapi_t;
 
 extern sysapi_t g_sys;

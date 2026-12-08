@@ -344,3 +344,16 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
   gate), CRT `start` 0x4c2ec9, the loader thread entries `0x458880` / `0x4589b0` / `0x458960` (rhost's thread wrapper calls them).
 - `tools/ida/spdelta.py` now takes imports' real stdcall pops (`gen_import_pops.sh` → `import_pops.tsv` from the mingw import libs):
   the inference had read CRT start's register saves as GetVersion's arguments and WinMain's 4 pushes as GetModuleHandleA's.
+
+## 2026-12-08 (2) — standalone loop, batch 1: the step's callees + the loader thread entries
+- Ported (`src/scene.c` `FUN_00459170` scene update: input edges, debug cell editor, restart / pause / title / warp requests, the scene
+  dispatcher; `src/audio.c` `FUN_0047b790` audio update: SE requests, bgm fade-out (inline `fcos`: `src/x87.h`), volume ramp, debug rows
+  14..16, the per-scene / per-map / event / boss bgm pick; `src/loader.c` thread entries `FUN_00458880` / `FUN_004589b0` / `FUN_00458960`).
+  `sysapi` + `CloseHandle`. Gates: one per function (scene: every site at depth 0xc; audio 0x110, the third sprintf 0x12c, buffer entry
+  − 0x100; loaders on the worker's stack). rhost rows: `jsite` (the step's tail `jmp` 0x46603a → audio) and `entry` (thread entries:
+  no call sites → a `jmp` at the VA). Host test `test_scene` (edges / autorepeat).
+- Finding (port vs doc): autorepeat fires 13 ticks after the press, then every 5 (timer 12 → 0 fires, reloads 4), not "every 4 after 12"
+  (`title-flow.md` corrected).
+- Evidence (wine headless, 27 scenarios, 2,757,314 frames): `rhost shadow: scene 4,586 / audio 4,586 full-state compares (@600; 27 skipped:
+  nested / thread-creating) / 27 scenarios, 0 divergences; replace: corpus --check --hybrid 27/27 PASS` (13 hooks replaced: scene + audio
+  2,757,314 calls each, loader_scene 255, loader_event 260, loader_map 169); `--verify` 27/27 PASS.

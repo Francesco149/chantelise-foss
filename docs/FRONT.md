@@ -80,11 +80,15 @@ call gates (`tools/rhost/README.md` "Port hooks"), `rhost.py corpus --check --ve
 (`tests/host`); `--standalone` (data-only map, INT3 `.text`, audit OK, first hit = CRT `start` 0x4c2ec9) and `standalone-survey` →
 `$CHF_EPHE/standalone/worklist.tsv`. Evidence → `PROGRESS.md` 2026-12-08.
 
+**Standalone loop batch 1** (2026-12-08 (2)): scene update `0x459170`, audio update `0x47b790`, loader entries `0x458880` / `0x4589b0` /
+`0x458960` ported; hybrid 27/27 + verify 27/27 (0 divergences) → `PROGRESS.md`. The logic step now runs no retail code of its own: its
+frontier moves to the scene / audio gates' callees (re-survey).
+
 ★ **Next: the standalone port loop** (plan "Then the loop"): port down `$CHF_EPHE/standalone/worklist.tsv` (whole corpus 2026-12-08:
-1,148 retail fns reached, 666 game code; frontier 7: `0x47b790` `0x459170` `0x45a180` `start` + 3 loader thread entries), re-survey
-after each batch. Spine first: CRT `start` 0x4c2ec9 → `WinMain` 0x4662a0 (message loop: rhost's tick hook moves onto the
-port's loop call) → init; the step's callees `0x459170` (input edges + scene dispatch, ~40 call sites) and `0x47b790` (audio); the
-render `0x45a180`; the clock `0x465f30` (rhost-owned: port it over `g_sys`). Each: shadow + hybrid corpus, evidence line.
+1,148 retail fns reached, 666 game code; frontier 7 before batch 1: `0x47b790` `0x459170` `0x45a180` `start` + 3 loader thread entries; batch 1 took 5 of them),
+re-survey after each batch. Spine first: CRT `start` 0x4c2ec9 → `WinMain` 0x4662a0 (message loop: rhost's tick hook moves onto the
+port's loop call) → init; the step's callees (done, batch 1) → their gates' callees (the survey's new frontier); the
+render `0x45a180` (D3D8 device calls + COM; IDA reads a `__usercall` ebx / ebp: check what the caller's EBP feeds); the clock `0x465f30` (rhost-owned: port it over `g_sys`). Each: shadow + hybrid corpus, evidence line.
 Then: `corpus --check --standalone` + gate record + `prove_no_retail_code.py` once the standalone runs a frame; hookbisect; undef
 record / feed; dead-stack scrub at gate sites if a divergence is attributed to it (DE `rh_scrub.c`); CPUID: the port's D3DX /
 CRT CPU detection must answer `rh_pin.c` `CPUID_REF` (the standalone patches no retail `cpuid`).

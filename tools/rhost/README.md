@@ -73,7 +73,8 @@ see the Windows layout too (`drive_c/chf-rhost` → `$CHF_EPHE/rhost-wine`, its 
 Every `src/*.c` is linked into rhost.exe with `-DCHF_RHOST` (`build.sh`): `src/retail_data.h` globals are absolute symbols
 at their retail VAs, so port and retail share one object. A row = name, VA, bytes popped, `pre` / `post` (shadow) / `rep`
 (replace), `fret` (st0 return). One name may own several rows (a copy, a `jmp` thunk: `rand` = `0x4c2900` + `j__rand
-0x45d540`). `--hook shadow:NAME[@N]` (every Nth call compared) / `replace:NAME`; `rhost.py` `VERIFY_HOOKS` / `HYBRID_HOOKS`
+0x45d540`); a row's `jsite` = one tail `jmp` (E9) to its VA, patched too (`redirect_calls` rewrites E8 calls only); `entry` = reached
+through a pointer only (thread entries): replace writes a `jmp` at the VA. `--hook shadow:NAME[@N]` (every Nth call compared) / `replace:NAME`; `rhost.py` `VERIFY_HOOKS` / `HYBRID_HOOKS`
 feed `corpus --verify` / `--hybrid`.
 
 - **Stack-neutral trampoline:** the call site jumps to a stub that writes nothing below ESP and switches to a hook stack:
@@ -106,6 +107,9 @@ feed `corpus --verify` / `--hybrid`.
 | `pacer` | `FUN_004661a0` (rhost's tick target) + `0x465fb0` `0x466020` `0x466040` `0x4660a0` `0x466120` inside it | `src/pacer.c pacer_tick` | replace only (steps + render); gates: clock ×3, render `0x45a180`, Sleep ×2, sprintf ×6 (the buffer on retail's frame) |
 | `pace_acc` / `pace_mark` / `load_meter` | `FUN_00465fc0` / `FUN_00465ff0` / `FUN_00466070` | `src/pacer.c` | shadow (the 4 state words) + replace |
 | `dbg_text_put` | `FUN_00457d20` (cdecl; grid `0x9dbf1b0`) | `src/pacer.c` | shadow (the 80-byte row + EAX) + replace |
+| `scene` | `FUN_00459170` (push ebx / esi / edi: every site at depth 0xc + args → one gate) | `src/scene.c scene_update` | full-state shadow `@600` + replace |
+| `audio` | `FUN_0047b790` (sub esp,104h + 3 pushes: sites at 0x110 + args, the third sprintf at 0x12c; buffer entry − 0x100); the step's tail `jmp` 0x46603a redirected too (row `jsite`) | `src/audio.c audio_update` | full-state shadow `@600` + replace; EAX dead (not compared) |
+| `loader_scene` / `loader_event` / `loader_map` | `FUN_00458880` / `FUN_004589b0` / `FUN_00458960` (thread entries: no call sites, row `entry` → a jmp at the VA; gates on the worker's stack at entry / entry − 4 / entry) | `src/loader.c` | replace only (asset I/O) |
 
 Evidence per row: `docs/PROGRESS.md` (2026-12-08 entries).
 

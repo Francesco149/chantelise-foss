@@ -835,8 +835,8 @@ def port_cited():
 
 
 # Port hooks (rh_hooks.c). VERIFY: shadowed (name → every Nth call compared; full-state shadows are sampled). HYBRID: replaced.
-VERIFY_HOOKS = {"rand": 1, "rand01": 1, "step": 600, "pace_acc": 1, "pace_mark": 1, "load_meter": 1, "dbg_text_put": 1}
-HYBRID_HOOKS = ["rand", "rand01", "step", "pacer", "pace_acc", "pace_mark", "load_meter", "dbg_text_put"]
+VERIFY_HOOKS = {"rand": 1, "rand01": 1, "step": 600, "pace_acc": 1, "pace_mark": 1, "load_meter": 1, "dbg_text_put": 1, "scene": 600, "audio": 600}
+HYBRID_HOOKS = ["rand", "rand01", "step", "pacer", "pace_acc", "pace_mark", "load_meter", "dbg_text_put", "scene", "audio", "loader_scene", "loader_event", "loader_map"]
 
 
 def hook_results(logs):

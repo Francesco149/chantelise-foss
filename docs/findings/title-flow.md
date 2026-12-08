@@ -46,8 +46,8 @@ edge); voice/sfx cues at fixed counts; > 8360 and fade done ⇒ scene 1 (`0x45fa
 ## Input edges (`FUN_00459170` head)
 
 Per slot (10-byte stride from `word_9E6D7F8`): held `+0`, previous `+2`, press edge `+4`
-(`held & ~prev`), autorepeat `+6` (held on change, then every 4 ticks after a 12-tick delay), counter
-`+8`. Game code tests the dword `0x9e6d7fc` = edge (low word) | autorepeat (high word): `0x10` confirm,
+(`held & ~prev`), autorepeat `+6` (held on change, then 13 ticks later and every 5 after: counter `+8` reloads 12 on a
+change, counts down, fires at 0 and reloads 4; corrected 2026-12-08 from the port, was "every 4 after 12"). Game code tests the dword `0x9e6d7fc` = edge (low word) | autorepeat (high word): `0x10` confirm,
 `0x20` cancel, `0x100` pause (scene ≠ 0), `0x40000` / `0x80000` up / down, `0x10000` / `0x20000`
 right / left (autorepeat bits 0x4 / 0x8 / 0x1 / 0x2). Corrected 2026-12-05 (was "left / right"): `rd` on the title
 Options page, held `0x2` lowers MUSIC 9 → 7 (`FUN_0047c650`: `0x20000` decrements, `0x10000` increments), `0x1`

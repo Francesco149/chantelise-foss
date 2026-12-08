@@ -1,0 +1,12 @@
+/* x87.h — x87 instructions the port needs where C has no exact spelling (MSVC6 emits them inline: retail's `fcos` etc.).
+ * Arithmetic stays C on long double (-mfpmath=387: every op rounds to the live CW's precision, as retail's in-register
+ * chains do); a value retail rounds through memory (fst dword) is a float store in the port too. */
+#pragma once
+
+/* fcos: the hardware instruction (not the CRT's cos: retail inlines it); precision control does not apply to it */
+static inline long double x87_fcos(long double x)
+{
+    long double r;
+    __asm__("fcos" : "=t"(r) : "0"(x));
+    return r;
+}

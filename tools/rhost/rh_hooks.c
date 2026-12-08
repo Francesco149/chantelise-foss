@@ -30,6 +30,9 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "rng.h"
 #include "app.h"
 #include "pacer.h"
+#include "scene.h"
+#include "audio.h"
+#include "loader.h"
 
 typedef struct hframe hframe;
 typedef struct {
@@ -39,6 +42,8 @@ typedef struct {
     void (*post)(hframe *);              /* shadow: after — the port on the pre-state, compare (NULL: replace only) */
     void (*rep)(hframe *);               /* replace: the port instead of retail (NULL: shadow only) */
     uint8_t fret;                        /* returns a double in st0 */
+    uint32_t jsite;                      /* a tail `jmp` (E9) to va redirected too (redirect_calls patches E8 calls only) */
+    uint8_t entry;                       /* reached through a pointer (no E8 sites): replace writes a jmp at va */
     int mode;                            /* 0 off, 1 shadow, 2 replace */
     uint32_t every;
     long calls, compared, diverge, skipped; char first[256];
@@ -54,7 +59,7 @@ struct hframe {
     uint32_t aux[8];                     /* per-hook scratch (pre → post) */
 };
 
-enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK, H_LOAD_METER, H_DBG_TEXT, H_N };
+enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK, H_LOAD_METER, H_DBG_TEXT, H_SCENE, H_AUDIO, H_LOADER_SCENE, H_LOADER_EVENT, H_LOADER_MAP, H_N };
 static hook_t H[H_N];
 
 static void diverged(hook_t *h, const char *fmt, ...)
@@ -210,7 +215,7 @@ static void *entry_stub(int idx)
 }
 
 /* ---- retail call gates ---- */
-enum { GC_STEP = 1, GC_PACER };
+enum { GC_STEP = 1, GC_PACER, GC_SCENE, GC_AUDIO, GC_LOADER };
 static uint32_t g_gc_kind[32], g_gc_esp[32]; static int g_gc_n;
 static void gc_push(int kind, uint32_t esp) { if (g_gc_n >= 32) rh_fatal("gates: contexts deeper than 32"); g_gc_kind[g_gc_n] = kind; g_gc_esp[g_gc_n++] = esp; }
 static void gc_pop(void) { g_gc_n--; }
@@ -250,10 +255,12 @@ static DWORD (WINAPI *r_tgt)(void);
 static BOOL (WINAPI *r_qpc)(LARGE_INTEGER *);
 static BOOL (WINAPI *r_qpf)(LARGE_INTEGER *);
 static VOID (WINAPI *r_sleep)(DWORD);
+static BOOL (WINAPI *r_close)(HANDLE);
 static uint32_t b_tgt(void) { return r_tgt(); }
 static int b_qpc(int64_t *o) { LARGE_INTEGER v; int r = r_qpc(&v); *o = v.QuadPart; return r; }
 static int b_qpf(int64_t *o) { LARGE_INTEGER v; int r = r_qpf(&v); *o = v.QuadPart; return r; }
 static void b_sleep(uint32_t ms) { r_sleep(ms); }
+static int b_close(void *h) { return r_close(h); }
 
 /* ---- FUN_004c2900 rand (+ its thunk j__rand 0x45d540: jmp) vs src/crt.c crt_rand ---- */
 static void pre_rand(hframe *f) { f->aux[0] = g_crt_holdrand; }
@@ -308,6 +315,68 @@ static void post_step(hframe *f)
     f->r_eax = r;
 }
 static void rep_step(hframe *f) { run_step(f); }
+
+/* ---- FUN_00459170 the scene update vs src/scene.c scene_update: push ebx / esi / edi, every call site at depth 0xc + its
+ * arguments (spdelta), so one gate: the callee at entry − 0xc − 4·n. Full-state shadow (sampled) + replace. ---- */
+static uint32_t b_scene_call(uint32_t site, uint32_t callee, int n, const uint32_t *a)
+{
+    char what[16]; snprintf(what, sizeof what, "0x%06x", site);
+    return gate_call(gate_to(callee), gc_ctx(GC_SCENE, what) - 0xcu, 0, a, n);
+}
+static void run_scene(void *u) { hframe *f = u; gc_push(GC_SCENE, f->esp); f->r_eax = (uint32_t)scene_update(); gc_pop(); }
+static void post_scene(hframe *f)
+{
+    if (f->aux[0] && (uint32_t)g_threads_created != f->aux[1]) { char why[64]; rh_fs_post(NULL, NULL, why, sizeof why); f->aux[0] = 0; }
+    if (!f->aux[0]) { f->h->skipped++; return; }
+    uint32_t r = f->r_eax;
+    char why[256];
+    int d = rh_fs_post(run_scene, f, why, sizeof why);
+    if (d < 0) { f->h->skipped++; return; }
+    if (d) diverged(f->h, "%s", why);
+    else if (f->r_eax != r) diverged(f->h, "eax retail %08x port %08x", r, f->r_eax);
+    f->r_eax = r;
+}
+static void rep_scene(hframe *f) { run_scene(f); }
+
+/* ---- FUN_0047b790 the audio update vs src/audio.c audio_update: sub esp,104h + 3 pushes → every call site at depth 0x110
+ * + its arguments, but the third sprintf (0x47ba8d: depth 0x138, 3 arguments); the buffer at entry − 0x100. The step
+ * reaches it by a tail jmp (0x46603a: jsite). EAX is dead (the pacer's loop drops the step's), so not compared. ---- */
+static uint32_t b_audio_call(uint32_t site, uint32_t callee, int n, const uint32_t *a)
+{
+    char what[16]; snprintf(what, sizeof what, "0x%06x", site);
+    uint32_t sp = gc_ctx(GC_AUDIO, what) - (site == 0x47ba8du ? 0x12cu : 0x110u);
+    return gate_call(gate_to(callee), sp, 0, a, n);
+}
+static char *b_audio_buf(void) { return (char *)(uintptr_t)(gc_ctx(GC_AUDIO, "audio buf") - 0x100u); }
+static void run_audio(void *u) { hframe *f = u; gc_push(GC_AUDIO, f->esp); f->r_eax = audio_update(); gc_pop(); }
+static void post_audio(hframe *f)
+{
+    if (f->aux[0] && (uint32_t)g_threads_created != f->aux[1]) { char why[64]; rh_fs_post(NULL, NULL, why, sizeof why); f->aux[0] = 0; }
+    if (!f->aux[0]) { f->h->skipped++; return; }
+    uint32_t r = f->r_eax;
+    char why[256];
+    int d = rh_fs_post(run_audio, f, why, sizeof why);
+    if (d < 0) { f->h->skipped++; return; }
+    if (d) diverged(f->h, "%s", why);
+    f->r_eax = r;
+}
+static void rep_audio(hframe *f) { run_audio(f); }
+
+/* ---- the loader thread entries FUN_00458880 / FUN_004589b0 / FUN_00458960 vs src/loader.c — replace only (they load
+ * assets: host-side I/O). No call sites (CreateThread gets the pointer: rhost's thread wrapper calls them) → an entry jmp.
+ * Gates on the worker's retail stack: 0x458880 / 0x458960 every site at depth 0 + args (entry), 0x4589b0 at 4 (push esi). */
+static uint32_t b_loader_call(uint32_t site, uint32_t callee, int n, const uint32_t *a)
+{
+    char what[16]; snprintf(what, sizeof what, "0x%06x", site);
+    return gate_call(gate_to(callee), gc_ctx(GC_LOADER, what), 0, a, n);
+}
+static void rep_loader(hframe *f)
+{
+    hook_t *h = f->h;
+    gc_push(GC_LOADER, f->esp - (h == &H[H_LOADER_EVENT] ? 4u : 0u));
+    f->r_eax = h == &H[H_LOADER_SCENE] ? loader_scene() : h == &H[H_LOADER_EVENT] ? loader_event() : loader_map();
+    gc_pop();
+}
 
 /* ---- FUN_004661a0 the frame pacer vs src/pacer.c pacer_tick — replace only (it runs the steps and the render: D3D).
  * rhost's own tick calls it (rh_call_tick → g_va_tick, set to this row's stub). Its gates, from the pacer's entry ESP P
@@ -370,17 +439,25 @@ static hook_t H[H_N] = {
     [H_PACE_MARK]  = { "pace_mark", 0x465ff0u, 0, pre_pace, post_pace, rep_pace_mark },
     [H_LOAD_METER] = { "load_meter", 0x466070u, 0, pre_pace, post_pace, rep_load_meter },
     [H_DBG_TEXT]   = { "dbg_text_put", 0x457d20u, 0, pre_dbg_text, post_dbg_text, rep_dbg_text },
+    [H_SCENE]      = { "scene", 0x459170u, 0, pre_fs, post_scene, rep_scene },
+    [H_AUDIO]      = { "audio", 0x47b790u, 0, pre_fs, post_audio, rep_audio, .jsite = 0x46603au },
+    [H_LOADER_SCENE] = { "loader_scene", 0x458880u, 0, NULL, NULL, rep_loader, .entry = 1 },
+    [H_LOADER_EVENT] = { "loader_event", 0x4589b0u, 0, NULL, NULL, rep_loader, .entry = 1 },
+    [H_LOADER_MAP]   = { "loader_map", 0x458960u, 0, NULL, NULL, rep_loader, .entry = 1 },
 };
 
 static void bind_port(void)
 {
     r_tgt = iat_lookup("timeGetTime"); r_qpc = iat_lookup("QueryPerformanceCounter");
-    r_qpf = iat_lookup("QueryPerformanceFrequency"); r_sleep = iat_lookup("Sleep");
-    g_sys.timeGetTime = b_tgt; g_sys.QueryPerformanceCounter = b_qpc; g_sys.QueryPerformanceFrequency = b_qpf; g_sys.Sleep = b_sleep;
+    r_qpf = iat_lookup("QueryPerformanceFrequency"); r_sleep = iat_lookup("Sleep"); r_close = iat_lookup("CloseHandle");
+    g_sys.timeGetTime = b_tgt; g_sys.QueryPerformanceCounter = b_qpc; g_sys.QueryPerformanceFrequency = b_qpf; g_sys.Sleep = b_sleep; g_sys.CloseHandle = b_close;
     g_app_calls.pad_poll = b_pad_poll; g_app_calls.scene_update = b_scene_update; g_app_calls.audio_update = b_audio_update;
     g_pacer_calls.clock_read = b_clock_read; g_pacer_calls.clock_before = b_clock_before; g_pacer_calls.clock_after = b_clock_after;
     g_pacer_calls.scene_draw = b_scene_draw; g_pacer_calls.sprintf3 = b_sprintf3; g_pacer_calls.sleep = b_pacer_sleep;
     g_pacer_calls.dbg_buf = b_dbg_buf;
+    g_scene_calls.call = b_scene_call;
+    g_audio_calls.call = b_audio_call; g_audio_calls.buf = b_audio_buf;
+    g_loader_calls.call = b_loader_call;
 }
 
 void rh_hooks_install(void)
@@ -411,8 +488,20 @@ void rh_hooks_install(void)
                 continue;
             }
             int n = redirect_calls(h->va, stub);
+            if (h->jsite) {   /* the tail jmp: E9 rel32 to va */
+                uint8_t *j = (uint8_t *)(uintptr_t)h->jsite;
+                if (j[0] != 0xE9 || h->jsite + 5 + *(int32_t *)(j + 1) != h->va) rh_fatal("hook %s: no jmp %08x at %08x", name, h->va, h->jsite);
+                *(int32_t *)(j + 1) = (int32_t)(A(stub) - (h->jsite + 5));
+                n++;
+            }
             if (h->va == VA_TICK) { g_va_tick = A(stub); n++; }   /* rhost's own tick calls the pacer (rh_call_tick) */
             if (O.survey && m == 2) rh_sa_thunk(h->va, stub, h->name);   /* the survey: the standalone's entry thunks too */
+            else if (h->entry && m == 2) {   /* reached through a pointer: a jmp at the entry (replace runs none of the body) */
+                uint8_t *j = (uint8_t *)(uintptr_t)h->va;
+                j[0] = 0xE9; *(int32_t *)(j + 1) = (int32_t)(A(stub) - (h->va + 5));
+                n++;
+            }
+            if (h->entry && O.survey && m == 2) n++;
             rh_log("hook %s:%s @%08x every=%u: %d call sites\n", mode, name, h->va, every, n);
             if (!n) rh_fatal("hook %s @%08x: no direct call sites", name, h->va);
         }
