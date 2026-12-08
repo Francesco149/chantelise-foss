@@ -2451,10 +2451,23 @@ def cmd_fight(a):
         return 6.0 + over[0]
     def tl_left():                                             # [RD leg03b] --time overran to ~290 s: cap each search
         return f"{max(3.0, min(a.tl, a.time - (time.time() - t0) - margin())):.0f}"   # by what is left of it
+    broken = [0, 0]                                            # [RD leg16] pool exhausted: ~300 zero-second searches, no word why
     def timed_search(*x):
         tl = float(x[x.index("--time-limit") + 1]); ts = time.time()
         out = rd("search", *x)
-        over[0] = max(over[0], time.time() - ts - tl - 6.0)
+        wall = time.time() - ts
+        over[0] = max(over[0], wall - tl - 6.0)
+        bad = ("the pool is full" in out or "pool exhausted" in out or "search: err" in out
+               or ("found: true" not in out and wall < 1.0))
+        broken[0] = broken[0] + 1 if bad else 0
+        if broken[0] >= 3:
+            if broken[1]:
+                raise SystemExit(f"fight: searches keep failing at once even after a session restart (last output: "
+                                 f"{out.strip()[-300:]!r}); stopped")
+            broken[0], broken[1] = 0, 1
+            print("fight: 3 searches failed at once (savestate pool full / server error): `rd stop` and rebuild the session, "
+                  "then go on", flush=True)
+            rd("stop", a.run)
         return out
     c0 = sel()
     n_start = int(ev(f"count(actor, {c0})" if c0 else "count(actor)")[0])
