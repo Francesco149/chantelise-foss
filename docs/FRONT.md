@@ -85,6 +85,12 @@ call gates (`tools/rhost/README.md` "Port hooks"), `rhost.py corpus --check --ve
 frontier moves to the scene / audio gates' callees: re-survey → 1,143 reached, **frontier 50** (worklist.tsv; `port` caller kind on
 `0x437690` / `0x4405d0` looks misclassified: check).
 
+**Standalone loop batch 2** (2026-12-08 (3)): the scene update's small callees (fade ×4, busy / timers, loader starts, field tick,
+bubble timers, `0x447490`, `tex_free8`, glyph-cache stats, title bgm pick: 14 fns, shared gate `src/gate.h`); hybrid 27/27, verify 27/27;
+rhost `rh_fs` nesting fix → `PROGRESS.md`. Re-survey: 1,129 reached, **frontier 44** (`port` kind on `0x437690` / `0x4405d0` explained:
+retail tail jmps inside gated callees). Batch 3 leads (small, read): `0x40b0b0` `0x447400` `0x45ab70` `0x41b070` `0x41b0a0`;
+`0x45e2a0` (Releases COM textures: replace only).
+
 ★ **Next: the standalone port loop** (plan "Then the loop"): port down `$CHF_EPHE/standalone/worklist.tsv` (whole corpus 2026-12-08:
 1,148 retail fns reached, 666 game code; frontier 7 before batch 1: `0x47b790` `0x459170` `0x45a180` `start` + 3 loader thread entries; batch 1 took 5 of them),
 re-survey after each batch. Spine first: CRT `start` 0x4c2ec9 → `WinMain` 0x4662a0 (message loop: rhost's tick hook moves onto the

@@ -361,3 +361,25 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
   **frontier 50** (the new gates' callees; top by size: title `0x47c650`, field tick `0x440890`, `0x460750`, `0x437740`, render
   `0x45a180`, `0x4064a0`, `0x4612c0`, SE play `0x47c1e0`, …; CRT `start`). Two entries list a `port` caller kind (`0x437690`,
   `0x4405d0`) though no port code calls them directly: check the survey's caller classification before trusting the kind.
+
+## 2026-12-08 (3) — standalone loop, batch 2: the scene update's small callees
+- Ported (14 retail fns): fade `FUN_00458630` tick / `FUN_00458830` done / `FUN_00458680` close / `FUN_00458790` open (`src/fade.c`: phase,
+  counter, the 10 × 10 grid; close's 30 back-steps round through a float store each, as retail's fld / fsub / fstp); `FUN_00458870` busy +
+  `FUN_00458e80` timers (`src/scene.c`); loader starts `FUN_00458b10` / `FUN_00458c40` (`src/loader.c`, `sysapi` + `CreateThread`, start =
+  the entry's VA); `FUN_00440690` field tick, `FUN_004076a0` bubble timers, `FUN_00447490`, `FUN_0045fff0` (`src/field.c`); `FUN_004664c0`
+  glyph-cache ageing + debug rows (`src/font.c`); `FUN_0047c610` title bgm pick (`src/title.c`). One shared gate `src/gate.h` (rhost:
+  `G_SITES` site → fn VA + ESP offset, a context per fn VA) and one generic row (`run_gen` / `post_gen`). Host test `test_fade`.
+- Replace only: `load_start` (CreateThread) and `tex_free8` (`0x45e2a0(8)` Releases COM textures: its first shadow re-run released twice →
+  game exit at intro-event f1773).
+- **rhost fix** (`rh_state.c`): a full-state shadow could start inside an outer shadow's *port re-run* (`g_fs_live` already 0 there) and
+  overwrite the shared `g_pre` / `g_ret` / heap meta: the outer then compared against the inner's mid-call state (verify: scene f29352,
+  step f183600, the scene tick `0x9b273ac` off by one). Latent since batch 1 (step and scene both @600 never coincided). Now refused
+  (`g_fs_inport`: the inner call is skipped).
+- Survey note: the `port` caller kind on `0x437690` / `0x4405d0` = retail tail `jmp`s (0x476fa9, 0x4406a4) inside functions a port gate
+  called: the return address is the gate's.
+- Evidence (wine headless, 27 scenarios): `rhost shadow: fade_close 552 / fade_open 634 / scene_busy 873 / evt_447490 255 (19 skipped: nested)
+  / fade_done 1,128 (@20) / title_bgm 247 (@20) / field_tick 2,656 (@60) / fade_tick, scene_timers, font_stats ~4,590 + bubble_tick 4,247 (@600)
+  full-state compares, 0 divergences; replace: corpus --check --hybrid 27/27 PASS` (27 hooks; fade_tick 2,757,145 calls, font_stats / scene
+  2,757,314, bubble_tick 2,547,754, load_start 424, tex_free8 255); `--verify` 27/27 PASS.
+- Re-survey after batch 2: 1,129 retail fns reached (546,542 bytes; game code 649), **frontier 44** (new: the field tick's callees
+  `0x40d2e0` `0x43a990` `0x42d050` `0x46dee0` `0x4405d0`, bubble `0x40b0b0`, `0x447400` / `0x46e4a0`, `0x45e2a0`).
