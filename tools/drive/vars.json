@@ -932,5 +932,33 @@
    32
   ],
   "note": "map 32 hidden chest = prop slot 3 state (3 hidden, 0 revealed, 2 opened). [RD leg16] revealed f27238"
+ },
+ "killed33": {
+  "expr": "u8(sbase + 15096)",
+  "event": true,
+  "note": "Sealed Door all-killed byte save slot +15096 (+15060 + stage 36): set by the first story clear (clear itself stays 0); on re-entry the init then sets clear = 1 with no actors. [RD leg17] f64908"
+ },
+ "door33_ev": {
+  "expr": "u8(sbase + 14300)",
+  "event": true,
+  "note": "story byte +14300: Sealed Door door event (Aira's seal) started. [RD leg17] set during the event f67000.. (harmless: only +14300 / +14301 change)"
+ },
+ "door33_done": {
+  "expr": "u8(sbase + 14301)",
+  "event": true,
+  "note": "story byte +14301: Sealed Door door event done, doors open. [RD leg17] f67169"
+ },
+ "chest33_arm": {
+  "expr": "s32(0x9dbe6bc)",
+  "event": true,
+  "note": "map 33 Rocket Glove chest armed (0x9dbe6bc = 1 after clear != 0 and pz > 68; then pz < -67 reveals the chest at (25, -1.5)). [RD leg17] f68891",
+  "maps": [
+   33
+  ]
+ },
+ "has_rocket": {
+  "expr": "sum(s8(sbase+44)==4, s8(sbase+45)==4, s8(sbase+46)==4, s8(sbase+47)==4, s8(sbase+48)==4, s8(sbase+49)==4, s8(sbase+50)==4, s8(sbase+51)==4, s8(sbase+52)==4, s8(sbase+53)==4)",
+  "event": true,
+  "note": "Rocket Glove (item 4, Atk +60) held. [RD leg17] f69923"
  }
 }

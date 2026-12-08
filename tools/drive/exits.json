@@ -974,7 +974,8 @@
     ],
     "to": "slot +14302 == 1: map 34 (The Silhouette); else map 37 (mapscript 40 = 0x457990: story scenes 5-6 / 5-7 / 5-8, then map sub_468770(37), sets +14302 = 1)",
     "open": "s32(0x9ce398c + 668*s32(0x9dbe760)) == 1",
-    "note": "code-read. Story first clear: no live actor and pz > 80 -> event sub_447400(5,5,0), +14300 = 1, an actor (Aira?) spawned, scripted scene; script tick 510 opens both door props, 690 sets +14301. pz clamped at 84 while the door is shut. Init: if the stage's all-killed byte (+15060 + 36) is set (a revisit), clear = 1 and the doors open at once."
+    "note": "code-read. Story first clear: no live actor and pz > 80 -> event sub_447400(5,5,0), +14300 = 1, an actor (Aira?) spawned, scripted scene; script tick 510 opens both door props, 690 sets +14301. pz clamped at 84 while the door is shut. Init: if the stage's all-killed byte (+15060 + 36) is set (a revisit), clear = 1 and the doors open at once.",
+    "rd": "[RD leg17] first story clear: all killed f64908 (pz < 80: only the all-killed byte slot +15096 set, clear stays 0); walked to pz 80.2 f65675 -> event 5-5 (Aira, ~1,500 ticks, A taps), Elise put at (-8.8, -0.6), doors open (prop 0 state 1) f66989, +14300/+14301 = 1 f67169; save-slot diff over the event: only those 2 bytes (+ play time). Revisit (32 -> 33 f67778): 0 actors, clear 1, doors open at once. Never crossed pz 85."
    },
    {
     "kind": "edge",
@@ -985,7 +986,8 @@
     ],
     "to": "map 32, arrive at the far end (0x9dbe610 = 1)",
     "open": "practice == 0",
-    "note": "code-read"
+    "note": "code-read",
+    "rd": "[RD leg17] rd nav 0 -136 --leave-to 'map == 32' from (23.9, 0.3): map 32 at (0, 158) in 490 ticks (f69923 -> f70413)"
    }
   ],
   "chests": [
@@ -996,7 +998,8 @@
      -1.53
     ],
     "kind": "prop 2 (kind 8) state 3 -> 0",
-    "note": "code-read: flag 0x9dbe6bc set once clear (0x9dbe614) != 0 and pz > 68; then pz < -67 -> 0x446dd0 reveal (Rocket Gloves per guides). In Story Mode the first clear never sets 0x9dbe614 (the no-actor branch runs the door event instead; only practice sets it = 2), so on the first story visit the chest cannot open: it needs a revisit (init sets clear = 1 from the all-killed byte) or Practice Mode."
+    "note": "code-read: flag 0x9dbe6bc set once clear (0x9dbe614) != 0 and pz > 68; then pz < -67 -> 0x446dd0 reveal (Rocket Gloves per guides). In Story Mode the first clear never sets 0x9dbe614 (the no-actor branch runs the door event instead; only practice sets it = 2), so on the first story visit the chest cannot open: it needs a revisit (init sets clear = 1 from the all-killed byte) or Practice Mode.",
+    "rd": "[RD leg17] confirmed: revisit f67778 (clear 1) -> pz 70.5 f68891 (0x9dbe6bc = 1) -> pz -68.6 f69497 -> prop 2 state 0 -> walk to (21.5, -2.6), A presses -> Rocket Glove (item 4, inv_n 8 -> 9) f69923"
    }
   ]
  }

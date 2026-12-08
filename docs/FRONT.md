@@ -321,9 +321,17 @@ f40235; hp 92 / 96, money 1730. Split at 40k (no new save). Driver + orchestrato
 looked at. Gaps: savestate pool exhausted mid-fight → `fight` looped ~300 zero-second searches silently; `nav` failed on a flat floor where
 `walk --no-nav` worked; no "kill from ≥ R" for death-blast enemies (`--magic` only casts 1 stone); no aim helper for unlocked shots at props.
 
-★ **Next: leg 17** (from `leg-16-palace`, Sealed Door entered): clear it (type 19 ×3 at 2500 hp!) → Rocket Gloves need a revisit (back to 32
-and forward again) or Practice → door event → STOP before walking through (map 37 → story → The Silhouette in the same trip) → world map →
-town: equip Darkness Crystal (+ Rocket Gloves?), decide what to drop (Def 13 / M-Def 90 now) → town save = chain point for the final run.
+**Leg 17 accepted** (2026-12-08): `tests/scenarios/leg-17-door` (from `leg-16-palace`, 73,699 f): Sealed Door cleared (3 crown slimes 2500 hp)
+f64908 → door event (harmless) → revisit → **Rocket Glove** f69923 → town, equipped (Atk 124, Def 13, M-Def 55) → saved = **`save:f831ca37a6967151`**
+(newest chain point, before the final run). Driver + orchestrator check PASS (7 steps), verify MATCH (sem 3100e375), f69923 / f73699 looked
+at. `fight --stones 3` (Meteor Impact) worked first try. Gaps: cast lines print no damage; `--keep-away` cast failed where a plain lock-on
+search found the kill; fight never picks up sword-hit stones outside --magic; default --chunk 12 poor vs 2500 hp; "N killed of M" counts
+non-target kills; chase to a stone backs off on look-ahead before A; no stat-row decoder (`dword_524A00`).
+
+★ **Next: leg 18 — the final run** (from `save:f831ca37a6967151`, hp 96 / 96 + one Soul Pendant revival): Story Mode → maps 31–33 (empty) →
+door → map 37 story → **The Silhouette** (Shadow Elise 5000 hp, M-Def 600: sword; 2nd shadow halfway) → **The Showdown** (Archdevil: hands
+750 → 4-stone summon → body 7500) → **The Last Battle** (last form; ⚠ scripted Attack prompt at the end) → ending. No save between. Read
+each boss AI first (as for the jelly / Wyvern); savestates make retries cheap. 96 max hp vs guides' 300: plan around it.
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),

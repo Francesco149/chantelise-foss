@@ -363,6 +363,13 @@ Battle → The Lonely Ship (hidden).
    clear at pz > 80; through it → map 37 (3 story scenes, then The Silhouette) while save byte +14302 == 0, else map 34 directly. **Rocket
    Gloves need the stage clear flag 0x9dbe614, which a first story clear never sets** (Practice sets 2; a re-entry of an all-killed stage
    sets 1): revisit (back to 32, forward again) or Practice; then pz > 68 → pz < −67.
+   [RD leg17] Sealed Door: type 19 crown slimes ×3 (2500 hp, water, M-Def 10, spawn type-20 slimes, leap; never hurt Elise) — `fight --magic
+   0 2 --chunk 100` + one Meteor Impact; bombs 43 by locked-on casts. Door event at pz 80.2 is harmless (only +14300 / +14301). **Rocket Glove
+   confirmed by revisit** (32 → 33: init sets clear 1, then pz > 68 → pz < −67 → chest (25, −1.5)). Town: equipped Soul Pendant / Hallowed
+   Charm / Rocket Glove / Silver Gauntlet (Atk 124, Def 13, M-Def 55); Darkness Crystal + Popular Charm held (equipment can be swapped from
+   the pause menu in the field); saved = **`save:f831ca37a6967151`**. **Final run** (code): Story Mode at point 6 always starts at Path to the
+   Palace (map 31); 31–33 all-killed → empty on re-entry, doors open → pz > 85 → map 37 (story) → The Silhouette. Practice rows can't be the
+   final run. World map point 6 → town: D, R, A.
 
 ## Ending
 - Epilogue "several years later"; then you may keep playing the cleared save: Aira's stock resets (no more Ferromin

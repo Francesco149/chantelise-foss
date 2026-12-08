@@ -79,5 +79,9 @@ General
   props). **Riddle confirmed**: no live 48 / 49 → once-byte 0x9b272e8[31], chest prop 0 (−23, 28.6) revealed (`chest28`), one sword hit →
   **Soul Pendant** (item 50); the body's state doesn't matter in code (the horns survive its death). Kill route used: farm stones → 1-stone
   cast from under the hover spot (grounded ×4) → sword horns → Meteor ×2 (horns dead, body 531) → body by sword. Reward: `stone_cap` 3 → **4**.
+- [RD leg17] Final-run stats from the type table (× stage mult 2.5): **Shadow Elise** type 66 hp 5000, Def 10, M-Def 600 (magic useless:
+  sword); **Archdevil** body 62 hp 7500, Def 20, hands 63 / 64 hp 750, Mag 50; **last form** types 69–72 Atk 10, Mag 20. Incoming at our gear
+  (Def 13 / M-Def 55): Shadow Elise spell ~24, hand spell ~49 per hit. Code: a Darkness Crystal charged hit reveals stage 38's hidden chest
+  (guides: fishing rod → Legendary Shield; stage 38 = The Showdown? unconfirmed).
 - Last-form DEF-vs-MDEF CONFLICT → settle in a leg.
 - [DEV] is JP v1: EN v1.x may differ in rewards / tuning.
