@@ -216,14 +216,17 @@ int rh_state_dump(const char *path)
 /* Full-state shadow, split for the hook trampoline (rh_hooks.c): rh_fs_pre before retail's call, rh_fs_post after it:
  * save retail's outcome → restore the pre-state → run the port → compare every dword of .data + the arena → retail's
  * outcome restored either way (it stays authoritative). External effects (D3D / file calls) inside the function run
- * twice: use on sim / logic functions. Not reentrant (one live snapshot). */
+ * twice: use on sim / logic functions. Not reentrant (one live snapshot): a pre while one is live — retail's run of an outer
+ * shadowed call — or while an outer's port re-runs (g_fs_inport) is refused (→ 0: the inner call is skipped). 2026-12-08: the
+ * second case was open — an inner sampled shadow hit inside the outer's re-run overwrote g_pre / g_ret / the heap meta, and the
+ * outer compared against the inner's mid-call state (scene f29352 / step f183600: the scene tick 0x9b273ac off by one). */
 static uint8_t *g_pre, *g_ret; static size_t g_cap;
-static uint32_t g_fs_r[MAXR][2]; static int g_fs_n, g_fs_live; static void *g_fs_meta; static uint16_t g_fs_cw;
+static uint32_t g_fs_r[MAXR][2]; static int g_fs_n, g_fs_live; static void *g_fs_meta; static uint16_t g_fs_cw; static int g_fs_inport;
 #define FS_COPY_OUT(buf) { size_t o = 0; for (int i = 0; i < g_fs_n; i++) { size_t l = g_fs_r[i][1] - g_fs_r[i][0]; memcpy((buf) + o, (void *)(uintptr_t)g_fs_r[i][0], l); o += l; } }
 #define FS_COPY_IN(buf)  { size_t o = 0; for (int i = 0; i < g_fs_n; i++) { size_t l = g_fs_r[i][1] - g_fs_r[i][0]; memcpy((void *)(uintptr_t)g_fs_r[i][0], (buf) + o, l); o += l; } }
 int rh_fs_pre(void)
 {
-    if (g_fs_live) return 0;
+    if (g_fs_live || g_fs_inport) return 0;
     g_fs_n = state_ranges(g_fs_r);
     size_t tot = 0;
     for (int i = 0; i < g_fs_n; i++) tot += g_fs_r[i][1] - g_fs_r[i][0];
@@ -252,7 +255,9 @@ int rh_fs_post(void (*port)(void *), void *u, char *why, size_t whyn)
     FS_COPY_IN(g_pre);
     rh_heap_meta_restore(g_fs_meta);
     __asm__ volatile("fldcw %0" : : "m"(g_fs_cw));
+    g_fs_inport = 1;
     port(u);
+    g_fs_inport = 0;
     uint16_t cw_port; __asm__ volatile("fnstcw %0" : "=m"(cw_port));
     long diff = 0; uint32_t first = 0, fv_r = 0, fv_p = 0;
     size_t o = 0;
