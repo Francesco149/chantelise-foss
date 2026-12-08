@@ -2529,7 +2529,7 @@ def cmd_fight(a):
             why = "none left" + (f" (skipped unreachable slots {sorted(skip)})" if skip else "")
             break
         left = a.time - (time.time() - t0)
-        if a.hp_floor and hp0 <= a.hp_floor:              # [RD leg09] per-search budgets added up: 52 -> 4 hp
+        if a.hp_floor and hp0 < a.hp_floor:               # [RD leg09] per-search budgets added up: 52 -> 4 hp; [RD leg18] at N is fine (stopped at once)
             why = f"hp {hp0:g} at the --hp-floor {a.hp_floor:g}"
             break
         if left < margin() + 5:                                # [RD leg04b] --time overran ~100 s: no new step it can't finish
