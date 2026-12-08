@@ -315,10 +315,15 @@ takes input" helper (A dropped during slides); `save_step` also counts on the Eq
 exits.json. Tools since leg 14: look-ahead `--look 30`, mesh chase / fight, `fight --spare`, events per map (96 sampled); full corpus
 --check wine headless 22/22 PASS after the rhost change.
 
-★ **Next: leg 16 — Sealed Palace** (from `save:17667fb639ba7290`): Path to the Palace (Miracle Charm needs Winged Boots: skip) → Crystal Hall
-(💎 **Darkness Crystal**: both floating crystals, then the barrel — key for the finale) → Sealed Door (💎 Rocket Gloves: room empty, blue
-diamond, run back) → stop before the final run; town save if the route allows (equipment can't change inside the run; the final 3 stages
-have no save between).
+**Leg 16 accepted, split** (2026-12-08): `tests/scenarios/leg-16-palace` (from `save:17667fb639ba7290`, 40,275 f): Path to the Palace (map 31)
+clear f13483 → Crystal Hall (32): crystals by unlocked Fire Ball → barrel → **Darkness Crystal** f27552 → clear f39289 → Sealed Door (33)
+f40235; hp 92 / 96, money 1730. Split at 40k (no new save). Driver + orchestrator check PASS, verify MATCH (sem 90eb9dbf), f27560 / f40275
+looked at. Gaps: savestate pool exhausted mid-fight → `fight` looped ~300 zero-second searches silently; `nav` failed on a flat floor where
+`walk --no-nav` worked; no "kill from ≥ R" for death-blast enemies (`--magic` only casts 1 stone); no aim helper for unlocked shots at props.
+
+★ **Next: leg 17** (from `leg-16-palace`, Sealed Door entered): clear it (type 19 ×3 at 2500 hp!) → Rocket Gloves need a revisit (back to 32
+and forward again) or Practice → door event → STOP before walking through (map 37 → story → The Silhouette in the same trip) → world map →
+town: equip Darkness Crystal (+ Rocket Gloves?), decide what to drop (Def 13 / M-Def 90 now) → town save = chain point for the final run.
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),

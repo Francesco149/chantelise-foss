@@ -910,5 +910,27 @@
   "addr": "0x9e88730",
   "type": "s32",
   "note": "pause > Equipment row cursor dword_9E88730. [RD leg15]"
+ },
+ "has_dark": {
+  "expr": "sum(s8(sbase+44)==71, s8(sbase+45)==71, s8(sbase+46)==71, s8(sbase+47)==71, s8(sbase+48)==71, s8(sbase+49)==71, s8(sbase+50)==71, s8(sbase+51)==71, s8(sbase+52)==71, s8(sbase+53)==71)",
+  "event": true,
+  "note": "Darkness Crystal (item 71) held: inventory s8 save slot +44.. [RD leg16] 1 at f27552 (Crystal Hall hidden chest)"
+ },
+ "cryflag32": {
+  "addr": "0x9dbe6bc",
+  "type": "s32",
+  "event": true,
+  "maps": [
+   32
+  ],
+  "note": "map 32 (Crystal Hall, mapscript 35 = 0x454980): 1 once both kind-21 crystals broke while the barrel (prop 2, kind 4) stands; then breaking the barrel reveals chest prop 3 (-9.9, -24.3, 24) = Darkness Crystal. [RD leg16] 1 f26987"
+ },
+ "chest32": {
+  "expr": "s32(0x9ce398c + 668*3)",
+  "event": true,
+  "maps": [
+   32
+  ],
+  "note": "map 32 hidden chest = prop slot 3 state (3 hidden, 0 revealed, 2 opened). [RD leg16] revealed f27238"
  }
 }

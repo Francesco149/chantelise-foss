@@ -866,5 +866,138 @@
     "note": "code-read [RD leg13]: phase 0x9b27394: 0 -> 1 once Elise stands on ground above y -1 (0x9c48c10 == py and > -1; arrival at (-69.2, -20.55, -8.4) keeps it 0); phase 1 -> 2 (intro, control locked, 0x447400(4,6,0)) within 24 of (0, 0); boss actors spawn at script tick 622 of phase 2 (types 47/48/49; 90-92 or 93-95 by difficulty 0x9e6d7f0), phase 3 at 892 (story byte slot +14291 = 1). Story revisit / practice: 240-tick short intro. Arrival spawns types 7 and 8 at (0, 0.65, 0) (hp 160 each, script tick 10). Boss slot 0x9dbe72c (2). Death: boss +0x424 == 2, its +2720 counter 60 kills every other actor except types 48/49/91/92/94/95; 0x446dd0 (hidden-chest reveal) once no type 48/49/91/92/94/95 is live 60 ticks after the boss spawn. No forward-exit code in the script (post-boss flow elsewhere)."
    }
   ]
+ },
+ "31": {
+  "name": "Sealed Palace 1 Path to the Palace (stage 5-1)",
+  "script": "mapscript 34 (0x454480)",
+  "exits": [
+   {
+    "kind": "edge",
+    "when": "pz > 73",
+    "walk": [
+     0,
+     80
+    ],
+    "to": "map 32 (Crystal Hall), entry 0; sets slot +14960 + mapscript",
+    "open": "clear != 0",
+    "note": "[RD leg16] clear = 4 (banner 240) when no actor is live (f13483); walked north from (0, 14.7) -> map 32 at (0, -0.18, -115) f13962. pz clamped at 73 until clear. Practice: next practice stage."
+   },
+   {
+    "kind": "edge",
+    "when": "pz < -422",
+    "walk": [
+     0,
+     -425
+    ],
+    "to": "world map (scene 8)",
+    "open": "practice == 0",
+    "note": "code-read; practice clamps at -422"
+   }
+  ],
+  "chests": [
+   {
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "kind": "0x446dd0 reveal",
+    "note": "code-read [RD leg16]: 7 platform points (table 0x52a0ac, x y z): (5,-2,-159) (13,-2,-141) (3,-2,-124) (1,-2,-107) (4,-2,-87) (42,-2,-113) (-40,-3,-94); each flag 0x9dbe6bc[i] = 1 once Elise is within 5 xz and 2 in y; all 7 -> counter 0x9dbe6d8 > 30 ticks -> reveal (Miracle Charm per guides). Live: the 5 centre platforms set by the normal route; (42,-113) and (-40,-94) are 30.7 / 31.2 from the nearest reachable cell (mesh plan NO ROUTE), jump ~9 units, dash ~8, no air dash -> needs Winged Boots."
+   }
+  ]
+ },
+ "32": {
+  "name": "Sealed Palace 2 Crystal Hall (stage 5-2)",
+  "script": "mapscript 35 (0x454980)",
+  "exits": [
+   {
+    "kind": "edge",
+    "when": "pz > 161",
+    "walk": [
+     0,
+     165
+    ],
+    "to": "map 33 (Sealed Door), entry 0; sets slot +14960 + mapscript",
+    "open": "clear != 0",
+    "note": "[RD leg16] clear = 1 (banner 120) when no actor is live (f39289); rd nav 0 165 --leave-to 'map == 33' from (-121,-36,-17) -> map 33 f40235 (826 ticks; north upper ring, level y ~-1). pz clamped at 161 until clear."
+   },
+   {
+    "kind": "edge",
+    "when": "pz < -132",
+    "walk": [
+     0,
+     -135
+    ],
+    "to": "map 31, arrive at the far end (0x9dbe610 = 1)",
+    "open": "practice == 0",
+    "note": "code-read"
+   }
+  ],
+  "chests": [
+   {
+    "at": [
+     -9.9,
+     -24.33,
+     24
+    ],
+    "kind": "prop 3 (kind 8) state 3 -> 0",
+    "note": "code-read + [RD leg16]: props 0 / 1 = kind-21 crystals at (79.25, -27.26, 0.135) / (-79.76, -27.26, 0.135) on isolated islands; prop 2 = kind-4 barrel (0, -22.33, 4.23) on the lower floor under the entry bridge. Script: when no kind-21 prop is left with state 0 while exactly one kind-4 prop has state 0 -> flag 0x9dbe6bc = 1; then once no kind-4 prop has state 0 -> 0x446dd0 reveal (chest prop 3 state 3 -> 0). Barrel first = no chest. Crystal hit (sub_438480 prop loop): any player hit object within 2.9 (+ its own radius) xz of the crystal with y between crystal y and +29 above. Done with an unlocked Fire Ball (1 red, flies straight ~1/tick, range > 90, -0.1 y/tick): east from (41.6, -9.3, 11.5) facing it; west from (-38.4, -13, 23.6) with UL (camera-relative 8 directions only: the position decides the aim). Chest: one sword hit -> obj kind 78 -> A = Darkness Crystal (item 71) f27552."
+   }
+  ],
+  "walk_points": [
+   {
+    "at": [
+     41.5,
+     12.5
+    ],
+    "note": "[RD leg16] inner ledge (y -9.3) nearest the east crystal (~39 away)"
+   },
+   {
+    "at": [
+     -38.5,
+     24
+    ],
+    "note": "[RD leg16] inner ledge (y -13) on the UL line to the west crystal"
+   }
+  ]
+ },
+ "33": {
+  "name": "Sealed Palace 3 Sealed Door (stage 5-3)",
+  "script": "mapscript 36 (0x454DB0; init 0x454BA0)",
+  "exits": [
+   {
+    "kind": "edge",
+    "when": "pz > 85",
+    "walk": [
+     0,
+     90
+    ],
+    "to": "slot +14302 == 1: map 34 (The Silhouette); else map 37 (mapscript 40 = 0x457990: story scenes 5-6 / 5-7 / 5-8, then map sub_468770(37), sets +14302 = 1)",
+    "open": "s32(0x9ce398c + 668*s32(0x9dbe760)) == 1",
+    "note": "code-read. Story first clear: no live actor and pz > 80 -> event sub_447400(5,5,0), +14300 = 1, an actor (Aira?) spawned, scripted scene; script tick 510 opens both door props, 690 sets +14301. pz clamped at 84 while the door is shut. Init: if the stage's all-killed byte (+15060 + 36) is set (a revisit), clear = 1 and the doors open at once."
+   },
+   {
+    "kind": "edge",
+    "when": "pz < -133",
+    "walk": [
+     0,
+     -136
+    ],
+    "to": "map 32, arrive at the far end (0x9dbe610 = 1)",
+    "open": "practice == 0",
+    "note": "code-read"
+   }
+  ],
+  "chests": [
+   {
+    "at": [
+     25,
+     -0.07,
+     -1.53
+    ],
+    "kind": "prop 2 (kind 8) state 3 -> 0",
+    "note": "code-read: flag 0x9dbe6bc set once clear (0x9dbe614) != 0 and pz > 68; then pz < -67 -> 0x446dd0 reveal (Rocket Gloves per guides). In Story Mode the first clear never sets 0x9dbe614 (the no-actor branch runs the door event instead; only practice sets it = 2), so on the first story visit the chest cannot open: it needs a revisit (init sets clear = 1 from the all-killed byte) or Practice Mode."
+   }
+  ]
  }
 }

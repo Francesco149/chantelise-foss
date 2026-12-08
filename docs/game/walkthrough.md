@@ -354,6 +354,15 @@ Battle → The Lonely Ship (hidden).
    ⚠ End of 3: scripted prompt — press **Attack** (default Z) when Chante decides to push him through [DEV].
    After reaching them once, stages 2/3 can be retried from the map in Practice/time trial [CLAY].
 5. The Lonely Ship (hidden): fishing at the bow [NEO][C71].
+   [RD leg16] World map: from town `U` → point 5, `L` → **point 6 = Sealed Palace**. Maps: Path to the Palace 31 (mapscript 34, clear = 4,
+   exit `pz > 73`), Crystal Hall 32 (35, exit `pz > 161` north upper ring), Sealed Door 33 (36). Enemy hp ×2.5 here. **Bombs (red 41 / water
+   42): death blast 30–45 even on a sword kill** — kill from ≥ 20 (locked-on cast) or Meteor Impact (3 yellow hit 3 bombs at once). Miracle
+   Charm: 7 platform points, 2 are ~31 from anything reachable → needs Winged Boots (code). **Darkness Crystal**: break both crystals while
+   the barrel stands (the crystals sit on unreachable islands (±79.5, −27.3, 0.1): unlocked Fire Ball, flies straight > 90 — east from (41.6,
+   −9.3, 11.5), west from (−38.4, −13, 23.6) with UL), then the barrel → chest (−9.9, −24.3, 24). Sealed Door (code): door event on the first
+   clear at pz > 80; through it → map 37 (3 story scenes, then The Silhouette) while save byte +14302 == 0, else map 34 directly. **Rocket
+   Gloves need the stage clear flag 0x9dbe614, which a first story clear never sets** (Practice sets 2; a re-entry of an all-killed stage
+   sets 1): revisit (back to 32, forward again) or Practice; then pz > 68 → pz < −67.
 
 ## Ending
 - Epilogue "several years later"; then you may keep playing the cleared save: Aira's stock resets (no more Ferromin
