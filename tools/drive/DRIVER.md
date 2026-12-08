@@ -54,8 +54,13 @@ rd nav R X Z --leave-to EXPR   # only a map / scene change where EXPR holds arri
                  # [RD leg10 fix] map 23 far end → world map: 1004 ticks, hp 4 → 52 (plain --leave went forward to map 24)
 rd nav R --show [X Z]      rd nav R --learn RUN|SCENARIO [--lo F --hi F]          # the learned map (ASCII) / learn from play
 rd chase R [COND] [--within 2.5] [--every 10] [--max 1200] [--stall 1 --stall-ticks 120] [--add MASK] [--until E] [--avoid E] [--no-nav] [--time S]
-                 # to the nearest live actor; a wall in the way (learned map, or a stall) → one `rd nav` per slot;
+                 # to the nearest live actor. Per slot first a mesh plan to the target's LEVEL (highest standable floor ≤ its y + 1.5
+                 # within 2 cells; --max-drop D caps the planner's drops): no route → "unreachable slot I" at once (exit 3: lock on +
+                 # magic); a route that is not one straight walk (levels, drops, jumps) → followed like `rd nav` (plan follower);
+                 # else the straight steer. No mesh / planner out of time: learned map / stall → one `rd nav` per slot;
                  # still no progress → "stalled on slot I" (unreachable), exit 3
+                 # [RD 2026-12-08] map 27 entry → type 76 slot 34 (x 25 column, y −16): old max ticks at (0, −100) on the wrong level;
+                 # now 14 waypoints (1 drop, 1 jump) to y −17.4 in 1,183 t / 6 s; with --max-drop 6: unreachable in 4 s, 0 ticks
                  # --pool obj: to the nearest field object instead (`rd chase R "o_kind <= 3" --pool obj`); presses `A .*8` on
                  # arrival and reports the count before / after (stones need A; --no-pick skips it); steps onto the object first
                  # (≤ 20 ticks: stones on stair steps missed A at 2.5); --time S = wall cap (nav fallbacks shrink to fit)
@@ -72,7 +77,8 @@ rd fight R [COND] [--time 140] [--reach 6] [--chunk 12] [--hold 50] [--tl 30] [-
                  # --stone-range 60), then lock-on + 1-stone cast searches; sword when none is around. [RD leg06 test] Wetlands:
                  # 5 kills / 80 s, no hp lost (sword only: 1 / 87 s). Pick kinds the enemy is not (same element = 0 damage)
                  # kill COND actors without hp loss: chase + search loop (unreachable slots skipped); loop it
-                 # --max-drop 6: chase stops (undo, slot skipped) and every search / stone fetch prunes a fall > 6 below min(Elise, target) height;
+                 # --max-drop 6: chase plans with it (a level only reached by a bigger drop = unreachable, skipped at once), stops on a
+                 # bigger fall (undo, slot skipped) and every search / stone fetch prunes a fall > 6 below min(Elise, target) height;
                  # [RD leg11] void pits); progress lines say `damage N` — "found" = a death OR >= --chunk damage, not a kill
 rd exits R [-v]  # this map's exits / doors: open or locked now, distance, where to walk (tools/drive/exits.json)
 rd floor R [X Z] # floor heights over Elise (or X Z) from the map's collision mesh, high → low: ◀ the one she stands on

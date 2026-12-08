@@ -1607,6 +1607,31 @@ def cmd_chase(a):
     t_end = time.time() + a.time if a.time else None           # [RD leg05] fight's --time: nav fallbacks fit what is left
     def nav_tl():
         return a.nav_time if t_end is None else max(3.0, min(a.nav_time, t_end - time.time() - 3))
+    planned, Wc = {}, []                                       # slot → mesh plan; the walk graph (built once per call)
+
+    def plan_to(i, tx, ty, tz):
+        """[RD leg14] the mesh route to the target's LEVEL (the highest standable floor at / below its y + 1.5 within 2 cells:
+        a flier's floor too) → plan dict (+ "level"), {"ok": False, "why"} when no floor is under it, None = no mesh"""
+        M = mesh_mod()
+        if not Wc:
+            mp, dh, wf = r.ev("map", "deathh", WALLFLOOR)
+            try:
+                Wc.append(M.Walk(M.load(int(mp)), deathh=dh, walls=bool(wf), max_drop=a.max_drop or 60.0))
+            except (SystemExit, Exception) as e:               # a map without a collision file
+                print(f"  chase: no mesh on map {int(mp)} ({type(e).__name__}: {e}): straight steer + nav fallback", flush=True)
+                Wc.append(None)
+        W = Wc[0]
+        if W is None:
+            return None
+        i0, j0 = math.floor(tx / W.c), math.floor(tz / W.c)
+        lvl = max((v for di in range(-2, 3) for dj in range(-2, 3) for v in W.levels(i0 + di, j0 + dj) if v <= ty + 1.5), default=None)
+        if lvl is None:
+            return {"ok": False, "why": f"no standable floor under it (y {ty:.1f}: over the void / in the air)", "level": None}
+        px_, py_, pz_ = r.ev("px", "py", "pz")
+        P = W.path((px_, py_, pz_), (tx, tz), lvl, tol=max(a.within, 1.5), ytol=2.0, time_limit=max(2.0, min(10.0, nav_tl() * 0.3)))
+        P.update(level=lvl, W=W, map=int(map0), walls=W.walls)
+        return P
+
     i = -1
     while r.movie.frame - f0 < a.max:
         if t_end is not None and time.time() > t_end:
@@ -1631,7 +1656,28 @@ def cmd_chase(a):
                 n1 = r.ev(cn)[0]
                 why += f"; pressed A: {int(n0)} → {int(n1)} left" + ("" if n1 < n0 else " (not picked up: closer / again?)")
             break
-        if not a.no_nav and i not in navved and d > 2 * a.within:
+        if not a.no_nav and i not in planned:                  # [RD leg14] plan to the target's level first (mesh)
+            ty_ = r.ev(f"at({pool}, {i}, {fy})")[0]
+            P = planned[i] = plan_to(i, tx, ty_, tz)
+            if P is not None and not P["ok"] and P["why"].startswith("search budget"):
+                print(f"  chase: mesh planner out of time on slot {i} ({P['why']}): straight steer + nav fallback", flush=True)
+                P = planned[i] = None
+            if P is not None and not P["ok"]:
+                why = (f"unreachable slot {i} (type {int(ty)}): no route to its level"
+                       + (f" y {P['level']:.1f}" if P.get("level") is not None else "") + f" ({P['why'] or 'no route'}; "
+                       f"{d:.1f} away, height {dy:+.1f}): lock on + magic, or walk around")
+                break
+            wps = (P or {}).get("waypoints", [])
+            if P is not None and (len(wps) > 2 or any(w["kind"] in ("drop", "jump") for w in wps)):
+                navved.add(i)                                  # not one straight walk on this level: follow the plan
+                trail.mark()
+                ok, msg = nav_to(r, tx, tz, tol=max(a.within, 1.5), avoid=a.avoid, time_limit=nav_tl(), Y=P["level"], ytol=2.0,
+                                 plan=P, max_drop=a.max_drop or 60.0)
+                print(f"  chase: mesh route to slot {i}'s level y {P['level']:.1f} ({len(wps) - 1} waypoints, "
+                      f"{sum(w['kind'] == 'drop' for w in wps)} drops, {sum(w['kind'] == 'jump' for w in wps)} jumps): {msg}", flush=True)
+                hist = []
+                continue
+        if not a.no_nav and i not in navved and d > 2 * a.within and planned.get(i) is None:
             px_, pz_ = r.ev("px", "pz")
             gd = nav_detour(map0, tx, tz, px_, pz_, tol=max(a.within, 1.5))
             if gd:                                             # the learned graph says a wall is in the way: nav first
@@ -1682,7 +1728,7 @@ def cmd_chase(a):
     r.close()
     if back:
         raise SystemExit(4)                                    # fight: approach by search (dodging) or skip the slot
-    if why.startswith("stalled") or why in ("max ticks", "time"):
+    if why.startswith(("stalled", "unreachable")) or why in ("max ticks", "time"):
         raise SystemExit(3)                                    # loops: stop chasing this target
 
 
@@ -1820,13 +1866,13 @@ def nav_detour(m, X, Z, px, pz, tol=1.5, cs=4.0):
     return None
 
 
-def mesh_plan(r, X, Z, Y=None, tol=1.5, ytol=1.0, jump=True, time_limit=15.0, W=None):
+def mesh_plan(r, X, Z, Y=None, tol=1.5, ytol=1.0, jump=True, time_limit=15.0, W=None, max_drop=60.0):
     """the walk-graph route (tools/drive/mesh.py Walk.path) from Elise to (X, Z[, Y]) on this map → plan dict (+ "W": the
     graph, for replans), or None when the map has no usable mesh (the error is printed)"""
     M = mesh_mod()
     mp, px, py, pz, dh, wf = r.ev("map", "px", "py", "pz", "deathh", WALLFLOOR)
     try:
-        W = W or M.Walk(M.load(int(mp)), deathh=dh, walls=bool(wf))
+        W = W or M.Walk(M.load(int(mp)), deathh=dh, walls=bool(wf), max_drop=max_drop or 60.0)
         P = W.path((px, py, pz), (X, Z), Y, tol=tol, ytol=max(ytol, 2.0), jumps=jump, time_limit=time_limit)
     except (SystemExit, Exception) as e:                       # a map without a collision file / a parse failure
         print(f"  mesh: no plan on map {int(mp)} ({type(e).__name__}: {e}): plain search", flush=True)
@@ -1883,12 +1929,14 @@ def nav_steer(r, lv, wp, tol, ytol, avoid_id, max_ticks, jump=False, standing=Fa
 
 
 def nav_to(r, X, Z, tol=1.5, cs=4.0, step=14, avoid=None, time_limit=60.0, weight=3.0, jump=False, best=True, patience=60,
-           hp_cost=30.0, Y=None, ytol=1.0, grounded=False, leave=False, leave_to=None, mesh=True, plan_time=None, quiet=False):
+           hp_cost=30.0, Y=None, ytol=1.0, grounded=False, leave=False, leave_to=None, mesh=True, plan_time=None, quiet=False,
+           plan=None, max_drop=60.0):
     """mesh-guided navigation [owner 2026-12-08]: plan a level-aware route on the map's collision mesh (mesh_plan), then
     follow it waypoint by waypoint — a straight walk(x, z) steer first (nav_steer), the savestate A* (nav_search, Y = the
     waypoint's level, short limit) when the steer fails — and finish with nav_search to the real goal with every option
     (tol, Y / ytol / grounded, leave / leave_to). A failed segment falls back to the plain search from where she is, with
     the time left. mesh=False, or no usable plan (no mesh, no route within 3 of the goal): nav_search alone, as before.
+    plan = a mesh_plan result already made (chase / fight: planned to the target's level); max_drop = the planner's drop cap.
     → (arrived, message)"""
     kw = dict(cs=cs, step=step, avoid=avoid, weight=weight, best=best, patience=patience, hp_cost=hp_cost)
     if not mesh:
@@ -1896,8 +1944,8 @@ def nav_to(r, X, Z, tol=1.5, cs=4.0, step=14, avoid=None, time_limit=60.0, weigh
                           leave_to=leave_to, **kw)
     t0 = time.time()
     X, Z = (float(r.ev(str(v))[0]) for v in (X, Z))
-    P = mesh_plan(r, X, Z, None if Y is None else float(Y), tol=max(tol, 0.75), ytol=ytol, jump=True,
-                  time_limit=plan_time if plan_time else max(3.0, min(15.0, time_limit * 0.3)))
+    P = plan or mesh_plan(r, X, Z, None if Y is None else float(Y), tol=max(tol, 0.75), ytol=ytol, jump=True,
+                          time_limit=plan_time if plan_time else max(3.0, min(15.0, time_limit * 0.3)), max_drop=max_drop)
     if P is not None and not quiet:
         print(f"  map {P['map']} " + "\n".join(mesh_mod().plan_lines(P)), flush=True)
     wps = (P or {}).get("waypoints", [])
@@ -2442,8 +2490,8 @@ def cmd_fight(a):
             out = rd("chase", a.run, *([c] if c else []), "--within", str(a.reach), "--max", "400",
                      "--avoid", f"hp < {hp0}" + avx + (f" or ({drop})" if drop else ""),
                      "--nav-time", f"{max(3.0, min(40.0, left - margin())):.0f}", "--time", f"{max(5.0, left - margin()):.0f}",
-                     "--look", str(a.look))
-            m = re.search(r"stalled on slot (\d+)", out)
+                     "--look", str(a.look), "--max-drop", str(a.max_drop))
+            m = re.search(r"(?:stalled on|unreachable) slot (\d+)", out)
             if "look-ahead:" in out and ("backed off" in out or "back at the start" in out):
                 # [RD leg14] the chase ended on a hit on its way / on --avoid and went back to a safe point: walking in
                 # straight gets hit there, so approach by search (it dodges), else skip the slot
@@ -2458,7 +2506,9 @@ def cmd_fight(a):
                 continue
             if m:
                 skip.add(int(m.group(1)))
-                print(f"f{int(f0)} slot {m.group(1)} unreachable by walking: skipped (lock on + magic, or walk around)", flush=True)
+                lvl = re.search(r"no route to its level[^(]*\(([^;]*)", out)
+                print(f"f{int(f0)} slot {m.group(1)} unreachable by walking" + (f" (mesh: no route to its level: {lvl.group(1)})" if lvl else "")
+                      + ": skipped (lock on + magic, or walk around)", flush=True)
             if a.avoid or drop:                                # [RD leg04] the chase ran into --avoid (fell off a ledge): undo, skip the slot
                 r = Run(a.run); bad = r.ev(" or ".join(f"({x})" for x in (a.avoid, drop) if x))[0]; r.close()
                 if bad:
@@ -2484,7 +2534,7 @@ def cmd_fight(a):
             r = Run(a.run); top, ns, sd = r.ev(f"stone0 in ({kinds})", f"count(obj, {good})", f"nearest_dist(obj, {good})"); r.close()
             if not top and ns > 0 and sd < a.stone_range and fetch_fails < 2:
                 out = rd("chase", a.run, good, "--pool", "obj", "--avoid", f"hp < {max(hp0 - a.hp_budget, a.hp_floor)}" + avx + dropx,
-                         "--time", f"{max(5.0, min(30.0, left - margin())):.0f}", "--look", str(a.look))
+                         "--time", f"{max(5.0, min(30.0, left - margin())):.0f}", "--look", str(a.look), "--max-drop", str(a.max_drop))
                 r = Run(a.run); top, hp1 = r.ev(f"stone0 in ({kinds})", "hp"); r.close()
                 if hp1 < max(hp0 - a.hp_budget, a.hp_floor):
                     rd("undo", a.run); top = 0
@@ -3774,6 +3824,8 @@ def main():
     p.add_argument("--time", type=float, help="wall seconds for the whole chase (nav fallbacks shrink to fit; exit 3 at the cap)")
     p.add_argument("--look", type=int, default=LOOK, help="end check: N neutral ticks from the end (or the stop on --avoid) must keep "
                    "--avoid false, else back off to the last safe point (exit 4); 0 = off")
+    p.add_argument("--max-drop", type=float, default=0, help="the mesh planner's drop cap (units; 0 = its default 60): a target "
+                   "only reachable by a bigger drop is unreachable")
     p.set_defaults(fn=cmd_chase)
     p = sp.add_parser("nav", help="route to (X, Z) around walls: A* on savestates over a learned cell graph (per map)")
     p.add_argument("run"); p.add_argument("x", type=float, nargs="?"); p.add_argument("z", type=float, nargs="?")
