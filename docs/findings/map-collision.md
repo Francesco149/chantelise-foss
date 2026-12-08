@@ -37,3 +37,12 @@ leg-08b (maps 0–7, 9–14, 16–21: 266,708 ticks) and leg-13 (0, 23–28: 90,
 `Mesh.floor(px, previous py, pz)` == `py` on all 357,777, max error 4.3e-5, 0 misses. Not visited: 8, 15, 22, 29–44.
 Wall flag: map 17 (3-2, 10 `toumei`/`kabe` faces) had `0x9b27418` set on 637 samples, 184 of them standing on attr-7
 faces (without the flag rule: 184 misses); maps 20 / 25 set it too.
+
+## Player motion (measured) [RD 2026-12-08]
+`rd play t25 "B U*60" --watch px,py,pz,vy` on map 25's deck (y 29.13): walk 0.3 / tick, from standing +0.03 / tick (0.03 ..
+0.3 at tick 10); jump: vy0 0.63, then per tick vy −= 0.03, y += vy, vy *= 0.95 (y steps 0.6, 0.54, 0.483 ..; apex +3.896 at tick
+14, back at the take-off height tick ~31; terminal fall 0.6 / tick); landing by the rule above. Used by `mesh.py` `Walk` (drop
+/ jump edges). Not read from code yet (lead: `FUN_00440890`).
+Side collision exists and is not ported: a 1.56–1.66 curb beside a ramp stalls a walk (map 27, x 67–69 z 29–31; x −18..26 z 91–93)
+even where the floor query alone would step onto it.
+
