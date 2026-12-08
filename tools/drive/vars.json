@@ -763,7 +763,7 @@
   "addr": "0x9e88770",
   "type": "s32",
   "event": true,
-  "note": "pause-menu Save step counter dword_9E88770 (0x4687a0 path): 'Game Saved' (saved_msg 60) sets 1, +1/tick, at 15 the slot is committed (r_save_io_commit_slot_464950 -> save.dat) and it resets 0 [RD leg10] scan f15234..f15248 + save.dat mtime"
+  "note": "pause-menu Save step counter dword_9E88770 (0x4687a0 path): 'Game Saved' (saved_msg 60) sets 1, +1/tick, at 15 the slot is committed (r_save_io_commit_slot_464950 -> save.dat) and it resets 0 [RD leg10] scan f15234..f15248 + save.dat mtime [RD leg15] NOT save-only: it also counts 0 -> 15 while the Equipment menu opens; a real save = saved_msg > 0 + the file written"
  },
  "inwater": {
   "addr": "0x9c48ec4",
@@ -867,5 +867,48 @@
   "expr": "u8(sbase + 14292)",
   "event": true,
   "note": "story byte sbase+14292: the next leave goes to story map 30 (mapscript 33); cleared when the Ch5 town scene starts. [RD leg14] 1 f142070 -> 0 f146453"
+ },
+ "shop_n": {
+  "addr": "0x9e9e670",
+  "type": "s32",
+  "note": "Aira's shop: stock item count dword_9E9E670 (list 0x9e89108). [RD leg15] 8 in Ch5"
+ },
+ "shop_tab": {
+  "addr": "0x9e9e680",
+  "type": "s32",
+  "note": "shop tab dword_9E9E680: 0 Buy, 1 Sell, 3 EXIT. [RD leg15]"
+ },
+ "shop_cur": {
+  "expr": "s32(0x9E8BB10 + 4*shop_tab)",
+  "note": "shop cursor (per tab) 0x9e8bb10 + 4*shop_tab. [RD leg15]"
+ },
+ "atk": {
+  "addr": "0x9c48f34",
+  "type": "s32",
+  "note": "live Attack (player stats block; refreshed on leaving the pause menu; base save slot +0x10). [RD leg15] 64"
+ },
+ "dfn": {
+  "addr": "0x9c48f38",
+  "type": "s32",
+  "note": "live Defense ('def' is a Python keyword). [RD leg15] 43 -> 13 after swapping 2 Wooden Shields for Soul Pendant + Popular Charm"
+ },
+ "mag": {
+  "addr": "0x9c48f3c",
+  "type": "s32",
+  "note": "live Magic. [RD leg15] 5"
+ },
+ "mdef": {
+  "addr": "0x9c48f40",
+  "type": "s32",
+  "note": "live M-Defense. [RD leg15] 55 -> 90"
+ },
+ "eq_pendant_used": {
+  "expr": "s32(sbase+17048)+s32(sbase+17052)+s32(sbase+17056)+s32(sbase+17060)+s32(sbase+17064)",
+  "note": "Soul Pendant revival used flags, save slot +17048 + 4*row (rows 0..4), summed: 1 = the revival is spent until the next world-map visit. [RD leg15] code-read (0x46f950)"
+ },
+ "eq_row": {
+  "addr": "0x9e88730",
+  "type": "s32",
+  "note": "pause > Equipment row cursor dword_9E88730. [RD leg15]"
  }
 }

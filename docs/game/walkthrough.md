@@ -333,6 +333,9 @@ Summit (boss) → Floating Gardens (hidden).
 - Prep for the end [JILL][CLAY][DEV]: HP ~300 (JILL says 500), Darkness Crystal (Crystal Hall hidden chest),
   2 ATK gloves (White Gauntlet from shop, Rocket Gloves = Sealed Door hidden), 2 MDEF charms (Hallowed Charm =
   Engine Room hidden, Miracle Charm = Path to the Palace hidden), Winged Boots to skip enemies.
+- [RD leg15] ~300 max hp is NOT reachable from the shop (prices double per purchase: +204 hp ≈ 3.8M pix). Done: sold the Music Box
+  (50000), bought FX + R + FX (52 → 96 max hp) + Popular Charm, equipped Soul Pendant / Hallowed Charm / Popular Charm / Silver Gauntlet
+  (Def 13, M-Def 90); saved in town = **`save:17667fb639ba7290`** (hp 96 / 96, money 1140). Equipment can't change inside a dungeon run.
 
 ## 5. Sealed Palace (floating castle island [FAN]) — Ch5, final
 Stages [EXE]: Path to the Palace → Crystal Hall → Sealed Door → 🔑 The Silhouette → 🔑 The Showdown → 🔑 The Last

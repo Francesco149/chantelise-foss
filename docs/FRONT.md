@@ -307,9 +307,18 @@ verify MATCH (sem b8142a76), f149900 / f135700 looked at. Boss numbers: bosses.m
 with a hit already in flight (chase kept a 31-hp hit on `--avoid`); `fight` can't spare a non-target actor (body hit while swording horns);
 no "where will actor X be at tick T" helper; `boss_hp` is wired to 0x9dbe618 (map 28 uses 0x9dbe72c: `wy_hp`); `rd walk -5 3` needs `--`.
 
-★ **Next: leg 15 — Chapter 5** (from `save:2fd5b0f0cbd3f725`, Ch5 town, hp 52 / 52, 7140 money, Soul Pendant unequipped): walkthrough §5
-(shop / equip first: Soul Pendant, Dragon Buster?), then the Ch5 story map 30 / mapscript 33 onward. Tool first: fight / chase plan with the
-mesh (`to_y`), and an avoid that looks ahead for hits in flight.
+**Leg 15 accepted** (2026-12-08): `tests/scenarios/leg-15-town-ch5` (from `save:2fd5b0f0cbd3f725`, 1,562 f): Ch5 town prep — max hp only from
+Ferromin, shop prices double per buy → sold Music Box, FX + R + FX (52 → 96), Popular Charm; equipped Soul Pendant (one full revival per
+dungeon trip) / Hallowed / Popular / Silver Gauntlet (Def 13, M-Def 90) → saved = **`save:17667fb639ba7290`** (newest chain point). Driver +
+orchestrator check PASS, verify MATCH (sem 73004541), f1562 looked at. Code facts → mechanics.md [RD leg15]. Gaps: no "wait until the menu
+takes input" helper (A dropped during slides); `save_step` also counts on the Equipment menu; `def` can't be a var name; shop exits not in
+exits.json. Tools since leg 14: look-ahead `--look 30`, mesh chase / fight, `fight --spare`, events per map (96 sampled); full corpus
+--check wine headless 22/22 PASS after the rhost change.
+
+★ **Next: leg 16 — Sealed Palace** (from `save:17667fb639ba7290`): Path to the Palace (Miracle Charm needs Winged Boots: skip) → Crystal Hall
+(💎 **Darkness Crystal**: both floating crystals, then the barrel — key for the finale) → Sealed Door (💎 Rocket Gloves: room empty, blue
+diamond, run back) → stop before the final run; town save if the route allows (equipment can't change inside the run; the final 3 stages
+have no save between).
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),

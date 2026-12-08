@@ -127,6 +127,14 @@ Rows 1–2 from the manual image; rows 3–4 are `[EXE infer]` (16 names in 4 gr
 - `Soul Pendant` = auto-revival (`takes a while to remove afterwards`) [DATA].
 - Equip slots grow: start lead 2 → `Sweet! You can equip three items now` → `Able to equip 4 items.` → `…five items now` [EXE].
   Dev override `/itemequip:2` commented [DATA config.idx].
+- [RD leg15] **Max hp** (save slot +0xc) rises ONLY by Ferromin (`FUN_0046e5b0`): Ferromin +10, G +12, FX +14, R +16, S +18, L +20, Omega
+  +25; cap 999; current hp gets the same bonus. Applied when bought (consumed, never held) or picked up (field obj kind = item id + 7).
+  Equipment / held items add no max hp. **Soul Pendant** (50): hp ≤ 0 with it equipped and its row flag (slot +17048 + 4·row) 0 → hp = max
+  hp, flag 1 (can't be unequipped while 1); the flag resets on the world map = one full revival per dungeon trip.
+- [RD leg15] **Damage taken** (`0x438480` area): physical = stage mult × enemy atk × 0.5 − Def/4; magic-kind = mult × enemy magic × 0.5 −
+  M-Def/4; /2 per matching element resist; + rand(0..dmg/5). Stage mult (`sub_41B7E0`): 2.0 Zephyran (stage idx 26..33), 2.5 Sealed Palace
+  (42–49), Survival 1.3 + 0.0627·floor. Live stats Atk / Def / Magic / M-Def = 0x9c48f34 / 38 / 3c / 40 (`atk dfn mag mdef`; refresh on
+  leaving the pause menu).
 - Fortune teller: treasure hints per map for a **Max HP donation** (`You'll need to donate %d Max HP; is that okay?`,
   `Ah, you lack the vitality for this!`) [EXE].
 
@@ -182,6 +190,11 @@ Poison 30000, Paralysis 30000, Fire / Water / Earth / Void (strips foe magic) 20
 - **Town**: item shop of **Aira** (`Aira's Shop` events), fortune-teller's mansion (hints for Max HP, §5), chapel/priest [EXE].
   Shop menu labels: `Talk`, `Sell`, `EXIT` (+ buy, label not a string) ; confirms `Buying %s. Are you sure?` / `Selling %s. Are you sure?` [EXE].
   Shop stock grows with story (`I have some new items in stock!`); dev `/shopall:1` lists all [EXE][DATA config.idx].
+  [RD leg15] Stock = pages of the table 0x52e86c picked by story bytes (Ch5: White Gauntlet 30000, Big Shield 8000, Popular Charm 6000,
+  Hallowed Charm 20000, Cat Statue 5000, Void Crystal 20000, Ferromin FX 10000, Ferromin R 20000). **Buy price doubles per purchase of
+  that item** (slot +12844 + 4·id). Sell = list/2 × 0.97^(times sold) (slot +13356 + 4·id), floor list/20; equipped items can't be sold;
+  only a 99-per-item cap in the inventory add. Leaving: EXIT + A takes ~145 ticks — a pause opened before that is in the shop scene and
+  its save resumes on the world map.
 - **Travelling merchant** in the forest near some ruins (`Just looking is free!`) [EXE].
 - **Fishing**: famous fisherman on the plains; needs a pole equipped; 48 catch rows in `fish.txt` incl. trash (Can, Boot);
   size record `Record %3d.%dcm` [DATA][EXE]. Details → `side-content.md`.
