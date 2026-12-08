@@ -334,8 +334,13 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
   Step full-state shadow: a re-run that recreated a loader thread split title-newgame-rd (`0x9dc0dd0` = ThreadId 0x1003 → 0x1004: host
   state no snapshot rolls back) → such calls are skipped now. Final build, `corpus --check --verify` 27/27 PASS: rand 12,943,332,
   rand01 8,949,333, pace_acc / pace_mark / load_meter 2,757,314 each, dbg_text_put 75,517,389, step 4,581 full-state compares (1 skipped),
-  0 divergences; `--hybrid` 27/27 PASS.
+  0 divergences; `--hybrid` 27/27 PASS on wine headless and on the Windows box headless (`--target win --headless`).
 - 0.10: `--standalone` (data-only map: `.text` INT3 + the replace hooks' entry `jmp`s; sealed + `standalone_audit.txt`): audit OK,
   first hit = the CRT entry `0x4c2ec9` at f0. `--standalone-survey` + `rhost.py standalone-survey` → `$CHF_EPHE/standalone/worklist.tsv`
   (title-newgame + intro-event: 838 retail fns reached, frontier `0x47b790` / `0x459170` (the step's gates), `start`, the pacer, the
   loader entry `0x458880`); survey runs end = pure.
+- Whole-corpus survey (27 scenarios, wine headless, hybrid set replaced): **1,148 / 2,330 retail functions reached** (552,065 bytes; game
+  code < 0x478c50: 666). Frontier (7): `0x47b790` audio + `0x459170` scene update (the step's gates), `0x45a180` render (the pacer's
+  gate), CRT `start` 0x4c2ec9, the loader thread entries `0x458880` / `0x4589b0` / `0x458960` (rhost's thread wrapper calls them).
+- `tools/ida/spdelta.py` now takes imports' real stdcall pops (`gen_import_pops.sh` → `import_pops.tsv` from the mingw import libs):
+  the inference had read CRT start's register saves as GetVersion's arguments and WinMain's 4 pushes as GetModuleHandleA's.
