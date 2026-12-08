@@ -300,9 +300,16 @@ wrong level; orchestrator re-ran it: identical); map 25 lower → north deck 25 
 (play teaches them: 10–30 s of replans on a first run); fight / chase still start with a straight `walk(x, z)` — next: plan with
 `to_y = a_y`, `Walk(max_drop=…)`, "no route" = unreachable.
 
-★ **Next: leg 14: Aeolian Wyvern** (from `leg-13-tempest`, Mountain Summit entered, hp 47 / 52, 0 stones: stones only from sword hits
-(arrival actors types 7 / 8, 160 hp); weak earth / yellow; horns first → hidden reveal (Soul Pendant?)) → Chapter end → town save = new
-chain point (the trace is 119k f, ~2 min per replay).
+**Leg 14 accepted — Chapter 4 done** (2026-12-08): `tests/scenarios/leg-14-wyvern` (from `leg-13-tempest`, 149,900 f): Wyvern intro f122143 →
+horns dead by 2 Meteor Impacts f135690 → reveal → **Soul Pendant** f136284 → body f140918 (`stone_cap` 4) → Ch5 story → town → saved f149860
+= **`save:2fd5b0f0cbd3f725`** (newest chain point; orchestrator loaded it: town, control, hp 52). Driver + orchestrator check PASS (6 steps),
+verify MATCH (sem b8142a76), f149900 / f135700 looked at. Boss numbers: bosses.md [RD leg14]. Gaps: `fight` / `chase` / `walk --avoid` stop
+with a hit already in flight (chase kept a 31-hp hit on `--avoid`); `fight` can't spare a non-target actor (body hit while swording horns);
+no "where will actor X be at tick T" helper; `boss_hp` is wired to 0x9dbe618 (map 28 uses 0x9dbe72c: `wy_hp`); `rd walk -5 3` needs `--`.
+
+★ **Next: leg 15 — Chapter 5** (from `save:2fd5b0f0cbd3f725`, Ch5 town, hp 52 / 52, 7140 money, Soul Pendant unequipped): walkthrough §5
+(shop / equip first: Soul Pendant, Dragon Buster?), then the Ch5 story map 30 / mapscript 33 onward. Tool first: fight / chase plan with the
+mesh (`to_y`), and an avoid that looks ahead for hits in flight.
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),

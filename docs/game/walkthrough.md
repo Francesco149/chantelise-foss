@@ -322,6 +322,9 @@ Summit (boss) → Floating Gardens (hidden).
 6. 🔑 Mountain Summit: **Aeolian Wyvern** (bosses.md #4).
    [RD leg13] arrival (−69.2, −20.55, −8.4), snow slope, round arena. Script 0x453840: `summit_phase` 0 → 1 on ground above y −1, → 2
    within 24 of (0, 0) (intro); boss at phase-2 tick 622. No forward exit in the stage script.
+   [RD leg14] beaten (bosses.md); horns riddle → Soul Pendant; 4-stone casts unlock after it ('I can use four magic stones at once now.').
+   Story: map 30 (mapscript 33: seal scenes, chapter card) → town, one long town event (`st_ch5` sbase+14293 set, `st_ch5_go` 14292 cleared),
+   then control; save there = **`save:2fd5b0f0cbd3f725`** (Ch5 town, hp 52 / 52, money 7140).
 7. Floating Gardens (hidden): kill all floating eyeballs [LYNX].
 
 ## Ch5 town

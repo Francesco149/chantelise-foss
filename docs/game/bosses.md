@@ -68,5 +68,16 @@ General
   practice = 240-tick intro. Body dead → at its +2720 counter 60 every other actor dies except 48 / 49 / 91 / 92 / 94 / 95 (the two side
   parts: the horns?); hidden reveal `0x446dd0` once none of those is live (> 60 ticks after the spawn) — matches the [NEO][DEV][WUR] riddle
   "break both horns before the body" → Soul Pendant (lead, unconfirmed). Boss slot 0x9dbe72c.
+- [RD leg14] **Aeolian Wyvern** (AI `sub_4217E0`; beaten f140918): body type 47 in slot `wy_slot` (0x9dbe72c = 2), horns 48 / 49 (slots 3 /
+  4, no AI: follow the body's bones). hp 1000 / 500 / 500 × stage mult 2.0 = **2000 / 1000 / 1000**; Def 20, M-Def 350, element **wind**
+  (earth ×2); 30 % stone per damaging sword hit. Airborne (y 25): flies to a random r-30 point at ≤ 2/tick, overshoots to r ~45–65 (often off
+  the walkable arena), then breath (shots t190–219) or 2 aimed thunderballs (t110 / 150). **Any body hit while airborne grounds it** (even
+  Aqua Splash for 1); horn hits never do (that branch is dead code). Grounded: 5 rounds of roar / gust, breath (90 shots), 3 fireballs, head
+  swing (front, t50), spin; then rises. At 52 max hp: thunderball 21–23, breath 21, head swing 31–33. Damage: sword 27–33 (finisher 59–70),
+  ×2 per equipped Dragon Buster (item 6); Fire Ball 15–17; **Meteor Impact (3 yellow) 438–496 on the body AND both horns in one cast**.
+  Adds (`sub_453E30`): ~7 green slimes 11 (60, 20 % stone) / fliers 44 (150) while the body lives — the stone source (types 7 / 8 = intro
+  props). **Riddle confirmed**: no live 48 / 49 → once-byte 0x9b272e8[31], chest prop 0 (−23, 28.6) revealed (`chest28`), one sword hit →
+  **Soul Pendant** (item 50); the body's state doesn't matter in code (the horns survive its death). Kill route used: farm stones → 1-stone
+  cast from under the hover spot (grounded ×4) → sword horns → Meteor ×2 (horns dead, body 531) → body by sword. Reward: `stone_cap` 3 → **4**.
 - Last-form DEF-vs-MDEF CONFLICT → settle in a leg.
 - [DEV] is JP v1: EN v1.x may differ in rewards / tuning.

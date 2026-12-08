@@ -397,7 +397,7 @@
  "boss_hp": {
   "expr": "f32(0x57fd30 + 2848 * s32(0x9dbe618) + 0x428)",
   "status": true,
-  "note": "boss body hp (actor[bossslot] +0x428). [RD leg03b] Terran Golem body type 4, 1500; arms types 5 / 6, 350 each"
+  "note": "boss body hp (actor[bossslot] +0x428). [RD leg03b] Terran Golem body type 4, 1500; arms types 5 / 6, 350 each [RD leg14] map 28 (Wyvern) uses slot dword_9DBE72C instead: use wy_hp"
  },
  "boss_live": {
   "expr": "s32(0x57fd30 + 2848 * s32(0x9dbe618) + 0x424)",
@@ -763,5 +763,48 @@
  "deathh": {
   "expr": "s32(0x9c5ca30 + 6968*map)",
   "note": "map record +0x1a14 'deathheight:' (stage.idx, parsed by the map loader 0x4619a0; record stride 6968 like mapscript): below it Elise dies / falls out; objects below it lie on the void floor. [RD 2026-12-08] map 27 = -50 (stage.idx 4-5), 26 = -10, 25 = -38, 28 = -70"
+ },
+ "wy_slot": {
+  "addr": "0x9dbe72c",
+  "type": "s32",
+  "note": "map 28 boss slot dword_9DBE72C (Aeolian Wyvern body = actor slot 2; boss_hp's 0x9dbe618 is NOT used here). [RD leg14]"
+ },
+ "wy_hp": {
+  "expr": "f32(0x57fd30 + 2848 * s32(0x9dbe72c) + 0x428)",
+  "note": "Aeolian Wyvern body hp (actor[wy_slot] +0x428): 1000 base x stage mult 2.0 = 2000 (stage idx 31). [RD leg14] 2000 -> 0 f140918"
+ },
+ "wy_live": {
+  "expr": "s32(0x57fd30 + 2848 * s32(0x9dbe72c) + 0x424)",
+  "event": true,
+  "note": "Wyvern body live flag (+0x424): 1 alive, 2 dying. [RD leg14] 1 -> 2 f140918"
+ },
+ "wy_mode": {
+  "expr": "s32(0x57fd30 + 2848 * s32(0x9dbe72c) + 2600)",
+  "event": true,
+  "note": "Wyvern body mode +2600 (AI sub_4217E0): 0 airborne, 1 descending (any body hit while airborne), 2 grounded (5 rounds), 3 rising. [RD leg14]"
+ },
+ "horns": {
+  "expr": "count(actor, a_type == 48 or a_type == 49)",
+  "event": true,
+  "note": "live Wyvern horns (types 48 / 49, slots 3 / 4, follow the body's bones; 1000 hp each): 0 -> hidden reveal 0x446dd0 -> Soul Pendant chest. [RD leg14] 2 -> 0 f135690 (second Meteor Impact)"
+ },
+ "horn_hp": {
+  "expr": "total(actor, a_hp, a_type == 48 or a_type == 49)",
+  "note": "total hp of the Wyvern horns (types 48 / 49). [RD leg14]"
+ },
+ "chest28": {
+  "expr": "s32(0x9ce398c)",
+  "event": true,
+  "note": "map 28 hidden chest = prop slot 0 state: 3 hidden, 0 revealed (horns dead), 2 opened (one sword hit; Soul Pendant item 50 floats: A). [RD leg14] 3 -> 0 f135699"
+ },
+ "st_ch5": {
+  "expr": "u8(sbase + 14293)",
+  "event": true,
+  "note": "story byte sbase+14293: Chapter 5 started (read by 0x447eb0 as story level 5). [RD leg14] 0 -> 1 f142070 (after the Wyvern)"
+ },
+ "st_ch5_go": {
+  "expr": "u8(sbase + 14292)",
+  "event": true,
+  "note": "story byte sbase+14292: the next leave goes to story map 30 (mapscript 33); cleared when the Ch5 town scene starts. [RD leg14] 1 f142070 -> 0 f146453"
  }
 }
