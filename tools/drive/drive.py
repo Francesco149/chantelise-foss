@@ -3800,6 +3800,42 @@ def cmd_ls(a):
               f"{' '.join(sorted(m.get('checkpoints', {})))}")
 
 
+COORD_CMDS = ("walk", "nav", "floor")
+
+
+def coords_last(argv, sub):
+    """[RD leg14] walk / nav / floor coordinates: `rd walk R -51.3 3` needed `--` (a coordinate argparse takes for an option:
+    an expression "-(x)" / "-at(..)", a unicode minus "−51.3", a split before / after options). Rebuild the line as CMD RUN OPTIONS --
+    COORDS (every positional after the run keeps its order; − → -). A line with its own `--` or an option this does not know
+    the arity of is left as it is."""
+    opts = sub._option_string_actions
+    head, rest, pos, i = argv[:1], [], [], 1
+    run = None
+    while i < len(argv):
+        t = argv[i]
+        if t == "--":
+            return argv
+        name = t.split("=", 1)[0]
+        if (t.startswith("--") and len(t) > 2) or name in opts:     # an option; "-5", "-(x)", "-at(..)", "−5": coordinates
+            act = opts.get(name) or (lambda m: m[0] if len(m) == 1 else None)([v for k, v in opts.items() if k.startswith(name) and name.startswith("--")])
+            if act is None:
+                return argv                                    # unknown: argparse's own message
+            n = act.nargs
+            if "=" in t or n == 0:
+                rest.append(t); i += 1
+            elif n is None:
+                rest += argv[i:i + 2]; i += 2
+            else:
+                return argv
+            continue
+        if run is None:
+            run = t
+        else:
+            pos.append(t.replace("−", "-"))
+        i += 1
+    return head + ([run] if run is not None else []) + rest + (["--"] + pos if pos else [])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -3963,6 +3999,8 @@ def main():
             argv.append(f"{t}={sys.argv[i + 1]}"); i += 2
         else:
             argv.append(t); i += 1
+    if argv and argv[0] in COORD_CMDS:
+        argv = coords_last(argv, sp.choices[argv[0]])
     a = ap.parse_args(argv)
     try:
         sys.exit(a.fn(a) or 0)

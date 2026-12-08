@@ -45,6 +45,7 @@ rd play R "SPEC" [--until EXPR] [--avoid EXPR] [--watch EXPR,EXPR] [--every N] [
 rd tap R "A" [--n 40] [--gap 8] [--until EXPR] [--text]     # (A .*gap) x n; --text = transcript (+ full-screen pictures)
 rd walk R X Z [X Z ..] [--tol 1] [--max 1800] [--stall 0.5] [--until E] [--avoid E] [--add MASK] [--no-nav]   # steer, waypoints
                  # a stall, or a straight line the learned map says is not walkable → `rd nav` to the waypoint
+                 # walk / nav / floor coordinates may start with "-" anywhere (`rd walk R -51.3 3 --tol 2`, "-(x)", "−5"): no `--` needed
 rd nav R X Z [--tol 1.5] [--avoid E] [--time-limit 60] [--hp-cost 30] [--jump]   # route around walls (A* on savestates)
 rd nav R X Z --y Y [--ytol 1] [--grounded] [--jump]   # also arrive at height Y (ledge / upper floor), standing (vy == 0)
 rd nav R X Z --plan-only [--png P [--scale 4]]   # the mesh route only (waypoints, levels, drops / jumps; PNG over the heightmap)
