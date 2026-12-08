@@ -374,6 +374,9 @@ Battle → The Lonely Ship (hidden).
    (mapscript 38 = `sub_455F70`); hp carries over (112 / 112 after Ferromin R), held stones carry over, Soul Pendant revival still unused.
 
 ## Ending
+- [RD leg19] Ending flow: phase 9 (660 t) → events 6-1..6-3 → credits (~6,000 t; ends on 'Thank you for playing!', waits for A) →
+  epilogue picture events → 'Save your victory data?' Yes → title with **Credits / Event Player / Jukebox Mode** unlocked. Cleared save =
+  `save:f110433238e75ecb`.
 - Epilogue "several years later"; then you may keep playing the cleared save: Aira's stock resets (no more Ferromin
   G/FX/R; S available), revisit ruins for hidden chests / hidden stages, replay the Sealed Palace to rewatch the
   ending [DEV]. Single ending per [DEV]; exe has `ed01`/`ed02` bgm [EXE] (two tracks, not proven two endings).

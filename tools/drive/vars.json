@@ -1008,5 +1008,40 @@
   "maps": [
    34
   ]
+ },
+ "sd_phase": {
+  "expr": "s32(0x9b27394)",
+  "event": true,
+  "note": "stage-script phase dword_9B27394 (alias of summit_phase): map 35 The Showdown 0..5 intro, 6 fight, 7 body dead (camera 400 t -> map 36); map 36 The Last Battle 0 light-ball shots, 1.. fight, 27 scripted final throw. [RD leg19]"
+ },
+ "ad_live": {
+  "expr": "s32(0x57fd30 + 0x424)",
+  "event": true,
+  "note": "Archdevil / last form live flag (actor slot 0 +0x424): 1 alive, 2 dead. [RD leg19] body f31617, last form f46413",
+  "maps": [
+   35,
+   36
+  ]
+ },
+ "ad_vuln": {
+  "expr": "s32(0x57fd30 + 2600)",
+  "event": true,
+  "note": "Archdevil body +2600: 1 = vulnerable (600-tick window opened by a 4-stone summon via sub_471060; body immune otherwise). [RD leg19] first f23897",
+  "maps": [
+   35
+  ]
+ },
+ "lb_shots": {
+  "expr": "s32(0x9dbe76c)",
+  "event": true,
+  "note": "map 36: Chante's shots that hit Elma's light ball (dword_9DBE76C); 3 -> event 5-18 -> the fight. [RD leg19] f33512",
+  "maps": [
+   36
+  ]
+ },
+ "cmode": {
+  "expr": "s32(0x9b27358)",
+  "event": true,
+  "note": "Chante mode dword_9B27358 (1 = A fires Chante's shot once ccharge >= 60; The Last Battle). [RD leg19]"
  }
 }

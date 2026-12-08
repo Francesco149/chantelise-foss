@@ -92,5 +92,19 @@ General
   59–69 / 121–135 full. **3 blue stones = Heal +50.** **Riddle (code)**: be hit once by green balls (kind 61), ice (58) and trail flames
   (60) → chest (26, −18) → **Ferromin R** (+16 max hp; NEO right, C71 wrong). ⚠ Killing shadow 1 leaves shadow 2 at hp 0 (stale pointer):
   one more hit; a live fire trail then burns Elise during the no-input phase 4 — finish with `--hold 150 --avoid "hp < MAX"`.
+- [RD leg19] **Archdevil** (The Showdown, map 35, mapscript 38 = `sub_455F70`; body AI `sub_423FF0`, hands `sub_422DB0`): intro phases 0–5
+  (events 5-13 pictures, 5-14 / 5-15 need A; Elma's return is HERE, in the intro), fight = phase 6. **Body (7500 hp, Def 20) takes 0 damage
+  except in a 600-tick window**: a 4-stone summon (never acts on this map) calls `sub_471060` at its tick 120 → body +2600 = 1 and the
+  body's element = the summon's; the body doesn't attack in the window. Outside it: ring shot, back laser, 10 red bombs (type 96, contact blast
+  ~30), 8 radial shots, joined-hands giant laser (lethal), close quake; below half hp **enrage ×1.5**. Hands 63 / 64 (750, hover y 6 — sword
+  reaches): 50 % stone per hit; a dead hand spills 20 random stones, respawns full after 1200 t. Sword 57–63 / ~120 jump. Used: 6 windows
+  (red ×4, green, blue), ~650–1500 each. Body dead → its counter 60 → phase 7: all other actors die, 400-t camera → map 36. **Hidden chest
+  (code): a Darkness Crystal charged hit (attack kind 27) on any actor → chest (37, −5, 29)** (stage 38 = The Showdown; guides' fishing rod
+  is not what the code checks; reward Legendary Shield unconfirmed; not done).
+- [RD leg19] **The Last Battle** (map 36, mapscript 39 = `sub_4567E0`; last form type 69, AI `sub_423800`): 3 Chante shots on Elma's light
+  ball (`lb_shots`) → event 5-18 → fight in **Chante mode** (`cmode`: A fires a shot once the charge ≥ 60; each shot = a normal sword hit
+  57–66 → 5000 hp = 84 shots). Attacks every 100 t: laser net, aimed bursts, spread, arm sweeps; **27–29 per hit at Def 13 / M-Def 55** (the
+  stat row predicts ~9–12: not settled). Hidden chest (code): stand on all 3 magic circles → chest (8.5, −1.3, −75) (not done). Last form
+  dead → phase 27: **the final throw fires by script at tick 80; the 'Now!' bubble (t200–260) reads no input** in this build.
 - Last-form DEF-vs-MDEF CONFLICT → settle in a leg.
 - [DEV] is JP v1: EN v1.x may differ in rewards / tuning.
