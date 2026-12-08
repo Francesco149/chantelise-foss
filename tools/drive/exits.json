@@ -790,12 +790,12 @@
     "kind": "edge",
     "when": "pz > 287",
     "walk": [
-     0,
-     289
+     -62,
+     292
     ],
     "to": "map 28 (Mountain Summit), entry 0; sets slot +14960 + mapscript",
     "open": "clear != 0",
-    "note": "code-read: pz clamped at 287 until clear (banner 120, clear = 1). Walk x unknown."
+    "note": "[RD leg13] confirmed: crossed f119155 at x -62.9 (corridor x -55..-70, floor y 88-90, from the y-90 walkway at z 186-200) -> map 28 at (-69.2, -20.55, -8.4) f119156. Route up (map mesh xfile/wind_iseki/4-5maiz.x, floors): fork (0,-105) -> +x diagonal y 22 -> ramp x 80..85 to y 40 (85,40) -> NW diagonal y 38-40 -> J3 (35,105) -> drop north off the J3 walkway at x 25 onto the x 20..30 column (y -10 at z 110) -> north up to y 25 (25,185) -> west x 10 -> ramp south up to the y 57-59 platform (x -10..17, z 119..134) -> ramp at x -1..-10 north up to y 90 (z 194) -> z 186-200 walkway west to x -62 -> north. pz clamped at 287 until clear."
    },
    {
     "kind": "edge",
@@ -818,6 +818,52 @@
     ],
     "kind": "0x446dd0 reveal",
     "note": "code-read: within 8 of (-62, 257) with py > 87 and 0x9b272b4 < 1800 (stage timer: [WUR] 'exit within 30 s' = Eskimo Shoes), only while 0x9dbe610 == 0."
+   }
+  ],
+  "walk_points": [
+   {
+    "at": [
+     25,
+     104
+    ],
+    "note": "[RD leg13] J3 walkway (y 38): hold north + jump (B) -> land on the x 20..30 column at (23, 0.7, 129) (the [LYNX] 'jump by the stairs'); no hp lost"
+   },
+   {
+    "at": [
+     -25,
+     43
+    ],
+    "note": "[RD leg13] 66 bridge (y 64.8): north + jump over the rail -> x -25 column (y 17) at z 71"
+   },
+   {
+    "at": [
+     -110,
+     -15
+    ],
+    "note": "[RD leg13] room y 32 (x -90..-140, z -10..-60) -> ramp north down along x -105..-115 to y -24 (z 60) -> column north -> z 148 east -> bottom room (x -150..-200, z 45..150, y -24)"
+   },
+   {
+    "at": [
+     40,
+     -38
+    ],
+    "note": "[RD leg13] z -30..-45 bridge: x 35 (y 37) .. x -5..-25 (y 56) .. x -85 (y 33, room); its east end meets the x 20..30 column top (y 35, z -30)"
+   }
+  ]
+ },
+ "28": {
+  "name": "Zephyran Ruins 6 Mountain Summit (stage 4-6, boss)",
+  "script": "mapscript 31 (0x453840)",
+  "exits": [],
+  "points": [
+   {
+    "at": [
+     0,
+     0
+    ],
+    "r": 24,
+    "kind": "boss trigger",
+    "note": "code-read [RD leg13]: phase 0x9b27394: 0 -> 1 once Elise stands on ground above y -1 (0x9c48c10 == py and > -1; arrival at (-69.2, -20.55, -8.4) keeps it 0); phase 1 -> 2 (intro, control locked, 0x447400(4,6,0)) within 24 of (0, 0); boss actors spawn at script tick 622 of phase 2 (types 47/48/49; 90-92 or 93-95 by difficulty 0x9e6d7f0), phase 3 at 892 (story byte slot +14291 = 1). Story revisit / practice: 240-tick short intro. Arrival spawns types 7 and 8 at (0, 0.65, 0) (hp 160 each, script tick 10). Boss slot 0x9dbe72c (2). Death: boss +0x424 == 2, its +2720 counter 60 kills every other actor except types 48/49/91/92/94/95; 0x446dd0 (hidden-chest reveal) once no type 48/49/91/92/94/95 is live 60 ticks after the boss spawn. No forward-exit code in the script (post-boss flow elsewhere)."
    }
   ]
  }

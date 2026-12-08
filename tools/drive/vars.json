@@ -368,7 +368,7 @@
  },
  "a_down": {
   "expr": "s32(slot + 2700)",
-  "note": "actor +2700 downed (revivable) flag: FUN_0042a210 sets it on a sword killing blow (a4 == 0) to types 3 / 38 (skeletons), refills hp to +0x42c and sets live (+0x424) = 2; FUN_0042b6c0 plays the collapse on a_tick, gets up at 60, live back to 1 at 100. Magic (FUN_00438480, a4 = 1 / 2 with an elemental crystal) kills for good. [RD leg03b] code-read; magic kills measured (a_down stays 0, live 1 -> 2 -> 0). Only inside a pool function"
+  "note": "actor +2700 downed (revivable) flag: FUN_0042a210 sets it on a sword killing blow (a4 == 0) to types 3 / 38 (skeletons), refills hp to +0x42c and sets live (+0x424) = 2; FUN_0042b6c0 plays the collapse on a_tick, gets up at 60, live back to 1 at 100. Magic (FUN_00438480, a4 = 1 / 2 with an elemental crystal) kills for good. [RD leg03b] code-read; magic kills measured (a_down stays 0, live 1 -> 2 -> 0). Only inside a pool function [RD leg13] correction: after a SWORD down it stays 1 once the skeleton rises (not a 'down now' flag): down now = a_live == 2 and a_hp > 0"
  },
  "a_live": {
   "expr": "s32(slot + 0x424)",
@@ -748,5 +748,16 @@
   "expr": "s32(0x9ce398c + 668*6)",
   "event": true,
   "note": "map 26 (Engine Room) hidden chest = prop slot 6 state: 3 hidden, 0 revealed (every type-25 actor dead: the pillar-top enemy), 2 opened (one sword hit; item floats above: walk in + A). [RD leg12] 3 -> 0 f73228 (scan; driver said f73222), -> 2 f73583 (opened), slot reused on map 27 entry f83380; chest at (11.78, 24.58, 27.89) = Hallowed Charm"
+ },
+ "stage_t": {
+  "addr": "0x9b272b4",
+  "type": "s32",
+  "note": "stage timer dword_9B272B4 (ticks since stage entry). Map 27 (The Tempest) hidden chest needs it < 1800 (30 s) within 8 of (-62, 257), py > 87 = Eskimo Shoes. [RD leg13] 40 at map-27 entry + 40 ticks (code-read meaning)"
+ },
+ "summit_phase": {
+  "addr": "0x9b27394",
+  "type": "s32",
+  "event": true,
+  "note": "map 28 (Mountain Summit, mapscript 31 = 0x453840) boss phase: 0 -> 1 standing on ground above y -1, 1 -> 2 within 24 of (0, 0) (intro, control locked), boss spawns at phase-2 tick 622, 3 at 892. [RD leg13] code-read; 0 on arrival (py -20.55)"
  }
 }

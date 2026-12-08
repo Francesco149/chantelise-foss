@@ -283,10 +283,18 @@ Driver + orchestrator check PASS, verify MATCH (sem 0fb14a7a), f83420 looked at.
 to falls; fight's stone fetch retries unreachable stones; `undo` after fight walks its internal rewinds; `scan --at-run` replays from boot
 without warning.
 
-★ **Next: leg 13** (from `leg-12-zephyr`, The Tempest `map` 27 entered, timer 40: Eskimo Shoes chest needs (−62, 257) py > 87 before tick 1800 —
-NEO: Speed + Winged needed; all 41 actors: skeletons 3 ×13 (160; magic finish), eyeballs ×10, 76 ×9, bombs ×5 (some y 99–124), slimes ×2,
-giant bomb 84 (1000) at (−191, −19.7, 110); exit `pz > 287`) → Mountain Summit arrival. Then leg 14: **Aeolian Wyvern** (bosses.md #4; read the
-map-28 script first). ~83k frames now: a town save point after the Wyvern resets the chain.
+**Leg 13 accepted** (2026-12-08): `tests/scenarios/leg-13-tempest` (from `leg-12-zephyr`, 119,196 f): The Tempest cleared (41 actors: 14
+skeletons by sword-to-≤45 + 1-stone cast, giant bomb by a red cast from > 25) f118663 → Mountain Summit (`map` 28) f119156. End **hp 47 / 52**,
+money 7010, 0 stones. Driver + orchestrator check PASS, verify MATCH (sem 9aed9c82), f119196 looked at. Map 28 code-read (bosses.md). Gaps:
+**no height map** (`nav` / `chase` / `fight` can't tell walkway levels apart; 300–1,400 f wasted ×5; the driver rendered floors from the map
+mesh `xfile/wind_iseki/4-5maiz.x` in scratch scripts: world = (−x, y, z) after its frame transform, floors = faces with n_y < −0.6); `fight`
+doesn't model reviving skeletons (hp refill counts as negative progress, sword downs low-hp skeletons) or bomb death blasts (result read
+before the blast); `search --hold` rejects magic kills (slot leaves the pool); `pool obj` lists stones on the void floor at y −157.7 (stage
+deathheight −50: use it, not −500); `walk` default tol 1 stalls by rails.
+
+★ **Next: tool — mesh height map for `nav`** (the gap every leg since 10 hit), then **leg 14: Aeolian Wyvern** (from `leg-13-tempest`, hp
+47 / 52, 0 stones: stones only from sword hits (adds types 7 / 8 at arrival?); weak earth / yellow; horns first → hidden reveal) → Chapter
+end → town save = new chain point (the trace is 119k f, ~2 min per replay).
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),

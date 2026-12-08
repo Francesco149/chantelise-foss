@@ -62,5 +62,11 @@ General
   intact arm at `jelly_cyc` 650); whirl + current at `jelly_cyc` 100; adds = jellyfish type 55 until 4 live actors (the stone source). Riddle:
   **3** beams jumped over, run to age 205 and never hit (`kairou` 0x9dbe6d4 ≥ 3; not 4) → chest (20, −2.4, −18.4), one melee hit → **Ferromin G**
   (item 89, max hp +12).
+- [RD leg13] **Aeolian Wyvern** stage (Mountain Summit, `map` 28, script 0x453840, code-read only): arrival spawns types 7 / 8 (160 hp) at
+  (0, 0.65, 0); `summit_phase` (0x9b27394) 0 → 1 standing on ground above y −1, → 2 within 24 of (0, 0) (intro, control locked); boss actors
+  at phase-2 tick 622 = types 47 / 48 / 49 (90–92 / 93–95 by difficulty 0x9e6d7f0); phase 3 at 892 sets story byte slot +14291; revisit /
+  practice = 240-tick intro. Body dead → at its +2720 counter 60 every other actor dies except 48 / 49 / 91 / 92 / 94 / 95 (the two side
+  parts: the horns?); hidden reveal `0x446dd0` once none of those is live (> 60 ticks after the spawn) — matches the [NEO][DEV][WUR] riddle
+  "break both horns before the body" → Soul Pendant (lead, unconfirmed). Boss slot 0x9dbe72c.
 - Last-form DEF-vs-MDEF CONFLICT → settle in a leg.
 - [DEV] is JP v1: EN v1.x may differ in rewards / tuning.

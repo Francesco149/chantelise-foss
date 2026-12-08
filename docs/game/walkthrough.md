@@ -312,7 +312,16 @@ Summit (boss) → Floating Gardens (hidden).
 5. The Tempest: confusing loop; to progress jump down to the lower level (left at fork 1, straight at fork 2, jump
    by the stairs on the left); giant green bomb on the east of the bottom (high HP, lightning columns); skeletons = endless
    stones if killed by sword [LYNX]. 💎 hidden: exit within 30 s → Eskimo Shoes (anti-slip on summit ice) [NEO][WUR].
+   [RD leg13] `map` 27 (mapscript 30), 41 actors, all counted: skeletons 3 ×**14** (160), eyeballs 75 ×10 (210), type 76 ×8 (130; hit 18),
+   bombs 43 ×6 (120; **death blast 39 hp at 1.4**, 1–2 at range, knockback off ledges), slimes 27 ×2, giant bomb 84 (1000; lightning columns =
+   haz 70, 6 hp; death blast 60–80 ticks after hp 0 killed Elise from 33 up close: kill it with a locked-on red cast from > 25). Skeletons:
+   sword to ≤ 45 without downing it (a sword kill = full hp + down), then a locked-on 1-stone red / blue / green cast (yellow did 0: earth?).
+   **Stones drop from sword hits, not kills** (per-hit chance; kills drop coins / the type's item) — on walkways most fall into the void. Heal
+   drop = obj kind 88. "Jump by the stairs on the left" = north + B off the J3 walkway (25, 104) y 38 onto the x 20..30 column (y ~0). Exit
+   is high: (25, 185) y 25 → ramp south up to y 57–59 → ramp x −1..−10 north up to y 90 → walkway west to x −62 → north past pz 287.
 6. 🔑 Mountain Summit: **Aeolian Wyvern** (bosses.md #4).
+   [RD leg13] arrival (−69.2, −20.55, −8.4), snow slope, round arena. Script 0x453840: `summit_phase` 0 → 1 on ground above y −1, → 2
+   within 24 of (0, 0) (intro); boss at phase-2 tick 622. No forward exit in the stage script.
 7. Floating Gardens (hidden): kill all floating eyeballs [LYNX].
 
 ## Ch5 town
