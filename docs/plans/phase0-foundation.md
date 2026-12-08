@@ -83,8 +83,8 @@ v1/v2 (OSS removal 2026-10-31, openrecet "Legacy"). `end:SCEN` starts (use `save
 | 0.6 | **rhost fork** from openrecet: boot → title deterministic | `det boot -n 3` one hash (volatile slots only), Windows + wine |
 | 0.7 | headless devices + `rh_snap` + `rh_serve` + `rd` fork | `rd new R --from fresh` → `rd text` shows the title menu |
 | 0.8 | gates skeleton: sem series, fb-hash, hookbisect, undef record/feed, per-scenario volatile | `corpus --check` on 2 rd-driven scenarios |
-| 0.9 | retail_data.h / sysapi.h / call gates / spdelta + first replace hook | first evidence line |
-| 0.10 | standalone skeleton + survey + gate record + prover | survey worklist printed for the title scenario |
+| 0.9 | retail_data.h / sysapi.h / call gates / spdelta + first replace hook | ✅ 2026-12-08 (rand, rand01, step, pacer: PROGRESS) |
+| 0.10 | standalone skeleton + survey + gate record + prover | skeleton + survey ✅ 2026-12-08 (worklist printed); gate record + prover pending (need a standalone frame) |
 | 0.11 | `docs/game/` + leg template; leg 1 driven | first chained leg accepted |
 | 0.12 | CI (build_all, asset gate), Pages showcase | Pages live 2026-12-06 ✅ (repo public); CI pending |
 

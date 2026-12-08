@@ -314,3 +314,28 @@ input-locked phase (lingering trails); `chase --pool obj` mid-jump says "no stan
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),
 map)` worked as a probe); see `hp` drop (first hit) to validate it; name the overlay flags as legs open them;
 stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.json`.
+
+## 2026-12-08 — Phase 0.9: the port starts (first replace hooks, call gates) + 0.10 standalone skeleton / survey
+- `src/` (built into rhost with `-DCHF_RHOST`): `retail_data.h` (DE's `RETAIL_GLOBAL` / `RETAIL_STATIC`: the name IS the retail VA under
+  rhost; `build.sh` defines the `__rva_` symbols), `sysapi.h`; ports `crt.c` (`FUN_004c2900` rand), `rng.c` (`FUN_0045d550` rand01, st0),
+  `app.c` (`FUN_00466030` the logic step), `pacer.c` (`FUN_004661a0` the frame pacer + `0x465fb0` `0x465fc0` `0x465ff0` `0x466020`
+  `0x466040` `0x466070` `0x4660a0` `0x466120` `0x457d20`). Host tests `tests/host` (rand = retail's logged sequence from seed 1).
+- `tools/rhost/rh_hooks.c` rewritten on DE's stack-neutral trampoline (pre / post / rep, pops, `fret`) + retail call gates (one pointer per
+  call site; the callee at retail's ESP; `gate_to(va)` = rhost's own redirect or a hook stub, recorded by `redirect_calls`, so the gates
+  work in the survey / standalone too); full-state shadow split into `rh_fs_pre` / `rh_fs_post`. Two trampoline bugs found on the way:
+  a hook on a loader worker's stack (the 8-slot shuffle `0x41b760` draws `j__rand` in a loader) stayed on that stack and the post stub's
+  call landed on the dead return slot → EAX = the return address (fix: workers get their own hook stack, stays move 0x40 down);
+  `hook_leave` popped its frame before `post`, so a hook nested in the port's re-run clobbered it (fix: post on a copy).
+- `rhost.py corpus --check --verify` (VERIFY_HOOKS shadowed) / `--hybrid` (HYBRID_HOOKS replaced) vs the pure blessing;
+  `tools/ida/spdelta.py` (forked from DE: ESP depth at each call site).
+- Evidence (wine headless, all 27 scenarios = the whole game, 2,757,314 frames):
+  `rhost shadow: rand 12,943,333 calls / rand01 8,949,333 / 27 scenarios, 0 divergences; replace: corpus --check --hybrid 27/27 PASS`
+  (rand + rand01 + step + pacer + leaves replaced: pacer 2,757,314 ticks, rand 3,988,464, rand01 8,936,783, dbg_text_put 58,902,866).
+  Step full-state shadow: a re-run that recreated a loader thread split title-newgame-rd (`0x9dc0dd0` = ThreadId 0x1003 → 0x1004: host
+  state no snapshot rolls back) → such calls are skipped now. Final build, `corpus --check --verify` 27/27 PASS: rand 12,943,332,
+  rand01 8,949,333, pace_acc / pace_mark / load_meter 2,757,314 each, dbg_text_put 75,517,389, step 4,581 full-state compares (1 skipped),
+  0 divergences; `--hybrid` 27/27 PASS.
+- 0.10: `--standalone` (data-only map: `.text` INT3 + the replace hooks' entry `jmp`s; sealed + `standalone_audit.txt`): audit OK,
+  first hit = the CRT entry `0x4c2ec9` at f0. `--standalone-survey` + `rhost.py standalone-survey` → `$CHF_EPHE/standalone/worklist.tsv`
+  (title-newgame + intro-event: 838 retail fns reached, frontier `0x47b790` / `0x459170` (the step's gates), `start`, the pacer, the
+  loader entry `0x458880`); survey runs end = pure.

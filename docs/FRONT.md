@@ -74,12 +74,21 @@ shared-hp actors twice, can't skip armored targets, can't judge a kill through a
 `chase --pool obj` can't demand "newest stone = kind K"; no "cast exactly N" action (a partial release once); 598-token expression limit;
 trap states (every path hit inside the look-ahead) need manual rewinds; no wait-for-menu-input helper; `scan --at-run` replays from boot.
 
-★ **Next: Phase 0.9** (`docs/plans/phase0-foundation.md`): retail_data / sysapi / call gates / first replace hook — the corpus now covers
-the whole game (title → credits). Backlog (coverage, not blocking): side content legs (hidden chests skipped: Winged Boots (Ch2) → Miracle
-Charm, Showdown / Last Battle chests, Rocket Glove done; Survival Dungeon; Familiar Forest; fishing).
+**0.9 + 0.10 skeleton** (2026-12-08): `src/` port (`retail_data.h` `RETAIL_GLOBAL` / `RETAIL_STATIC` at retail VAs, `sysapi.h`,
+first ports: CRT `rand`, `rand01`, the logic step, the frame pacer + its leaves), rhost hooks = DE's stack-neutral trampoline + retail
+call gates (`tools/rhost/README.md` "Port hooks"), `rhost.py corpus --check --verify|--hybrid`, `tools/ida/spdelta.py`, host tests
+(`tests/host`); `--standalone` (data-only map, INT3 `.text`, audit OK, first hit = CRT `start` 0x4c2ec9) and `standalone-survey` →
+`$CHF_EPHE/standalone/worklist.tsv`. Evidence → `PROGRESS.md` 2026-12-08.
 
-Then 0.8 (gates skeleton), 0.9 (retail_data / sysapi / call gates / first replace hook), 0.10
-(standalone skeleton), 0.11 (`docs/game/` + leg 1).
+★ **Next: the standalone port loop** (plan "Then the loop"): run `standalone-survey` over the corpus, port down the worklist's frontier
+(gate / port callers first). Spine first: CRT `start` 0x4c2ec9 → `WinMain` 0x4662a0 (message loop: rhost's tick hook moves onto the
+port's loop call) → init; the step's callees `0x459170` (input edges + scene dispatch, ~40 call sites) and `0x47b790` (audio); the
+render `0x45a180`; the clock `0x465f30` (rhost-owned: port it over `g_sys`). Each: shadow + hybrid corpus, evidence line.
+Then: `corpus --check --standalone` + gate record + `prove_no_retail_code.py` once the standalone runs a frame; hookbisect; undef
+record / feed; dead-stack scrub at gate sites if a divergence is attributed to it (DE `rh_scrub.c`); CPUID: the port's D3DX /
+CRT CPU detection must answer `rh_pin.c` `CPUID_REF` (the standalone patches no retail `cpuid`).
+Backlog (coverage, not blocking): side content legs (hidden chests skipped: Winged Boots (Ch2) → Miracle Charm, Showdown / Last
+Battle chests; Survival Dungeon; Familiar Forest; fishing).
 
 ## Open questions
 - Is `locdatas.bin` a second index (localisation overlay?) — read by which fn?
