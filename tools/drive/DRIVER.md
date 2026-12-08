@@ -47,6 +47,8 @@ rd walk R X Z [X Z ..] [--tol 1] [--max 1800] [--stall 0.5] [--until E] [--avoid
                  # a stall, or a straight line the learned map says is not walkable → `rd nav` to the waypoint
 rd nav R X Z [--tol 1.5] [--avoid E] [--time-limit 60] [--hp-cost 30] [--jump]   # route around walls (A* on savestates)
 rd nav R X Z --y Y [--ytol 1] [--grounded] [--jump]   # also arrive at height Y (ledge / upper floor), standing (vy == 0)
+rd nav R X Z --plan-only [--png P [--scale 4]]   # the mesh route only (waypoints, levels, drops / jumps; PNG over the heightmap)
+rd nav R X Z ... --no-mesh  # plain savestate search (the pre-mesh behaviour); --plan-time S caps the planner
 rd nav R X Z --leave       # a map change = arrival (goal past an exit edge); best-effort "nearest node" is always a standing one
 rd nav R X Z --leave-to EXPR   # only a map / scene change where EXPR holds arrives (scene == 8 = world map, map == 23), other changes pruned
                  # [RD leg10 fix] map 23 far end → world map: 1004 ticks, hp 4 → 52 (plain --leave went forward to map 24)
@@ -132,6 +134,22 @@ does not finish them (find their downed state, then lock on + cast).
 wraps it (never nest `nearest()` inside `walk()`: the program overflows; `rd chase` re-targets on the host): stops on arrival, a stall (blocked: it prints where and the mask held), a map change, a scene change or an event start.
 
 ## Navigation (`rd nav`)
+
+**Mesh-guided first** [owner 2026-12-08] (`walk` / `chase` / `fight` reach it through their nav fallback too): `mesh.py` `Walk`
+plans on the map's collision mesh — node = (1-unit cell, standable level), walk edges by retail's floor rule (≤ 1.5 up,
+≤ 0.5 down, no slide face, no void, a step at a surface boundary ≥ 1.5 = blocked: curbs), drop / jump edges by a tick
+simulation (walk 0.3 / tick, jump vy0 0.63, gravity: map-collision.md "Player motion"), kept only when ±12° off the line
+lands on the same level and a standing start lands on a floor. It prints the plan (`N kind (x, y, z)  DROP / JUMP from y ..
+needs B`), then follows it: a straight `walk(x, z)` steer per waypoint (B on a jump), the savestate search (Y = the
+waypoint's level, ≤ 10 s) when the steer fails, the full search (all options) for the last stretch. Walls are NOT in the
+mesh (no side-collision port): a steer that stalls on one, or a jump / drop that misses, blocks those edges in
+`$CHF_EPHE/drive/nav/mapN.blocked.json` (learned, shared) and replans (≤ 4); then plain search. Graph cache:
+`$CHF_EPHE/drive/mesh/walkN_*.json` (first plan on a map 3–20 s, then ~1–4 s). The planner aims at the nearest standable
+cell within 8 when X Z is off the floor; `--y` still needs |py − Y| < --ytol at the end (read the goal's level off the plan).
+[RD 2026-12-08] map 27 entry → x −25 column y 17: 1,050 ticks / 5 s (old: 1,699 / 75 s); → x 20..30 column y −17 (curb jump +
+57 drop): 1,180 / 3 s (old: 100 s time-out on the wrong level); map 25 south deck → lower level 908 / 13 s, → north deck
+(−19, 26.3, 99) 1,016 / 25 s (old: 100 s time-out). Weak spot: map 25's plank bridge (x 0..20, z 70..92) has gaps finer than
+the lattice: plans there fail and get blocked before one holds.
 
 A* on in-process savestates: a node = a savestate in a 4×4-unit cell (6 on height); expanding one restores it and walks
 14 ticks in each of 8 **world** directions (`walk(px + dx, pz + dz)`), best direction first (partial expansion). Cost = ticks +

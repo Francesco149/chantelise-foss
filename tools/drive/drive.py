@@ -1710,8 +1710,185 @@ def nav_detour(m, X, Z, px, pz, tol=1.5, cs=4.0):
     return None
 
 
+def mesh_plan(r, X, Z, Y=None, tol=1.5, ytol=1.0, jump=True, time_limit=15.0, W=None):
+    """the walk-graph route (tools/drive/mesh.py Walk.path) from Elise to (X, Z[, Y]) on this map → plan dict (+ "W": the
+    graph, for replans), or None when the map has no usable mesh (the error is printed)"""
+    M = mesh_mod()
+    mp, px, py, pz, dh, wf = r.ev("map", "px", "py", "pz", "deathh", WALLFLOOR)
+    try:
+        W = W or M.Walk(M.load(int(mp)), deathh=dh, walls=bool(wf))
+        P = W.path((px, py, pz), (X, Z), Y, tol=tol, ytol=max(ytol, 2.0), jumps=jump, time_limit=time_limit)
+    except (SystemExit, Exception) as e:                       # a map without a collision file / a parse failure
+        print(f"  mesh: no plan on map {int(mp)} ({type(e).__name__}: {e}): plain search", flush=True)
+        return None
+    P["map"], P["walls"], P["W"] = int(mp), bool(wf), W
+    return P
+
+
+def nav_steer(r, lv, wp, tol, ytol, avoid_id, max_ticks, jump=False, standing=False):
+    """walk(x, z) straight at a mesh waypoint (no search): one `run` per 10 ticks; a jump waypoint holds B on the first
+    2 ticks. Arrival = within tol and |py − y| < ytol (+ vy == 0 when standing). Fails (state restored) on avoid, a stall
+    (< 0.6 closer in 45 ticks), a fall to > 3 below the waypoint's level (landed on a lower floor), or max_ticks
+    → (arrived, ticks, why)"""
+    V = r.vars
+    x, y, z = wp["x"], wp["y"], wp["z"]
+    d = f"hypot(px - ({x}), pz - ({z}))"
+    u = lv.prog(V.compile(f"{d} < {tol} and abs(py - ({y})) < {ytol}" + (" and vy == 0" if standing else "")))
+    w = lv.prog(V.compile(f"walk({x}, {z})"))
+    sid = int(Live.kv(lv.cmd("snap"))["id"])
+    q = ",".join(str(lv.prog(V.compile(e))) for e in ("py", "vy", d, "px", "pz"))
+    ticks, why, hist, ok, at, good = 0, "max ticks", [], False, None, None
+    y_lo = min(y, float(Live.kv(lv.cmd(f"eval {q}"))["v"].split(":")[0])) - 3   # below both ends = fell (lower floor / void)
+    if jump:
+        wj = lv.prog(V.compile(f"walk({x}, {z}) | {BTN['B']}"))
+        k = Live.kv(lv.cmd(f"run p{wj}:2 u={u} a={avoid_id}"))
+        ticks += int(k["ran"])
+        why = "avoid" if k["stop"] == "avoid" else why
+    while ticks < max_ticks and why != "avoid":
+        k = Live.kv(lv.cmd(f"run p{w}:10 u={u} a={avoid_id}"))
+        ticks += int(k["ran"])
+        if k["stop"] == "until":
+            ok, why = True, "arrived"
+            break
+        if k["stop"] == "avoid":
+            why = "avoid"
+            break
+        py_, vy_, dd, px_, pz_ = (float(v) for v in Live.kv(lv.cmd(f"eval {q}"))["v"].split(":"))
+        at = (px_, py_, pz_)
+        if py_ < y_lo:
+            why = f"fell below the waypoint (y {py_:.1f} vs {y:.1f})"
+            break
+        good = (px_, py_, pz_)
+        hist.append((ticks, dd))
+        old = [h for h in hist if h[0] <= ticks - 45]
+        if old and old[-1][1] - dd < 0.6:
+            why = f"stalled at distance {dd:.1f}"
+            break
+    if not ok:
+        lv.cmd(f"restore {sid}")
+    lv.cmd(f"free {sid}", check=False)
+    nav_steer.at, nav_steer.good = at, good                    # where it stopped / was last on its level (before the restore):
+    #                                                            replans block there
+    return ok, ticks, why
+
+
 def nav_to(r, X, Z, tol=1.5, cs=4.0, step=14, avoid=None, time_limit=60.0, weight=3.0, jump=False, best=True, patience=60,
-           hp_cost=30.0, Y=None, ytol=1.0, grounded=False, leave=False, leave_to=None):
+           hp_cost=30.0, Y=None, ytol=1.0, grounded=False, leave=False, leave_to=None, mesh=True, plan_time=None, quiet=False):
+    """mesh-guided navigation [owner 2026-12-08]: plan a level-aware route on the map's collision mesh (mesh_plan), then
+    follow it waypoint by waypoint — a straight walk(x, z) steer first (nav_steer), the savestate A* (nav_search, Y = the
+    waypoint's level, short limit) when the steer fails — and finish with nav_search to the real goal with every option
+    (tol, Y / ytol / grounded, leave / leave_to). A failed segment falls back to the plain search from where she is, with
+    the time left. mesh=False, or no usable plan (no mesh, no route within 3 of the goal): nav_search alone, as before.
+    → (arrived, message)"""
+    kw = dict(cs=cs, step=step, avoid=avoid, weight=weight, best=best, patience=patience, hp_cost=hp_cost)
+    if not mesh:
+        return nav_search(r, X, Z, tol=tol, time_limit=time_limit, jump=jump, Y=Y, ytol=ytol, grounded=grounded, leave=leave,
+                          leave_to=leave_to, **kw)
+    t0 = time.time()
+    X, Z = (float(r.ev(str(v))[0]) for v in (X, Z))
+    P = mesh_plan(r, X, Z, None if Y is None else float(Y), tol=max(tol, 0.75), ytol=ytol, jump=True,
+                  time_limit=plan_time if plan_time else max(3.0, min(15.0, time_limit * 0.3)))
+    if P is not None and not quiet:
+        print(f"  map {P['map']} " + "\n".join(mesh_mod().plan_lines(P)), flush=True)
+    wps = (P or {}).get("waypoints", [])
+    usable = P is not None and len(wps) > 1 and (P["ok"] or P.get("dist", 1e9) < 3.0)
+    if not usable:
+        if P is not None and not quiet:
+            print("  mesh: no route to the goal: plain search", flush=True)
+        return nav_search(r, X, Z, tol=tol, time_limit=max(3.0, time_limit - (time.time() - t0)), jump=jump, Y=Y, ytol=ytol,
+                          grounded=grounded, leave=leave, leave_to=leave_to, **kw)
+    lv = r.attach()
+    m0, sc0, ev0 = r.ev("map", "scene", "event")
+    av = f"map != {int(m0)} or scene != {int(sc0)}" + ("" if ev0 else " or event != 0") + (f" or ({avoid})" if avoid else "")
+    r.push_undo()
+    f0, hp0 = r.movie.frame, r.ev("hp")[0]
+    log, failed, replans, nwp = [], None, 0, 0
+    inner = wps[1:-1] if P["ok"] else wps[1:]                   # the goal itself: the final nav_search (all options)
+    n = 0
+    while n < len(inner):
+        wp = inner[n]
+        n += 1
+        left = time_limit - (time.time() - t0)
+        if left < 3:
+            failed = f"time limit before waypoint {n}"
+            break
+        air = wp["kind"] in ("drop", "jump")
+        nxt = inner[n] if n < len(inner) else None
+        stol = 0.5 if (nxt and nxt["kind"] in ("drop", "jump")) else (1.0 if air else 1.5)   # take-off points: tight
+        px, py, pz = r.ev("px", "py", "pz")
+        a_id = lv.prog(r.vars.compile(av))                    # program ids are a 250-slot ring: compile it fresh each time
+        ok, t, why = nav_steer(r, lv, wp, stol, 1.0 if air else 2.0, a_id, max_ticks=int(
+            math.hypot(wp["x"] - px, wp["z"] - pz) / NAV_SPEED * 1.6 + 60 + (200 if air else 0)),
+            jump=wp["kind"] == "jump", standing=air)
+        stall = nav_steer.at if why.startswith("stalled") else None
+        how = "steer"
+        if not ok:
+            r.sync_movie()
+            ok, msg = nav_search(r, wp["x"], wp["z"], tol=max(stol, 1.5), time_limit=min(left - 2, 6.0 if air else 10.0),
+                                 jump=jump or wp["kind"] == "jump",
+                                 Y=wp["y"], ytol=1.0 if air else 2.0, grounded=air, undo=False, **dict(kw, best=False))
+            how = f"steer {why} → search: {msg.split(' (')[0]}"
+        nwp += ok
+        px, py, pz = r.ev("px", "py", "pz")
+        log.append(f"    wp {n} {wp['kind']} ({wp['x']:.1f}, {wp['y']:.1f}, {wp['z']:.1f}): {'ok' if ok else 'FAILED'} by {how}; "
+                   f"at ({px:.1f}, {py:.1f}, {pz:.1f}) f{int(Live.kv(lv.cmd('ping'))['frame'])}")
+        if not quiet:
+            print(log[-1], flush=True)
+        if ok:
+            continue
+        fell = why.startswith("fell") and nav_steer.good is not None
+        if (stall or air or fell) and replans < 4 and time_limit - (time.time() - t0) > 8:
+            # a wall the mesh does not know (retail's side collision): block those walk edges (learned, per map) and replan;
+            # a jump / drop that missed: block that edge
+            replans += 1
+            if air:
+                P["W"].block_edge(wp["edge"])
+                nb, stall = 1, nav_steer.at or (wp["x"], wp["y"], wp["z"])
+            else:
+                stall = stall or nav_steer.good
+                nb = P["W"].block_near(stall[0], stall[1], stall[2], wp["x"] - stall[0], wp["z"] - stall[2])
+                # nothing new near there (her restored start is elsewhere): block this leg of the route itself
+                nb += P["W"].block_chain([tuple(c) for c in P["nodes"]], inner[n - 2]["ci"] if n >= 2 else 0, wp["ci"], stall)
+            P2 = None if nb == 0 else mesh_plan(r, X, Z, None if Y is None else float(Y), tol=max(tol, 0.75), ytol=ytol, jump=True, W=P["W"],
+                           time_limit=max(3.0, min(10.0, (time_limit - (time.time() - t0)) * 0.3)))
+            if P2 and len(P2["waypoints"]) > 1 and (P2["ok"] or P2.get("dist", 1e9) < 3.0):
+                if not quiet:
+                    print(f"  mesh: {why} at ({stall[0]:.1f}, {stall[1]:.1f}, {stall[2]:.1f}): {nb} edges blocked (learned); "
+                          f"replan {replans}:\n" + "\n".join(mesh_mod().plan_lines(P2)), flush=True)
+                P, wps = P2, P2["waypoints"]
+                inner = wps[1:-1] if P["ok"] else wps[1:]
+                n = 0
+                continue
+        failed = f"waypoint {n} ({wp['kind']})"
+        break
+    left = max(3.0, time_limit - (time.time() - t0))
+    if failed is None and not leave and not leave_to:           # the goal: a straight steer first, then the full search
+        g = {"x": X, "z": Z, "y": wps[-1]["y"] if Y is None else float(Y)}
+        a_id = lv.prog(r.vars.compile(av))
+        lastj = wps[-1]["kind"] == "jump"                      # the goal is across a gap / up a lip: jump at once
+        ok, t, why = nav_steer(r, lv, g, tol, ytol if Y is not None else 50.0, a_id, jump=lastj,
+                               max_ticks=int(math.hypot(X - r.ev("px")[0], Z - r.ev("pz")[0]) / NAV_SPEED * 1.6 + 60), standing=grounded)
+        if ok:
+            r.sync_movie()
+            r.save_sess()
+            fr = r.movie.frame
+            return True, (f"arrived by the mesh plan ({nwp + 1} waypoints, {replans} replans) in {fr - f0} ticks, hp {hp0:g} → {r.ev('hp')[0]:g} "
+                          f"({time.time() - t0:.1f}s)")
+    if failed and not quiet:
+        print(f"  mesh: {failed} failed: plain search to the goal from here ({left:.0f}s left)", flush=True)
+    r.sync_movie()
+    ok, msg = nav_search(r, X, Z, tol=tol, time_limit=left, jump=jump or wps[-1]["kind"] == "jump", Y=Y, ytol=ytol, grounded=grounded,
+                         leave=leave, leave_to=leave_to, undo=False, **kw)
+    r.sync_movie()
+    r.save_sess()
+    if r.movie.frame == f0:
+        r.drop_undo()
+    return ok, (f"mesh plan {nwp} waypoints reached" + (f" ({failed} failed)" if failed else "") + f", {replans} replans, then search: {msg}; "
+                f"total {r.movie.frame - f0} ticks, {time.time() - t0:.1f}s")
+
+
+def nav_search(r, X, Z, tol=1.5, cs=4.0, step=14, avoid=None, time_limit=60.0, weight=3.0, jump=False, best=True, patience=60,
+               hp_cost=30.0, Y=None, ytol=1.0, grounded=False, leave=False, leave_to=None, undo=True):
     """A* from the player's position to within `tol` of (X, Z) on in-process savestates: a node = a savestate in a grid cell
     (cs units on x / z, 6 on height); an expansion restores it and walks `step` ticks in each of 8 WORLD directions
     (`walk(px + dx, pz + dz)`, camera-relative re-read per tick), and with `jump` also each direction with a jump press;
@@ -1725,6 +1902,7 @@ def nav_to(r, X, Z, tol=1.5, cs=4.0, step=14, avoid=None, time_limit=60.0, weigh
     vy == 0 (standing, not mid-jump / falling) [leg-4 gap]. leave: a map change counts as arrival (target a point past an
     exit) instead of a pruned move. The best-effort "nearest node" is only ever a standing one (vy == 0): [RD leg04b] it was
     mid-fall into lava.
+    undo=False: the caller pushed the undo entry (mesh-guided nav_to: one entry for the whole route).
     → (arrived: bool, message)"""
     import heapq
     lv = r.attach()
@@ -1771,7 +1949,8 @@ def nav_to(r, X, Z, tol=1.5, cs=4.0, step=14, avoid=None, time_limit=60.0, weigh
         return e if gd is None else max(e, gd)
 
     t0 = time.time()
-    r.push_undo()
+    if undo:
+        r.push_undo()
     mine = set()                                               # savestates this search took (freed at the end)
 
     def take():
@@ -1790,11 +1969,13 @@ def nav_to(r, X, Z, tol=1.5, cs=4.0, step=14, avoid=None, time_limit=60.0, weigh
 
     p0 = pos()
     if r.ev(until)[0]:
-        r.drop_undo()
+        if undo:
+            r.drop_undo()
         return True, "already there"
     root = take()
     if root is None:
-        r.drop_undo()
+        if undo:
+            r.drop_undo()
         return False, "no savestate (pool full: free checkpoints or `rd stop`)"
     c0 = cell(p0)
     bestg = {c0: 0}
@@ -1914,7 +2095,7 @@ def nav_to(r, X, Z, tol=1.5, cs=4.0, step=14, avoid=None, time_limit=60.0, weigh
             free(s_)
     r.sync_movie()
     r.save_sess()
-    if not ok and not (best and closest[2] != root):
+    if not ok and not (best and closest[2] != root) and undo:
         r.drop_undo()
     return ok, msg
 
@@ -1984,6 +2165,57 @@ def nav_learn(src, cs, lo=None, hi=None, tag="navlearn"):
           + ", ".join(f"map {int(m)}: {len(g)} cells" for m, g in sorted(graphs.items())))
 
 
+def plan_png(P, path, scale=4):
+    """the mesh plan over a top-down heightmap (+x LEFT, +z up, as `rd heightmap`): background = highest floor above
+    deathh (dimmed), the route's cells in their own level's colour, waypoints numbered (red ring = drop landing, magenta =
+    jump landing, white = walk)"""
+    from PIL import Image, ImageDraw
+    M = mesh_mod()
+    me = M.load(P["map"])
+    W = M.Walk(me, walls=P["walls"])
+    nodes = P["nodes"]
+    xs = [W.centre(n[0], n[1])[0] for n in nodes] + [w["x"] for w in P["waypoints"]]
+    zs = [W.centre(n[0], n[1])[1] for n in nodes] + [w["z"] for w in P["waypoints"]]
+    x0, x1, z0, z1 = math.floor(min(xs)) - 15, math.ceil(max(xs)) + 15, math.floor(min(zs)) - 15, math.ceil(max(zs)) + 15
+    if x1 - x0 < 140:                                          # room for the caption
+        x0, x1 = x0 - (140 - (x1 - x0)) // 2, x0 - (140 - (x1 - x0)) // 2 + 140
+    nx, nz, R = me.raster(x0, x1, z0, z1, 1.0, walls=P["walls"])
+    dh = W.deathh
+    H = {k: max([h for h in v if h > dh], default=None) for k, v in R.items()}
+    ys = [h for h in H.values() if h is not None] + [W.levels(*n[:2])[n[2]] for n in nodes]
+    lo, hi = min(ys), max(ys)
+    ramp = [(40, 40, 160), (40, 160, 200), (60, 180, 60), (220, 210, 60), (220, 90, 40), (250, 250, 250)]
+
+    def colour(h, dim=1.0):
+        t = (h - lo) / max(hi - lo, 1e-6) * (len(ramp) - 1)
+        k = min(int(t), len(ramp) - 2)
+        f = t - k
+        return tuple(int((ramp[k][c] + (ramp[k + 1][c] - ramp[k][c]) * f) * dim) for c in range(3))
+    s = max(1, int(scale))
+    im = Image.new("RGB", (nx * s, nz * s), (0, 0, 0))
+    d = ImageDraw.Draw(im)
+    px = lambda x: (nx - 1 - math.floor(x - x0)) * s
+    pz = lambda z: (nz - 1 - math.floor(z - z0)) * s
+    for (ix, iz), h in H.items():
+        if h is not None:
+            d.rectangle([(nx - 1 - ix) * s, (nz - 1 - iz) * s, (nx - ix) * s - 1, (nz - iz) * s - 1], fill=colour(h, 0.45))
+    for n in nodes:
+        cx, cz = W.centre(n[0], n[1])
+        d.rectangle([px(cx), pz(cz), px(cx) + s - 1, pz(cz) + s - 1], fill=colour(W.levels(n[0], n[1])[n[2]]))
+    pts = [(px(w["x"]) + s // 2, pz(w["z"]) + s // 2) for w in P["waypoints"]]
+    d.line(pts, fill=(255, 255, 255), width=1)
+    for k, (w, (cx, cy)) in enumerate(zip(P["waypoints"], pts)):
+        c = {"drop": (255, 40, 40), "jump": (255, 0, 255), "start": (0, 255, 0)}.get(w["kind"], (255, 255, 255))
+        rr = max(3, s)
+        d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=c, width=2)
+        d.text((cx + rr + 1, cy - rr), f"{k} {w['y']:.0f}", fill=c)
+    d.text((4, 4), f"map {P['map']} plan: {len(P['waypoints']) - 1} wp, ~{P['cost']:.0f} ticks; floor {lo:.0f} blue .. {hi:.0f} white; "
+           f"+x left, +z up", fill=(255, 255, 255))
+    im.save(path)
+    print(f"wrote {path} ({im.size[0]}x{im.size[1]}): x {x1} (left) .. {x0}, z {z1} (top) .. {z0}; route cells in their level's "
+          f"colour over the dimmed highest floor; rings: green start, white walk, red drop landing, magenta jump landing")
+
+
 def cmd_nav(a):
     """rd nav R X Z: route to (X, Z) around walls (A* on savestates, nav_to)"""
     if a.learn:
@@ -1997,10 +2229,21 @@ def cmd_nav(a):
         return
     if a.x is None or a.z is None:
         raise SystemExit("nav takes X Z (or --show)")
+    if a.plan_only:
+        P = mesh_plan(r, a.x, a.z, a.y, tol=max(a.tol, 0.75), ytol=a.ytol, jump=True, time_limit=a.plan_time or 60.0)
+        r.close()
+        if P is None:
+            raise SystemExit(3)
+        print(f"map {P['map']} " + "\n".join(mesh_mod().plan_lines(P)))
+        if a.png:
+            plan_png(P, a.png, a.scale)
+        if not P["ok"]:
+            raise SystemExit(3)
+        return
     f0 = r.movie.frame
     ok, msg = nav_to(r, a.x, a.z, tol=a.tol, cs=a.cs, step=a.step, avoid=a.avoid, time_limit=a.time_limit, weight=a.weight,
                      jump=a.jump, best=not a.no_best, patience=a.patience, hp_cost=a.hp_cost, Y=a.y, ytol=a.ytol,
-                     grounded=a.grounded, leave=a.leave, leave_to=a.leave_to)
+                     grounded=a.grounded, leave=a.leave, leave_to=a.leave_to, mesh=not a.no_mesh, plan_time=a.plan_time)
     px, py, pz = r.ev("px", "py", "pz")
     print(f"nav → ({a.x:g}, {a.z:g}{'' if a.y is None else f', y {a.y:g}'}): {msg}; f{f0} → f{r.movie.frame}, "
           f"at ({px:.2f}, {pz:.2f}) height {py:.2f}  " + r.status_line())
@@ -3409,6 +3652,11 @@ def main():
     p.add_argument("--leave-to", metavar="EXPR", help="only a map / scene change where EXPR holds arrives (e.g. 'scene == 8' = the world map, "
                    "'map == 23'); any other change is pruned [RD leg10]")
     p.add_argument("--no-best", action="store_true", help="on failure stay put (default: go to the node nearest the goal)")
+    p.add_argument("--no-mesh", action="store_true", help="plain savestate search only (no walk-graph plan from the map mesh)")
+    p.add_argument("--plan-only", action="store_true", help="print the mesh plan (waypoints, levels, drops / jumps) without playing")
+    p.add_argument("--plan-time", type=float, help="planner wall cap (default 30%% of --time-limit, 3..15 s; --plan-only 60)")
+    p.add_argument("--png", help="with --plan-only: draw the route over the heightmap to this PNG")
+    p.add_argument("--scale", type=int, default=4)
     p.set_defaults(fn=cmd_nav)
     p = sp.add_parser("fight", help="kill live actors (COND) without losing hp: chase + search loop, bounded by --time")
     p.add_argument("run"); p.add_argument("cond", nargs="?", help="pool condition, e.g. 'a_type in (1, 2)'")
