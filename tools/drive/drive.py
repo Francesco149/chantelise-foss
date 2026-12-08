@@ -2463,6 +2463,14 @@ def cmd_fight(a):
         cnt, tot = (f"count(actor, {c})", f"total(actor, a_hp, {c})") if c else ("count(actor)", "total(actor, a_hp)")
         nd = f"nearest_dist(actor, {c})" if c else "nearest_dist(actor)"
         n0, hp0, d, tv, f0, na0, ta0 = r.ev(cnt, "hp", nd, tot, "frame", "count(actor)", "total(actor, a_hp)")
+        # [RD leg14] --spare EXPR: no damage to (or death of) the actors matching EXPR on any chase / search tick (sword the
+        # horns, not the Wyvern body: --spare "a_type == 47"); the start value is re-read per step (a cast in between is fine)
+        spx = ""
+        if a.spare:
+            sp0 = r.ev(f"total(actor, a_hp, {a.spare})")[0]
+            spx = f" or (total(actor, a_hp, {a.spare}) < {sp0 - 0.5:g})"
+        avx = (f" or ({a.avoid})" if a.avoid else "") + spx
+        avoid_x = " or ".join(f"({x})" for x in (a.avoid, spx[4:]) if x)
         # [RD leg12] search / fetch paths also walked off ledges to a lower floor (no hp lost, ~3k f): the same --max-drop floor
         # (below both Elise and the nearest target) prunes them on any tick
         ny = r.ev("py", f"at(actor, {'nearest(actor, ' + c + ')' if c else 'nearest(actor)'}, a_y)") if n0 > 0 else (0, 0)
@@ -2509,8 +2517,8 @@ def cmd_fight(a):
                 lvl = re.search(r"no route to its level[^(]*\(([^;]*)", out)
                 print(f"f{int(f0)} slot {m.group(1)} unreachable by walking" + (f" (mesh: no route to its level: {lvl.group(1)})" if lvl else "")
                       + ": skipped (lock on + magic, or walk around)", flush=True)
-            if a.avoid or drop:                                # [RD leg04] the chase ran into --avoid (fell off a ledge): undo, skip the slot
-                r = Run(a.run); bad = r.ev(" or ".join(f"({x})" for x in (a.avoid, drop) if x))[0]; r.close()
+            if avoid_x or drop:                                # [RD leg04] the chase ran into --avoid (fell off a ledge): undo, skip the slot
+                r = Run(a.run); bad = r.ev(" or ".join(f"({x})" for x in (avoid_x, drop) if x))[0]; r.close()
                 if bad:
                     rd("undo", a.run); skip.add(i0)
                     print(f"f{int(f0)} chasing slot {i0} hit --avoid" + (f" / dropped > {a.max_drop:g} below py {py0:.1f}" if drop else "")
@@ -3863,6 +3871,8 @@ def main():
     p.add_argument("--magic", type=int, nargs="*", metavar="KIND", help="finish by 1-stone casts: keep a stone of these kinds "
                    "(0 green 1 yellow 2 red 3 blue; e.g. --magic 0 2) on top — fetch one within --stone-range, then lock-on + cast searches")
     p.add_argument("--stone-range", type=float, default=60)
+    p.add_argument("--spare", metavar="EXPR", help="[RD leg14] actors matching EXPR must not lose hp: every chase / search avoids "
+                   "total(actor, a_hp, EXPR) dropping below its value at the step's start (e.g. horns only: --spare 'a_type == 47')")
     p.add_argument("--max-drop", type=float, default=6, help="chase: stop when Elise drops more than this below where the chase began "
                    "(undo, slot skipped; [RD leg11] void pits); 0 = off")
     p.add_argument("--hp-floor", type=float, default=0, help="never go below this hp over the whole call (every search's avoid; "

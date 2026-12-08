@@ -77,6 +77,9 @@ rd fight R [COND] [--time 140] [--reach 6] [--chunk 12] [--hold 50] [--tl 30] [-
                  # --stone-range 60), then lock-on + 1-stone cast searches; sword when none is around. [RD leg06 test] Wetlands:
                  # 5 kills / 80 s, no hp lost (sword only: 1 / 87 s). Pick kinds the enemy is not (same element = 0 damage)
                  # kill COND actors without hp loss: chase + search loop (unreachable slots skipped); loop it
+                 # --spare EXPR [RD leg14]: actors matching EXPR must not lose hp (every chase / search avoids total(actor, a_hp, EXPR)
+                 # dropping below its value at the step's start). [RD 2026-12-08] leg-14-wyvern@131330 (grounded), 100 s on the horns:
+                 # plain: body 1688 → 1528, horns 1872 unchanged; --spare "a_type == 47": body 1688 kept, horns 1872 → 1684, hp 45 kept
                  # --max-drop 6: chase plans with it (a level only reached by a bigger drop = unreachable, skipped at once), stops on a
                  # bigger fall (undo, slot skipped) and every search / stone fetch prunes a fall > 6 below min(Elise, target) height;
                  # [RD leg11] void pits); progress lines say `damage N` — "found" = a death OR >= --chunk damage, not a kill
