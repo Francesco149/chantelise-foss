@@ -835,8 +835,12 @@ def port_cited():
 
 
 # Port hooks (rh_hooks.c). VERIFY: shadowed (name → every Nth call compared; full-state shadows are sampled). HYBRID: replaced.
-VERIFY_HOOKS = {"rand": 1, "rand01": 1, "step": 600, "pace_acc": 1, "pace_mark": 1, "load_meter": 1, "dbg_text_put": 1, "scene": 600, "audio": 600}
-HYBRID_HOOKS = ["rand", "rand01", "step", "pacer", "pace_acc", "pace_mark", "load_meter", "dbg_text_put", "scene", "audio", "loader_scene", "loader_event", "loader_map"]
+VERIFY_HOOKS = {"rand": 1, "rand01": 1, "step": 600, "pace_acc": 1, "pace_mark": 1, "load_meter": 1, "dbg_text_put": 1, "scene": 600, "audio": 600,
+                "fade_tick": 600, "fade_done": 20, "fade_close": 1, "fade_open": 1, "scene_busy": 1, "scene_timers": 600,
+                "field_tick": 60, "bubble_tick": 600, "evt_447490": 1, "font_stats": 600, "title_bgm": 20}
+HYBRID_HOOKS = ["rand", "rand01", "step", "pacer", "pace_acc", "pace_mark", "load_meter", "dbg_text_put", "scene", "audio", "loader_scene", "loader_event", "loader_map",
+                "fade_tick", "fade_done", "fade_close", "fade_open", "scene_busy", "scene_timers", "load_start", "field_tick", "bubble_tick",
+                "evt_447490", "tex_free8", "font_stats", "title_bgm"]
 
 
 def hook_results(logs):

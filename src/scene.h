@@ -22,4 +22,6 @@ typedef struct scene_calls {
 } scene_calls;
 extern scene_calls g_scene_calls;
 
-int scene_update(void);              /* FUN_00459170: → 1 */
+int scene_update(void);
+int32_t scene_busy(void);            /* FUN_00458870: the loader busy flag 0x9dc0fdc */
+int32_t scene_timers(void);          /* FUN_00458e80: EAX = s_pause after its +1 (before the clamp / wrap), or s_pause if ≤ 0 */              /* FUN_00459170: → 1 */

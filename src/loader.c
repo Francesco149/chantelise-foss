@@ -6,6 +6,8 @@
 
 RETAIL_STATIC(0x9dc0f80, void *, s_loader_thread, );   /* hObject: the loader's thread handle */
 RETAIL_STATIC(0x9dc0fdc, int32_t, s_hold, );           /* busy: the scene update only runs 0x458e80 meanwhile (scene.c) */
+RETAIL_STATIC(0x9dc0fe0, int32_t, s_9dc0fe0, );
+RETAIL_STATIC(0x9dc0dd0, uint32_t, s_loader_tid, );     /* ThreadId */
 RETAIL_STATIC(0x9b2742c, int32_t, s_9b2742c, );
 RETAIL_STATIC(0x9b277c4, int32_t, s_9b277c4, );
 RETAIL_STATIC(0x9dc0fe4, int32_t, s_9dc0fe4, );
@@ -78,3 +80,13 @@ uint32_t loader_map(void)
     s_hold = 0;
     return 1;
 }
+
+/* FUN_00458b10 / FUN_00458c40: busy on, then a loader thread (CreateThread(0, 0, entry, 0, 0, &tid) → hObject) */
+static void *loader_start(uint32_t entry)
+{
+    s_hold = 1;
+    s_9dc0fe0 = 1;
+    return s_loader_thread = g_sys.CreateThread(0, 0, entry, 0, 0, &s_loader_tid);
+}
+void *loader_start_scene(void) { return loader_start(0x458880u); }   /* FUN_00458b10 */
+void *loader_start_map(void) { return loader_start(0x458960u); }     /* FUN_00458c40 */

@@ -33,6 +33,11 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "scene.h"
 #include "audio.h"
 #include "loader.h"
+#include "gate.h"
+#include "fade.h"
+#include "field.h"
+#include "font.h"
+#include "title.h"
 
 typedef struct hframe hframe;
 typedef struct {
@@ -59,7 +64,9 @@ struct hframe {
     uint32_t aux[8];                     /* per-hook scratch (pre → post) */
 };
 
-enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK, H_LOAD_METER, H_DBG_TEXT, H_SCENE, H_AUDIO, H_LOADER_SCENE, H_LOADER_EVENT, H_LOADER_MAP, H_N };
+enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK, H_LOAD_METER, H_DBG_TEXT, H_SCENE, H_AUDIO, H_LOADER_SCENE, H_LOADER_EVENT, H_LOADER_MAP,
+       H_FADE_TICK, H_FADE_DONE, H_FADE_CLOSE, H_FADE_OPEN, H_SCENE_BUSY, H_SCENE_TIMERS, H_LOAD_SCENE, H_LOAD_MAP,
+       H_FIELD_TICK, H_BUBBLE_TICK, H_EVT_447490, H_TEX_FREE8, H_FONT_STATS, H_TITLE_BGM, H_N };
 static hook_t H[H_N];
 
 static void diverged(hook_t *h, const char *fmt, ...)
@@ -378,6 +385,77 @@ static void rep_loader(hframe *f)
     gc_pop();
 }
 
+/* ---- batch 2 (2026-12-08): small functions behind one shared gate (src/gate.h). A context per port function, keyed by its
+ * VA (gc_push(va, entry ESP)); each site's offset = its spdelta depth − 4·n (the callee's args go below that). ---- */
+typedef struct { uint32_t site, fn; int32_t off; } gsite;
+static const gsite G_SITES[] = {
+    { 0x440690u, 0x440690u, 0 }, { 0x440695u, 0x440690u, 0 }, { 0x44069au, 0x440690u, 0 }, { 0x44069fu, 0x440690u, 0 },
+    { 0x4406a4u, 0x440690u, -4 },                                  /* the tail jmp: at entry + 4 */
+    { 0x4076d3u, 0x4076a0u, 4 }, { 0x407720u, 0x4076a0u, 4 },      /* push esi */
+    { 0x4474adu, 0x447490u, 0 }, { 0x4474c6u, 0x447490u, 0xc },    /* the first call's 3 args still pushed */
+    { 0x45fff2u, 0x45fff0u, 0 },
+    { 0x466536u, 0x4664c0u, 0x104 }, { 0x46654du, 0x4664c0u, 0x104 }, { 0x46656eu, 0x4664c0u, 0x104 },   /* sub esp,100h; push esi */
+};
+static uint32_t b_gate_call(uint32_t site, uint32_t callee, int n, const uint32_t *a)
+{
+    char what[16]; snprintf(what, sizeof what, "0x%06x", site);
+    for (size_t i = 0; i < sizeof G_SITES / sizeof *G_SITES; i++)
+        if (G_SITES[i].site == site) return gate_call(gate_to(callee), gc_ctx((int)G_SITES[i].fn, what) - (uint32_t)G_SITES[i].off, 0, a, n);
+    rh_fatal("gate: site %s not in G_SITES", what);
+    return 0;
+}
+static char *b_gate_buf(uint32_t fn)
+{
+    if (fn == 0x4664c0u) return (char *)(uintptr_t)(gc_ctx((int)fn, "0x4664c0 buf") - 0x100u);
+    rh_fatal("gate: no buffer for %08x", fn);
+    return 0;
+}
+static void run_gen(void *u)
+{
+    hframe *f = u; hook_t *h = f->h; const uint32_t *a = f->a;
+    gc_push((int)h->va, f->esp);
+    uint32_t r;
+    switch (h->va) {
+    case 0x458630u: r = (uint32_t)fade_tick(); break;
+    case 0x458830u: r = (uint32_t)fade_done(); break;
+    case 0x458680u: r = (uint32_t)fade_close((int32_t)a[0], (int32_t)a[1]); break;
+    case 0x458790u: r = (uint32_t)fade_open((int32_t)a[0], (int32_t)a[1]); break;
+    case 0x458870u: r = (uint32_t)scene_busy(); break;
+    case 0x458e80u: r = (uint32_t)scene_timers(); break;
+    case 0x458b10u: r = A(loader_start_scene()); break;
+    case 0x458c40u: r = A(loader_start_map()); break;
+    case 0x440690u: r = field_tick(); break;
+    case 0x4076a0u: r = bubble_tick(); break;
+    case 0x447490u: r = evt_447490(); break;
+    case 0x45fff0u: r = tex_free8(); break;
+    case 0x4664c0u: r = (uint32_t)font_stats(); break;
+    case 0x47c610u: r = (uint32_t)title_bgm_select(); break;
+    default: rh_fatal("run_gen: %08x", h->va); r = 0;
+    }
+    gc_pop();
+    f->r_eax = r;
+}
+static void post_gen(hframe *f)
+{
+    if (f->aux[0] && (uint32_t)g_threads_created != f->aux[1]) { char why[64]; rh_fs_post(NULL, NULL, why, sizeof why); f->aux[0] = 0; }
+    if (!f->aux[0]) { f->h->skipped++; return; }
+    uint32_t r = f->r_eax;
+    char why[256];
+    int d = rh_fs_post(run_gen, f, why, sizeof why);
+    if (d < 0) { f->h->skipped++; return; }
+    if (d) diverged(f->h, "%s", why);
+    else if (f->r_eax != r) diverged(f->h, "eax retail %08x port %08x", r, f->r_eax);
+    f->r_eax = r;
+}
+static void rep_gen(hframe *f) { run_gen(f); }
+/* the loader starts' CreateThread: what retail's IAT slot holds now (rhost's handle wrapper) */
+static void *b_create_thread(void *sa, uint32_t st, uint32_t start, void *arg, uint32_t fl, uint32_t *tid)
+{
+    HANDLE (WINAPI *ct)(LPSECURITY_ATTRIBUTES, SIZE_T, LPTHREAD_START_ROUTINE, LPVOID, DWORD, LPDWORD) =
+        (void *)(uintptr_t)G32(0x4d10e8u);
+    return ct(sa, st, (LPTHREAD_START_ROUTINE)(uintptr_t)start, arg, fl, (LPDWORD)tid);
+}
+
 /* ---- FUN_004661a0 the frame pacer vs src/pacer.c pacer_tick — replace only (it runs the steps and the render: D3D).
  * rhost's own tick calls it (rh_call_tick → g_va_tick, set to this row's stub). Its gates, from the pacer's entry ESP P
  * (spdelta: push edi → depth 4, push esi → 8): the clock at 0x4661d1 / 0x466228 (depth 4: P − 4); 0x465fb0's clock (its
@@ -444,6 +522,20 @@ static hook_t H[H_N] = {
     [H_LOADER_SCENE] = { "loader_scene", 0x458880u, 0, NULL, NULL, rep_loader, .entry = 1 },
     [H_LOADER_EVENT] = { "loader_event", 0x4589b0u, 0, NULL, NULL, rep_loader, .entry = 1 },
     [H_LOADER_MAP]   = { "loader_map", 0x458960u, 0, NULL, NULL, rep_loader, .entry = 1 },
+    [H_FADE_TICK]    = { "fade_tick", 0x458630u, 0, pre_fs, post_gen, rep_gen },
+    [H_FADE_DONE]    = { "fade_done", 0x458830u, 0, pre_fs, post_gen, rep_gen },
+    [H_FADE_CLOSE]   = { "fade_close", 0x458680u, 0, pre_fs, post_gen, rep_gen },
+    [H_FADE_OPEN]    = { "fade_open", 0x458790u, 0, pre_fs, post_gen, rep_gen },
+    [H_SCENE_BUSY]   = { "scene_busy", 0x458870u, 0, pre_fs, post_gen, rep_gen },
+    [H_SCENE_TIMERS] = { "scene_timers", 0x458e80u, 0, pre_fs, post_gen, rep_gen },
+    [H_LOAD_SCENE]   = { "load_start", 0x458b10u, 0, NULL, NULL, rep_gen },   /* CreateThread: replace only */
+    [H_LOAD_MAP]     = { "load_start", 0x458c40u, 0, NULL, NULL, rep_gen },
+    [H_FIELD_TICK]   = { "field_tick", 0x440690u, 0, pre_fs, post_gen, rep_gen },
+    [H_BUBBLE_TICK]  = { "bubble_tick", 0x4076a0u, 0, pre_fs, post_gen, rep_gen },
+    [H_EVT_447490]   = { "evt_447490", 0x447490u, 0, pre_fs, post_gen, rep_gen },
+    [H_TEX_FREE8]    = { "tex_free8", 0x45fff0u, 0, NULL, NULL, rep_gen },   /* COM Release: a shadow re-run releases twice (game exit) */
+    [H_FONT_STATS]   = { "font_stats", 0x4664c0u, 0, pre_fs, post_gen, rep_gen },
+    [H_TITLE_BGM]    = { "title_bgm", 0x47c610u, 0, pre_fs, post_gen, rep_gen },
 };
 
 static void bind_port(void)
@@ -458,6 +550,7 @@ static void bind_port(void)
     g_scene_calls.call = b_scene_call;
     g_audio_calls.call = b_audio_call; g_audio_calls.buf = b_audio_buf;
     g_loader_calls.call = b_loader_call;
+    g_gate.call = b_gate_call; g_gate.buf = b_gate_buf; g_sys.CreateThread = b_create_thread;
 }
 
 void rh_hooks_install(void)

@@ -31,6 +31,10 @@ RETAIL_STATIC(0x9dc0ff4, int32_t, s_warp_fade, );
 RETAIL_STATIC(0x9dc0ff8, int32_t, s_warp_nofade, );
 RETAIL_STATIC(0x9dc1000, int32_t, s_event_fade, );   /* 1: the event's end fades (by s_event_end ∈ {1, 4}) */
 RETAIL_STATIC(0x9dc0ffc, int32_t, s_event_end, );    /* how an event ends: 1 / 2 fade, 3 / 4 world-map exit arm */
+RETAIL_STATIC(0x9dc100c, int32_t, s_9dc100c, );     /* > 0: counts 1..31, then 0 */
+RETAIL_STATIC(0x9dc1010, int32_t, s_9dc1010, );     /* > 0: counts to s_9dc1010_len, then 0 */
+RETAIL_STATIC(0x52a14c, int32_t, s_9dc1010_len, ) = 32;
+RETAIL_STATIC(0x9dc1018, int32_t, s_pause_hold, );  /* nonzero: s_pause counts up and holds at 12; else counts to 20 then 0 */
 RETAIL_STATIC(0x9e9f1fc, int32_t, s_title_idle, );   /* title idle counter (title-flow.md: movie at 3960) */
 
 static uint32_t unbound_call(uint32_t site, uint32_t callee, int n, const uint32_t *a) { (void)site; (void)callee; (void)n; (void)a; return 0; }
@@ -201,4 +205,20 @@ int scene_update(void)
     rc(0x45974b, 0x458e80u);
     s_scene_ticks++;
     return 1;
+}
+
+/* FUN_00458870 */
+int32_t scene_busy(void) { return s_hold; }
+
+/* FUN_00458e80: the scene's timers (also the only thing that runs while a loader is busy) */
+int32_t scene_timers(void)
+{
+    if (s_9dc100c > 0 && ++s_9dc100c == 32) s_9dc100c = 0;
+    if (s_9dc1010 > 0 && ++s_9dc1010 >= s_9dc1010_len) s_9dc1010 = 0;
+    int32_t p = s_pause;
+    if (p <= 0) return p;
+    p++;
+    if (s_pause_hold != 0) s_pause = p > 12 ? 12 : p;
+    else s_pause = p == 20 ? 0 : p;
+    return p;
 }

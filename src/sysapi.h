@@ -10,6 +10,7 @@ typedef struct sysapi {
     int (*QueryPerformanceFrequency)(int64_t *out);
     void (*Sleep)(uint32_t ms);
     int (*CloseHandle)(void *h);                       /* nonzero = success */
+    void *(*CreateThread)(void *sa, uint32_t stack, uint32_t start, void *arg, uint32_t flags, uint32_t *tid);   /* start: a VA */
 } sysapi_t;
 
 extern sysapi_t g_sys;
