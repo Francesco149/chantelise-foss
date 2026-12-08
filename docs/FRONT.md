@@ -292,9 +292,17 @@ doesn't model reviving skeletons (hp refill counts as negative progress, sword d
 before the blast); `search --hold` rejects magic kills (slot leaves the pool); `pool obj` lists stones on the void floor at y −157.7 (stage
 deathheight −50: use it, not −500); `walk` default tol 1 stalls by rails.
 
-★ **Next: tool — mesh height map for `nav`** (the gap every leg since 10 hit), then **leg 14: Aeolian Wyvern** (from `leg-13-tempest`, hp
-47 / 52, 0 stones: stones only from sword hits (adds types 7 / 8 at arrival?); weak earth / yellow; horns first → hidden reveal) → Chapter
-end → town save = new chain point (the trace is 119k f, ~2 min per replay).
+**Mesh floors + mesh-guided nav done** (2026-12-08): `tools/drive/mesh.py` = retail's own `.x` reader + floor query (`docs/findings/map-collision.md`;
+357,777 standing ticks / 26 maps, 0 misses; maps 8, 15, 22, 29–44 not yet visited); `rd floor`, `rd heightmap [--level] [--png]`; `rd nav`
+plans on a level-aware walk graph (1-unit cells × standable levels; walk / drop / jump edges from measured motion: jump vy0 0.63, apex +3.9)
+and follows it (steer, search per failed segment, block + replan). Map 27 entry → x 20..30 column 1180 t / 3.5 s (old: 100 s time-out on the
+wrong level; orchestrator re-ran it: identical); map 25 lower → north deck 25 s (old time-out). Open: walls / side collision unported
+(play teaches them: 10–30 s of replans on a first run); fight / chase still start with a straight `walk(x, z)` — next: plan with
+`to_y = a_y`, `Walk(max_drop=…)`, "no route" = unreachable.
+
+★ **Next: leg 14: Aeolian Wyvern** (from `leg-13-tempest`, Mountain Summit entered, hp 47 / 52, 0 stones: stones only from sword hits
+(arrival actors types 7 / 8, 160 hp); weak earth / yellow; horns first → hidden reveal (Soul Pendant?)) → Chapter end → town save = new
+chain point (the trace is 119k f, ~2 min per replay).
 
 (Leg 1 task as briefed, for history:) task `tools/drive/tasks/leg-01-plains.md` (`docs/game/walkthrough.md` §0 + Ch1 town): file the meadow tutorial → Tutorials 1–3 → first
 town as a scenario chain. Still open for it: a default `rd search` cell for the field (`(int(px//4), int(pz//4),
