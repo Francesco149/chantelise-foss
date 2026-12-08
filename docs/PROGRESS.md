@@ -357,3 +357,7 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
 - Evidence (wine headless, 27 scenarios, 2,757,314 frames): `rhost shadow: scene 4,586 / audio 4,586 full-state compares (@600; 27 skipped:
   nested / thread-creating) / 27 scenarios, 0 divergences; replace: corpus --check --hybrid 27/27 PASS` (13 hooks replaced: scene + audio
   2,757,314 calls each, loader_scene 255, loader_event 260, loader_map 169); `--verify` 27/27 PASS.
+- Re-survey after batch 1 (27 scenarios, wine headless, 13 hooks replaced): 1,143 retail fns reached (547,773 bytes; game code 662),
+  **frontier 50** (the new gates' callees; top by size: title `0x47c650`, field tick `0x440890`, `0x460750`, `0x437740`, render
+  `0x45a180`, `0x4064a0`, `0x4612c0`, SE play `0x47c1e0`, …; CRT `start`). Two entries list a `port` caller kind (`0x437690`,
+  `0x4405d0`) though no port code calls them directly: check the survey's caller classification before trusting the kind.

@@ -82,7 +82,8 @@ call gates (`tools/rhost/README.md` "Port hooks"), `rhost.py corpus --check --ve
 
 **Standalone loop batch 1** (2026-12-08 (2)): scene update `0x459170`, audio update `0x47b790`, loader entries `0x458880` / `0x4589b0` /
 `0x458960` ported; hybrid 27/27 + verify 27/27 (0 divergences) → `PROGRESS.md`. The logic step now runs no retail code of its own: its
-frontier moves to the scene / audio gates' callees (re-survey).
+frontier moves to the scene / audio gates' callees: re-survey → 1,143 reached, **frontier 50** (worklist.tsv; `port` caller kind on
+`0x437690` / `0x4405d0` looks misclassified: check).
 
 ★ **Next: the standalone port loop** (plan "Then the loop"): port down `$CHF_EPHE/standalone/worklist.tsv` (whole corpus 2026-12-08:
 1,148 retail fns reached, 666 game code; frontier 7 before batch 1: `0x47b790` `0x459170` `0x45a180` `start` + 3 loader thread entries; batch 1 took 5 of them),
