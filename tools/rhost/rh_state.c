@@ -213,55 +213,67 @@ int rh_state_dump(const char *path)
     return 0;
 }
 
-/* ---- shadow execution: retail fn and port fn on the identical state ----
- * snapshot(state + allocator metadata) → retail → save → restore → port →
- * compare. Retail's result stays authoritative (restored when they differ).
- * External effects (D3D/file calls) inside the function run twice — use for
- * sim/logic functions. Never while a retail worker thread is live (caller gates). */
+/* Full-state shadow, split for the hook trampoline (rh_hooks.c): rh_fs_pre before retail's call, rh_fs_post after it:
+ * save retail's outcome → restore the pre-state → run the port → compare every dword of .data + the arena → retail's
+ * outcome restored either way (it stays authoritative). External effects (D3D / file calls) inside the function run
+ * twice: use on sim / logic functions. Not reentrant (one live snapshot). */
 static uint8_t *g_pre, *g_ret; static size_t g_cap;
-int rh_shadow(uint32_t va, const char *name, void (*port)(void), char *why, size_t whyn)
+static uint32_t g_fs_r[MAXR][2]; static int g_fs_n, g_fs_live; static void *g_fs_meta; static uint16_t g_fs_cw;
+#define FS_COPY_OUT(buf) { size_t o = 0; for (int i = 0; i < g_fs_n; i++) { size_t l = g_fs_r[i][1] - g_fs_r[i][0]; memcpy((buf) + o, (void *)(uintptr_t)g_fs_r[i][0], l); o += l; } }
+#define FS_COPY_IN(buf)  { size_t o = 0; for (int i = 0; i < g_fs_n; i++) { size_t l = g_fs_r[i][1] - g_fs_r[i][0]; memcpy((void *)(uintptr_t)g_fs_r[i][0], (buf) + o, l); o += l; } }
+int rh_fs_pre(void)
 {
-    static uint32_t r[MAXR][2], r2[MAXR][2];
-    int n = state_ranges(r);
+    if (g_fs_live) return 0;
+    g_fs_n = state_ranges(g_fs_r);
     size_t tot = 0;
-    for (int i = 0; i < n; i++) tot += r[i][1] - r[i][0];
+    for (int i = 0; i < g_fs_n; i++) tot += g_fs_r[i][1] - g_fs_r[i][0];
     if (tot > g_cap) { free(g_pre); free(g_ret); g_cap = tot + (16u << 20); g_pre = malloc(g_cap); g_ret = malloc(g_cap); }
-    #define COPY_OUT(buf) { size_t o = 0; for (int i = 0; i < n; i++) { size_t l = r[i][1] - r[i][0]; memcpy((buf) + o, (void *)(uintptr_t)r[i][0], l); o += l; } }
-    #define COPY_IN(buf)  { size_t o = 0; for (int i = 0; i < n; i++) { size_t l = r[i][1] - r[i][0]; memcpy((void *)(uintptr_t)r[i][0], (buf) + o, l); o += l; } }
-    uint16_t cw; __asm__ volatile("fnstcw %0" : "=m"(cw));
-    void *meta = rh_heap_meta_save();
-    COPY_OUT(g_pre);
-    ((void (__cdecl *)(void))(uintptr_t)va)();
+    __asm__ volatile("fnstcw %0" : "=m"(g_fs_cw));
+    g_fs_meta = rh_heap_meta_save();
+    FS_COPY_OUT(g_pre);
+    g_fs_live = 1;
+    return 1;
+}
+int rh_fs_post(void (*port)(void *), void *u, char *why, size_t whyn)
+{
+    if (!g_fs_live) { snprintf(why, whyn, "no pre-state (nested full-state shadow)"); return -1; }
+    g_fs_live = 0;
+    if (!port) { rh_heap_meta_free(g_fs_meta); snprintf(why, whyn, "dropped"); return -1; }   /* drop the snapshot, compare nothing */
+    static uint32_t r2[MAXR][2];
     int n2 = state_ranges(r2);
-    if (n2 != n || memcmp(r, r2, n * 8)) {     /* retail committed new arena pages: grow the view */
-        snprintf(why, whyn, "%s: arena commit changed during call (ranges %d->%d); not compared", name, n, n2);
-        rh_heap_meta_free(meta);
+    if (n2 != g_fs_n || memcmp(g_fs_r, r2, (size_t)g_fs_n * 8)) {     /* retail committed new arena pages: not comparable */
+        snprintf(why, whyn, "arena commit changed during the call (ranges %d->%d); not compared", g_fs_n, n2);
+        rh_heap_meta_free(g_fs_meta);
         return -1;
     }
-    COPY_OUT(g_ret);
+    FS_COPY_OUT(g_ret);
+    uint16_t cw_ret; __asm__ volatile("fnstcw %0" : "=m"(cw_ret));
     void *meta_ret = rh_heap_meta_save();
-    COPY_IN(g_pre);
-    rh_heap_meta_restore(meta);
-    __asm__ volatile("fldcw %0" : : "m"(cw));
-    if (port) port(); else ((void (__cdecl *)(void))(uintptr_t)va)();
+    FS_COPY_IN(g_pre);
+    rh_heap_meta_restore(g_fs_meta);
+    __asm__ volatile("fldcw %0" : : "m"(g_fs_cw));
+    port(u);
+    uint16_t cw_port; __asm__ volatile("fnstcw %0" : "=m"(cw_port));
     long diff = 0; uint32_t first = 0, fv_r = 0, fv_p = 0;
     size_t o = 0;
-    for (int i = 0; i < n; i++) {
-        size_t l = r[i][1] - r[i][0];
-        const uint32_t *a = (const uint32_t *)(g_ret + o), *b = (const uint32_t *)(uintptr_t)r[i][0];
+    for (int i = 0; i < g_fs_n; i++) {
+        size_t l = g_fs_r[i][1] - g_fs_r[i][0];
+        const uint32_t *a = (const uint32_t *)(g_ret + o), *b = (const uint32_t *)(uintptr_t)g_fs_r[i][0];
         if (memcmp(a, b, l))
             for (size_t k = 0; k < l / 4; k++)
-                if (a[k] != b[k]) { if (!diff++) { first = r[i][0] + (uint32_t)k * 4; fv_r = a[k]; fv_p = b[k]; } }
+                if (a[k] != b[k]) { if (!diff++) { first = g_fs_r[i][0] + (uint32_t)k * 4; fv_r = a[k]; fv_p = b[k]; } }
         o += l;
     }
     if (diff) {
-        COPY_IN(g_ret);
-        snprintf(why, whyn, "%s: %ld dwords differ; first %08x retail=%08x port=%08x", name, diff, first, fv_r, fv_p);
+        FS_COPY_IN(g_ret);
+        snprintf(why, whyn, "%ld dwords differ; first %08x retail=%08x port=%08x", diff, first, fv_r, fv_p);
+    } else if (cw_port != cw_ret) {
+        diff = 1; snprintf(why, whyn, "x87 control word retail=%04x port=%04x", cw_ret, cw_port);
     }
     rh_heap_meta_restore(meta_ret);   /* retail's allocator view stays authoritative either way */
-    __asm__ volatile("fldcw %0" : : "m"(cw));
-    rh_heap_meta_free(meta); rh_heap_meta_free(meta_ret);
+    __asm__ volatile("fldcw %0" : : "m"(cw_ret));
+    rh_heap_meta_free(g_fs_meta); rh_heap_meta_free(meta_ret);
     return diff ? 1 : 0;
-    #undef COPY_OUT
-    #undef COPY_IN
 }
+#undef FS_COPY_OUT
+#undef FS_COPY_IN

@@ -1,0 +1,18 @@
+# Host tests of the port's pure functions: native gcc, ASan + UBSan, no retail image (src/retail_data.h host form).
+#   make -C tests/host run
+CC      ?= gcc
+CFLAGS  := -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -fsanitize=address,undefined -fno-sanitize-recover=all -I../../src
+SRC     := ../../src
+PORT    := $(SRC)/crt.c $(SRC)/rng.c
+B       := ../../build/host-tests
+TESTS   := $(patsubst %.c,$(B)/%,$(wildcard test_*.c))
+
+.PHONY: all run clean
+all: $(TESTS)
+$(B)/test_%: test_%.c $(PORT) check.h
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -o $@ $< $(PORT) -lm
+run: all
+	@set -e; for t in $(TESTS); do $$t; done; echo "host tests: all passed"
+clean:
+	rm -rf $(B)

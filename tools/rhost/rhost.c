@@ -71,6 +71,7 @@ void rh_log_flush(void) { if (g_logf) fflush(g_logf); fflush(stdout); }
 void rh_fatal(const char *fmt, ...)
 {
     char b[512]; va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
+    if (rh_sa_counting) rh_sa_report();
     rh_log("FATAL %s\nRESULT status=fatal frame=%u\n", b, g_frame);
     rh_log_flush();
     ExitProcess(3);
@@ -125,9 +126,18 @@ void iat_override(const char *name, void *fn)
 }
 int iat_try(const char *name, void *fn) { uint32_t *s = iat_slot(name); if (s) *s = (uint32_t)(uintptr_t)fn; return s != NULL; }
 void *iat_lookup(const char *name) { uint32_t *s = iat_slot(name); return s ? (void *)(uintptr_t)*s : NULL; }
+/* every redirect is recorded (va → hook), call sites found or not: a port's retail call gate calls what a retail call to va
+ * would reach (rhost's own hooks: the scripted pad poll; a hook's stub) — in the standalone too, where no call site exists */
+static struct { uint32_t va; void *hook; } g_redir[256]; static int g_nredir;
+void *rh_redirect_target(uint32_t va)
+{
+    for (int i = g_nredir - 1; i >= 0; i--) if (g_redir[i].va == va) return g_redir[i].hook;
+    return NULL;
+}
 int redirect_calls(uint32_t va, void *hook)
 {
     int n = 0;
+    if (g_nredir < 256) { g_redir[g_nredir].va = va; g_redir[g_nredir++].hook = hook; } else rh_fatal("redirect_calls: more than 256 redirected VAs");
     for (uint8_t *p = (uint8_t *)RT_TEXT_LO, *e = p + RT_TEXT_SZ - 5; p < e; p++) {
         if (*p != 0xE8) continue;
         uint32_t tgt = (uint32_t)(uintptr_t)p + 5 + *(int32_t *)(p + 1);
@@ -785,6 +795,7 @@ static void finish(const char *why)
     prof_dump();
     if (g_ww_log) { fflush(g_ww_log); rh_log("watch-write: %ld writes logged\n", g_ww_lines); }
     rh_hooks_report();
+    rh_sa_report();
     rh_dev_report();
     if (is_dump_frame(0xffffffffu)) dump_now("end");
     for (int i = 0; i < O.n_shot; i++) if (O.shot_at[i] == 0xffffffffu) rh_shot("end");
@@ -841,7 +852,7 @@ static void usage(void)
 {
     fprintf(stderr, "usage: rhost --exe RETAIL --game DIR --run DIR [--frames N] [--seed S|--no-seed] [--trace F|--masks F]\n"
                     "  [--flatten F] [--record F] [--realtime] [--dump-at F[,F|end]] [--hash-every N] [--fb-hash] [--audible] [--log-every N]\n"
-                    "  [--hook SPEC] [--coverage F] [--d3d-proxy DLL --cap FROM:COUNT] [--stall-ms N] [--tail N]\n"
+                    "  [--hook SPEC] [--coverage F] [--standalone | --standalone-survey --funcs F [--survey-cap N]] [--d3d-proxy DLL --cap FROM:COUNT] [--stall-ms N] [--tail N]\n"
                     "  [--no-vtime] [--no-defer] [--no-arena] [--no-overlay] [--log-anchors] [--log-files] [--log-heap]\n"
                     "  [--watch-write VA[,VA..] --watch-exec VA[,VA..] (<= 4 in all) [--ww-frames FROM:TO]]\n"
                     "  [--cut] [--preamble CODE[:BANK[:TOGGLE]]] [--turbo] [--tick-hash VA:LEN[,..]] [--tick-hash-vas VA[,..]]\n");
@@ -849,7 +860,7 @@ static void usage(void)
 }
 static void parse(int argc, char **argv)
 {
-    O.seed = 19937; O.has_seed = 1; O.tail = 300; O.log_every = 100; O.frames = 0; O.stall_frames = 20000;
+    O.seed = 19937; O.has_seed = 1; O.tail = 300; O.survey_cap = 1000; O.log_every = 100; O.frames = 0; O.stall_frames = 20000;
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i];
         #define ARG() (i + 1 < argc ? argv[++i] : (usage(), (char *)0))
@@ -916,6 +927,10 @@ static void parse(int argc, char **argv)
         else if (!strcmp(a, "--stall-frames")) O.stall_frames = strtoul(ARG(), 0, 0);
         else if (!strcmp(a, "--hook")) O.hooks = ARG();
         else if (!strcmp(a, "--coverage")) O.coverage = ARG();
+        else if (!strcmp(a, "--standalone")) O.standalone = 1;
+        else if (!strcmp(a, "--standalone-survey")) O.survey = 1;
+        else if (!strcmp(a, "--funcs")) O.funcs = ARG();
+        else if (!strcmp(a, "--survey-cap")) O.survey_cap = strtoul(ARG(), 0, 0);
         else if (!strcmp(a, "--watch-write")) {   /* up to 4 dword VAs: log every write (x86 debug registers) */
             char b[128]; snprintf(b, sizeof b, "%s", ARG());
             for (char *t = strtok(b, ","); t && g_ww_n < 4; t = strtok(NULL, ",")) g_ww_va[g_ww_n++] = strtoul(t, 0, 16) & ~3u;
@@ -1007,7 +1022,8 @@ int main(int argc, char **argv)
     char exe_abs[MAX_PATH]; GetFullPathNameA(O.exe, sizeof exe_abs, exe_abs, NULL);
     if (!SetCurrentDirectoryA(g_gamedir_abs)) rh_fatal("cannot cd to %s", g_gamedir_abs);
     retail_image_t img;
-    if (retail_map(exe_abs, &img, 1)) rh_fatal("map %s failed", exe_abs);
+    if (O.standalone && O.survey) rh_fatal("--standalone and --standalone-survey exclude each other");
+    if (retail_map(exe_abs, &img, 1, O.standalone)) rh_fatal("map %s failed", exe_abs);
     rh_log("rhost: mapped %s (imports %d resolved, %d stubbed) entry=%08x\n", exe_abs, img.n_imports_resolved, img.n_imports_stubbed, img.entry);
     iat_override("GetModuleHandleA", my_GetModuleHandleA);
     iat_override("EnumWindows", my_EnumWindows);
@@ -1047,8 +1063,9 @@ int main(int argc, char **argv)
     if (!O.no_pin) rh_pin_install();                 /* CPUID / OS / registry / metrics / GetProcAddress / display mode */
     rh_snap_install();                               /* last of the IAT layers: touch-before-kernel-write wrappers */
     host_stack_init();
+    /* the engine's call sites rhost owns (the standalone has no retail code: the port's own loop must take them over) */
     int nc = redirect_calls(VA_CLOCK, hook_clock), nt = redirect_calls(VA_TICK, hook_tick_entry), ni = redirect_calls(VA_INPUT, hook_input);
-    if (nc != 3 || nt != 1 || ni != 1) rh_fatal("engine call sites clock=%d tick=%d input=%d (want 3/1/1)", nc, nt, ni);
+    if (!O.standalone && (nc != 3 || nt != 1 || ni != 1)) rh_fatal("engine call sites clock=%d tick=%d input=%d (want 3/1/1)", nc, nt, ni);
     load_volatile();
     g_main_tid = GetCurrentThreadId();
     if (O.log_sbh) {
@@ -1069,6 +1086,7 @@ int main(int argc, char **argv)
     if (O.d3d_proxy) d3d_proxy_install();
     if (O.d3d_probe) rh_d3dprobe_install();
     if (O.profile) prof_install();
+    if (O.standalone || O.survey) rh_sa_install(exe_abs, &img);   /* last patch: seal + audit + the trap / the survey's traps */
     rh_log("rhost: det vtime=%d defer=%d arena=%d overlay=%d pin=%d seed=%s%u frames<=%u realtime=%d\n",
            !O.no_vtime, !O.no_defer, !O.no_arena, !O.no_overlay, !O.no_pin, O.has_seed ? "" : "none/", O.seed, O.frames, O.realtime);
     call_on_stack((void *)(uintptr_t)img.entry, NULL, MAIN_STACK_LO, MAIN_STACK_HI);   /* WinMainCRTStartup: never returns */

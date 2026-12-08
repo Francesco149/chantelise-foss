@@ -18,11 +18,15 @@
 #define RETAIL_HOLE_DEFINE \
     __attribute__((aligned(4096))) char g_retail_hole[0xbd00000];   /* covers 0x400000..RT_IMG_HI (0xbe8b000) above the host image */
 
+#define RETAIL_MAX_RANGES 16
+typedef struct { char name[9]; uint32_t va, len, ch; int copied; } retail_range_t;
+#define RETAIL_SEC_CODE(ch) (((ch) & (IMAGE_SCN_CNT_CODE | IMAGE_SCN_MEM_EXECUTE)) != 0)
 typedef struct {
     uint8_t *base;
     uint32_t size;
     uint32_t entry;
     int n_imports_resolved, n_imports_stubbed;
+    retail_range_t r[RETAIL_MAX_RANGES]; int nr;   /* each section: copied, or not (a data-only map's code) */
 } retail_image_t;
 
 /* Any import we could not resolve lands here: crash loudly with the slot. */
@@ -32,7 +36,8 @@ static void __cdecl retail_unresolved_import(void)
     ExitProcess(99);
 }
 
-static int retail_map(const char *path, retail_image_t *out, int resolve_imports)
+/* data_only (--standalone): no code section is copied; the code range is INT3 (0xCC) */
+static int retail_map(const char *path, retail_image_t *out, int resolve_imports, int data_only)
 {
     FILE *f = fopen(path, "rb");
     if (!f) { fprintf(stderr, "open %s failed\n", path); return -1; }
@@ -61,9 +66,18 @@ static int retail_map(const char *path, retail_image_t *out, int resolve_imports
     }
     memcpy(base, file, nt->OptionalHeader.SizeOfHeaders);
     IMAGE_SECTION_HEADER *sec = IMAGE_FIRST_SECTION(nt);
+    out->nr = 0;
     for (int i = 0; i < nt->FileHeader.NumberOfSections; i++) {
         uint32_t raw = sec[i].SizeOfRawData;
         if (raw > sec[i].Misc.VirtualSize && sec[i].Misc.VirtualSize) raw = sec[i].Misc.VirtualSize;
+        int code = RETAIL_SEC_CODE(sec[i].Characteristics);
+        if (out->nr < RETAIL_MAX_RANGES) {
+            retail_range_t *r = &out->r[out->nr++];
+            memcpy(r->name, sec[i].Name, 8); r->name[8] = 0;
+            r->va = ib + sec[i].VirtualAddress; r->len = sec[i].Misc.VirtualSize ? sec[i].Misc.VirtualSize : raw; r->ch = sec[i].Characteristics;
+            r->copied = !(data_only && code);
+        }
+        if (data_only && code) { memset(base + sec[i].VirtualAddress, 0xCC, sec[i].Misc.VirtualSize ? sec[i].Misc.VirtualSize : raw); continue; }
         if (raw) memcpy(base + sec[i].VirtualAddress, file + sec[i].PointerToRawData, raw);
     }
     out->n_imports_resolved = out->n_imports_stubbed = 0;

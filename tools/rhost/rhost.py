@@ -11,6 +11,8 @@ with the port). README.md is the reference.
   python3 tools/rhost/rhost.py det SCEN|boot [-n 3] [--frames N] [--calibrate] [--target win|wine]
   python3 tools/rhost/rhost.py headless-check SCEN|boot   # Windows: --headless state_sem == real devices
   python3 tools/rhost/rhost.py corpus --bless|--check [--only RE] [--target win|wine] [--headless]   # end state + sem series (+ fb chain on real devices) vs tests/scenarios/S/expected.TARGET[-headless].json
+  python3 tools/rhost/rhost.py corpus --check --hybrid|--verify [...]   # the port gates: HYBRID_HOOKS replaced / VERIFY_HOOKS shadowed, vs the pure blessing
+  python3 tools/rhost/rhost.py standalone-survey [SCEN..|--only RE] [--target wine --headless]   # the standalone's worklist → $CHF_EPHE/standalone/worklist.tsv
   python3 tools/rhost/rhost.py diff A.rhs B.rhs           # classify two state dumps (rhs.py)
   python3 tools/rhost/rhost.py prune [--hours 12]         # drop old Windows run dirs
 
@@ -53,7 +55,9 @@ INI = os.path.join(HERE, "chante.ini")
 WIN_MIN_FREE_GB = float(os.environ.get("RHOST_WIN_MIN_FREE_GB", "30"))
 SSH_NOISE = re.compile(r"post-quantum|pq\.html|may need to be upgraded|store now, decrypt later")
 SSH_TRANSIENT = re.compile(r"(?i)connection (reset|closed|refused|timed out)|kex_exchange|banner exchange|broken pipe")
-SRCS = [os.path.join(HERE, f) for f in sorted(os.listdir(HERE)) if f.endswith((".c", ".h", ".sh"))]
+PORT_SRC = os.path.join(ROOT, "src")
+SRCS = [os.path.join(HERE, f) for f in sorted(os.listdir(HERE)) if f.endswith((".c", ".h", ".sh"))] + \
+       [os.path.join(PORT_SRC, f) for f in sorted(os.listdir(PORT_SRC)) if f.endswith((".c", ".h"))]
 
 
 def sh(cmd, check=True):
@@ -318,6 +322,8 @@ def prep_run(rdir, trace, save):
     if trace:
         shutil.copy(trace, os.path.join(rdir, "trace.jsonl"))
         inputs = ["--trace", "trace.jsonl"]
+    if FUNCS_FOR_RUNS[0]:   # the standalone survey: IDA's entries, read from the run dir (--funcs funcs.txt)
+        shutil.copy(FUNCS_FOR_RUNS[0], os.path.join(rdir, "funcs.txt"))
     return inputs
 
 
@@ -793,10 +799,78 @@ def corpus_compare(exp, got):
     return out
 
 
+FUNCS_FOR_RUNS = [None]   # set by the survey: prep_run copies it into each run dir
+
+
+def ida_funcs():
+    return os.path.join(EPHE, "decompiled-ida", "steam", "functions_ida.tsv")
+
+
+def write_funcs_txt():
+    """IDA's function entries as rhost's --funcs file ("va size")"""
+    out = os.path.join(EPHE, "standalone", "funcs.txt")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w") as f:
+        for line in open(ida_funcs()).readlines()[1:]:
+            c = line.split("\t")
+            f.write(f"{c[0]} {c[1]}\n")
+    return out
+
+
+def load_ida_names():
+    names = {}
+    for line in open(ida_funcs()).readlines()[1:]:
+        c = line.rstrip("\n").split("\t")
+        names[int(c[0], 16)] = (c[2], int(c[1] or 0), c[3] == "1")
+    return names
+
+
+def port_cited():
+    """retail VAs the port cites as FUN_00xxxxxx (ported) in src/"""
+    cited = set()
+    for fn in os.listdir(PORT_SRC):
+        if fn.endswith((".c", ".h")):
+            cited |= {int(m, 16) for m in re.findall(r"FUN_([0-9a-fA-F]{8})", open(os.path.join(PORT_SRC, fn), errors="replace").read())}
+    return cited
+
+
+# Port hooks (rh_hooks.c). VERIFY: shadowed (name → every Nth call compared; full-state shadows are sampled). HYBRID: replaced.
+VERIFY_HOOKS = {"rand": 1, "rand01": 1, "step": 600, "pace_acc": 1, "pace_mark": 1, "load_meter": 1, "dbg_text_put": 1}
+HYBRID_HOOKS = ["rand", "rand01", "step", "pacer", "pace_acc", "pace_mark", "load_meter", "dbg_text_put"]
+
+
+def hook_results(logs):
+    """sum the hook-result lines of several rhost.logs: {(mode, name): {calls, diverge, skipped, compared, first}}"""
+    tot = {}
+    for log in logs:
+        if not os.path.exists(log):
+            continue
+        for line in open(log, errors="replace"):
+            m = re.match(r"hook-result (shadow|replace) (\S+) (.*)", line)
+            if not m:
+                continue
+            kv = dict(re.findall(r"(\w+)=(\d+)", m.group(3).split(" first: ")[0]))
+            t = tot.setdefault((m.group(1), m.group(2)), {"calls": 0, "diverge": 0, "skipped": 0, "compared": 0, "first": ""})
+            for k in ("calls", "diverge", "skipped", "compared"):
+                t[k] += int(kv.get(k, 0))
+            if " first: " in line and not t["first"]:
+                t["first"] = f"{os.path.basename(os.path.dirname(log))} " + line.split(" first: ", 1)[1].strip()
+    return tot
+
+
 def cmd_corpus(a):
     names = corpus_scenarios(a.only)
     if not names:
         print("corpus: no scenarios"); return 1
+    if (a.hybrid or a.verify) and a.bless:
+        print("corpus: --hybrid / --verify check against the pure blessing (no --bless)"); return 2
+    specs = []
+    if a.hybrid:
+        specs += [f"replace:{n}" for n in HYBRID_HOOKS]
+    if a.verify:
+        specs += [f"shadow:{n}" + (f"@{e}" if e > 1 else "") for n, e in VERIFY_HOOKS.items() if not (a.hybrid and n in HYBRID_HOOKS)]
+    if specs:
+        a.hook = ",".join(([a.hook] if a.hook else []) + specs)
     a.hash_every = SERIES_EVERY
     if not a.headless:
         a.extra = ((a.extra or "") + " --fb-hash").strip()
@@ -836,9 +910,77 @@ def cmd_corpus(a):
             print(f"FAIL  {head}: " + "; ".join(diffs))
         else:
             print(f"PASS  {head}: end + {len(exp.get('sem_series', {}))} sem + {len(exp.get('fb_series', {}))} fb samples")
-    verb = "BLESS" if a.bless else "CHECK"
-    print(f"CORPUS {verb} {kind}: {len(runs) - bad}/{len(runs)} {'ok' if a.bless else 'PASS'}")
+    hr = hook_results([os.path.join(bdir, n, "rhost.log") for n, _, _ in runs])
+    for (mode, name), t in sorted(hr.items()):
+        if mode == "shadow":
+            if t["diverge"]:
+                bad += 1
+            print(f"HOOK  shadow {name}: {t['calls']} calls, {t['compared']} compared, {t['diverge']} diverge, {t['skipped']} skipped"
+                  + (f"; first: {t['first']}" if t["first"] else ""))
+        else:
+            print(f"HOOK  replace {name}: {t['calls']} calls")
+    verb = "BLESS" if a.bless else "CHECK" + (" --hybrid" if a.hybrid else "") + (" --verify" if a.verify else "")
+    print(f"CORPUS {verb} {kind}: {len(runs) - bad}/{len(runs)} {'ok' if a.bless else 'PASS'}" if not hr or not any(
+        m == "shadow" and t["diverge"] for (m, _), t in hr.items()) else f"CORPUS {verb} {kind}: shadow divergences")
     return 0 if not bad else 1
+
+
+def cmd_survey(a):
+    """the standalone's worklist: every scenario runs hybrid (HYBRID_HOOKS replaced) under --standalone-survey; each unhooked
+    retail entry reached is counted with its callers' kinds; aggregated over the kept runs → $CHF_EPHE/standalone/worklist.tsv"""
+    keep = os.path.join(EPHE, "standalone", "runs")
+    os.makedirs(keep, exist_ok=True)
+    if not a.aggregate_only:
+        names = a.scenarios or corpus_scenarios(a.only)
+        FUNCS_FOR_RUNS[0] = write_funcs_txt()
+        a.hook = ",".join(f"replace:{n}" for n in HYBRID_HOOKS)
+        a.extra = ((a.extra or "") + f" --standalone-survey --funcs funcs.txt --survey-cap {a.survey_cap}").strip()
+        a.jobs = max(a.jobs, min(len(names), 6))
+        runs = [(n,) + tuple(scenario_inputs(n)) for n in names]
+        bdir, res = run_batch(a, runs, f"survey-{a.target}{'-headless' if a.headless else ''}", ("rhost.log", "survey.txt"))
+        for n in names:
+            src = os.path.join(bdir, n, "survey.txt")
+            st = (res.get(n) or {}).get("status")
+            print(f"{n}: {st} " + (f"survey {sum(1 for l in open(src) if not l.startswith('#'))} entries" if os.path.exists(src) else "no survey.txt"))
+            if os.path.exists(src):
+                os.makedirs(os.path.join(keep, n), exist_ok=True)
+                shutil.copy(src, os.path.join(keep, n, "survey.txt"))
+    names_ida, cited = load_ida_names(), port_cited()
+    agg = {}
+    for n in sorted(os.listdir(keep)):
+        p = os.path.join(keep, n, "survey.txt")
+        if not os.path.exists(p):
+            continue
+        for line in open(p):
+            if line.startswith("#"):
+                continue
+            va, cnt, first, kinds, ret, ret_r, ret_p = line.split()
+            va = int(va, 16)
+            g = agg.setdefault(va, {"n": 0, "scen": set(), "kinds": set(), "first": None, "ret_r": 0, "ret_p": 0})
+            g["n"] += int(cnt); g["scen"].add(n); g["kinds"] |= set(kinds.split(","))
+            if g["first"] is None:
+                g["first"] = f"{n}@f{first}"
+            g["ret_r"] = g["ret_r"] or int(ret_r, 16); g["ret_p"] = g["ret_p"] or int(ret_p, 16)
+    def rank(item):
+        va, g = item
+        frontier = bool(g["kinds"] & {"port", "gate"})
+        return (not frontier, -len(g["scen"]), -names_ida.get(va, ("", 0, False))[1])
+    out = os.path.join(EPHE, "standalone", "worklist.tsv")
+    rows = sorted(agg.items(), key=rank)
+    with open(out, "w") as f:
+        f.write("va\tname\tsize\tflirt_lib\tcited\tkinds\tentries\tscenarios\tfirst\tret_retail\tret_port\n")
+        for va, g in rows:
+            nm, sz, lib = names_ida.get(va, ("?", 0, False))
+            f.write(f"{va:08x}\t{nm}\t{sz}\t{int(lib)}\t{int(va in cited)}\t{','.join(sorted(g['kinds']))}\t{g['n']}\t{len(g['scen'])}\t"
+                    f"{g['first']}\t{g['ret_r']:08x}\t{g['ret_p']:08x}\n")
+    tot = sum(names_ida.get(va, ("", 0, False))[1] for va in agg)
+    game = [va for va in agg if va < 0x478c50]
+    print(f"worklist: {len(agg)} retail functions reached ({tot} bytes; game code < 0x478c50: {len(game)}), "
+          f"{sum(1 for _, g in rows if g['kinds'] & {'port', 'gate'})} on the frontier → {out}")
+    for va, g in rows[:a.top]:
+        nm, sz, lib = names_ida.get(va, ("?", 0, False))
+        print(f"  {va:08x} {nm:32s} {sz:6d}B {','.join(sorted(g['kinds'])):18s} scen {len(g['scen']):2d} entries {g['n']}")
+    return 0
 
 
 def cmd_diff(a):
@@ -865,6 +1007,8 @@ def main():
             g = p.add_mutually_exclusive_group(required=True)
             g.add_argument("--bless", action="store_true", help="write tests/scenarios/S/expected.TARGET[-headless].json")
             g.add_argument("--check", action="store_true", help="compare with the blessed file")
+            p.add_argument("--hybrid", action="store_true", help="with HYBRID_HOOKS replaced (port instead of retail): must equal pure")
+            p.add_argument("--verify", action="store_true", help="with VERIFY_HOOKS shadowed: 0 divergences + end state = pure")
         else:
             p.add_argument("scenario")
         p.add_argument("--target", choices=["win", "wine"], default=os.environ.get("RHOST_TARGET", "win"))
@@ -885,6 +1029,20 @@ def main():
             p.add_argument("--keep-dumps", action="store_true")
             p.add_argument("--global", dest="global_list", action="store_true", help="--calibrate into the global volatile.txt")
         p.set_defaults(fn=fn)
+    p = sp.add_parser("standalone-survey", help="the standalone's worklist (hybrid runs, every unhooked retail entry counted)")
+    p.add_argument("scenarios", nargs="*")
+    p.add_argument("--only", help="regex over scenario names")
+    p.add_argument("--target", choices=["win", "wine"], default=os.environ.get("RHOST_TARGET", "win"))
+    p.add_argument("--headless", action="store_true")
+    p.add_argument("--survey-cap", type=int, default=1000)
+    p.add_argument("--aggregate-only", action="store_true", help="re-rank the kept runs, run nothing")
+    p.add_argument("--top", type=int, default=25)
+    for k, v in (("frames", None), ("dump_at", None), ("hash_every", None), ("shot_at", None), ("hook", None), ("seed", None),
+                 ("show", False), ("extra", None)):
+        p.set_defaults(**{k: v})
+    p.add_argument("-j", "--jobs", type=int, default=1)
+    p.add_argument("--wine-timeout", type=int, default=3600)
+    p.set_defaults(fn=cmd_survey)
     p = sp.add_parser("diff"); p.add_argument("a"); p.add_argument("b"); p.add_argument("--show", type=int, default=40)
     p.set_defaults(fn=cmd_diff)
     p = sp.add_parser("prune"); p.add_argument("--hours", type=float, default=12); p.set_defaults(fn=cmd_prune)

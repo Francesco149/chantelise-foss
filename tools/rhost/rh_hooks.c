@@ -1,82 +1,446 @@
-/* rh_hooks.c — hook table: retail function VA → OFF | SHADOW | REPLACE (port code).
- * Forked from openrecet's (Recettear port rows dropped; Chantelise has no port yet).
+/* rh_hooks.c — port functions (src/) vs retail on IDENTICAL state, inside the running game.
+ * Trampoline + gates forked from DioramaEngine's rh_hooks.c (2026-12-08); its README "Hooks" is the long-form reference.
  *
- *   --hook shadow:step
+ *   --hook shadow:NAME[@N]   retail runs (authoritative); the port re-runs on the pre-state, every Nth call is compared
+ *   --hook replace:NAME      the port runs INSTEAD of retail (hybrid)
+ * Hooks rewrite every direct E8 call to the row's VA (a name may own several rows: copies / thunks). A port function never
+ * calls its own retail VA. Add a function = pre / post / rep + one row (+ rhost.py VERIFY_HOOKS / HYBRID_HOOKS).
+ * Report lines (rhost.py verify / corpus parse them):
+ *   hook-result shadow NAME calls=C diverge=D skipped=S compared=K [first: ...]
+ *   hook-result replace NAME calls=C
  *
- * Kinds of registry entry:
- *   RET   pure-ish function: returns a value, reads globals, may write a few listed
- *         state words. SHADOW = run retail, roll back the words, run the port,
- *         compare return + words, keep retail's. REPLACE = run only the port.
- *   STATE void function with arbitrary side effects: SHADOW = rh_shadow() full-state
- *         compare (snapshot .data + heap arena); port NULL ⇒ retail vs retail
- *         (determinism self-check). Skipped while a retail worker thread is live.
- * Every hook is a direct-call-site rewrite (redirect_calls); retail stays callable
- * at its VA. A port function must never call its own retail VA.
- * Add a port function = one wrapper + one table row (CLAUDE.md porting loop step 3). */
+ * STACK-NEUTRAL TRAMPOLINE (DE): retail reads uninitialized stack, so a hook leaves retail's stack as a direct call would.
+ * The call site jumps to a per-row entry stub that writes nothing below ESP; the common stub saves the registers, switches
+ * to the hook stack [.., HOOK_TOP) (inside the main stack reservation, below retail's live range) for hook_enter (snapshots,
+ * or the port itself in replace mode), then enters retail AT THE CALLER'S ESP with only the return slot swapped for the
+ * post stub. Post: back to the hook stack, the caller's return address put back into the (now dead) slot, hook_leave (the
+ * port on the pre-state + compare, retail's outcome restored), return with retail's EAX / ECX / EDX. Nesting: a stub
+ * entered with ESP outside retail's range [RETAIL_STACK_LO, MAIN_STACK_HI) (the hook stack, a worker's) stays there.
+ * Replace returns EAX (+ st0 for `fret`), EDX only if the port sets r_edx, else the caller's ECX / EDX.
+ *
+ * RETAIL CALL GATES (DE): a port function reaches unported retail code through one pointer per retail call site
+ * (src/app.h g_app_calls …), bound here to a gate: the callee runs on retail's stack at the ESP retail's own call would
+ * have (from the replaced function's entry ESP, pushed as a context, and retail's frame layout at that site: spdelta).
+ * The gate calls what a retail call to the callee reaches now (gate_to: rhost's own redirects — the scripted pad poll —
+ * and other hooks' stubs honoured). Hooks entered from gated code switch to just below the port's live frames. */
 #include "rhost.h"
+#include "sysapi.h"
+extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
+#include "crt.h"
+#include "rng.h"
+#include "app.h"
+#include "pacer.h"
 
-extern volatile LONG g_live_threads;
-typedef enum { OFF, SHADOW, REPLACE } mode_t_;
+typedef struct hframe hframe;
 typedef struct {
-    const char *name; uint32_t va; int is_state;
-    void *hook;                    /* call-site target */
-    mode_t_ mode; int sites;
-    long calls, mism, skipped;
-    char first[200];
+    const char *name; uint32_t va;
+    uint8_t pops;                        /* bytes the retail function pops (stdcall / thiscall args) */
+    void (*pre)(hframe *);               /* shadow: before retail runs (snapshots) */
+    void (*post)(hframe *);              /* shadow: after — the port on the pre-state, compare (NULL: replace only) */
+    void (*rep)(hframe *);               /* replace: the port instead of retail (NULL: shadow only) */
+    uint8_t fret;                        /* returns a double in st0 */
+    int mode;                            /* 0 off, 1 shadow, 2 replace */
+    uint32_t every;
+    long calls, compared, diverge, skipped; char first[256];
 } hook_t;
-
-enum { H_STEP, NH };
-static hook_t H[NH];
-static void note(hook_t *h, const char *fmt, ...)
-{
-    h->mism++;
-    char b[200]; va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
-    if (!h->first[0]) snprintf(h->first, sizeof h->first, "f%u %s", g_frame, b);
-    if (h->mism <= 20) rh_log("  DIVERGE %s f%u: %s\n", h->name, g_frame, b);
-}
-
-static void state_hook(hook_t *h)
-{
-    h->calls++;
-    if (g_live_threads) { h->skipped++; ((void (__cdecl *)(void))(uintptr_t)h->va)(); return; }
-    char why[256];
-    int r = rh_shadow(h->va, h->name, NULL, why, sizeof why);
-    if (r > 0) note(h, "%s", why); else if (r < 0) h->skipped++;
-}
-static void __cdecl hook_step(void) { state_hook(&H[H_STEP]); }
-
-static hook_t H[NH] = {
-    /* FUN_00466030: one logic step (pad poll + scene update + bgm/menu), called fps-mode+1 times per
-     * pacer tick — retail-vs-retail rh_shadow self-check of the snapshot machinery */
-    [H_STEP] = { "step", VA_STEP, 1, (void *)hook_step },
+struct hframe {
+    hook_t *h;
+    uint32_t esp, ret;                   /* ESP at entry (→ the return address), the return address */
+    uint32_t eax, ecx, edx;              /* registers at entry */
+    uint32_t a[16];                      /* stack arguments at entry */
+    uint32_t r_eax, r_edx;               /* results */
+    double r_st0;                        /* … and st0 (fret) */
+    int cmp;                             /* this call is compared */
+    uint32_t aux[8];                     /* per-hook scratch (pre → post) */
 };
+
+enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK, H_LOAD_METER, H_DBG_TEXT, H_N };
+static hook_t H[H_N];
+
+static void diverged(hook_t *h, const char *fmt, ...)
+{
+    h->diverge++;
+    if (h->diverge == 1) {
+        va_list ap; va_start(ap, fmt); vsnprintf(h->first, sizeof h->first, fmt, ap); va_end(ap);
+        rh_log("DIVERGE %s f%u: %s\n", h->name, g_frame, h->first);
+    }
+}
+
+/* ---- the trampoline ---- */
+#define HOOK_TOP 0x587f0000u             /* the main thread's hook stack grows down from here */
+#define RETAIL_STACK_LO 0x58800000u      /* retail's main-thread stack in use: [RETAIL_STACK_LO, MAIN_STACK_HI) */
+#define MAIN_STACK_HI 0x59000000u
+#define WHOOK_TOP 0x593f0000u            /* the loader workers' (serialized: DEFER) hook stack */
+#define WRETAIL_LO 0x59400000u           /* the workers' retail stack in use: [WRETAIL_LO, WORK_HI) */
+#define WORK_HI 0x59800000u
+#define A(x) ((uint32_t)(uintptr_t)(x))
+static hframe g_hf[64]; static int g_hd;
+static uint8_t g_dbg_save[80];
+static volatile uint32_t g_hook_top = HOOK_TOP;   /* lowered while a port function on the hook stack calls into retail */
+static volatile uint32_t g_whook_top = WHOOK_TOP; /* … the workers' */
+static volatile uint32_t g_e_idx, g_e_eax, g_e_ecx, g_e_edx, g_e_esp, g_e_pops, g_p_eax, g_p_ecx, g_p_edx, g_p_esp, g_jmp, g_r_ret;
+static volatile uint32_t g_post_sel;
+static volatile uint8_t g_e_fret, g_l_fret;
+static volatile double g_p_st0;
+#define TCODE_SZ 0x10000u
+static uint8_t *g_tcode, *g_tcode_lo, *g_common, *g_post, *g_post_fp;
+
+static uint32_t __cdecl __attribute__((used)) hook_enter(void)
+{
+    hook_t *h = &H[g_e_idx];
+    if (g_hd >= 64) rh_fatal("hooks: nesting deeper than 64");
+    hframe *f = &g_hf[g_hd++];
+    memset(f, 0, sizeof *f);
+    f->h = h; f->esp = g_e_esp; f->ret = G32(g_e_esp);
+    f->eax = g_e_eax; f->ecx = g_e_ecx; f->edx = g_e_edx;
+    memcpy(f->a, (const void *)(uintptr_t)(g_e_esp + 4), sizeof f->a);
+    h->calls++;
+    if (h->mode == 2) {
+        f->r_edx = f->edx;
+        h->rep(f);                       /* may call retail through gates (nested hooks reuse the g_e_ / g_p_ slots) */
+        G32(f->esp) = f->ret;            /* a gated tail call wrote its return address there */
+        g_p_eax = f->r_eax; g_p_edx = f->r_edx; g_e_pops = h->pops; g_e_esp = f->esp; g_e_ecx = f->ecx;
+        g_p_st0 = f->r_st0; g_e_fret = h->fret;
+        g_hd--;
+        return 1;
+    }
+    f->cmp = h->every <= 1 || h->calls % h->every == 0;
+    if (f->cmp && h->pre) h->pre(f);
+    g_post_sel = A(h->fret ? g_post_fp : g_post);
+    g_jmp = h->va;
+    return 0;
+}
+static uint32_t __cdecl __attribute__((used)) hook_leave(void)
+{
+    hframe fr = g_hf[--g_hd], *f = &fr;   /* a copy: a hook nested in the port's run (post) takes this slot again */
+    uint32_t peax = g_p_eax, pecx = g_p_ecx, pedx = g_p_edx, pesp = g_p_esp;
+    double pst0 = g_p_st0;
+    f->r_eax = peax; f->r_edx = pedx; f->r_st0 = pst0;
+    G32(f->esp) = f->ret;                /* the dead slot holds what a direct call leaves there */
+    if (f->cmp) { f->h->compared++; f->h->post(f); }
+    G32(f->esp) = f->ret;                /* (a port run's gated tail call) */
+    g_p_eax = peax; g_p_ecx = pecx; g_p_edx = pedx; g_p_esp = pesp; g_p_st0 = pst0;
+    g_l_fret = f->h->fret;
+    return f->ret;
+}
+static uint8_t *e8(uint8_t *p, uint8_t b) { *p = b; return p + 1; }
+static uint8_t *e32(uint8_t *p, uint32_t v) { memcpy(p, &v, 4); return p + 4; }
+#define REL(p, t) e32(p, A(t) - (A(p) + 4))
+/* ESP in retail's main range → the hook stack; in a worker's → the workers' hook stack; else (already on a hook stack, the
+ * host's) stay, 0x40 below: the post stub's own call must not land on the dead return slot hook_leave writes */
+static uint8_t *emit_switch(uint8_t *p)
+{
+    uint8_t *j1, *j2, *j3, *j4, *d1, *d2;
+    p = e8(e8(p, 0x81), 0xFC); p = e32(p, RETAIL_STACK_LO); p = e8(p, 0x72); j1 = p++;   /* cmp esp,LO; jb W */
+    p = e8(e8(p, 0x81), 0xFC); p = e32(p, MAIN_STACK_HI); p = e8(p, 0x73); j2 = p++;     /* cmp esp,HI; jae W */
+    p = e8(e8(p, 0x8B), 0x25); p = e32(p, A(&g_hook_top)); p = e8(p, 0xEB); d1 = p++;    /* mov esp,[g_hook_top]; jmp done */
+    *j1 = *j2 = 0; *j1 = (uint8_t)(p - (j1 + 1)); *j2 = (uint8_t)(p - (j2 + 1));        /* W: */
+    p = e8(e8(p, 0x81), 0xFC); p = e32(p, WRETAIL_LO); p = e8(p, 0x72); j3 = p++;        /* cmp esp,WLO; jb stay */
+    p = e8(e8(p, 0x81), 0xFC); p = e32(p, WORK_HI); p = e8(p, 0x73); j4 = p++;           /* cmp esp,WHI; jae stay */
+    p = e8(e8(p, 0x8B), 0x25); p = e32(p, A(&g_whook_top)); p = e8(p, 0xEB); d2 = p++;   /* mov esp,[g_whook_top]; jmp done */
+    *j3 = (uint8_t)(p - (j3 + 1)); *j4 = (uint8_t)(p - (j4 + 1));                       /* stay: */
+    p = e8(e8(e8(p, 0x83), 0xEC), 0x40);                                                /* sub esp,40h */
+    *d1 = (uint8_t)(p - (d1 + 1)); *d2 = (uint8_t)(p - (d2 + 1));                       /* done: */
+    return p;
+}
+static void build_common(void)
+{
+    uint8_t *p = g_tcode = g_tcode_lo = VirtualAlloc(NULL, TCODE_SZ, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
+    if (!p) rh_fatal("hooks: no code page");
+    g_common = p;                                                           /* entry: eax, idx saved by the stub */
+    p = e8(e8(p, 0x89), 0x0D); p = e32(p, A(&g_e_ecx));                     /* mov [e_ecx],ecx */
+    p = e8(e8(p, 0x89), 0x15); p = e32(p, A(&g_e_edx));                     /* mov [e_edx],edx */
+    p = e8(e8(p, 0x89), 0x25); p = e32(p, A(&g_e_esp));                     /* mov [e_esp],esp */
+    p = emit_switch(p);
+    p = e8(p, 0xE8); p = REL(p, hook_enter);                                /* call hook_enter */
+    p = e8(e8(p, 0x8B), 0x25); p = e32(p, A(&g_e_esp));                     /* mov esp,[e_esp] */
+    p = e8(e8(p, 0x85), 0xC0);                                              /* test eax,eax */
+    p = e8(p, 0x75); uint8_t *jrep = p++;                                   /* jnz replaced */
+    p = e8(p, 0xA1); p = e32(p, A(&g_post_sel));                            /* mov eax,[post_sel] */
+    p = e8(e8(e8(p, 0x89), 0x04), 0x24);                                    /* mov [esp],eax */
+    p = e8(e8(p, 0x8B), 0x0D); p = e32(p, A(&g_e_ecx));                     /* mov ecx,[e_ecx] */
+    p = e8(e8(p, 0x8B), 0x15); p = e32(p, A(&g_e_edx));                     /* mov edx,[e_edx] */
+    p = e8(p, 0xA1); p = e32(p, A(&g_e_eax));                               /* mov eax,[e_eax] */
+    p = e8(e8(p, 0xFF), 0x25); p = e32(p, A(&g_jmp));                       /* jmp [g_jmp] */
+    *jrep = (uint8_t)(p - (jrep + 1));                                      /* replaced: */
+    p = e8(e8(e8(p, 0x8B), 0x0C), 0x24);                                    /* mov ecx,[esp] (the caller's ret) */
+    p = e8(e8(p, 0x89), 0x0D); p = e32(p, A(&g_r_ret));                     /* mov [r_ret],ecx */
+    p = e8(e8(p, 0x03), 0x25); p = e32(p, A(&g_e_pops));                    /* add esp,[e_pops] */
+    p = e8(e8(e8(p, 0x83), 0xC4), 0x04);                                    /* add esp,4 */
+    p = e8(p, 0xA1); p = e32(p, A(&g_p_eax));                               /* mov eax,[p_eax] */
+    p = e8(e8(p, 0x8B), 0x15); p = e32(p, A(&g_p_edx));                     /* mov edx,[p_edx] */
+    p = e8(e8(p, 0x8B), 0x0D); p = e32(p, A(&g_e_ecx));                     /* mov ecx,[e_ecx] (the caller's) */
+    p = e8(e8(p, 0x80), 0x3D); p = e32(p, A(&g_e_fret)); p = e8(p, 0);      /* cmp byte [e_fret],0 */
+    p = e8(e8(p, 0x74), 0x06);                                              /* je +6 */
+    p = e8(e8(p, 0xDD), 0x05); p = e32(p, A(&g_p_st0));                     /* fld qword [p_st0] */
+    p = e8(e8(p, 0xFF), 0x25); p = e32(p, A(&g_r_ret));                     /* jmp [r_ret] */
+    p = (uint8_t *)(((uintptr_t)p + 15) & ~(uintptr_t)15);
+    g_post_fp = p;                                                          /* post, fret: pop retail's st0 first */
+    p = e8(e8(p, 0xDD), 0x1D); p = e32(p, A(&g_p_st0));                     /* fstp qword [p_st0] */
+    p = e8(e8(p, 0xEB), 0x08);                                              /* jmp post (the next 16-byte slot) */
+    p = (uint8_t *)(((uintptr_t)p + 15) & ~(uintptr_t)15);
+    g_post = p;                                                             /* post: retail returned */
+    p = e8(p, 0xA3); p = e32(p, A(&g_p_eax));                               /* mov [p_eax],eax */
+    p = e8(e8(p, 0x89), 0x0D); p = e32(p, A(&g_p_ecx));                     /* mov [p_ecx],ecx */
+    p = e8(e8(p, 0x89), 0x15); p = e32(p, A(&g_p_edx));                     /* mov [p_edx],edx */
+    p = e8(e8(p, 0x89), 0x25); p = e32(p, A(&g_p_esp));                     /* mov [p_esp],esp */
+    p = emit_switch(p);
+    p = e8(p, 0xE8); p = REL(p, hook_leave);                                /* call hook_leave → eax = ret */
+    p = e8(e8(p, 0x8B), 0x25); p = e32(p, A(&g_p_esp));                     /* mov esp,[p_esp] */
+    p = e8(p, 0xA3); p = e32(p, A(&g_jmp));                                 /* mov [g_jmp],eax */
+    p = e8(p, 0xA1); p = e32(p, A(&g_p_eax));                               /* mov eax,[p_eax] */
+    p = e8(e8(p, 0x8B), 0x0D); p = e32(p, A(&g_p_ecx));                     /* mov ecx,[p_ecx] */
+    p = e8(e8(p, 0x8B), 0x15); p = e32(p, A(&g_p_edx));                     /* mov edx,[p_edx] */
+    p = e8(e8(p, 0x80), 0x3D); p = e32(p, A(&g_l_fret)); p = e8(p, 0);      /* cmp byte [l_fret],0 */
+    p = e8(e8(p, 0x74), 0x06);                                              /* je +6 */
+    p = e8(e8(p, 0xDD), 0x05); p = e32(p, A(&g_p_st0));                     /* fld qword [p_st0] */
+    p = e8(e8(p, 0xFF), 0x25); p = e32(p, A(&g_jmp));                       /* jmp [g_jmp] */
+    if (g_post - g_post_fp != 16) rh_fatal("hooks: post stub layout");
+    g_tcode = (uint8_t *)(((uintptr_t)p + 15) & ~(uintptr_t)15);
+}
+static void *entry_stub(int idx)
+{
+    uint8_t *s = g_tcode, *p = s;
+    if (s + 32 > g_tcode_lo + TCODE_SZ) rh_fatal("hooks: the entry stubs' code page (%u KB) is full at hook %d", TCODE_SZ >> 10, idx);
+    p = e8(p, 0xA3); p = e32(p, A(&g_e_eax));                               /* mov [e_eax],eax */
+    p = e8(e8(p, 0xC7), 0x05); p = e32(p, A(&g_e_idx)); p = e32(p, (uint32_t)idx);   /* mov dword [e_idx],idx */
+    p = e8(p, 0xE9); p = REL(p, g_common);                                  /* jmp common */
+    g_tcode = (uint8_t *)(((uintptr_t)p + 15) & ~(uintptr_t)15);
+    return s;
+}
+
+/* ---- retail call gates ---- */
+enum { GC_STEP = 1, GC_PACER };
+static uint32_t g_gc_kind[32], g_gc_esp[32]; static int g_gc_n;
+static void gc_push(int kind, uint32_t esp) { if (g_gc_n >= 32) rh_fatal("gates: contexts deeper than 32"); g_gc_kind[g_gc_n] = kind; g_gc_esp[g_gc_n++] = esp; }
+static void gc_pop(void) { g_gc_n--; }
+static uint32_t gc_ctx(int kind, const char *what)
+{
+    if (!g_gc_n || g_gc_kind[g_gc_n - 1] != (uint32_t)kind) rh_fatal("gates: %s outside its function (context %d)", what, g_gc_n ? (int)g_gc_kind[g_gc_n - 1] : 0);
+    return g_gc_esp[g_gc_n - 1];
+}
+/* what a retail call to va reaches now: rhost's redirect (the scripted pad poll) or a hook's stub, else retail's entry (in the
+ * standalone an INT3: the trap names the callee). Gates name their callee: the call-site bytes are gone in the standalone and
+ * overwritten by entry thunks in the survey. */
+static uint32_t gate_to(uint32_t va) { void *h = rh_redirect_target(va); return h ? A(h) : va; }
+static long g_gate_calls;
+/* call fn with ESP = sp − 4·n at the call (args copied there, ECX = ecx): the callee's entry ESP is sp − 4·n − 4 */
+static uint32_t __attribute__((noinline)) gate_call(uint32_t fn, uint32_t sp, uint32_t ecx, const uint32_t *a, int n)
+{
+    g_gate_calls++;
+    rh_sa_gate(fn);
+    uint32_t top = sp - 4u * (uint32_t)n;
+    for (int i = 0; i < n; i++) G32(top + 4u * (uint32_t)i) = a[i];
+    uint32_t here, old = g_hook_top, wold = g_whook_top, r;
+    __asm__ volatile("mov %%esp, %0" : "=r"(here));
+    if (here <= HOOK_TOP && here > HOOK_TOP - 0x100000u) g_hook_top = (here - 512) & ~15u;
+    else if (here <= WHOOK_TOP && here > WHOOK_TOP - 0x100000u) g_whook_top = (here - 512) & ~15u;
+    __asm__ volatile(
+        "mov %%esp, %%esi\n\t"
+        "mov %[top], %%esp\n\t"
+        "call *%[fn]\n\t"
+        "mov %%esi, %%esp\n\t"
+        : "=a"(r), "+c"(ecx) : [top] "r"(top), [fn] "r"(fn) : "esi", "edx", "memory", "cc");
+    g_hook_top = old; g_whook_top = wold;
+    return r;
+}
+
+/* ---- the port's OS / CRT bindings: what retail's imports would hand retail ---- */
+static DWORD (WINAPI *r_tgt)(void);
+static BOOL (WINAPI *r_qpc)(LARGE_INTEGER *);
+static BOOL (WINAPI *r_qpf)(LARGE_INTEGER *);
+static VOID (WINAPI *r_sleep)(DWORD);
+static uint32_t b_tgt(void) { return r_tgt(); }
+static int b_qpc(int64_t *o) { LARGE_INTEGER v; int r = r_qpc(&v); *o = v.QuadPart; return r; }
+static int b_qpf(int64_t *o) { LARGE_INTEGER v; int r = r_qpf(&v); *o = v.QuadPart; return r; }
+static void b_sleep(uint32_t ms) { r_sleep(ms); }
+
+/* ---- FUN_004c2900 rand (+ its thunk j__rand 0x45d540: jmp) vs src/crt.c crt_rand ---- */
+static void pre_rand(hframe *f) { f->aux[0] = g_crt_holdrand; }
+static void post_rand(hframe *f)
+{
+    uint32_t r = f->r_eax, hr = g_crt_holdrand;
+    g_crt_holdrand = f->aux[0];
+    uint32_t p = (uint32_t)crt_rand();
+    if (p != r || g_crt_holdrand != hr) diverged(f->h, "seed %08x: retail %u (seed %08x) port %u (seed %08x)", f->aux[0], r, hr, p, g_crt_holdrand);
+    g_crt_holdrand = hr;
+}
+static void rep_rand(hframe *f) { f->r_eax = (uint32_t)crt_rand(); }
+
+/* ---- FUN_0045d550 rand01 (st0) vs src/rng.c ---- */
+static void post_rand01(hframe *f)
+{
+    double r = f->r_st0; uint32_t hr = g_crt_holdrand;
+    g_crt_holdrand = f->aux[0];
+    double p = rand01();
+    if (memcmp(&p, &r, 8) || g_crt_holdrand != hr) diverged(f->h, "seed %08x: retail %.17g port %.17g", f->aux[0], r, p);
+    g_crt_holdrand = hr;
+}
+static void rep_rand01(hframe *f) { f->r_st0 = rand01(); }
+
+/* ---- FUN_00466030 the logic step vs src/app.c app_step: no frame — its two calls run at the entry ESP, the tail jmp at
+ * entry + 4 (the callee's return slot = the step's) ---- */
+/* the step's entry ESP: a replaced step's own, or the port pacer's call at 0x4661f9 (depth 8: entry − 0xc) */
+static uint32_t step_entry(const char *what)
+{
+    if (g_gc_n && g_gc_kind[g_gc_n - 1] == GC_STEP) return g_gc_esp[g_gc_n - 1];
+    return gc_ctx(GC_PACER, what) - 0xcu;
+}
+static void b_pad_poll(void) { gate_call(gate_to(0x465850u), step_entry("0x466030"), 0, NULL, 0); }
+static void b_scene_update(void) { gate_call(gate_to(0x459170u), step_entry("0x466035"), 0, NULL, 0); }
+static uint32_t b_audio_update(void) { return gate_call(gate_to(0x47b790u), step_entry("0x46603a") + 4, 0, NULL, 0); }
+static void run_step(void *u) { hframe *f = u; gc_push(GC_STEP, f->esp); f->r_eax = app_step(); gc_pop(); }
+/* a full-state shadow cannot roll back host-side effects: a call during which retail created a thread (a loader: rhost's
+ * deterministic thread ids and the deferred worker are host state) is not re-run (2026-12-08: title-newgame-rd f1200, the
+ * port's re-run made a second loader thread — ThreadId 0x9dc0dd0 0x1003 → 0x1004 — and the extra worker changed the end) */
+extern volatile LONG g_threads_created;
+static void pre_fs(hframe *f) { f->aux[0] = (uint32_t)rh_fs_pre(); f->aux[1] = (uint32_t)g_threads_created; }
+static void post_step(hframe *f)
+{
+    if (f->aux[0] && (uint32_t)g_threads_created != f->aux[1]) { char why[64]; rh_fs_post(NULL, NULL, why, sizeof why); f->aux[0] = 0; }
+    if (!f->aux[0]) { f->h->skipped++; return; }
+    uint32_t r = f->r_eax;
+    char why[256];
+    int d = rh_fs_post(run_step, f, why, sizeof why);
+    if (d < 0) { f->h->skipped++; return; }
+    if (d) diverged(f->h, "%s", why);
+    else if (f->r_eax != r) diverged(f->h, "eax retail %08x port %08x", r, f->r_eax);
+    f->r_eax = r;
+}
+static void rep_step(hframe *f) { run_step(f); }
+
+/* ---- FUN_004661a0 the frame pacer vs src/pacer.c pacer_tick — replace only (it runs the steps and the render: D3D).
+ * rhost's own tick calls it (rh_call_tick → g_va_tick, set to this row's stub). Its gates, from the pacer's entry ESP P
+ * (spdelta: push edi → depth 4, push esi → 8): the clock at 0x4661d1 / 0x466228 (depth 4: P − 4); 0x465fb0's clock (its
+ * entry P − 8, depth 0); the render's 0x45a180 (0x466040 entered at depth 8: entry P − 0xc, depth 0); Sleep 0x46625d /
+ * 0x466285 (depth 8, 1 argument: P − 4); the debug rows' sprintf (0x4660a0 / 0x466120 entered at depth 4: E = P − 8;
+ * sub esp,100h; the k-th sprintf at depth 0x10c + 0x18·k with 3 arguments: E − 0x100 − 0x18·k; the buffer E − 0x100) ---- */
+static uint32_t pacer_P(const char *what) { return gc_ctx(GC_PACER, what); }
+static uint32_t b_clock_read(void) { return gate_call(gate_to(0x465f30u), pacer_P("0x465fb5") - 8, 0, NULL, 0); }
+static uint32_t b_clock_before(void) { return gate_call(gate_to(0x465f30u), pacer_P("0x4661d1") - 4, 0, NULL, 0); }
+static uint32_t b_clock_after(void) { return gate_call(gate_to(0x465f30u), pacer_P("0x466228") - 4, 0, NULL, 0); }
+static void b_scene_draw(void) { gate_call(gate_to(0x45a180u), pacer_P("0x466058") - 0xc, 0, NULL, 0); }
+static void b_pacer_sleep(int site, uint32_t ms) { (void)site; uint32_t a[1] = { ms }; gate_call(A(r_sleep), pacer_P("0x46625d") - 4, 0, a, 1); }
+static char *b_dbg_buf(int fn) { (void)fn; return (char *)(uintptr_t)(pacer_P("0x4660a0") - 8 - 0x100); }
+static int b_sprintf3(int site, char *buf, const char *fmt, int32_t v)
+{
+    uint32_t a[3] = { A(buf), A(fmt), (uint32_t)v };
+    return (int)gate_call(gate_to(0x4c238fu), pacer_P("0x4660b6") - 8 - 0x100 - 0x18u * (uint32_t)(site % 3), 0, a, 3);
+}
+static void rep_pacer(hframe *f) { gc_push(GC_PACER, f->esp); f->r_eax = (uint32_t)pacer_tick(); gc_pop(); }
+
+/* ---- the pacer's pure leaves (shadow: the state words they write; replace) ---- */
+static void pre_pace(hframe *f) { f->aux[0] = g_pace_acc; f->aux[1] = g_pace_rem; f->aux[2] = g_pace_prev; f->aux[3] = (uint32_t)g_load_meter; }
+static void pace_restore(hframe *f) { g_pace_acc = f->aux[0]; g_pace_rem = f->aux[1]; g_pace_prev = f->aux[2]; g_load_meter = (int32_t)f->aux[3]; }
+static void post_pace(hframe *f)
+{
+    uint32_t r[4] = { g_pace_acc, g_pace_rem, g_pace_prev, (uint32_t)g_load_meter };
+    pace_restore(f);
+    if (f->h == &H[H_PACE_ACC]) pace_accumulate();
+    else if (f->h == &H[H_PACE_MARK]) pace_mark();
+    else load_meter_set(f->a[0], f->a[1]);
+    uint32_t p[4] = { g_pace_acc, g_pace_rem, g_pace_prev, (uint32_t)g_load_meter };
+    if (memcmp(r, p, sizeof r))
+        diverged(f->h, "acc/rem/prev/meter retail %08x %08x %08x %08x port %08x %08x %08x %08x (now %08x mode %u)",
+                 r[0], r[1], r[2], r[3], p[0], p[1], p[2], p[3], g_pace_now, g_pace_mode);
+    g_pace_acc = r[0]; g_pace_rem = r[1]; g_pace_prev = r[2]; g_load_meter = (int32_t)r[3];
+}
+static void rep_pace_acc(hframe *f) { (void)f; pace_accumulate(); }
+static void rep_pace_mark(hframe *f) { (void)f; pace_mark(); }
+static void rep_load_meter(hframe *f) { load_meter_set(f->a[0], f->a[1]); }
+/* FUN_00457d20: the row it writes (80 bytes at col) + EAX */
+static void pre_dbg_text(hframe *f) { f->aux[0] = 80u * f->a[1] + f->a[0]; memcpy(g_dbg_save, g_dbg_text + f->aux[0], 80); }
+static void post_dbg_text(hframe *f)
+{
+    uint8_t r[80]; memcpy(r, g_dbg_text + f->aux[0], 80);
+    memcpy(g_dbg_text + f->aux[0], g_dbg_save, 80);
+    uint32_t p = (uint32_t)dbg_text_put((int)f->a[0], (int)f->a[1], (const char *)(uintptr_t)f->a[2]);
+    if (p != f->r_eax || memcmp(r, g_dbg_text + f->aux[0], 80)) diverged(f->h, "row %u col %u: eax retail %u port %u", f->a[1], f->a[0], f->r_eax, p);
+    memcpy(g_dbg_text + f->aux[0], r, 80);
+}
+static void rep_dbg_text(hframe *f) { f->r_eax = (uint32_t)dbg_text_put((int)f->a[0], (int)f->a[1], (const char *)(uintptr_t)f->a[2]); }
+
+static hook_t H[H_N] = {
+    [H_RAND]       = { "rand", 0x4c2900u, 0, pre_rand, post_rand, rep_rand },
+    [H_RAND_THUNK] = { "rand", 0x45d540u, 0, pre_rand, post_rand, rep_rand },
+    [H_RAND01]     = { "rand01", 0x45d550u, 0, pre_rand, post_rand01, rep_rand01, .fret = 1 },
+    [H_STEP]       = { "step", 0x466030u, 0, pre_fs, post_step, rep_step },
+    [H_PACER]      = { "pacer", VA_TICK, 0, NULL, NULL, rep_pacer },
+    [H_PACE_ACC]   = { "pace_acc", 0x465fc0u, 0, pre_pace, post_pace, rep_pace_acc },
+    [H_PACE_MARK]  = { "pace_mark", 0x465ff0u, 0, pre_pace, post_pace, rep_pace_mark },
+    [H_LOAD_METER] = { "load_meter", 0x466070u, 0, pre_pace, post_pace, rep_load_meter },
+    [H_DBG_TEXT]   = { "dbg_text_put", 0x457d20u, 0, pre_dbg_text, post_dbg_text, rep_dbg_text },
+};
+
+static void bind_port(void)
+{
+    r_tgt = iat_lookup("timeGetTime"); r_qpc = iat_lookup("QueryPerformanceCounter");
+    r_qpf = iat_lookup("QueryPerformanceFrequency"); r_sleep = iat_lookup("Sleep");
+    g_sys.timeGetTime = b_tgt; g_sys.QueryPerformanceCounter = b_qpc; g_sys.QueryPerformanceFrequency = b_qpf; g_sys.Sleep = b_sleep;
+    g_app_calls.pad_poll = b_pad_poll; g_app_calls.scene_update = b_scene_update; g_app_calls.audio_update = b_audio_update;
+    g_pacer_calls.clock_read = b_clock_read; g_pacer_calls.clock_before = b_clock_before; g_pacer_calls.clock_after = b_clock_after;
+    g_pacer_calls.scene_draw = b_scene_draw; g_pacer_calls.sprintf3 = b_sprintf3; g_pacer_calls.sleep = b_pacer_sleep;
+    g_pacer_calls.dbg_buf = b_dbg_buf;
+}
 
 void rh_hooks_install(void)
 {
     if (!O.hooks) return;
-    char spec[1024]; snprintf(spec, sizeof spec, "%s", O.hooks);
-    for (char *tok = strtok(spec, ","); tok; tok = strtok(NULL, ",")) {
-        char *c = strchr(tok, ':');
-        if (!c) rh_fatal("bad --hook item '%s' (want mode:name)", tok);
-        *c = 0;
-        mode_t_ m = !strcmp(tok, "shadow") ? SHADOW : !strcmp(tok, "replace") ? REPLACE : !strcmp(tok, "off") ? OFF : (mode_t_)-1;
-        if ((int)m < 0) rh_fatal("bad hook mode '%s'", tok);
-        hook_t *h = NULL;
-        for (int i = 0; i < NH; i++) if (!strcmp(H[i].name, c + 1)) h = &H[i];
-        if (!h) rh_fatal("unknown hook '%s'", c + 1);
-        if (h->is_state && m == REPLACE) rh_fatal("%s: STATE hooks have no port body yet (shadow only)", h->name);
-        h->mode = m;
-        if (m != OFF) h->sites = redirect_calls(h->va, h->hook);
-        rh_log("hook %s %s @%08x: %d call sites\n", tok, h->name, h->va, h->sites);
+    bind_port();
+    build_common();
+    char *b = strdup(O.hooks);
+    for (char *t = strtok(b, ","); t; t = strtok(NULL, ",")) {
+        char *c = strchr(t, ':'); if (!c) rh_fatal("bad --hook item '%s' (want mode:name[@N])", t);
+        *c = 0; const char *mode = t; char *name = c + 1;
+        uint32_t every = 1; char *at = strchr(name, '@'); if (at) { *at = 0; every = strtoul(at + 1, 0, 0); }
+        int m = !strcmp(mode, "shadow") ? 1 : !strcmp(mode, "replace") ? 2 : !strcmp(mode, "off") ? 0 : -1;
+        if (m < 0) rh_fatal("bad hook mode '%s'", mode);
+        int found = 0;
+        for (int i = 0; i < H_N; i++) {
+            hook_t *h = &H[i];
+            if (strcmp(h->name, name)) continue;
+            found++;
+            h->mode = m; h->every = every;
+            if (!m) continue;
+            if (m == 2 && !h->rep) rh_fatal("hook %s: shadow only (no replace body)", name);
+            if (m == 1 && !h->post) rh_fatal("hook %s: replace only", name);
+            void *stub = entry_stub(i);
+            if (O.standalone) {   /* no retail code: a jmp at the entry is the only way in (calls, pointers, gates) */
+                if (m != 2) rh_fatal("hook %s: --standalone runs no retail code to shadow", name);
+                rh_sa_thunk(h->va, stub, h->name);
+                continue;
+            }
+            int n = redirect_calls(h->va, stub);
+            if (h->va == VA_TICK) { g_va_tick = A(stub); n++; }   /* rhost's own tick calls the pacer (rh_call_tick) */
+            if (O.survey && m == 2) rh_sa_thunk(h->va, stub, h->name);   /* the survey: the standalone's entry thunks too */
+            rh_log("hook %s:%s @%08x every=%u: %d call sites\n", mode, name, h->va, every, n);
+            if (!n) rh_fatal("hook %s @%08x: no direct call sites", name, h->va);
+        }
+        if (!found) rh_fatal("unknown hook '%s'", name);
     }
+    free(b);
+    if (O.standalone || O.survey) rh_sa_thunks_done();
 }
 
 void rh_hooks_report(void)
 {
-    for (int i = 0; i < NH; i++) {
+    /* one line per name (rows of one name summed) */
+    for (int i = 0; i < H_N; i++) {
         hook_t *h = &H[i];
-        if (h->mode == OFF) continue;
-        rh_log("hook-result %s %s calls=%ld diverge=%ld skipped=%ld%s%s\n", h->mode == SHADOW ? "shadow" : "replace",
-               h->name, h->calls, h->mism, h->skipped, h->first[0] ? " first: " : "", h->first);
+        if (!h->mode) continue;
+        int seen = 0;
+        for (int k = 0; k < i; k++) if (!strcmp(H[k].name, h->name)) seen = 1;
+        if (seen) continue;
+        long calls = 0, cmp = 0, div = 0, sk = 0; const char *first = "";
+        for (int k = i; k < H_N; k++) {
+            if (strcmp(H[k].name, h->name)) continue;
+            calls += H[k].calls; cmp += H[k].compared; div += H[k].diverge; sk += H[k].skipped;
+            if (!*first && H[k].first[0]) first = H[k].first;
+        }
+        if (h->mode == 1)
+            rh_log("hook-result shadow %s calls=%ld diverge=%ld skipped=%ld compared=%ld%s%s\n", h->name, calls, div, sk, cmp,
+                   *first ? " first: " : "", first);
+        else rh_log("hook-result replace %s calls=%ld\n", h->name, calls);
     }
+    if (g_gate_calls) rh_log("hook-note gates calls=%ld\n", g_gate_calls);
 }

@@ -12,7 +12,9 @@ python3 tools/rhost/rhost.py install-runner                 # once: stage + sche
 python3 tools/rhost/rhost.py det boot -n 3                  # determinism gate, Windows (default target)
 python3 tools/rhost/rhost.py det boot -n 3 --target wine    # … under wine + Xvfb on maximus
 python3 tools/rhost/rhost.py run boot --frames 600 --shot-at 300,600   # PNGs → $CHF_EPHE/rhost-runs/<batch>/boot/
-python3 tools/rhost/rhost.py run boot --hook shadow:step    # retail-vs-retail rh_shadow self-check per logic step
+python3 tools/rhost/rhost.py run SCEN --hook shadow:rand,replace:step   # port functions vs retail (rh_hooks.c, "Port hooks" below)
+python3 tools/rhost/rhost.py corpus --check --hybrid --target wine --headless   # HYBRID_HOOKS replaced: must equal the pure blessing
+python3 tools/rhost/rhost.py corpus --check --verify --target wine --headless   # VERIFY_HOOKS shadowed: 0 divergences, state = pure
 python3 tools/rhost/rhost.py det boot -n 3 --headless       # fake devices: same state_sem on Windows and wine
 python3 tools/rhost/rhost.py run boot --headless --frames 700 --extra "--snap-test 200:500:3"   # savestate self-test
 python3 tools/rhost/rhost.py det boot -n 4 --calibrate      # learn system-pointer slots → volatile.txt (run on BOTH targets)
@@ -66,6 +68,66 @@ Same paths everywhere: retail keeps absolute paths (the ini path, the CRT's `_pg
 see the Windows layout too (`drive_c/chf-rhost` → `$CHF_EPHE/rhost-wine`, its `game` → `$CHF_GAME`;
 `rhost.py` makes the links).
 
+## Port hooks (0.9, 2026-12-08; `rh_hooks.c`, trampoline + gates forked from DioramaEngine)
+
+Every `src/*.c` is linked into rhost.exe with `-DCHF_RHOST` (`build.sh`): `src/retail_data.h` globals are absolute symbols
+at their retail VAs, so port and retail share one object. A row = name, VA, bytes popped, `pre` / `post` (shadow) / `rep`
+(replace), `fret` (st0 return). One name may own several rows (a copy, a `jmp` thunk: `rand` = `0x4c2900` + `j__rand
+0x45d540`). `--hook shadow:NAME[@N]` (every Nth call compared) / `replace:NAME`; `rhost.py` `VERIFY_HOOKS` / `HYBRID_HOOKS`
+feed `corpus --verify` / `--hybrid`.
+
+- **Stack-neutral trampoline:** the call site jumps to a stub that writes nothing below ESP and switches to a hook stack:
+  main thread `[.., 0x587f0000)` when ESP is in retail's `[0x58800000, 0x59000000)`; the loader workers (serialized, DEFER)
+  `[.., 0x593f0000)` when in `[0x59400000, 0x59800000)`; elsewhere (already on a hook stack) it stays, 0x40 below ESP.
+  2026-12-08: without the 0x40 the post stub's `call hook_leave` sat on the dead return slot hook_leave rewrites; hooks
+  entered on a worker (the 8-slot shuffle `0x41b760` draws `j__rand` in a loader) returned the return address as EAX.
+- **Full-state shadow** (`rh_fs_pre` / `rh_fs_post`, `rh_state.c`): .data + the arena saved before retail's call; after
+  it retail's outcome saved, the pre-state restored, the port run, every dword compared (+ the x87 CW), retail's outcome
+  restored. ~0.1 s a call: sample with `@N`.
+- **Retail call gates:** a port function reaches unported code through one pointer per call site (`src/app.h`
+  `g_app_calls`, defaults = the retail VAs). `bind_port()` points them at gate wrappers: the callee runs on retail's stack
+  at the ESP retail's call has (the replaced fn's entry ESP, pushed as a context by its `rep`, minus the depth at the site:
+  `python3 tools/ida/spdelta.py FN`); the gate calls what the site's E8 / E9 targets **now** (rhost's own redirects, e.g.
+  the scripted pad poll, and other hooks' stubs honoured). A gated tail `jmp` runs at entry + 4 (its return slot is put
+  back after). No dead-stack scrub yet (DE's `rh_scrub.c`): add it when a divergence is attributed to uninitialized stack.
+
+- **Host-side effects** a full-state shadow cannot roll back (rhost's thread ids + deferred workers, fake-device objects,
+  file positions): a call during which retail created a thread is not re-run (`skipped`). Functions that do I/O: replace only,
+  gated by the hybrid corpus.
+- **Ported callers of ported callees**: a gate inside a function the port called directly derives its ESP from the caller's
+  context (the step's gates from a replaced step's entry, or from the port pacer's: its call at depth 8 → entry P − 0xc).
+- **rhost's own retail calls**: the pacer row's stub becomes `g_va_tick` (rhost's tick calls it on the game stack).
+
+| hook | retail | port | notes |
+|---|---|---|---|
+| `rand` | `FUN_004c2900` + thunk `0x45d540` (cdecl; holdrand `0x536f60`) | `src/crt.c crt_rand` | shadow + replace |
+| `rand01` | `FUN_0045d550` (st0: `fret`) | `src/rng.c rand01` | shadow + replace |
+| `step` | `FUN_00466030` (no frame; gates at entry / entry, tail jmp at entry + 4) | `src/app.c app_step` | full-state shadow `@600` + replace |
+| `pacer` | `FUN_004661a0` (rhost's tick target) + `0x465fb0` `0x466020` `0x466040` `0x4660a0` `0x466120` inside it | `src/pacer.c pacer_tick` | replace only (steps + render); gates: clock ×3, render `0x45a180`, Sleep ×2, sprintf ×6 (the buffer on retail's frame) |
+| `pace_acc` / `pace_mark` / `load_meter` | `FUN_00465fc0` / `FUN_00465ff0` / `FUN_00466070` | `src/pacer.c` | shadow (the 4 state words) + replace |
+| `dbg_text_put` | `FUN_00457d20` (cdecl; grid `0x9dbf1b0`) | `src/pacer.c` | shadow (the 80-byte row + EAX) + replace |
+
+Evidence per row: `docs/PROGRESS.md` (2026-12-08 entries).
+
+## Standalone (0.10 skeleton, 2026-12-08; `rh_sa.c`, forked from DioramaEngine / OpenSummoners)
+
+- **`--standalone`**: `retail_map(…, data_only)` copies the PE headers + `.rdata` `.data` `.data1` `.rsrc`; `.text` is INT3
+  but for a 5-byte `jmp` at the entry of every replace hook of the spec. Any other code byte reached = `STANDALONE-HIT va=
+  ret= caller= frame=` + FATAL. Sealed before the first instruction (image RW, `.text` RX, DEP asked) and audited:
+  `<run>\standalone_audit.txt` (ranges copied / CODE-not-copied, thunks, INT3 vs other bytes, no 16-byte window of retail
+  code present, exec outside the code range, verdict). The engine redirects rhost owns (clock / tick / pad poll call sites)
+  have no call sites there, and the CPUID pin patches nothing (no retail `cpuid`). 2026-12-08: audit OK, first hit = the
+  CRT entry `0x4c2ec9` (`start`, caller port: rhost's entry call) at f0.
+- **`rhost.py standalone-survey [SCEN..|--only RE]`** (`--standalone-survey --funcs F`): a hybrid run (`HYBRID_HOOKS`
+  replaced + their entry thunks) where every other IDA entry (`funcs.txt`, from `functions_ida.tsv`) traps; a hit is counted
+  (first frame, caller kind, return addresses), the byte put back for one single-stepped instruction, re-armed up to
+  `--survey-cap` (1000). Caller kinds: `gate` (a port gate), `port` (host / port code calling a VA: rhost's tick call into
+  the pacer, the CRT entry, the loader thread entry), `retail`, `stub`, `sys`. Kept per scenario in
+  `$CHF_EPHE/standalone/runs/<scen>/survey.txt`, aggregated → `$CHF_EPHE/standalone/worklist.tsv` (va, name, size, FLIRT lib,
+  cited by `src/`, kinds, entries, scenarios, first, a retail / a port return address), ranked frontier (port / gate
+  callers) first, then scenarios, then bytes; `--aggregate-only` re-ranks. The traps' exception frames land below ESP on
+  retail's stack: diagnostic, not parity (title-newgame still ended = pure).
+
 ## What makes a run deterministic
 
 | source of difference | layer |
@@ -89,7 +151,7 @@ see the Windows layout too (`drive_c/chf-rhost` → `$CHF_EPHE/rhost-wine`, its 
 
 `rhost.c` core (IAT layer, tick coroutine, CLI), `rh_pin.c` host pins, `rh_heap.c` `rh_files.c`
 `rh_handles.c` `rh_state.c` (hash / dumps / `rh_shadow`), `rh_trace.c` + `input_segtrace.c` (trace
-replay / record / flatten; title / scene / prologue anchors), `rh_hooks.c` (hook registry: `step` only),
+replay / record / flatten; title / scene / prologue anchors), `rh_hooks.c` (port hooks: trampoline, gates, rows), `rh_sa.c` (standalone + survey),
 `rh_dinput.c`, `rh_shot.c` (back-buffer PNGs), `rh_dev.c` + `rh_dev_ref.h` + `gen_dev*.py`
 (`--headless` fake D3D8 / DirectMusic / DirectShow / DInput; reference adapter = the Windows box,
 probed by openrecet; a Chantelise re-probe 2026-12-05 gave the same caps, only the volatile mode list /
@@ -100,7 +162,8 @@ Windows: `C:\chf-rhost\{bin\<sha12>,game,runs,queue}`, task `chf-rhost-runner` (
 sshd is session 0, no D3D), Defender exclusion on `C:\chf-rhost`. Disk guard refuses < 30 GB free.
 Wine: prefix `$CHF_EPHE/wineprefix` (headless: `wineprefix-headless`), runs in `$CHF_EPHE/rhost-wine/runs/`.
 
-## Not yet (FRONT 0.7+)
+## Not yet (FRONT)
 
-Field / dialogue / load anchors (`rh_trace.c`), free-play capture (`rh_play.c`),
-hookbisect / undef record + feed / chain leaves (with the first replace hooks), user-environment scenarios.
+Free-play capture (`rh_play.c`), hookbisect / undef record + feed / chain leaves, `corpus --standalone` + the gate record +
+`prove_no_retail_code.py` (once the standalone runs a frame), dead-stack scrub at gate sites (`rh_scrub.c`, on the first
+divergence attributed to uninitialized stack), user-environment scenarios.

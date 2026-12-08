@@ -78,6 +78,10 @@ typedef struct {
     int profile;                /* --profile FROM: sample the main thread's EIP from tick FROM */
     int d3d_probe;              /* log the real Direct3D 8's adapter answers (rh_d3dprobe.c → rh_dev_ref.h) */
     int headless;               /* fake D3D8 / DirectMusic / DirectShow / DirectInput (rh_dev.c): no GPU, no desktop */
+    int standalone;             /* --standalone: data sections only, .text INT3 + the replace hooks' entry thunks (rh_sa.c) */
+    int survey;                 /* --standalone-survey: every unhooked --funcs entry traps, counted (rh_sa.c) */
+    const char *funcs;          /* --funcs FILE: IDA's entries ("va size" lines) */
+    uint32_t survey_cap;        /* --survey-cap N: hits counted per entry before it is left off (1000) */
 } rh_opts_t;
 
 extern rh_opts_t O;
@@ -91,6 +95,7 @@ void iat_override(const char *name, void *fn);
 int  iat_try(const char *name, void *fn);        /* 0 = retail does not import it */
 void *iat_lookup(const char *name);
 int  redirect_calls(uint32_t va, void *hook);
+void *rh_redirect_target(uint32_t va);           /* the last redirect_calls(va, hook)'s hook, else NULL */
 
 /* rh_heap.c */
 int  rh_heap_init(void);
@@ -122,7 +127,8 @@ int  rh_state_dump(const char *path);
 void rh_state_volatile_add(uint32_t va);
 void rh_state_ext_report(void);
 uint64_t rh_state_dev_hash(void);                   /* the DEV region in use (--headless), 0 otherwise */
-int  rh_shadow(uint32_t va, const char *name, void (*port)(void), char *why, size_t whyn);
+int  rh_fs_pre(void);                               /* full-state shadow: snapshot before retail's call (0 = one is live) */
+int  rh_fs_post(void (*port)(void *), void *u, char *why, size_t whyn);   /* → port on the pre-state, compare; 1 diverge, -1 skipped */
 
 /* rh_trace.c */
 void rh_trace_init(void);
@@ -218,3 +224,11 @@ void rh_pin_report(char *buf, size_t n);
 /* rh_hooks.c */
 void rh_hooks_install(void);
 void rh_hooks_report(void);
+
+/* rh_sa.c — the standalone + its survey */
+extern int rh_sa_counting;
+void rh_sa_gate(uint32_t fn);                               /* a retail call gate is about to call fn */
+void rh_sa_thunk(uint32_t va, void *to, const char *name);  /* jmp rel32 at a replace hook's entry */
+void rh_sa_thunks_done(void);
+void rh_sa_install(const char *exe_abs, const void *img);   /* last patch: the seal + audit + trap / the survey's traps */
+void rh_sa_report(void);                                    /* survey.txt */
