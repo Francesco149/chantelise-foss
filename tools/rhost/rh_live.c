@@ -685,7 +685,7 @@ static void command(char *line, sb_t *o)
         seg_t *sg; int ns = parse_segs(tok[1], &sg, ',');
         if (ns < 0) { sb_f(o, "err bad segments"); return; }
         const char *su = opt(tok, nt, "u"), *sa = opt(tok, nt, "a"), *ss = opt(tok, nt, "s"), *se = opt(tok, nt, "e"), *sx = opt(tok, nt, "esc");
-        int u = su ? pid_of(su) : -1, a = sa ? pid_of(sa) : -1, sp[32], nsp = ss ? pid_list(ss, sp, 32) : 0;
+        int u = su ? pid_of(su) : -1, a = sa ? pid_of(sa) : -1, sp[96], nsp = ss ? pid_list(ss, sp, 96) : 0;   /* [RD leg14] 32 dropped 38 event names */
         if ((su && u < 0) || (sa && a < 0) || nsp < 0) { free(sg); sb_f(o, "err undefined program"); return; }
         uint32_t every = se ? (uint32_t)strtoul(se, 0, 10) : 0, esc[16]; int nesc = 0;
         if (sx) { char b[128]; snprintf(b, sizeof b, "%s", sx); for (char *t = strtok(b, ","); t && nesc < 16; t = strtok(NULL, ",")) esc[nesc++] = (uint32_t)strtoul(t, 0, 10); }

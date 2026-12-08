@@ -501,7 +501,10 @@
   "addr": "0x9dbe720",
   "type": "s32",
   "event": true,
-  "note": "Entrance to the Ruins (map 12) script phase (0x44fbe0): 0 -> 1 when no non-type-24 actor is live and hypot(px, pz) < 30 (spawns the giant fireball, type 46, 625 hp, at (0, 10, 0)); 2 after a 120-tick cutscene; the stage clears only in 2. [RD leg05] code-read; live 2 at f151503"
+  "note": "Entrance to the Ruins (map 12) script phase (0x44fbe0): 0 -> 1 when no non-type-24 actor is live and hypot(px, pz) < 30 (spawns the giant fireball, type 46, 625 hp, at (0, 10, 0)); 2 after a 120-tick cutscene; the stage clears only in 2. [RD leg05] code-read; live 2 at f151503",
+  "maps": [
+   12
+  ]
  },
  "fb_t0": {
   "addr": "0x9dbe724",
@@ -511,7 +514,10 @@
  "gate12": {
   "expr": "s32(0x9ce398c + 668 * s32(0x9dbe718))",
   "event": true,
-  "note": "map-12 exit gate prop state (prop index at 0x9dbe718, prop stride 668, state +0): 1 = open; forward edge pz > 140 only then [RD leg05] 1 right after the clear"
+  "note": "map-12 exit gate prop state (prop index at 0x9dbe718, prop stride 668, state +0): 1 = open; forward edge pz > 140 only then [RD leg05] 1 right after the clear",
+  "maps": [
+   12
+  ]
  },
  "chest_reveal": {
   "addr": "0x9b273f8",
@@ -536,12 +542,18 @@
  "crab_live": {
   "expr": "s32(0x57fd30 + 2848 * s32(0x9dbe694) + 0x424)",
   "event": true,
-  "note": "crab 1 live -> 2 defeated (f211965) [RD leg05c]"
+  "note": "crab 1 live -> 2 defeated (f211965) [RD leg05c]",
+  "maps": [
+   15
+  ]
  },
  "crab_st": {
   "expr": "s32(0x57fd30 + 2848 * s32(0x9dbe694) + 2584)",
   "event": true,
-  "note": "crab AI state: 0 approach, 1/2 pincer strikes, 3 body swing, 4 bubbles, 5 eruption, 6 pit (upside-down 180 ticks, then 120 to right itself), 9 stagger, 10 intro [RD leg05c] AI code 0x423xxx-0x424xxx + live"
+  "note": "crab AI state: 0 approach, 1/2 pincer strikes, 3 body swing, 4 bubbles, 5 eruption, 6 pit (upside-down 180 ticks, then 120 to right itself), 9 stagger, 10 intro [RD leg05c] AI code 0x423xxx-0x424xxx + live",
+  "maps": [
+   15
+  ]
  },
  "crab_sub": {
   "expr": "s32(0x57fd30 + 2848 * s32(0x9dbe694) + 2592)",
@@ -566,7 +578,10 @@
  "pits": {
   "expr": "s32(0x9dbe6bc) + s32(0x9dbe6c0) + s32(0x9dbe6c4) + s32(0x9dbe6c8)",
   "event": true,
-  "note": "Mural Room pit flags 0x9dbe6bc[4] (pits (+-28, -27) / (+-28, 24)): 4 -> sub_446DD0 hidden-chest reveal (once-byte 0x9b272e8[15]) [RD leg05c] f192367"
+  "note": "Mural Room pit flags 0x9dbe6bc[4] (pits (+-28, -27) / (+-28, 24)): 4 -> sub_446DD0 hidden-chest reveal (once-byte 0x9b272e8[15]) [RD leg05c] f192367",
+  "maps": [
+   15
+  ]
  },
  "st_ch3": {
   "expr": "u8(sbase + 14277)",
@@ -637,13 +652,20 @@
  "chest6": {
   "expr": "s32(0x9ce398c + 668*6)",
   "event": true,
-  "note": "map 20 prop 6 (kind 8 hidden chest at (-15, 12)) state: 3 hidden -> 0 revealed (0x446dd0) -> 2 opened [RD leg08] reveal f289490, opened by one melee hit f294493"
+  "note": "map 20 prop 6 (kind 8 hidden chest at (-15, 12)) state: 3 hidden -> 0 revealed (0x446dd0) -> 2 opened [RD leg08] reveal f289490, opened by one melee hit f294493",
+  "maps": [
+   20
+  ]
  },
  "riddle20": {
   "addr": "0x9dbe6bc",
   "type": "s32",
   "event": true,
-  "note": "map 20: 0x9dbe6bc[0] = 1 once every kind-14 prop is broken (script 0x451970 then spawns actor type 54 at (0,0,0)); map 19 reuses 0x9dbe6bc[0..7] as gravestone flags [RD leg08] 0 -> 1 f289016"
+  "note": "map 20: 0x9dbe6bc[0] = 1 once every kind-14 prop is broken (script 0x451970 then spawns actor type 54 at (0,0,0)); map 19 reuses 0x9dbe6bc[0..7] as gravestone flags [RD leg08] 0 -> 1 f289016",
+  "maps": [
+   19,
+   20
+  ]
  },
  "has_silver": {
   "expr": "sum(s8(sbase+44)==2, s8(sbase+45)==2, s8(sbase+46)==2, s8(sbase+47)==2, s8(sbase+48)==2, s8(sbase+49)==2)",
@@ -657,7 +679,10 @@
  "jelly_live": {
   "expr": "s32(0x57fd30 + 0x424)",
   "event": true,
-  "note": "Electrojelly slot 0 live 1 -> 2 defeated [RD leg08b] f324848 (killing blow 1-red Fire Ball)"
+  "note": "Electrojelly slot 0 live 1 -> 2 defeated [RD leg08b] f324848 (killing blow 1-red Fire Ball)",
+  "maps": [
+   21
+  ]
  },
  "jelly_type": {
   "expr": "s32(0x57fd30 + 0x420)",
@@ -666,7 +691,10 @@
  "jelly_st": {
   "expr": "s32(0x57fd30 + 2584)",
   "event": true,
-  "note": "Electrojelly AI state (sub_421040): 10 intro, 0 closed (body immune; bubbles/adds/beams), 1 cap open (both arms broken; 510 ticks of jelly_t, no new hazards, body takes sword ~9 and magic) [RD leg08b] code + live"
+  "note": "Electrojelly AI state (sub_421040): 10 intro, 0 closed (body immune; bubbles/adds/beams), 1 cap open (both arms broken; 510 ticks of jelly_t, no new hazards, body takes sword ~9 and magic) [RD leg08b] code + live",
+  "maps": [
+   21
+  ]
  },
  "jelly_t": {
   "expr": "s32(0x57fd30 + 2588)",
@@ -683,17 +711,26 @@
  "arm0": {
   "expr": "s32(0x57fd30 + 2636)",
   "event": true,
-  "note": "Electrojelly arm 0 state (part at +1732): 0 ok, 1 hit (any melee; -> 2 after 30 t), 2 broken (back to 0 when its timer +2644 >= 600 and cyc < 500), 3 whirl arm; both 2 -> cap opens (jelly_st 1), arms reset 0 [RD leg08b] code + live"
+  "note": "Electrojelly arm 0 state (part at +1732): 0 ok, 1 hit (any melee; -> 2 after 30 t), 2 broken (back to 0 when its timer +2644 >= 600 and cyc < 500), 3 whirl arm; both 2 -> cap opens (jelly_st 1), arms reset 0 [RD leg08b] code + live",
+  "maps": [
+   21
+  ]
  },
  "arm1": {
   "expr": "s32(0x57fd30 + 2640)",
   "event": true,
-  "note": "Electrojelly arm 1 state (part at +1744), as arm0 (timer +2648) [RD leg08b]"
+  "note": "Electrojelly arm 1 state (part at +1744), as arm0 (timer +2648) [RD leg08b]",
+  "maps": [
+   21
+  ]
  },
  "kairou": {
   "expr": "s32(0x9dbe6d4)",
   "event": true,
-  "note": "map 21 riddle counter (script 0x44e7c0, debug text KAIROU): +1 per shock beam (hazard 43, arm i) that Elma jumped over (0x9dbe6c4[i]) and that ran its full 205 ticks (0x9dbe6cc[i]) without hitting her (0x9dbe6bc[i] == 0); >= 3 -> 0x446dd0 chest reveal [RD leg08b] 1 f297627, 3 f298527 (reveal)"
+  "note": "map 21 riddle counter (script 0x44e7c0, debug text KAIROU): +1 per shock beam (hazard 43, arm i) that Elma jumped over (0x9dbe6c4[i]) and that ran its full 205 ticks (0x9dbe6cc[i]) without hitting her (0x9dbe6bc[i] == 0); >= 3 -> 0x446dd0 chest reveal [RD leg08b] 1 f297627, 3 f298527 (reveal)",
+  "maps": [
+   21
+  ]
  },
  "nocontrol": {
   "expr": "s32(0x9b273a4)",
@@ -737,17 +774,26 @@
   "addr": "0x9dbe6bc",
   "type": "s32",
   "event": true,
-  "note": "map 25 (The Windmill Bridge, mapscript 28 = 0x452bb0) 'went under the bridge' flag dword_9DBE6BC: set 1 the tick after py < 25; hidden chest (within 12 of (0, 84)) only while 0 [WUR]. [RD leg11] 0 -> 1 f40613 (py 24.09; 24.55 the tick before)"
+  "note": "map 25 (The Windmill Bridge, mapscript 28 = 0x452bb0) 'went under the bridge' flag dword_9DBE6BC: set 1 the tick after py < 25; hidden chest (within 12 of (0, 84)) only while 0 [WUR]. [RD leg11] 0 -> 1 f40613 (py 24.09; 24.55 the tick before)",
+  "maps": [
+   25
+  ]
  },
  "door25": {
   "expr": "s32(0x9ce398c + 668*s32(0x9dbe718))",
   "event": true,
-  "note": "map 25 windmill-door boulder: state of prop slot s32(0x9dbe718) (prop 7, kind 12, at (0, 30, 122)); 0 -> 1 on the clear tick = door opens, exit pz > 139 and py > 28. [RD leg11] 0 -> 1 f52272"
+  "note": "map 25 windmill-door boulder: state of prop slot s32(0x9dbe718) (prop 7, kind 12, at (0, 30, 122)); 0 -> 1 on the clear tick = door opens, exit pz > 139 and py > 28. [RD leg11] 0 -> 1 f52272",
+  "maps": [
+   25
+  ]
  },
  "chest26": {
   "expr": "s32(0x9ce398c + 668*6)",
   "event": true,
-  "note": "map 26 (Engine Room) hidden chest = prop slot 6 state: 3 hidden, 0 revealed (every type-25 actor dead: the pillar-top enemy), 2 opened (one sword hit; item floats above: walk in + A). [RD leg12] 3 -> 0 f73228 (scan; driver said f73222), -> 2 f73583 (opened), slot reused on map 27 entry f83380; chest at (11.78, 24.58, 27.89) = Hallowed Charm"
+  "note": "map 26 (Engine Room) hidden chest = prop slot 6 state: 3 hidden, 0 revealed (every type-25 actor dead: the pillar-top enemy), 2 opened (one sword hit; item floats above: walk in + A). [RD leg12] 3 -> 0 f73228 (scan; driver said f73222), -> 2 f73583 (opened), slot reused on map 27 entry f83380; chest at (11.78, 24.58, 27.89) = Hallowed Charm",
+  "maps": [
+   26
+  ]
  },
  "stage_t": {
   "addr": "0x9b272b4",
@@ -758,7 +804,10 @@
   "addr": "0x9b27394",
   "type": "s32",
   "event": true,
-  "note": "map 28 (Mountain Summit, mapscript 31 = 0x453840) boss phase: 0 -> 1 standing on ground above y -1, 1 -> 2 within 24 of (0, 0) (intro, control locked), boss spawns at phase-2 tick 622, 3 at 892. [RD leg13] code-read; 0 on arrival (py -20.55)"
+  "note": "map 28 (Mountain Summit, mapscript 31 = 0x453840) boss phase: 0 -> 1 standing on ground above y -1, 1 -> 2 within 24 of (0, 0) (intro, control locked), boss spawns at phase-2 tick 622, 3 at 892. [RD leg13] code-read; 0 on arrival (py -20.55)",
+  "maps": [
+   28
+  ]
  },
  "deathh": {
   "expr": "s32(0x9c5ca30 + 6968*map)",
@@ -776,17 +825,26 @@
  "wy_live": {
   "expr": "s32(0x57fd30 + 2848 * s32(0x9dbe72c) + 0x424)",
   "event": true,
-  "note": "Wyvern body live flag (+0x424): 1 alive, 2 dying. [RD leg14] 1 -> 2 f140918"
+  "note": "Wyvern body live flag (+0x424): 1 alive, 2 dying. [RD leg14] 1 -> 2 f140918",
+  "maps": [
+   28
+  ]
  },
  "wy_mode": {
   "expr": "s32(0x57fd30 + 2848 * s32(0x9dbe72c) + 2600)",
   "event": true,
-  "note": "Wyvern body mode +2600 (AI sub_4217E0): 0 airborne, 1 descending (any body hit while airborne), 2 grounded (5 rounds), 3 rising. [RD leg14]"
+  "note": "Wyvern body mode +2600 (AI sub_4217E0): 0 airborne, 1 descending (any body hit while airborne), 2 grounded (5 rounds), 3 rising. [RD leg14]",
+  "maps": [
+   28
+  ]
  },
  "horns": {
   "expr": "count(actor, a_type == 48 or a_type == 49)",
   "event": true,
-  "note": "live Wyvern horns (types 48 / 49, slots 3 / 4, follow the body's bones; 1000 hp each): 0 -> hidden reveal 0x446dd0 -> Soul Pendant chest. [RD leg14] 2 -> 0 f135690 (second Meteor Impact)"
+  "note": "live Wyvern horns (types 48 / 49, slots 3 / 4, follow the body's bones; 1000 hp each): 0 -> hidden reveal 0x446dd0 -> Soul Pendant chest. [RD leg14] 2 -> 0 f135690 (second Meteor Impact)",
+  "maps": [
+   28
+  ]
  },
  "horn_hp": {
   "expr": "total(actor, a_hp, a_type == 48 or a_type == 49)",
@@ -795,7 +853,10 @@
  "chest28": {
   "expr": "s32(0x9ce398c)",
   "event": true,
-  "note": "map 28 hidden chest = prop slot 0 state: 3 hidden, 0 revealed (horns dead), 2 opened (one sword hit; Soul Pendant item 50 floats: A). [RD leg14] 3 -> 0 f135699"
+  "note": "map 28 hidden chest = prop slot 0 state: 3 hidden, 0 revealed (horns dead), 2 opened (one sword hit; Soul Pendant item 50 floats: A). [RD leg14] 3 -> 0 f135699",
+  "maps": [
+   28
+  ]
  },
  "st_ch5": {
   "expr": "u8(sbase + 14293)",

@@ -161,7 +161,7 @@ def segs_to_spec(path):
 MAX_PROG_TOKENS = 598
 MAX_STACK = 64
 EVAL_CHUNK = 48                   # programs defined + evaluated per `eval` (< 64 ids, far from the id wrap at 250)
-MAX_SAMPLED = 32
+MAX_SAMPLED = 96
 MAX_RUN_OPS = 16
 MAX_LINE = 60000
 
@@ -1165,6 +1165,9 @@ class Run:
             cmd += f" a={lv.prog(self.vars.compile(avoid))}"
         ids, wsl = sampled_cols(lv, self.vars, watch)
         ev_names = [n for n, d in self.vars.defs.items() if d.get("event")]
+        if any(self.vars.defs[n].get("maps") for n in ev_names):   # [RD leg14] 38 names fell off the 32-program cap: a name
+            m_now = int(Live.kv(lv.cmd("eval " + str(lv.prog(self.vars.program("map")))))["v"].split(":")[0])  # with "maps" is tracked on those maps only
+            ev_names = [n for n in ev_names if m_now in self.vars.defs[n].get("maps", [m_now])]
         if len(ids) + len(ev_names) > MAX_SAMPLED:      # the watch columns first; the event names get what is left
             if not quiet:
                 print(f"[--watch takes {len(ids)} of the {MAX_SAMPLED} sampled programs: events not tracked this call: "
