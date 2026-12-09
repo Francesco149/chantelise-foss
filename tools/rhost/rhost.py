@@ -886,6 +886,8 @@ def cmd_corpus(a):
     runs = [(n,) + tuple(scenario_inputs(n)) for n in names]
     a.jobs = max(a.jobs, min(len(runs), 6))
     kind = f"{a.target}{'-headless' if a.headless else ''}"
+    # corpus floor 5400 s (owner 2026-12-09): --verify shadows cut the long legs (04b..08b, up to 331k f) at the old 1800 s
+    a.wine_timeout = max(a.wine_timeout, 5400)
     if a.target == "wine" and not a.headless:
         # wine real --fb-hash runs ~40 fps (a 1024x768 readback per Present): leg-03b-terran (75k f) passed 1800 s.
         # The batch waits for its longest scenario (jobs run in parallel): allow it at 30 fps + 10 min.
