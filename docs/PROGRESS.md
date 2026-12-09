@@ -383,3 +383,30 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
   2,757,314, bubble_tick 2,547,754, load_start 424, tex_free8 255); `--verify` 27/27 PASS.
 - Re-survey after batch 2: 1,129 retail fns reached (546,542 bytes; game code 649), **frontier 44** (new: the field tick's callees
   `0x40d2e0` `0x43a990` `0x42d050` `0x46dee0` `0x4405d0`, bubble `0x40b0b0`, `0x447400` / `0x46e4a0`, `0x45e2a0`).
+
+## 2026-12-09 — standalone loop, batch 3: the frontier's small functions
+- Ported (20 retail fns): `FUN_0040b0b0` timer 0x57ce0c, `FUN_004405d0` the map kind's tick (field_tick's tail jmp: row `jsite`),
+  `FUN_00437690` slot reset (tail jmp 0x476fa9), `FUN_0046e4a0` player set (3 floats copied raw) (`src/field.c`); `FUN_00447400` event start,
+  `FUN_0045ab70` (`src/event.c`); `FUN_0041b070` / `FUN_0041b0a0` staff roll start / done at 6240 (`src/ending.c`); `FUN_0047c4f0` title menu
+  rows by the unlocks (`src/title.c`); `FUN_0047b720` bgm volume (inline `fcos`, COM SetVolume direct; `src/audio.c`); `FUN_0045e2a0` texture
+  group free, loaders `FUN_0045f950` title / `FUN_0045f9d0` prologue / `FUN_0045fb20` world map / `FUN_0045fd60` shop / `FUN_0045ff00` status /
+  `FUN_0045aa90` event / `FUN_0045fc30` ending (sprintf into retail's frame), `FUN_00461210` release all (thiscall `0x405530`),
+  `FUN_00460690` chr swap (`src/assets.c`). Shared gate grows ECX (thiscall) and 2 / 4 / 5-arg forms; loaders' late arg pops = deeper
+  `G_SITES` offsets (spdelta depth − 0x14).
+- Replace only: `tex_free_group` + the `src/assets.c` loaders (device textures), **`evt_45ab70`** and **`title_menu`**. The first verify
+  run shadowed both: state split in 24/27 scenarios with 0 divergences reported (leg-01 first sem split f4800; legs 09+ at f600; 8 runs
+  timed out off their script). Bisect (one run per new shadow hook, leg-01 to f4800, then leg-09 to f600) named `evt_45ab70`, then
+  `title_menu`. Cause: host handles a full-state snapshot cannot roll back (the port's re-run takes the next one): `0x45ad60` →
+  `0x405e60` CreateFont + `0x45c6e0` fopen of the event script; `0x47c4f0` → `0x4648b0` fopen("save.dat"). Rule: a shadowed fn must
+  not reach CreateFont / fopen / CreateThread / COM creation. **rhost fix**: `pre_fs` also records `rh_handles_next()` (+1 per CreateFile);
+  a shadowed call that opened a handle drops its snapshot as skipped, like a thread (`host_effects`). Checked: a scratch build with
+  `title_menu` shadowed again → `skipped=1`, leg-09 f600 sem = pure `934ed5a605915e13`. GDI objects (CreateFont) are still not seen.
+- Evidence (wine headless, 27 scenarios): `rhost shadow: timer_57ce0c 4,202 / field_kind 17,899 / bgm_volume 305 / player_set 148 / slot_reset
+  113 / staff_done 603 / staff_start 1 full-state compares (skipped excluded) / 27 scenarios, 0 divergences; replace: corpus --check
+  --hybrid 27/27 PASS` (47 hooks; field_kind 2,706,640 calls, timer_57ce0c 2,547,754, bgm_volume 6,384, tex_free_group 749, load_event /
+  evt_45ab70 260, tex_release_all 243, the loaders 1..55 each); `--verify` 27/27 PASS = 19 in one run + the 8 long legs (04b..08b)
+  re-run: the default 1800 s wine cap had cut them at ~115k f with no sem split (`field_kind` @60 doubled the compares: now @600; re-run
+  with `--wine-timeout 5400`, final build). `evt_start`: all 260 calls create the event loader thread → skipped (replace-verified only).
+- Re-survey after batch 3: 1,109 retail fns reached (543,848 bytes; game code 631), **frontier 40** (new: the boss ticks `0x43f270`
+  `0x43f8d0` `0x43fe70` `0x4401f0` `0x43fc60`, `0x46e070`, `0x45e2e0` read_asset, `0x45ad60`, `0x458b40`, `0x479030`, `0x430740`,
+  `0x4648b0`, `0x45e690`, `0x45e260`, `0x405530`, `0x406310`).

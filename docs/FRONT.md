@@ -91,6 +91,14 @@ rhost `rh_fs` nesting fix → `PROGRESS.md`. Re-survey: 1,129 reached, **frontie
 retail tail jmps inside gated callees). Batch 3 leads (small, read): `0x40b0b0` `0x447400` `0x45ab70` `0x41b070` `0x41b0a0`;
 `0x45e2a0` (Releases COM textures: replace only).
 
+**Standalone loop batch 3** (2026-12-09): 20 small frontier fns (timers, map-kind tick, slot reset, player set, event start, staff roll,
+title menu, bgm volume, texture-group free, 7 asset loaders, release all, chr swap; `src/event.c` `src/ending.c` `src/assets.c`); hybrid
+27/27, verify 27/27. Two shadows split state silently through host handles (fopen / CreateFont): now replace only, and rhost skips a
+shadowed call that opens a handle → `PROGRESS.md`. Re-survey: 1,109 reached, **frontier 40**. Batch 4 leads (small): `0x405530`
+`0x430740` `0x479030` `0x458b40` `0x45e260` `0x45ad60` `0x45e690` `0x4648b0` `0x406310`; then the boss ticks `0x43f270` …, `0x46e070`,
+read_asset `0x45e2e0`. The verify gate now takes ~85 min on wine (long legs need `--wine-timeout 5400`): sample cheaper or raise the
+corpus default.
+
 ★ **Next: the standalone port loop** (plan "Then the loop"): port down `$CHF_EPHE/standalone/worklist.tsv` (whole corpus 2026-12-08:
 1,148 retail fns reached, 666 game code; frontier 7 before batch 1: `0x47b790` `0x459170` `0x45a180` `start` + 3 loader thread entries; batch 1 took 5 of them),
 re-survey after each batch. Spine first: CRT `start` 0x4c2ec9 → `WinMain` 0x4662a0 (message loop: rhost's tick hook moves onto the
