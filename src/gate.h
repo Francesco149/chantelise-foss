@@ -1,19 +1,35 @@
 /* gate.h — the shared retail call gate for port functions that reach unported code at a few sites (batch 2 on; the bigger
  * functions keep their own: scene / audio / loader / pacer). site = the call's VA, callee = its target, a[0..n) = the cdecl
- * arguments. tools/rhost binds it: a table site → (the port function's VA, retail's ESP offset there: spdelta). */
+ * arguments (ECX = ecx: thiscall callees). tools/rhost binds it: a table site → (the port function's VA, retail's ESP offset there: spdelta). */
 #pragma once
 #include <stdint.h>
 
 typedef struct port_gate {
-    uint32_t (*call)(uint32_t site, uint32_t callee, int n, const uint32_t *a);
+    uint32_t (*call)(uint32_t site, uint32_t callee, uint32_t ecx, int n, const uint32_t *a);   /* ecx: thiscall's this */
     char *(*buf)(uint32_t fn);   /* fn's local buffer (retail's frame under rhost) */
 } port_gate;
 extern port_gate g_gate;
 
-static inline uint32_t gc0(uint32_t site, uint32_t callee) { return g_gate.call(site, callee, 0, 0); }
-static inline uint32_t gc1(uint32_t site, uint32_t callee, uint32_t a0) { return g_gate.call(site, callee, 1, &a0); }
+static inline uint32_t gc0(uint32_t site, uint32_t callee) { return g_gate.call(site, callee, 0, 0, 0); }
+static inline uint32_t gc1(uint32_t site, uint32_t callee, uint32_t a0) { return g_gate.call(site, callee, 0, 1, &a0); }
+static inline uint32_t gc2(uint32_t site, uint32_t callee, uint32_t a0, uint32_t a1)
+{
+    uint32_t a[2] = { a0, a1 };
+    return g_gate.call(site, callee, 0, 2, a);
+}
 static inline uint32_t gc3(uint32_t site, uint32_t callee, uint32_t a0, uint32_t a1, uint32_t a2)
 {
     uint32_t a[3] = { a0, a1, a2 };
-    return g_gate.call(site, callee, 3, a);
+    return g_gate.call(site, callee, 0, 3, a);
 }
+static inline uint32_t gc4(uint32_t site, uint32_t callee, uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+    uint32_t a[4] = { a0, a1, a2, a3 };
+    return g_gate.call(site, callee, 0, 4, a);
+}
+static inline uint32_t gc5(uint32_t site, uint32_t callee, uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4)
+{
+    uint32_t a[5] = { a0, a1, a2, a3, a4 };
+    return g_gate.call(site, callee, 0, 5, a);
+}
+static inline uint32_t gct0(uint32_t site, uint32_t callee, uint32_t ecx) { return g_gate.call(site, callee, ecx, 0, 0); }   /* thiscall, no args */

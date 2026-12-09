@@ -96,6 +96,7 @@ void rh_handles_install(void)
 }
 
 long rh_handles_live(void) { return g_live; }
+uint32_t rh_handles_next(void) { return g_next; }   /* + 1 per handle opened (CreateFile: fopen, …) */
 
 /* savestates: the numbering (g_next) must replay, so it is saved; of the table only the live
  * entries. A boundary normally has none open (loads finish inside their deferred worker). On

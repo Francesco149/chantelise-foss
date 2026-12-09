@@ -3,7 +3,7 @@
 CC      ?= gcc
 CFLAGS  := -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -fsanitize=address,undefined -fno-sanitize-recover=all -I../../src
 SRC     := ../../src
-PORT    := $(SRC)/crt.c $(SRC)/rng.c $(SRC)/scene.c $(SRC)/audio.c $(SRC)/pacer.c $(SRC)/app.c $(SRC)/gate.c $(SRC)/fade.c $(SRC)/field.c $(SRC)/font.c $(SRC)/title.c
+PORT    := $(SRC)/crt.c $(SRC)/rng.c $(SRC)/scene.c $(SRC)/audio.c $(SRC)/pacer.c $(SRC)/app.c $(SRC)/gate.c $(SRC)/fade.c $(SRC)/field.c $(SRC)/font.c $(SRC)/title.c $(SRC)/event.c $(SRC)/ending.c $(SRC)/assets.c
 B       := ../../build/host-tests
 TESTS   := $(patsubst %.c,$(B)/%,$(wildcard test_*.c))
 

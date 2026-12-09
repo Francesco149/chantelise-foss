@@ -282,3 +282,17 @@ uint32_t audio_update(void)
     }
     return bgm_request(v);
 }
+
+/* FUN_0047b720: the bgm volume from options MUSIC (0 → −10000 = silence), × the ramp s_vol; EAX = SetVolume's HRESULT */
+uint32_t audio_set_volume(void)
+{
+#ifdef __i386__
+    typedef int32_t (__attribute__((stdcall)) *set_volume_fn)(void *, int32_t, uint32_t);
+#else
+    typedef int32_t (*set_volume_fn)(void *, int32_t, uint32_t);
+#endif
+    int32_t v = s_music_vol, db = -10000;
+    if (v != 0) db = ftol(x87_fcos((long double)(9 - v) * K_VOLSTEP) * (long double)s_vol * K_9600 - K_9600);
+    void *o = s_audiopath;
+    return (uint32_t)(*(set_volume_fn *)(*(uintptr_t *)o + 0x14))(o, db, 0);
+}

@@ -14,3 +14,4 @@ typedef struct audio_calls {
 extern audio_calls g_audio_calls;
 
 uint32_t audio_update(void);   /* FUN_0047b790 (its EAX is dead: the step tail-jumps here, the pacer's loop drops it) */
+uint32_t audio_set_volume(void);   /* FUN_0047b720: SetVolume(cos((9 − MUSIC)·8°)·s_vol·9600 − 9600, or −10000 at MUSIC 0) */

@@ -837,10 +837,15 @@ def port_cited():
 # Port hooks (rh_hooks.c). VERIFY: shadowed (name → every Nth call compared; full-state shadows are sampled). HYBRID: replaced.
 VERIFY_HOOKS = {"rand": 1, "rand01": 1, "step": 600, "pace_acc": 1, "pace_mark": 1, "load_meter": 1, "dbg_text_put": 1, "scene": 600, "audio": 600,
                 "fade_tick": 600, "fade_done": 20, "fade_close": 1, "fade_open": 1, "scene_busy": 1, "scene_timers": 600,
-                "field_tick": 60, "bubble_tick": 600, "evt_447490": 1, "font_stats": 600, "title_bgm": 20}
+                "field_tick": 60, "bubble_tick": 600, "evt_447490": 1, "font_stats": 600, "title_bgm": 20,
+                "timer_57ce0c": 600, "evt_start": 1, "staff_start": 1, "staff_done": 20, "field_kind": 600,
+                "slot_reset": 1, "player_set": 1, "bgm_volume": 20}
 HYBRID_HOOKS = ["rand", "rand01", "step", "pacer", "pace_acc", "pace_mark", "load_meter", "dbg_text_put", "scene", "audio", "loader_scene", "loader_event", "loader_map",
                 "fade_tick", "fade_done", "fade_close", "fade_open", "scene_busy", "scene_timers", "load_start", "field_tick", "bubble_tick",
-                "evt_447490", "tex_free8", "font_stats", "title_bgm"]
+                "evt_447490", "tex_free8", "font_stats", "title_bgm",
+                "timer_57ce0c", "evt_start", "evt_45ab70", "staff_start", "staff_done", "field_kind", "slot_reset", "player_set", "title_menu",
+                "bgm_volume", "tex_free_group", "load_title", "load_op", "load_worldmap", "load_shop", "load_status", "load_event",
+                "tex_release_all", "load_ending", "chr_swap"]
 
 
 def hook_results(logs):
