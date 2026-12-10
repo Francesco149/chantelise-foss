@@ -101,9 +101,14 @@ read_asset `0x45e2e0`. The verify gate takes ~85 min on wine; corpus wine timeou
 **Standalone loop batches 4 + 5** (2026-12-10): 46 fns (save.dat, fonts, read_asset, event reset, equip, bgm / SE play, movie poll, pause
 request, the boss-end ticks `src/boss.c`, field unload); verify 29/29, hybrid 27/27 + the 2 new font scenarios 2/2 → `PROGRESS.md`.
 Re-survey: 1,102 reached, **frontier 43** (gate callees now merged in statically). Open: `boss_end_47` `0x43f620` unverified (no scenario ends a
-boss on a kind-47 map); Windows blessings for `intro-event-font1` / `-font2`. Batch 6 leads: `0x42d050` `0x46dee0` `0x407070` `0x405ef0` `0x402770`
-`0x46c7d0` `0x429d90` `0x429df0` `0x479480` `0x468540` `0x4612c0` `0x41b0c0`, `0x430070` (replace only: file I/O); then `0x4064a0` `0x477530` `0x476da0`
-`0x4678c0` `0x4687a0`. CRT stdio / heap: decide the port's CRT (over `g_sys`) once, not fn by fn.
+boss on a kind-47 map); Windows blessings for `intro-event-font1` / `-font2`. CRT stdio / heap: decide the port's CRT (over `g_sys`) once, not fn by fn.
+
+**Standalone loop batches 6 + 7** (2026-12-10 (2)): 19 fns (actor / player ticks, animation, field load, archive read, pause menu, world map,
+prologue, staff roll); hybrid 29/29, verify 29/29 → `PROGRESS.md`. Re-survey: 1,083 reached, **frontier 55**. Unverified paths: the extra prologue
+(a new game from the cleared save `save:f110433238e75ecb` would cover it), pause rows 3 / 6 / 7, world-map place 8: one short `rd` scenario each.
+Batch 8 leads (small): `0x45fbc0` `0x45fae0` `0x45fd50` `0x4798d0` `0x447d90` `0x45ef80` `0x437710` `0x430770` `0x4307b0` `0x468af0` `0x4798f0`
+`0x464950` (replace only: file) `0x404330` `0x401950` `0x430550` `0x4303f0` `0x479930` `0x478ee0` `0x477030` `0x477260` `0x46dd40`; then
+`0x469990` `0x479100` `0x469510` `0x45ada0`, the actor bodies `0x42af80` `0x42c860` `0x42a760` `0x42b6c0`.
 
 ★ **Next: the standalone port loop** (plan "Then the loop"): port down `$CHF_EPHE/standalone/worklist.tsv` (whole corpus 2026-12-08:
 1,148 retail fns reached, 666 game code; frontier 7 before batch 1: `0x47b790` `0x459170` `0x45a180` `start` + 3 loader thread entries; batch 1 took 5 of them),

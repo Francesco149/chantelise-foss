@@ -442,3 +442,23 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
 - Re-survey after batch 5 (29 scenarios, all runs clean): 1,102 retail fns reached (541,328 bytes; game code 596, was 631), **frontier 43**
   (35 by the old count; now includes CRT stdio / heap, `0x430070` data_stream_read, D3DX `0x49459b` `0x489e66` `0x4949ab`). Gate callees no
   scenario reaches: `0x40b550` `0x40b6d0` `0x430df0` `0x430e20` `0x45ab90` `0x45fb00` `0x45fbd0` `0x45fdf0` `0x47de90` `0x47dec0`.
+
+## 2026-12-10 (2) — standalone loop, batches 6 + 7: the actor / player ticks, field load, archive read, pause menu, world map
+- Ported (19 retail fns; per-row list: `tools/rhost/README.md` "batch 6" / "batch 7"). 6: the 128-actor loop, the player's tail (gravity, Chante
+  follows), animation set / step (`src/actor.c`), bubble open, pause-menu init + shop list (`src/menu.c`), the staff-roll tick, the field's full
+  load, the archive read (`src/archive.c`), `font_create`, the frame-tree free, two map tables' resets. 7: world-map init / tick (`src/worldmap.c`),
+  the pause-menu tick, the prologue tick, the debug font menu.
+- **`font_create` split both font scenarios** (f0, then f600): the `lfFaceName` tail in the font object (quirk 8, `UNDEF_READ`) is what GDI and the
+  old font's Release leave below ESP on the game's stack; the port called them on the hook stack. Both now run at retail's ESP (GDI through
+  gated IAT slots, Release through its own gate site): = the pure blessing, no mask added.
+- **rhost:** a shadowed call that makes / frees a fake-device block is dropped as `skipped` (`rh_dev_events`, `--headless`): a re-run would
+  Release the object twice. `corpus` flags a shadow row with calls but 0 compares `[NOT VERIFIED]`: the full gate had passed `prologue_tick`
+  with 0 compares (`@600`, ≤ 233 calls a run); now `@20`.
+- Evidence (wine headless): `rhost shadow: anim_set 683,292 / anim_step 191,669 / bubble_open 1,978 / staff_roll_tick 392 / actors_tick 255 /
+  player_tail 255 / pause_menu_tick 157 / worldmap_tick 89 / map_tables_reset 82 / _reset2 82 / worldmap_init 55 / pause_menu_init 53 /
+  shop_list_refresh 29 real compares / 29 scenarios, 0 divergences; prologue_tick 66 (shadowed alone, 6 scenarios); replace: corpus --check
+  --hybrid 29/29 PASS` (data_stream_read 20,409 calls, font_create 1,095, tree_free 812, field_load 102); `--verify` 29/29 PASS.
+- **Ported but unverified:** the extra prologue's half of `prologue_tick` (`0x9b2741c` = 2: a cleared game's new game); `font_debug_menu` past its
+  early-out (unreachable in retail, quirk 12); the pause menu's rows 3 / 6 / 7 and the world map's place 8 (their callees `0x468b30` `0x468fd0`
+  `0x468e10` / `0x477430` `0x477510` `0x479060` are reached by no scenario).
+- Re-survey (29 scenarios): 1,083 retail fns reached (532,989 bytes; game code 578, was 596), **frontier 55** (was 43: the larger fns' callees).
