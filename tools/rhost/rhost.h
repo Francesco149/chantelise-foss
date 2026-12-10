@@ -118,6 +118,7 @@ void rh_files_snap_free(void *s);
 void rh_handles_install(void);
 long rh_handles_live(void);
 uint32_t rh_handles_next(void);
+uint32_t rh_dev_events(void);
 void *rh_handles_snap(void);
 void rh_handles_unsnap(void *s);
 

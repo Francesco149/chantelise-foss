@@ -12,7 +12,12 @@ static void *s_thread(void *sa, uint32_t st, uint32_t start, void *arg, uint32_t
 { return CreateThread(sa, st, (LPTHREAD_START_ROUTINE)(uintptr_t)start, arg, fl, (DWORD *)tid); }
 static int s_msgbox(uint32_t w, const char *t, const char *c, uint32_t ty) { return MessageBoxA((HWND)(uintptr_t)w, t, c, ty); }
 static int s_wsprintf(char *o, const char *f, const char *s) { return wsprintfA(o, f, s); }
-sysapi_t g_sys = { s_tgt, s_qpc, s_qpf, s_sleep, s_close, s_thread, s_msgbox, s_wsprintf };
+static uint32_t s_ccdc(uint32_t dc) { return (uint32_t)(uintptr_t)CreateCompatibleDC((HDC)(uintptr_t)dc); }
+static uint32_t s_font(int32_t h, int32_t w, uint32_t cs, uint32_t q, uint32_t p, const char *face)
+{ return (uint32_t)(uintptr_t)CreateFontA(h, 0, 0, 0, w, 0, 0, 0, cs, 0, 0, q, p, face); }
+static uint32_t s_selobj(uint32_t dc, uint32_t o) { return (uint32_t)(uintptr_t)SelectObject((HDC)(uintptr_t)dc, (HGDIOBJ)(uintptr_t)o); }
+static uint32_t s_delobj(uint32_t o) { return (uint32_t)DeleteObject((HGDIOBJ)(uintptr_t)o); }
+sysapi_t g_sys = { s_tgt, s_qpc, s_qpf, s_sleep, s_close, s_thread, s_msgbox, s_wsprintf, s_ccdc, s_font, s_selobj, s_delobj };
 #else
 sysapi_t g_sys;
 #endif

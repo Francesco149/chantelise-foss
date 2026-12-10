@@ -1,5 +1,6 @@
 /* loader.c — the loader thread entries (src/loader.h) */
 #include "loader.h"
+#include "gate.h"
 #include "scene.h"
 #include "sysapi.h"
 #include "retail_data.h"
@@ -99,4 +100,25 @@ void *loader_start_event(int32_t how)
     s_9dc0fe8 = 1;
     s_event_end = how;
     return s_loader_thread = g_sys.CreateThread(0, 0, 0x4589b0u, 0, 0, &s_loader_tid);
+}
+
+RETAIL_STATIC(0x5dbc24, int32_t, s_tab1, [1024][2]);
+RETAIL_STATIC(0x5ddc94, int32_t, s_tab1_n, );
+RETAIL_STATIC(0x5ddc98, int32_t, s_tab2, [1024][2]);
+RETAIL_STATIC(0x5dfc98, int32_t, s_tab2_n, );
+
+/* FUN_00429d90 */
+uint32_t map_tables_reset(void)
+{
+    for (int i = 0; i < 1024; i++) s_tab1[i][0] = -1;
+    s_tab1_n = 0;
+    return gc0(0x429daf, 0x429df0u);   /* tail jmp */
+}
+
+/* FUN_00429df0 */
+uint32_t map_tables_reset2(void)
+{
+    for (int i = 0; i < 1024; i++) s_tab2[i][0] = -1;
+    s_tab2_n = 0;
+    return (uint32_t)(uintptr_t)&s_tab2_n;
 }

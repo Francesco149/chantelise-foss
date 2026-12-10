@@ -7,3 +7,4 @@ uint32_t model_free(uint32_t model);          /* FUN_00405530 (ecx): the frame t
 uint32_t model_release_meshes(uint32_t model);   /* FUN_00405550 (ecx): 0x4055c0 on the root frame (model +0x204 → +4); → 0 */
 uint32_t model_free_tree(uint32_t model);     /* FUN_00405570 (ecx): 0x402770 + delete on +0x204 (then 0), delete the aligned block +0x2e4; → 0 */
 uint32_t frame_release_meshes(uint32_t frame);   /* FUN_004055c0 (ecx): per mesh with +0x20 set: Release +0, +0x48 = 4; child, then siblings; → 0 */
+uint32_t tree_free(uint32_t tree);            /* FUN_00402770 (ecx): the root frame (+4) and +0 deleted, not the tree itself */

@@ -2,6 +2,9 @@
 #include "font.h"
 #include "pacer.h"
 #include "gate.h"
+#include "scene.h"
+#include "com.h"
+#include "sysapi.h"
 #include "retail_data.h"
 
 RETAIL_STATIC(0x9e6e04c, glyph_slot, s_glyph, [200]);
@@ -98,4 +101,79 @@ void font_message(void)
         s_font_weight = 200;
         if (gc0(0x40620a, 0x405e60u) != 0) s_font_h = 59;
     }
+}
+
+RETAIL_STATIC(0x57c994, uint32_t, s_hdc, );
+RETAIL_STATIC(0x57c998, uint32_t, s_hfont, );
+RETAIL_STATIC(0x57c99c, uint32_t, s_hfont_old, );
+RETAIL_STATIC(0x4df2a4, int32_t, s_face, );
+RETAIL_STATIC(0x4df288, const char *const, s_faces, [6]);   /* [4] in .data; only the debug font menu 0x4064a0 changes the index */
+
+/* FUN_00405ef0: the DC is never deleted; a D3DXCreateFont failure leaks the font too (selected) */
+uint32_t font_create(uint32_t obj, uint32_t device, uint32_t unused, int32_t height)
+{
+    s_hdc = g_sys.CreateCompatibleDC(0);
+    uint32_t f = g_sys.CreateFontA(height, s_font_weight, 0x80, 2, 0x41, s_faces[s_face]);
+    s_hfont = f;
+    if (f == 0) return 0;
+    s_hfont_old = g_sys.SelectObject(s_hdc, f);
+    uint32_t *o = (uint32_t *)(uintptr_t)(obj + 4);
+    if (*o != 0) {
+        gc1(0x405f63, COM_FN(uint32_t, (void *)(uintptr_t)*o, 8), *o);   /* ID3DXFont::Release: retail's own D3DX code */
+        *o = 0;
+    }
+    uint32_t hr = gc3(0x405f78, 0x4932cfu, device, s_hfont, obj + 4);   /* stdcall */
+    if ((int32_t)hr < 0) { s_font_bad = 1; return hr; }
+    g_sys.SelectObject(s_hdc, s_hfont_old);
+    return g_sys.DeleteObject(s_hfont);
+}
+
+RETAIL_STATIC(0x9dc0fc8, int32_t, s_dbg_font, );     /* retail never writes it: the body below is unreachable (code-read port, unverified) */
+RETAIL_STATIC(0x57c988, int32_t, s_dbg_row, );       /* 0 face, 1 size, 2 weight, 3..8 colours */
+RETAIL_STATIC(0x4df2b0, int32_t, s_font_rgb, [6]);   /* R G B, shadow R G B */
+RETAIL_STATIC(0x4df334, const char, s_fmt_cur, [2]) = ">";
+RETAIL_STATIC(0x4df338, const char, s_fmt_sb, [8]) = "SB %3d ";
+RETAIL_STATIC(0x4df340, const char, s_fmt_sg, [8]) = "SG %3d ";
+RETAIL_STATIC(0x4df348, const char, s_fmt_sr, [8]) = "SR %3d ";
+RETAIL_STATIC(0x4df350, const char, s_fmt_b, [8]) = "B  %3d ";
+RETAIL_STATIC(0x4df358, const char, s_fmt_g, [8]) = "G  %3d ";
+RETAIL_STATIC(0x4df360, const char, s_fmt_r, [8]) = "R  %3d ";
+RETAIL_STATIC(0x4df368, const char, s_fmt_bold, [11]) = "BOLD %3d  ";
+RETAIL_STATIC(0x4df374, const char, s_fmt_size, [9]) = "SIZE %3d";
+RETAIL_STATIC(0x4df380, const char, s_fmt_font, [9]) = "FONT %3d";
+RETAIL_STATIC(0x4df38c, const char, s_fmt_sp, [2]) = " ";
+
+static void dbg_font_step(int d)
+{
+    int32_t row = s_dbg_row;
+    if (row == 0) s_face = (s_face + 6 + d) % 6;
+    else if (row == 1) s_font_h += d;
+    else if (row == 2) { if (d < 0 ? s_font_weight > 200 : s_font_weight < 2000) s_font_weight += 100 * d; }
+    else {
+        int32_t *c = &s_font_rgb[row >= 3 && row <= 7 ? row - 3 : 5];
+        if (d < 0 ? *c > 0 : *c < 255) *c += d;
+    }
+}
+
+/* FUN_004064a0 */
+uint32_t font_debug_menu(void)
+{
+    static const uint32_t site[9] = { 0x40670a, 0x40672e, 0x406752, 0x406779, 0x40679d, 0x4067c1, 0x4067e8, 0x40680c, 0x406830 };
+    if (s_dbg_font == 0) return 0;
+    uint16_t e = g_pad[0].edge, rep = g_pad[0].rpt;
+    char *b = g_gate.buf(0x4064a0u);
+    if (rep & 2) { dbg_font_step(-1); gc0(0x406595, 0x405e60u); }
+    if (rep & 1) { dbg_font_step(1); gc0(0x40668c, 0x405e60u); }
+    gc3(0x40669d, SPRINTF, A(b), A(s_fmt_sp), 0);
+    dbg_text_put(0, s_dbg_row + 30, b);
+    if (e & 4) s_dbg_row = (s_dbg_row + 8) % 9;
+    if (e & 8) s_dbg_row = (s_dbg_row + 10) % 9;
+    const char *const fmt[9] = { s_fmt_font, s_fmt_size, s_fmt_bold, s_fmt_r, s_fmt_g, s_fmt_b, s_fmt_sr, s_fmt_sg, s_fmt_sb };
+    for (int i = 0; i < 9; i++) {
+        int32_t v = i == 0 ? s_face : i == 1 ? s_font_h : i == 2 ? s_font_weight : s_font_rgb[i - 3];
+        gc3(site[i], SPRINTF, A(b), A(fmt[i]), (uint32_t)v);
+        dbg_text_put(1, 30 + i, b);
+    }
+    gc3(0x406852, SPRINTF, A(b), A(s_fmt_cur), 0);
+    return (uint32_t)dbg_text_put(0, s_dbg_row + 30, b);
 }

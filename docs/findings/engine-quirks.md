@@ -34,3 +34,8 @@ or `[chantelise]` (differs / Chantelise-only). Port notes, test counts and stubs
 9. `[chantelise]` `FUN_0047b5e0` (bgm) and `FUN_0047c1e0` (SE) pass the state slot's **value** (0 after its release), not its address, as the
    new segment state's QueryInterface out pointer: the slot never holds a state. Code-read, both ports keep it. Recettear: not checked.
 10. `[chantelise]` `FUN_004648b0` never frees the malloc'd `save.dat` image: a leak per title-menu entry (code-read). Recettear: not checked.
+11. `[chantelise]` `FUN_00430070` (archive read) retries a `bin/dataNNN.bin` that fails to open (3 tries, 500 ms apart), but its failure count is
+   never cleared: after one failure a retry that opens is not decoded and sleeps again, forever (a malloc'd block leaked each round); after two
+   it returns the row's size with nothing decoded. Code-read, the port keeps it (`src/archive.c`). Recettear (`recet:0x4346bf`): not checked.
+12. `[chantelise]` The font editor `FUN_004064a0` runs only if `0x9dc0fc8`, which no instruction in the exe writes (two reads): dead debug code.
+   Ported from the code; only its early-out can be verified. Recettear: not checked.

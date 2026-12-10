@@ -34,3 +34,4 @@ uint32_t tex_release_all(void);          /* FUN_00461210 */
 uint32_t field_unload(void);             /* FUN_00461640: tex_release_all, group 3, the field models + records, 100 device objects */
 uint32_t load_ending_assets(void);       /* FUN_0045fc30 */
 uint32_t chr_swap_460690(void);          /* FUN_00460690 */
+uint32_t field_load(void);               /* FUN_004612c0: the field's full load: 0x45ef80, the map 0x460750, the shared models, its sky / effect art */

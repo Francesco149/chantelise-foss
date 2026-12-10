@@ -56,3 +56,14 @@ uint32_t frame_release_meshes(uint32_t f)
         if (f == 0) return 0;
     }
 }
+
+/* FUN_00402770 */
+uint32_t tree_free(uint32_t t)
+{
+    uint32_t root = U32(t + 4);
+    if (root != 0) {
+        gct0(0x40277d, 0x401950u, root);
+        gc1(0x402783, OP_DELETE, root);
+    }
+    return gc1(0x40278e, OP_DELETE, U32(t));
+}

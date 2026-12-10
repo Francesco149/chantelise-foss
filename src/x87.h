@@ -16,3 +16,9 @@ static inline long double x87_fsin(long double x)
     __asm__("fsin" : "=t"(r) : "0"(x));
     return r;
 }
+static inline long double x87_fsqrt(long double x)
+{
+    long double r;
+    __asm__("fsqrt" : "=t"(r) : "0"(x));
+    return r;
+}

@@ -241,3 +241,36 @@ void stones_back_46ea50(void)
         s_stones[0] = s_stones[5 + (n - i)];
     }
 }
+
+RETAIL_STATIC(0x57cde0, int32_t, s_57cde0, [3]);
+RETAIL_STATIC(0x57c9a4, uint8_t, s_bub, [0x430]);   /* 4 rows of 256 chars, then 0x57cda4 x, a8 y, c4 the row count, d0 = 1 (one object: a 5th row runs into them) */
+#define BUB_I(va) (*(int32_t *)(void *)&s_bub[(va) - 0x57c9a4])
+
+/* FUN_00407070 */
+uint32_t bubble_open(uint32_t x, uint32_t y, uint32_t unused, const char *text)
+{
+    int32_t up = s_bubble_t2;
+    s_57cde0[0] = 0; s_57cde0[1] = 0; s_57cde0[2] = 0;
+    s_bubble_auto = 0;
+    s_bubble_t = 1;
+    if (up == 0) s_bubble_t2 = 1;
+    gc1(0x4070b4, 0x47b710u, up == 0 ? 372 : 370);
+    BUB_I(0x57cda8) = (int32_t)y; BUB_I(0x57cda4) = (int32_t)x;
+    BUB_I(0x57cdd0) = 1;
+    s_bubble_end = 0;
+    BUB_I(0x57cdc4) = 0;
+    uint32_t row = 0, col = 0;
+    for (int32_t i = 0; i < 256; i++) {
+        uint8_t c = (uint8_t)text[i];
+        if (c == 0) break;
+        if (c == '<') {
+            i += 3;
+            s_bub[256 * row++ + col] = 0;
+            BUB_I(0x57cdc4) = (int32_t)row;
+            col = 0;
+        } else s_bub[256 * row + col++] = c;
+    }
+    s_bub[256 * row + col] = 0;
+    BUB_I(0x57cdc4) = (int32_t)row + 1;
+    return col;
+}

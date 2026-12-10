@@ -120,6 +120,7 @@ int rh_dev_range(uint32_t *lo, uint32_t *hi)
     *lo = RH_DEV_LO; *hi = (DH->top + 0xfffu) & ~0xfffu;
     return 1;
 }
+uint32_t rh_dev_events(void) { return O.headless && g_dev_committed ? DH->nalloc + DH->nfree : 0; }   /* + 1 per device block made / freed */
 uint32_t rh_dev_committed(void) { return g_dev_committed; }
 
 /* ================= objects ================= */

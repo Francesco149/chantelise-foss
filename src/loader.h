@@ -16,3 +16,5 @@ void *loader_start_scene(void);   /* FUN_00458b10: busy (0x9dc0fdc = 0x9dc0fe0 =
 void *loader_start_map(void);     /* FUN_00458c40: the same → loader_map */
 void *loader_start_event(int32_t how);   /* FUN_00458b40: 0x9dc0fe4 = 0x9dc0fe8 = 1, 0x9dc0ffc = how, thread → loader_event; → the handle */
 uint32_t loader_map(void);     /* FUN_00458960: a map (or the field's first load); → 1 */
+uint32_t map_tables_reset(void);    /* FUN_00429d90: 1024 8-byte records at 0x5dbc24 = -1, count 0, then map_tables_reset2 (tail jmp) */
+uint32_t map_tables_reset2(void);   /* FUN_00429df0: the same for 0x5ddc98; -> 0x5dfc98 */

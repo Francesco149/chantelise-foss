@@ -13,6 +13,11 @@ typedef struct sysapi {
     void *(*CreateThread)(void *sa, uint32_t stack, uint32_t start, void *arg, uint32_t flags, uint32_t *tid);   /* start: a VA */
     int (*MessageBoxA)(uint32_t hwnd, const char *text, const char *caption, uint32_t type);
     int (*wsprintfA)(char *out, const char *fmt, const char *s);   /* the one-%s form retail uses */
+    /* GDI32 (font_create); CreateFontA: the arguments retail varies or sets, the other eight are 0 */
+    uint32_t (*CreateCompatibleDC)(uint32_t dc);
+    uint32_t (*CreateFontA)(int32_t height, int32_t weight, uint32_t charset, uint32_t quality, uint32_t pitch, const char *face);
+    uint32_t (*SelectObject)(uint32_t dc, uint32_t obj);
+    uint32_t (*DeleteObject)(uint32_t obj);
 } sysapi_t;
 
 extern sysapi_t g_sys;

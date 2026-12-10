@@ -1,6 +1,8 @@
 /* title.c — src/title.h */
 #include "title.h"
 #include "gate.h"
+#include "scene.h"
+#include "pacer.h"
 #include "retail_data.h"
 
 RETAIL_STATIC(0x9e9f204, int32_t, s_9e9f204, );
@@ -62,4 +64,58 @@ uint32_t menu_reset(void)
     for (int i = 0; i < 512; i++) s_9e89318[i][0] = 0;
     for (int i = 0; i < 4; i++) s_9e9e694[i] = 0;
     return gc0(0x47905b, 0x406310u);
+}
+
+RETAIL_STATIC(0x9b2741c, int32_t, s_op_kind, );        /* assets.c */
+RETAIL_STATIC(0x9e6f6e8, int32_t, s_op_t, );
+RETAIL_STATIC(0x52c1a0, const char, s_fmt_op, [14]) = "OPENCOUNT:%4d";
+#define A(p) ((uint32_t)(uintptr_t)(p))
+
+/* 0x4678e0 (the first jmp's target): the normal new game */
+static void prologue_voiced(int n)
+{
+    static const struct { int32_t t; uint32_t se, site; } k_se[13] = {
+        { 100, 516, 0x4679a1 }, { 900, 517, 0x4679ba }, { 1360, 544, 0x4679d3 }, { 1700, 543, 0x4679ec }, { 2500, 518, 0x467a05 },
+        { 3300, 519, 0x467a1e }, { 4100, 520, 0x467a37 }, { 5150, 521, 0x467a50 }, { 5805, 481, 0x467a69 }, { 5950, 522, 0x467a82 },
+        { 6430, 523, 0x467a9b }, { 7070, 524, 0x467ab4 }, { 7710, 525, 0x467acd },
+    };
+    char *b = g_gate.buf(0x4678c0u);
+    gc3(0x467913, 0x4c238fu, A(b), A(s_fmt_op), (uint32_t)s_op_t);
+    dbg_text_put(10, 20, b);
+    do {
+        if (++s_op_t <= 0) continue;
+        s_9e9f22c = 0;
+        if (s_op_t == 4680) gc2(0x46795f, 0x458680u, 1, 120);
+        if (s_op_t == 4800) gc2(0x467977, 0x458790u, 1, 120);
+        if (s_op_t == 8360) gc2(0x46798b, 0x458680u, 0, 16);
+        for (int i = 0; i < 13; i++) if (s_op_t == k_se[i].t) gc1(k_se[i].site, 0x47b710u, k_se[i].se);
+        if (s_op_t > 8360 && gc0(0x467add, 0x458830u) != 0) {
+            g_scene = 1;
+            gc0(0x467af0, 0x45fae0u);
+            gc2(0x467af9, 0x458790u, 0, 120);
+        }
+    } while (--n != 0);
+}
+
+/* FUN_004678c0 (its second half, the extra prologue: no scenario reaches it, unverified) */
+void prologue_tick(void)
+{
+    uint16_t h = g_pad[0].held;
+    int32_t n = h & 0x40 ? 40 : h & 0x20 ? 10 : 1;
+    if (s_op_kind == 1) { prologue_voiced(n); return; }
+    if (s_op_t + n > 5759) {
+        n = 5759 - s_op_t;
+        if (n < 1) n = 1;
+    }
+    do {
+        if (++s_op_t <= 0) continue;
+        if (s_op_t == 5759) gc0(0x467b81, 0x458e20u);
+        if (s_op_t == 5760) {
+            g_scene = 1;
+            gc0(0x467b9e, 0x45fae0u);
+        }
+    } while (--n != 0);
+    char *b = g_gate.buf(0x4678c0u);
+    gc3(0x467bb8, 0x4c238fu, A(b), A(s_fmt_op), (uint32_t)s_op_t);
+    dbg_text_put(10, 20, b);
 }

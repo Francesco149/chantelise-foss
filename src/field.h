@@ -19,3 +19,4 @@ uint32_t item_bonus_469c90(int32_t id, int32_t *b);   /* FUN_00469c90: item kind
 uint32_t map_warp_458c70(int32_t to, int32_t fade, int32_t nofade);   /* FUN_00458c70 */
 uint32_t bubble_close(uint32_t loud);   /* FUN_00407140 */
 void stones_back_46ea50(void);          /* FUN_0046ea50 */
+uint32_t bubble_open(uint32_t x, uint32_t y, uint32_t unused, const char *text);   /* FUN_00407070: '<' + 3 letters = a new row; SE 372 / 370; → the last row's length */

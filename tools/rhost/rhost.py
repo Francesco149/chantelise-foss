@@ -843,7 +843,9 @@ VERIFY_HOOKS = {"rand": 1, "rand01": 1, "step": 600, "pace_acc": 1, "pace_mark":
                 "slot_reset": 1, "player_set": 1, "bgm_volume": 20,
                 "menu_hand_set": 1, "evt_reset": 1, "save_validate": 1, "save_slot_fresh": 1, "equip_update": 1, "item_bonus": 1,
                 "tex_link": 100, "movie_poll": 600, "pause_begin": 1, "pause_release": 1,
-                "boss_end_8": 50, "boss_end_47": 50, "boss_end_15": 50, "boss_end_38": 50, "boss_end_23": 50, "boss_end_31": 50, "cam_shake": 50, "flash": 1, "bubble_set_750": 600, "bubble_set_730": 1, "map_by_kind": 1, "se_request": 10, "se_request2": 10, "map_warp": 1, "bubble_close": 1, "stones_back": 1}
+                "boss_end_8": 50, "boss_end_47": 50, "boss_end_15": 50, "boss_end_38": 50, "boss_end_23": 50, "boss_end_31": 50, "cam_shake": 50, "flash": 1, "bubble_set_750": 600, "bubble_set_730": 1, "map_by_kind": 1, "se_request": 10, "se_request2": 10, "map_warp": 1, "bubble_close": 1, "stones_back": 1,
+                "actors_tick": 600, "player_tail": 600, "anim_set": 20, "anim_step": 100, "bubble_open": 1, "map_tables_reset": 1, "map_tables_reset2": 1, "shop_list_refresh": 1, "pause_menu_init": 1, "staff_roll_tick": 20,
+                "worldmap_init": 1, "worldmap_tick": 60, "pause_menu_tick": 60, "prologue_tick": 20, "font_debug_menu": 600}
 HYBRID_HOOKS = ["rand", "rand01", "step", "pacer", "pace_acc", "pace_mark", "load_meter", "dbg_text_put", "scene", "audio", "loader_scene", "loader_event", "loader_map",
                 "fade_tick", "fade_done", "fade_close", "fade_open", "scene_busy", "scene_timers", "load_start", "field_tick", "bubble_tick",
                 "evt_447490", "tex_free8", "font_stats", "title_bgm",
@@ -851,7 +853,9 @@ HYBRID_HOOKS = ["rand", "rand01", "step", "pacer", "pace_acc", "pace_mark", "loa
                 "bgm_volume", "tex_free_group", "load_title", "load_op", "load_worldmap", "load_shop", "load_status", "load_event",
                 "tex_release_all", "load_ending", "chr_swap",
                 "model_free", "model_release_meshes", "model_free_tree", "frame_release_meshes", "menu_hand_set", "menu_reset", "tex_free_one", "evt_open", "evt_reset", "model_rec_free", "save_load", "save_validate", "save_slot_fresh", "file_size", "font_make", "font_menu", "font_message", "equip_update", "item_bonus", "read_asset", "tex_link", "tex_free12", "bgm_play", "movie_poll", "pause_request", "pause_begin", "pause_release",
-                "boss_end_8", "boss_end_47", "boss_end_15", "boss_end_38", "boss_end_23", "boss_end_31", "cam_shake", "flash", "bubble_set_750", "bubble_set_730", "map_by_kind", "se_request", "se_request2", "se_play", "map_warp", "bubble_close", "stones_back", "field_unload"]
+                "boss_end_8", "boss_end_47", "boss_end_15", "boss_end_38", "boss_end_23", "boss_end_31", "cam_shake", "flash", "bubble_set_750", "bubble_set_730", "map_by_kind", "se_request", "se_request2", "se_play", "map_warp", "bubble_close", "stones_back", "field_unload",
+                "actors_tick", "player_tail", "anim_set", "anim_step", "bubble_open", "font_create", "tree_free", "map_tables_reset", "map_tables_reset2", "shop_list_refresh", "pause_menu_init", "field_load", "staff_roll_tick", "data_stream_read",
+                "worldmap_init", "worldmap_tick", "pause_menu_tick", "prologue_tick", "font_debug_menu"]
 
 
 def hook_results(logs):
@@ -933,7 +937,8 @@ def cmd_corpus(a):
             if t["diverge"]:
                 bad += 1
             print(f"HOOK  shadow {name}: {t['calls']} calls, {t['compared']} compared, {t['diverge']} diverge, {t['skipped']} skipped"
-                  + (f"; first: {t['first']}" if t["first"] else ""))
+                  + (f"; first: {t['first']}" if t["first"] else "")
+                  + (" [NOT VERIFIED: called, never compared]" if t["calls"] and not t["compared"] else ""))
         else:
             print(f"HOOK  replace {name}: {t['calls']} calls")
     verb = "BLESS" if a.bless else "CHECK" + (" --hybrid" if a.hybrid else "") + (" --verify" if a.verify else "")

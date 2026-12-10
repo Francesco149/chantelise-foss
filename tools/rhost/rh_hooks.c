@@ -45,6 +45,10 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "save.h"
 #include "movie.h"
 #include "boss.h"
+#include "actor.h"
+#include "menu.h"
+#include "archive.h"
+#include "worldmap.h"
 
 typedef struct hframe hframe;
 typedef struct {
@@ -81,7 +85,9 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_MODEL_FREE, H_MODEL_REL, H_MODEL_TREE, H_FRAME_REL, H_HAND_SET, H_MENU_RESET, H_LOAD_EVT_START, H_TEX_FREE_ONE, H_EVT_OPEN, H_EVT_RESET,
        H_MODEL_REC, H_SAVE_LOAD, H_SAVE_VALID, H_SAVE_FRESH, H_FILE_SIZE, H_FONT_MAKE, H_FONT_MENU, H_FONT_MSG, H_EQUIP, H_ITEM_BONUS,
        H_READ_ASSET, H_TEX_LINK, H_TEX_FREE12, H_BGM_PLAY, H_MOVIE_POLL, H_PAUSE_REQ, H_PAUSE_BEGIN, H_PAUSE_REL,
-       H_BOSS8, H_BOSS47, H_BOSS15, H_BOSS38, H_BOSS23, H_BOSS31, H_SHAKE, H_FLASH, H_BUB750, H_BUB730, H_MAP_KIND, H_SE_REQ, H_SE_REQ2, H_SE_PLAY, H_WARP, H_BUB_CLOSE, H_STONES, H_FIELD_UNLOAD, H_N };
+       H_BOSS8, H_BOSS47, H_BOSS15, H_BOSS38, H_BOSS23, H_BOSS31, H_SHAKE, H_FLASH, H_BUB750, H_BUB730, H_MAP_KIND, H_SE_REQ, H_SE_REQ2, H_SE_PLAY, H_WARP, H_BUB_CLOSE, H_STONES, H_FIELD_UNLOAD,
+       H_ACTORS, H_PL_TAIL, H_ANIM_SET, H_ANIM_STEP, H_BUB_OPEN, H_FONT_CREATE, H_TREE_FREE, H_TABS, H_TABS2, H_SHOP_LIST, H_PAUSE_INIT, H_FIELD_LOAD,
+       H_STAFF_TICK, H_ARCHIVE, H_WM_INIT, H_WM_TICK, H_PAUSE_TICK, H_PROLOGUE, H_FONT_DBG, H_N };
 static hook_t H[H_N];
 
 static void diverged(hook_t *h, const char *fmt, ...)
@@ -332,9 +338,10 @@ static void run_step(void *u) { hframe *f = u; gc_push(GC_STEP, f->esp); f->r_ea
 extern volatile LONG g_threads_created;
 /* a full-state shadow cannot roll back host-side effects: threads (rhost runs them), handles (fopen → CreateFile: the port's re-run
  * would take the next fake index, shifting every later one). A call that made either drops its snapshot and counts as skipped
- * (batch 3: evt_45ab70 / title_menu split state that way with 0 divergences reported). Not seen: GDI objects (CreateFont). */
-static void pre_fs(hframe *f) { f->aux[0] = (uint32_t)rh_fs_pre(); f->aux[1] = (uint32_t)g_threads_created; f->aux[2] = rh_handles_next(); }
-static int host_effects(const hframe *f) { return (uint32_t)g_threads_created != f->aux[1] || rh_handles_next() != f->aux[2]; }
+ * (batch 3: evt_45ab70 / title_menu split state that way with 0 divergences reported). Fake-device blocks too (a texture /
+ * buffer / surface created or freed: the re-run would Release it twice; --headless only). Not seen: GDI objects (CreateFont), real devices. */
+static void pre_fs(hframe *f) { f->aux[0] = (uint32_t)rh_fs_pre(); f->aux[1] = (uint32_t)g_threads_created; f->aux[2] = rh_handles_next(); f->aux[3] = rh_dev_events(); }
+static int host_effects(const hframe *f) { return (uint32_t)g_threads_created != f->aux[1] || rh_handles_next() != f->aux[2] || rh_dev_events() != f->aux[3]; }
 static void post_step(hframe *f)
 {
     if (f->aux[0] && host_effects(f)) { char why[64]; rh_fs_post(NULL, NULL, why, sizeof why); f->aux[0] = 0; }
@@ -497,6 +504,51 @@ static const gsite G_SITES[] = {
     { 0x461641u, 0x461640u, 4 }, { 0x461648u, 0x461640u, 4 }, { 0x461657u, 0x461640u, 4 }, { 0x46166fu, 0x461640u, 4 }, { 0x461679u, 0x461640u, 4 },
     { 0x461683u, 0x461640u, 4 }, { 0x46168du, 0x461640u, 4 }, { 0x461697u, 0x461640u, 4 }, { 0x4616a1u, 0x461640u, 8 }, { 0x4616abu, 0x461640u, 0xc },
     { 0x4616b5u, 0x461640u, 0x10 }, { 0x4616bfu, 0x461640u, 0x14 },
+    /* batch 6 */
+    { 0x42d179u, 0x42d050u, 0x10 }, { 0x42d1c7u, 0x42d050u, 0x10 }, { 0x42d1d7u, 0x42d050u, 0x10 }, { 0x42d1f0u, 0x42d050u, 0x10 },
+    { 0x42d20bu, 0x42d050u, 0x10 }, { 0x46dee1u, 0x46dee0u, 0x4 }, { 0x46def1u, 0x46dee0u, 0x4 }, { 0x46defdu, 0x46dee0u, 0xc },
+    { 0x46df09u, 0x46dee0u, 0x14 }, { 0x46df15u, 0x46dee0u, 0x1c }, { 0x4070b4u, 0x407070u, 0x10 }, { 0x40277du, 0x402770u, 0x8 },
+    { 0x402783u, 0x402770u, 0x8 }, { 0x40278eu, 0x402770u, 0x8 }, { 0x405f63u, 0x405ef0u, 0x8 }, { 0x405f78u, 0x405ef0u, 0x8 }, { 0x429dafu, 0x429d90u, -4 },
+    { 0x479482u, 0x479480u, 0x0 }, { 0x4794bfu, 0x479480u, 0x0 }, { 0x4794e3u, 0x479480u, 0x0 }, { 0x4794efu, 0x479480u, 0x0 },
+    { 0x468561u, 0x468540u, 0xc }, { 0x46862fu, 0x468540u, 0xc }, { 0x4612e6u, 0x4612c0u, 0x108 }, { 0x4612ebu, 0x4612c0u, 0x108 },
+    { 0x461317u, 0x4612c0u, 0x108 }, { 0x461338u, 0x4612c0u, 0x114 }, { 0x461359u, 0x4612c0u, 0x120 }, { 0x461370u, 0x4612c0u, 0x108 },
+    { 0x461382u, 0x4612c0u, 0x108 }, { 0x461394u, 0x4612c0u, 0x108 }, { 0x4613a6u, 0x4612c0u, 0x108 }, { 0x4613b7u, 0x4612c0u, 0x108 },
+    { 0x4613c8u, 0x4612c0u, 0x114 }, { 0x4613d9u, 0x4612c0u, 0x120 }, { 0x461418u, 0x4612c0u, 0x10c }, { 0x461442u, 0x4612c0u, 0x11c },
+    { 0x461529u, 0x4612c0u, 0x108 }, { 0x461547u, 0x4612c0u, 0x108 }, { 0x461562u, 0x4612c0u, 0x11c }, { 0x46157du, 0x4612c0u, 0x130 },
+    { 0x461598u, 0x4612c0u, 0x144 }, { 0x4615acu, 0x4612c0u, 0x108 }, { 0x4615bdu, 0x4612c0u, 0x114 }, { 0x4615d1u, 0x4612c0u, 0x108 },
+    { 0x4615e2u, 0x4612c0u, 0x108 }, { 0x4615f3u, 0x4612c0u, 0x108 }, { 0x461604u, 0x4612c0u, 0x108 }, { 0x461616u, 0x4612c0u, 0x108 },
+    { 0x461628u, 0x4612c0u, 0x108 }, { 0x41b107u, 0x41b0c0u, 0x104 }, { 0x41b147u, 0x41b0c0u, 0x104 }, { 0x41b14cu, 0x41b0c0u, 0x104 },
+    { 0x41b155u, 0x41b0c0u, 0x104 }, { 0x41b172u, 0x41b0c0u, 0x104 }, { 0x41b190u, 0x41b0c0u, 0x104 }, { 0x41b19cu, 0x41b0c0u, 0x104 },
+    { 0x41b1abu, 0x41b0c0u, 0x104 }, { 0x41b1c6u, 0x41b0c0u, 0x104 }, { 0x41b1ddu, 0x41b0c0u, 0x104 }, { 0x41b1e2u, 0x41b0c0u, 0x104 },
+    { 0x41b1ebu, 0x41b0c0u, 0x104 }, { 0x41b1fdu, 0x41b0c0u, 0x104 }, { 0x41b207u, 0x41b0c0u, 0x104 }, { 0x41b250u, 0x41b0c0u, 0x104 },
+    { 0x41b1b5u, 0x41b0c0u, 0x10c }, { 0x41b259u, 0x41b0c0u, 0x108 }, { 0x430147u, 0x430070u, 0x128 }, { 0x43024fu, 0x430070u, 0x128 },
+    { 0x430287u, 0x430070u, 0x128 }, { 0x4302b8u, 0x430070u, 0x128 }, { 0x4302e1u, 0x430070u, 0x128 }, { 0x430325u, 0x430070u, 0x128 },
+    { 0x430361u, 0x430070u, 0x128 }, { 0x430296u, 0x430070u, 0x134 }, { 0x43030au, 0x430070u, 0x138 }, { 0x43032bu, 0x430070u, 0x138 },
+    { 0x430367u, 0x430070u, 0x134 },
+    /* batch 7 */
+    { 0x476fa9u, 0x476da0u, -4 }, { 0x476ebbu, 0x476da0u, 0x10 }, { 0x476ef1u, 0x476da0u, 0x10 }, { 0x476f31u, 0x476da0u, 0x10 },
+    { 0x476fd5u, 0x476da0u, 0x10 }, { 0x477565u, 0x477530u, 0x8 }, { 0x47757du, 0x477530u, 0x8 }, { 0x4775b3u, 0x477530u, 0x8 },
+    { 0x4775b8u, 0x477530u, 0x8 }, { 0x4775c2u, 0x477530u, 0x8 }, { 0x477626u, 0x477530u, 0x8 }, { 0x477642u, 0x477530u, 0x8 },
+    { 0x477647u, 0x477530u, 0x8 }, { 0x47764fu, 0x477530u, 0x8 }, { 0x477657u, 0x477530u, 0x8 }, { 0x4776beu, 0x477530u, 0x8 },
+    { 0x4776e0u, 0x477530u, 0x8 }, { 0x477704u, 0x477530u, 0x8 }, { 0x477739u, 0x477530u, 0x8 }, { 0x477746u, 0x477530u, 0x8 },
+    { 0x477797u, 0x477530u, 0x8 }, { 0x4777a4u, 0x477530u, 0x8 }, { 0x4777bfu, 0x477530u, 0x8 }, { 0x4777ccu, 0x477530u, 0x8 },
+    { 0x4777d4u, 0x477530u, 0x8 }, { 0x4777dcu, 0x477530u, 0x8 }, { 0x4776eeu, 0x477530u, 0xc }, { 0x468807u, 0x4687a0u, 0x8 },
+    { 0x46881bu, 0x4687a0u, 0x8 }, { 0x468830u, 0x4687a0u, 0x8 }, { 0x46884du, 0x4687a0u, 0x8 }, { 0x468877u, 0x4687a0u, 0x8 },
+    { 0x46887cu, 0x4687a0u, 0x8 }, { 0x468883u, 0x4687a0u, 0x8 }, { 0x468890u, 0x4687a0u, 0x8 }, { 0x4688b1u, 0x4687a0u, 0x8 },
+    { 0x4688b6u, 0x4687a0u, 0x8 }, { 0x4688bbu, 0x4687a0u, 0x8 }, { 0x4688c3u, 0x4687a0u, 0x8 }, { 0x4688dfu, 0x4687a0u, 0x8 },
+    { 0x4688eau, 0x4687a0u, 0x8 }, { 0x4688efu, 0x4687a0u, 0x8 }, { 0x4688f4u, 0x4687a0u, 0x8 }, { 0x4688fcu, 0x4687a0u, 0x8 },
+    { 0x468920u, 0x4687a0u, 0x8 }, { 0x468949u, 0x4687a0u, 0x8 }, { 0x468980u, 0x4687a0u, 0x8 }, { 0x4689b6u, 0x4687a0u, 0x8 },
+    { 0x468a79u, 0x4687a0u, 0x8 }, { 0x468a91u, 0x4687a0u, 0x8 }, { 0x468aa9u, 0x4687a0u, 0x8 }, { 0x468abcu, 0x4687a0u, 0x8 },
+    { 0x468acfu, 0x4687a0u, 0x8 }, { 0x467913u, 0x4678c0u, 0x104 }, { 0x467b81u, 0x4678c0u, 0x104 }, { 0x467b9eu, 0x4678c0u, 0x104 },
+    { 0x467bb8u, 0x4678c0u, 0x100 }, { 0x46795fu, 0x4678c0u, 0x108 }, { 0x467977u, 0x4678c0u, 0x108 }, { 0x46798bu, 0x4678c0u, 0x108 },
+    { 0x4679a1u, 0x4678c0u, 0x108 }, { 0x4679bau, 0x4678c0u, 0x108 }, { 0x4679d3u, 0x4678c0u, 0x108 }, { 0x4679ecu, 0x4678c0u, 0x108 },
+    { 0x467a05u, 0x4678c0u, 0x108 }, { 0x467a1eu, 0x4678c0u, 0x108 }, { 0x467a37u, 0x4678c0u, 0x108 }, { 0x467a50u, 0x4678c0u, 0x108 },
+    { 0x467a69u, 0x4678c0u, 0x108 }, { 0x467a82u, 0x4678c0u, 0x108 }, { 0x467a9bu, 0x4678c0u, 0x108 }, { 0x467ab4u, 0x4678c0u, 0x108 },
+    { 0x467acdu, 0x4678c0u, 0x108 }, { 0x467addu, 0x4678c0u, 0x108 }, { 0x467af0u, 0x4678c0u, 0x108 }, { 0x467af9u, 0x4678c0u, 0x108 },
+    { 0x406595u, 0x4064a0u, 0x104 }, { 0x40668cu, 0x4064a0u, 0x104 }, { 0x40669du, 0x4064a0u, 0x104 }, { 0x40670au, 0x4064a0u, 0x100 },
+    { 0x406779u, 0x4064a0u, 0x100 }, { 0x4067e8u, 0x4064a0u, 0x100 }, { 0x406852u, 0x4064a0u, 0x100 }, { 0x40672eu, 0x4064a0u, 0x118 },
+    { 0x40679du, 0x4064a0u, 0x118 }, { 0x40680cu, 0x4064a0u, 0x118 }, { 0x406752u, 0x4064a0u, 0x130 }, { 0x4067c1u, 0x4064a0u, 0x130 },
+    { 0x406830u, 0x4064a0u, 0x130 },
 };
 static uint32_t b_gate_call(uint32_t site, uint32_t callee, uint32_t ecx, int n, const uint32_t *a)
 {
@@ -508,7 +560,7 @@ static uint32_t b_gate_call(uint32_t site, uint32_t callee, uint32_t ecx, int n,
 }
 static char *b_gate_buf(uint32_t fn)
 {
-    if (fn == 0x4664c0u || fn == 0x45fc30u || fn == 0x460690u) return (char *)(uintptr_t)(gc_ctx((int)fn, "buf") - 0x100u);   /* sub esp,100h first */
+    if (fn == 0x4664c0u || fn == 0x45fc30u || fn == 0x460690u || fn == 0x4612c0u || fn == 0x41b0c0u || fn == 0x430070u || fn == 0x4678c0u || fn == 0x4064a0u) return (char *)(uintptr_t)(gc_ctx((int)fn, "buf") - 0x100u);   /* sub esp,100h first */
     /* batch 4: each function's locals (the lowest one the port uses) */
     uint32_t d = fn == 0x45e2e0u || fn == 0x45e1b0u ? 0x200u : fn == 0x47b5e0u ? 0x104u : fn == 0x458f20u ? 0x100u : fn == 0x40b5f0u ? 0x2cu
                : fn == 0x46e070u ? 0x10u : fn == 0x47c1e0u ? (uint32_t)-4 : 0;   /* 0x47c1e0: its argument slot */
@@ -602,6 +654,25 @@ static void run_gen(void *u)
     case 0x407140u: r = bubble_close(a[0]); break;
     case 0x46ea50u: stones_back_46ea50(); r = f->eax; break;
     case 0x461640u: r = field_unload(); break;
+    case 0x42d050u: r = actors_tick(); break;
+    case 0x46dee0u: player_tail(); r = f->eax; break;
+    case 0x46c7d0u: r = A(anim_set((anim_rec *)(uintptr_t)a[0], (int32_t)a[1])); break;
+    case 0x46c800u: r = A(anim_step((anim_rec *)(uintptr_t)a[0], (int32_t)a[1])); break;
+    case 0x407070u: r = bubble_open(a[0], a[1], a[2], (const char *)(uintptr_t)a[3]); break;
+    case 0x405ef0u: r = font_create(f->ecx, a[0], a[1], (int32_t)a[2]); break;
+    case 0x402770u: r = tree_free(f->ecx); break;
+    case 0x429d90u: r = map_tables_reset(); break;
+    case 0x429df0u: r = map_tables_reset2(); break;
+    case 0x479480u: r = shop_list_refresh(); break;
+    case 0x468540u: r = (uint32_t)pause_menu_init(); break;
+    case 0x4612c0u: r = field_load(); break;
+    case 0x41b0c0u: r = staff_roll_tick(); break;
+    case 0x476da0u: r = worldmap_init((int32_t)a[0]); break;
+    case 0x477530u: r = worldmap_tick(); break;
+    case 0x4687a0u: r = pause_menu_tick(); break;
+    case 0x4678c0u: prologue_tick(); r = f->eax; break;
+    case 0x4064a0u: r = font_debug_menu(); break;
+    case 0x430070u: r = data_stream_read((const char *)(uintptr_t)a[0], a[1]); break;
     default: rh_fatal("run_gen: %08x", h->va); r = 0;
     }
     gc_pop();
@@ -633,6 +704,19 @@ static void post_item_bonus(hframe *f)
         diverged(f->h, "item %d: retail %d %d %d %d eax %08x port %d %d %d %d eax %08x", (int)f->a[0], r[0], r[1], r[2], r[3], f->r_eax,
                  p[0], p[1], p[2], p[3], e);
 }
+/* FUN_0046c7d0 / FUN_0046c800: the record is all they write (hot: no full-state compare) */
+static void pre_anim(hframe *f) { memcpy(&f->aux[0], (const void *)(uintptr_t)f->a[0], sizeof(anim_rec)); }
+static void post_anim(hframe *f)
+{
+    anim_rec *x = (anim_rec *)(uintptr_t)f->a[0], r = *x, p, was;
+    memcpy(&was, &f->aux[0], sizeof was);
+    *x = was;
+    anim_rec *e = f->h->va == 0x46c7d0u ? anim_set(x, (int32_t)f->a[1]) : anim_step(x, (int32_t)f->a[1]);
+    p = *x; *x = r;
+    if (memcmp(&r, &p, sizeof r) || A(e) != f->r_eax)
+        diverged(f->h, "rec %08x arg %d state %d frame %d t %d: retail %d %d %d %d %d port %d %d %d %d %d", f->a[0], (int)f->a[1], was.state, was.frame, was.t,
+                 r.state, r.t, r.total, r.frame, r.want, p.state, p.t, p.total, p.frame, p.want);
+}
 /* the loader starts' CreateThread: what retail's IAT slot holds now (rhost's handle wrapper) */
 static void *b_create_thread(void *sa, uint32_t st, uint32_t start, void *arg, uint32_t fl, uint32_t *tid)
 {
@@ -646,6 +730,15 @@ static int b_msgbox(uint32_t w, const char *t, const char *c, uint32_t ty)
 { return ((int (WINAPI *)(HWND, LPCSTR, LPCSTR, UINT))(uintptr_t)G32(0x4d1238u))((HWND)(uintptr_t)w, t, c, ty); }
 static int b_wsprintf(char *o, const char *f, const char *s)
 { return ((int (WINAPIV *)(LPSTR, LPCSTR, ...))(uintptr_t)G32(0x4d1234u))(o, f, s); }
+
+/* GDI32 = retail's IAT slots, run on retail's stack at font_create's depth (every site: entry - 8 - the arguments): what they leave
+ * below ESP is the LOGFONT tail 0x4932cf copies next (engine-quirks.md 8) */
+static uint32_t gdi(uint32_t slot, int n, const uint32_t *a) { return gate_call(G32(slot), gc_ctx(0x405ef0, "GDI") - 8u, 0, a, n); }
+static uint32_t b_ccdc(uint32_t dc) { return gdi(0x4d1020u, 1, &dc); }
+static uint32_t b_font(int32_t h, int32_t w, uint32_t cs, uint32_t q, uint32_t p, const char *face)
+{ uint32_t a[14] = { (uint32_t)h, 0, 0, 0, (uint32_t)w, 0, 0, 0, cs, 0, 0, q, p, A(face) }; return gdi(0x4d1024u, 14, a); }
+static uint32_t b_selobj(uint32_t dc, uint32_t o) { uint32_t a[2] = { dc, o }; return gdi(0x4d1038u, 2, a); }
+static uint32_t b_delobj(uint32_t o) { return gdi(0x4d103cu, 1, &o); }
 
 /* ---- FUN_004661a0 the frame pacer vs src/pacer.c pacer_tick — replace only (it runs the steps and the render: D3D).
  * rhost's own tick calls it (rh_call_tick → g_va_tick, set to this row's stub). Its gates, from the pacer's entry ESP P
@@ -796,6 +889,27 @@ static hook_t H[H_N] = {
     [H_BUB_CLOSE] = { "bubble_close", 0x407140u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_STONES] = { "stones_back", 0x46ea50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_FIELD_UNLOAD] = { "field_unload", 0x461640u, 0, NULL, NULL, rep_gen },
+    /* batch 6 */
+    [H_ACTORS] = { "actors_tick", 0x42d050u, 0, pre_fs, post_gen, rep_gen },
+    [H_PL_TAIL] = { "player_tail", 0x46dee0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_ANIM_SET] = { "anim_set", 0x46c7d0u, 0, pre_anim, post_anim, rep_gen },
+    [H_ANIM_STEP] = { "anim_step", 0x46c800u, 0, pre_anim, post_anim, rep_gen },
+    [H_BUB_OPEN] = { "bubble_open", 0x407070u, 0, pre_fs, post_gen, rep_gen },
+    [H_FONT_CREATE] = { "font_create", 0x405ef0u, 12, NULL, NULL, rep_gen },   /* GDI + D3DX font objects */
+    [H_TREE_FREE] = { "tree_free", 0x402770u, 0, NULL, NULL, rep_gen },   /* 0x401710: device objects (as the model_* rows) */
+    [H_TABS] = { "map_tables_reset", 0x429d90u, 0, pre_fs, post_gen, rep_gen },
+    [H_TABS2] = { "map_tables_reset2", 0x429df0u, 0, pre_fs, post_gen, rep_gen, .jsite = 0x429dafu },
+    [H_SHOP_LIST] = { "shop_list_refresh", 0x479480u, 0, pre_fs, post_gen, rep_gen },
+    [H_PAUSE_INIT] = { "pause_menu_init", 0x468540u, 0, pre_fs, post_gen, rep_gen },   /* menu_reset: a font only in the ini's font modes (no such scenario pauses) */
+    [H_FIELD_LOAD] = { "field_load", 0x4612c0u, 0, NULL, NULL, rep_gen },   /* files + device objects */
+    [H_STAFF_TICK] = { "staff_roll_tick", 0x41b0c0u, 0, pre_fs, post_gen, rep_gen },
+    [H_ARCHIVE] = { "data_stream_read", 0x430070u, 0, NULL, NULL, rep_gen },   /* files */
+    /* batch 7 */
+    [H_WM_INIT] = { "worldmap_init", 0x476da0u, 0, pre_fs, post_gen, rep_gen },
+    [H_WM_TICK] = { "worldmap_tick", 0x477530u, 0, pre_fs, post_gen, rep_gen },
+    [H_PAUSE_TICK] = { "pause_menu_tick", 0x4687a0u, 0, pre_fs, post_gen, rep_gen },
+    [H_PROLOGUE] = { "prologue_tick", 0x4678c0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_FONT_DBG] = { "font_debug_menu", 0x4064a0u, 0, pre_fs, post_gen, rep_gen },   /* only its early-out is ever reached */
 };
 
 static void bind_port(void)
@@ -812,6 +926,7 @@ static void bind_port(void)
     g_loader_calls.call = b_loader_call;
     g_gate.call = b_gate_call; g_gate.buf = b_gate_buf; g_sys.CreateThread = b_create_thread;
     g_sys.MessageBoxA = b_msgbox; g_sys.wsprintfA = b_wsprintf;
+    g_sys.CreateCompatibleDC = b_ccdc; g_sys.CreateFontA = b_font; g_sys.SelectObject = b_selobj; g_sys.DeleteObject = b_delobj;
 }
 
 void rh_hooks_install(void)

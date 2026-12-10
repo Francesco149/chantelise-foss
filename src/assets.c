@@ -340,3 +340,96 @@ uint32_t field_unload(void)
     }
     return r;
 }
+
+RETAIL_STATIC(0x52b8a4, const char, s_m_taru_na, [24]) = "xfile/tree/taru_noani.x";
+RETAIL_STATIC(0x52b888, const char, s_m_taimatu_na, [27]) = "xfile/tree/taimatu_noani.x";
+RETAIL_STATIC(0x52b864, const char, s_m_shokudai_na, [35]) = "xfile/water_iseki/shokudai_noani.x";
+RETAIL_STATIC(0x52b850, const char, s_m_taru, [18]) = "xfile/tree/taru.x";
+RETAIL_STATIC(0x52b834, const char, s_m_taimatu, [25]) = "xfile/tree/taimatu_ani.x";
+RETAIL_STATIC(0x52b814, const char, s_m_shokudai, [29]) = "xfile/water_iseki/shokudai.x";
+RETAIL_STATIC(0x52b7f4, const char, s_m_takarabako, [31]) = "xfile/tuchi_iseki/takarabako.x";
+RETAIL_STATIC(0x52b7dc, const char, s_m_tree1, [21]) = "xfile/tree/tree_01.x";
+RETAIL_STATIC(0x52b7c4, const char, s_m_kusa1, [21]) = "xfile/tree/kusa_01.x";
+RETAIL_STATIC(0x52b7ac, const char, s_m_kusa2, [21]) = "xfile/tree/kusa_02.x";
+RETAIL_STATIC(0x52b7a0, const char, s_fmt_map_bmp, [11]) = "%s%02d.bmp";
+RETAIL_STATIC(0x52b78c, const char, s_mahoujin1, [20]) = "bmp/mahoujin1_1.tga";
+RETAIL_STATIC(0x52b778, const char, s_mahoujin2, [20]) = "bmp/mahoujin2_1.tga";
+RETAIL_STATIC(0x52b764, const char, s_mahoujin3, [20]) = "bmp/mahoujin3_1.tga";
+RETAIL_STATIC(0x52b750, const char, s_gameover, [17]) = "bmp/gameover.tga";
+RETAIL_STATIC(0x52b740, const char, s_finish, [15]) = "bmp/finish.tga";
+RETAIL_STATIC(0x52b72c, const char, s_fish_mess, [18]) = "bmp/fish_mess.bmp";
+RETAIL_STATIC(0x52b718, const char, s_fish_chance, [20]) = "bmp/fish_chance.tga";
+RETAIL_STATIC(0x52b704, const char, s_m_ice01, [20]) = "xfile/ice01/ice01.x";
+RETAIL_STATIC(0x52b6ec, const char, s_m_iwa, [24]) = "xfile/ice01/train_iwa.x";
+RETAIL_STATIC(0x52b6d4, const char, s_m_wind, [21]) = "xfile/syoukan/wind.x";
+RETAIL_STATIC(0x52b6bc, const char, s_m_stone, [22]) = "xfile/syoukan/stone.x";
+RETAIL_STATIC(0x52b6a4, const char, s_m_fire, [21]) = "xfile/syoukan/fire.x";
+RETAIL_STATIC(0x52b68c, const char, s_m_aqua, [21]) = "xfile/syoukan/aqua.x";
+RETAIL_STATIC(0x52b66c, const char, s_m_gyoei, [32]) = "xfile/fish_model/fish_gyoei01.x";
+RETAIL_STATIC(0x52b64c, const char, s_m_board, [30]) = "xfile/fish_model/fish_board.x";
+RETAIL_STATIC(0x9b277bc, int32_t, s_models_static, );   /* nonzero: the models without animation (lead: a low-spec setting) */
+RETAIL_STATIC(0x527174, int32_t, s_527174, [2]);
+RETAIL_STATIC(0x527198, int32_t, s_527198, [2]);
+RETAIL_STATIC(0x527300, int32_t, s_527300, [2]);
+typedef struct map_def {   /* 6968 bytes a map; only the fields used here (others: audio.c / boss.c's kind) */
+    char tex_name[256];    /* 0x9c5c838: the map textures' name stem */
+    int32_t tex_n, f104, tex_wh;
+    uint8_t rest[6968 - 268];
+} map_def;
+RETAIL_STATIC(0x9c5c838, map_def, s_map_def, [64]);
+
+#define EASYDISP 0x45efa0u      /* (record*, name, −1) — recet lead make_easydisp_variant */
+#define MODEL_LOAD 0x404330u    /* thiscall (name, 0, anim) — recet lead model_render_loader_state */
+#define NONE 0xffffffffu
+
+/* FUN_004612c0 (group 3) */
+uint32_t field_load(void)
+{
+    uint8_t *s = (uint8_t *)&g_save_slot_dw[(uint32_t)g_slot * 4267u];
+    uint16_t *equip_n = (uint16_t *)(void *)(s + 0x24), *stone_n = (uint16_t *)(void *)(s + 0x26);
+    gc0(0x4612e6, 0x45ef80u);
+    gc0(0x4612eb, 0x460750u);
+    if (s_models_static != 0) {
+        s_527198[0] = 0; s_527198[1] = 11;
+        gc3(0x461317, EASYDISP, 0x9c5adbcu, A(s_m_taru_na), NONE);
+        s_527174[0] = 0; s_527174[1] = 12;
+        gc3(0x461338, EASYDISP, 0x9c5ade0u, A(s_m_taimatu_na), NONE);
+        s_527300[0] = 0; s_527300[1] = 13;
+        gc3(0x461359, EASYDISP, 0x9c5ae04u, A(s_m_shokudai_na), NONE);
+    } else {
+        gct3(0x461370, MODEL_LOAD, 0x9e55d38u, A(s_m_taru), 0, 1);
+        gct3(0x461382, MODEL_LOAD, 0x9e55a48u, A(s_m_taimatu), 0, 1);
+        gct3(0x461394, MODEL_LOAD, 0x9e56318u, A(s_m_shokudai), 0, 1);
+    }
+    gct3(0x4613a6, MODEL_LOAD, 0x9e56028u, A(s_m_takarabako), 0, 1);
+    gc3(0x4613b7, EASYDISP, 0x9c5ac30u, A(s_m_tree1), NONE);
+    gc3(0x4613c8, EASYDISP, 0x9c5ac54u, A(s_m_kusa1), NONE);
+    gc3(0x4613d9, EASYDISP, 0x9c5ac78u, A(s_m_kusa2), NONE);
+    if (s_map_def[g_map].tex_n != 0) {
+        char *b = g_gate.buf(0x4612c0u);
+        int32_t i = 0;
+        do {
+            gc4(0x461418, SPRINTF, A(b), A(s_fmt_map_bmp), A(s_map_def[g_map].tex_name), (uint32_t)i);
+            uint32_t wh = (uint32_t)s_map_def[g_map].tex_wh;
+            gc5(0x461442, READ_ASSET, 3, 0x9e0d838u + 16u * (uint32_t)i, A(b), wh, wh);
+        } while (++i != s_map_def[g_map].tex_n);
+    }
+    /* what the slot's flags say it must hold at least: stones 2..4, equipment slots 2..5 */
+    for (int i = 0; i < 3; i++) if (s[0x37a0 + i] != 0) *stone_n = (uint16_t)(2 + i);
+    for (int i = 0; i < 4; i++) if (s[0x37a3 + i] != 0) *equip_n = (uint16_t)(2 + i);
+    if ((int16_t)*stone_n < 2) *stone_n = 2;
+    const char *circle = *stone_n == 2 ? s_mahoujin1 : *stone_n == 3 ? s_mahoujin2 : s_mahoujin3;
+    gc5(0x461529, READ_ASSET, 3, 0x9e0f198u, A(circle), 256, 256);
+    gc5(0x461547, READ_ASSET, 3, 0x9e55a08u, A(s_gameover), 512, 128);
+    gc5(0x461562, READ_ASSET, 3, 0x9e566f8u, A(s_finish), 512, 128);
+    gc5(0x46157d, READ_ASSET, 3, 0x9e56be8u, A(s_fish_mess), 256, 128);
+    gc5(0x461598, READ_ASSET, 3, 0x9e56bd8u, A(s_fish_chance), 256, 128);
+    gc3(0x4615ac, EASYDISP, 0x9e0cdd0u, A(s_m_ice01), NONE);
+    gc3(0x4615bd, EASYDISP, 0x9e0cdf4u, A(s_m_iwa), NONE);
+    gct3(0x4615d1, MODEL_LOAD, 0x9e0de98u, A(s_m_wind), 0, 0);
+    gct3(0x4615e2, MODEL_LOAD, 0x9e0e188u, A(s_m_stone), 0, 0);
+    gct3(0x4615f3, MODEL_LOAD, 0x9e0e478u, A(s_m_fire), 0, 0);
+    gct3(0x461604, MODEL_LOAD, 0x9e0e768u, A(s_m_aqua), 0, 0);
+    gct3(0x461616, MODEL_LOAD, 0x9e0ea58u, A(s_m_gyoei), 0, 1);
+    return gct3(0x461628, MODEL_LOAD, 0x9e0ed48u, A(s_m_board), 0, 1);
+}
