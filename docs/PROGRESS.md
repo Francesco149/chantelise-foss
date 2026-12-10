@@ -410,3 +410,35 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
 - Re-survey after batch 3: 1,109 retail fns reached (543,848 bytes; game code 631), **frontier 40** (new: the boss ticks `0x43f270`
   `0x43f8d0` `0x43fe70` `0x4401f0` `0x43fc60`, `0x46e070`, `0x45e2e0` read_asset, `0x45ad60`, `0x458b40`, `0x479030`, `0x430740`,
   `0x4648b0`, `0x45e690`, `0x45e260`, `0x405530`, `0x406310`).
+
+## 2026-12-10 — standalone loop, batches 4 + 5: the frontier's leads and the boss-end ticks
+- Ported (46 retail fns; per-row list: `tools/rhost/README.md` "batch 4" / "batch 5"). 4: save.dat load / validate / fresh slot (`src/save.c`),
+  the D3DX font makers (`src/font.c`), `read_asset` + the live texture table (`src/assets.c`), model free (`src/xfile.c`), event open / reset
+  (`src/event.c`), equip effects + item bonus (`src/field.c`), bgm play (`src/audio.c`), the .wma / movie poll (`src/movie.c`), the status-window
+  request (`src/scene.c`). 5: the six boss-end ticks behind `field_kind_tick` + their leaves (`src/boss.c`), SE request / play, map warp,
+  speech bubble close, spent stones back, field unload. COM calls through `src/com.h`.
+- **`boss_end_47` (`FUN_0043f620`) is ported but unverified**: 0 calls in every scenario (no leg ends a boss on a kind-47 map).
+- **Coverage hole closed:** `font_make` (`0x405e60`) had 0 calls in the corpus (canonical ini: `fontmode1 = fontmode2 = 0`), so its 27/27 meant
+  nothing. New scenarios `intro-event-font1` / `-font2` (trace `ini` op): 1,095 calls in font1. Their first split = two things outside the
+  port: the DIB pointers of the font objects (they move with any hook, `replace:rand` alone) and the `lfFaceName` tail (`UNDEF_READ`,
+  quirk 8), masked per scenario. wine real: hybrid fb chain = pure in both, but `state_sem` differs: 5 device pointers inside the font objects
+  (`0x50000c14` `c20` `c40` `d1c` `e38`, font1 dumps f0 / f1), moved by `replace:rand` alone too; not masked, so `--hybrid --target wine`
+  (real) FAILs on these two. Windows blessings: not done.
+- **rhost fixes:** (1) `compared` counted skipped calls: nested rows (`equip_update` in `slot_reset`, `save_slot_fresh` in `save_validate`)
+  read as verified with 0 real compares; now excluded. (2) `item_bonus` writes through a pointer to its caller's stack, outside a full-state
+  shadow: the re-run added the bonus twice (leg-04 / 04b split at f81600, 0 divergences reported; found by one run per new hook + a
+  `replace:rand` control). It has its own pre / post now. (3) a full-state row thins to every 600th call after 400 compares
+  (`bubble_set_750` @1 = a call per frame: ~3 fps).
+- Evidence (wine headless): `rhost shadow: item_bonus 99,945 / movie_poll 9,172 / se_request 7,779 / se_request2 8,031 / boss_end_15 2,096, _8
+  1,010, _23 424, _31 411, _38 286 / bubble_close 1,227 / bubble_set_750 366 / cam_shake 285 / evt_reset 262 / flash 252 / menu_hand_set 224 /
+  map_warp 169 / stones_back 156 / tex_link 91 / save_validate 59 / map_by_kind 58 / pause_begin 53 / pause_release 49 / equip_update 49 /
+  bubble_set_730 18 real compares / 29 scenarios, 0 divergences; save_slot_fresh 12 (shadowed alone, 4 scenarios); replace: corpus --check
+  --hybrid 27/27 PASS + the font scenarios 2/2`; `--verify` 29/29 PASS (~95 min at `-j 10`).
+- **Survey fixes:** (1) `model_release_meshes`' only call site (0x405533) lies inside `0x405530`'s 5-byte entry thunk → "no call sites" FATAL in
+  all 29 runs, and the tool re-ranked batch 3's kept data with exit 0: the thunk now counts as the way in, and any failed run stops the
+  survey without touching `worklist.tsv`. (2) a trap stops recording callers at the cap (1000 a run), so a hot callee could miss its gate
+  caller (`sprintf`, `operator delete`, `0x42d220`, `0x46c7d0`): the gates' callees in `src/` are merged in statically (kind `src`).
+  Earlier frontier counts (50 / 44 / 40) were made without (2): not directly comparable.
+- Re-survey after batch 5 (29 scenarios, all runs clean): 1,102 retail fns reached (541,328 bytes; game code 596, was 631), **frontier 43**
+  (35 by the old count; now includes CRT stdio / heap, `0x430070` data_stream_read, D3DX `0x49459b` `0x489e66` `0x4949ab`). Gate callees no
+  scenario reaches: `0x40b550` `0x40b6d0` `0x430df0` `0x430e20` `0x45ab90` `0x45fb00` `0x45fbd0` `0x45fdf0` `0x47de90` `0x47dec0`.

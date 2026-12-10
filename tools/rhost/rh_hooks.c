@@ -855,7 +855,9 @@ void rh_hooks_install(void)
                 j[0] = 0xE9; *(int32_t *)(j + 1) = (int32_t)(A(stub) - (h->va + 5));
                 n++;
             }
-            if (h->entry && O.survey && m == 2) n++;
+            /* the survey's entry thunk is the way in by itself: an earlier row's 5-byte thunk may have overwritten the only call site
+             * (0x405533, the one call of 0x405550, is inside 0x405530's first 5 bytes) */
+            if (O.survey && m == 2) n++;
             rh_log("hook %s:%s @%08x every=%u: %d call sites\n", mode, name, h->va, every, n);
             if (!n) rh_fatal("hook %s @%08x: no direct call sites", name, h->va);
         }

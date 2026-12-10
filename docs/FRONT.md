@@ -98,6 +98,13 @@ shadowed call that opens a handle → `PROGRESS.md`. Re-survey: 1,109 reached, *
 `0x430740` `0x479030` `0x458b40` `0x45e260` `0x45ad60` `0x45e690` `0x4648b0` `0x406310`; then the boss ticks `0x43f270` …, `0x46e070`,
 read_asset `0x45e2e0`. The verify gate takes ~85 min on wine; corpus wine timeout floor raised to 5400 s (owner 2026-12-09).
 
+**Standalone loop batches 4 + 5** (2026-12-10): 46 fns (save.dat, fonts, read_asset, event reset, equip, bgm / SE play, movie poll, pause
+request, the boss-end ticks `src/boss.c`, field unload); verify 29/29, hybrid 27/27 + the 2 new font scenarios 2/2 → `PROGRESS.md`.
+Re-survey: 1,102 reached, **frontier 43** (gate callees now merged in statically). Open: `boss_end_47` `0x43f620` unverified (no scenario ends a
+boss on a kind-47 map); Windows blessings for `intro-event-font1` / `-font2`. Batch 6 leads: `0x42d050` `0x46dee0` `0x407070` `0x405ef0` `0x402770`
+`0x46c7d0` `0x429d90` `0x429df0` `0x479480` `0x468540` `0x4612c0` `0x41b0c0`, `0x430070` (replace only: file I/O); then `0x4064a0` `0x477530` `0x476da0`
+`0x4678c0` `0x4687a0`. CRT stdio / heap: decide the port's CRT (over `g_sys`) once, not fn by fn.
+
 ★ **Next: the standalone port loop** (plan "Then the loop"): port down `$CHF_EPHE/standalone/worklist.tsv` (whole corpus 2026-12-08:
 1,148 retail fns reached, 666 game code; frontier 7 before batch 1: `0x47b790` `0x459170` `0x45a180` `start` + 3 loader thread entries; batch 1 took 5 of them),
 re-survey after each batch. Spine first: CRT `start` 0x4c2ec9 → `WinMain` 0x4662a0 (message loop: rhost's tick hook moves onto the

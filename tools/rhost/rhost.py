@@ -21,6 +21,7 @@ Targets: win (default; the queue runner in the desktop session: D3D needs it) or
 --headless = rh_dev.c's fake devices, no X). Results: $CHF_EPHE/rhost-runs/<batch>/<run>/ (wine: rhost-wine/runs/).
 """
 import argparse
+import glob
 import datetime
 import hashlib
 import json
@@ -941,6 +942,17 @@ def cmd_corpus(a):
     return 0 if not bad else 1
 
 
+def gate_callees():
+    """VAs the port calls through a gate and has not ported (static: src/*.c call forms minus rh_hooks.c rows)"""
+    src = "".join(open(f).read() for f in sorted(glob.glob(os.path.join(ROOT, "src", "*.c"))))
+    defs = {k: int(v, 16) for k, v in re.findall(r"#define (\w+) (0x4[0-9a-f]{5})u", src)}
+    out = set()
+    for m in re.finditer(r"(?:gct?\d|rc\d?|g_\w+\.call)\(\s*(?:0x[0-9a-f]+u?|\w+(?:\[\w+\])?),\s*(0x4[0-9a-f]{5}|[A-Z_]+)", src):
+        out.add(int(m[1], 16) if m[1].startswith("0x") else defs.get(m[1], 0))
+    rows = re.findall(r'\] *= \{ "\w+", (0x[0-9a-f]+)u', open(os.path.join(HERE, "rh_hooks.c")).read())
+    return out - {int(x, 16) for x in rows} - {0}
+
+
 def cmd_survey(a):
     """the standalone's worklist: every scenario runs hybrid (HYBRID_HOOKS replaced) under --standalone-survey; each unhooked
     retail entry reached is counted with its callers' kinds; aggregated over the kept runs → $CHF_EPHE/standalone/worklist.tsv"""
@@ -954,13 +966,19 @@ def cmd_survey(a):
         a.jobs = max(a.jobs, min(len(names), 6))
         runs = [(n,) + tuple(scenario_inputs(n)) for n in names]
         bdir, res = run_batch(a, runs, f"survey-{a.target}{'-headless' if a.headless else ''}", ("rhost.log", "survey.txt"))
+        bad = []
         for n in names:
             src = os.path.join(bdir, n, "survey.txt")
+            if not os.path.exists(src) or (res.get(n) or {}).get("status") != "ok":
+                bad.append(n)
             st = (res.get(n) or {}).get("status")
             print(f"{n}: {st} " + (f"survey {sum(1 for l in open(src) if not l.startswith('#'))} entries" if os.path.exists(src) else "no survey.txt"))
             if os.path.exists(src):
                 os.makedirs(os.path.join(keep, n), exist_ok=True)
                 shutil.copy(src, os.path.join(keep, n, "survey.txt"))
+        if bad:   # never rank kept data of an older build as if it were this one's (2026-12-10: all runs FATAL, old worklist, exit 0)
+            print(f"SURVEY FAILED: {len(bad)}/{len(names)} run(s) without a clean result ({', '.join(bad[:5])}…): worklist.tsv not updated")
+            return 1
     names_ida, cited = load_ida_names(), port_cited()
     agg = {}
     for n in sorted(os.listdir(keep)):
@@ -977,9 +995,16 @@ def cmd_survey(a):
             if g["first"] is None:
                 g["first"] = f"{n}@f{first}"
             g["ret_r"] = g["ret_r"] or int(ret_r, 16); g["ret_p"] = g["ret_p"] or int(ret_p, 16)
+    # a trap stops recording callers at --survey-cap: a hot callee can miss its gate caller, so add the static ones ("src")
+    static = gate_callees()
+    for va in static & set(agg):
+        agg[va]["kinds"].add("src")
+    print("gate callees no scenario reached: " + " ".join(f"{v:08x}" for v in sorted(static - set(agg))))
+    front = {"port", "gate", "src"}
+
     def rank(item):
         va, g = item
-        frontier = bool(g["kinds"] & {"port", "gate"})
+        frontier = bool(g["kinds"] & front)
         return (not frontier, -len(g["scen"]), -names_ida.get(va, ("", 0, False))[1])
     out = os.path.join(EPHE, "standalone", "worklist.tsv")
     rows = sorted(agg.items(), key=rank)
@@ -992,7 +1017,7 @@ def cmd_survey(a):
     tot = sum(names_ida.get(va, ("", 0, False))[1] for va in agg)
     game = [va for va in agg if va < 0x478c50]
     print(f"worklist: {len(agg)} retail functions reached ({tot} bytes; game code < 0x478c50: {len(game)}), "
-          f"{sum(1 for _, g in rows if g['kinds'] & {'port', 'gate'})} on the frontier → {out}")
+          f"{sum(1 for _, g in rows if g['kinds'] & front)} on the frontier → {out}")
     for va, g in rows[:a.top]:
         nm, sz, lib = names_ida.get(va, ("?", 0, False))
         print(f"  {va:08x} {nm:32s} {sz:6d}B {','.join(sorted(g['kinds'])):18s} scen {len(g['scen']):2d} entries {g['n']}")
