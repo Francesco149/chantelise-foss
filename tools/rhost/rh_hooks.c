@@ -41,6 +41,10 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "event.h"
 #include "ending.h"
 #include "assets.h"
+#include "xfile.h"
+#include "save.h"
+#include "movie.h"
+#include "boss.h"
 
 typedef struct hframe hframe;
 typedef struct {
@@ -51,6 +55,7 @@ typedef struct {
     void (*rep)(hframe *);               /* replace: the port instead of retail (NULL: shadow only) */
     uint8_t fret;                        /* returns a double in st0 */
     uint32_t jsite;                      /* a tail `jmp` (E9) to va redirected too (redirect_calls patches E8 calls only) */
+    uint8_t noeax;                       /* retail's EAX is dead (void / only AL set): post_gen doesn't compare it */
     uint8_t entry;                       /* reached through a pointer (no E8 sites): replace writes a jmp at va */
     int mode;                            /* 0 off, 1 shadow, 2 replace */
     uint32_t every;
@@ -72,7 +77,11 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_FIELD_TICK, H_BUBBLE_TICK, H_EVT_447490, H_TEX_FREE8, H_FONT_STATS, H_TITLE_BGM,
        H_TIMER_57CE0C, H_EVT_START, H_EVT_45AB70, H_STAFF_START, H_STAFF_DONE, H_FIELD_KIND, H_SLOT_RESET, H_PLAYER_SET, H_TITLE_MENU,
        H_BGM_VOLUME, H_TEX_FREE_GROUP, H_LOAD_TITLE, H_LOAD_OP, H_LOAD_WORLDMAP, H_LOAD_SHOP, H_LOAD_STATUS, H_LOAD_EVENT, H_TEX_RELEASE_ALL,
-       H_LOAD_ENDING, H_CHR_SWAP, H_N };
+       H_LOAD_ENDING, H_CHR_SWAP,
+       H_MODEL_FREE, H_MODEL_REL, H_MODEL_TREE, H_FRAME_REL, H_HAND_SET, H_MENU_RESET, H_LOAD_EVT_START, H_TEX_FREE_ONE, H_EVT_OPEN, H_EVT_RESET,
+       H_MODEL_REC, H_SAVE_LOAD, H_SAVE_VALID, H_SAVE_FRESH, H_FILE_SIZE, H_FONT_MAKE, H_FONT_MENU, H_FONT_MSG, H_EQUIP, H_ITEM_BONUS,
+       H_READ_ASSET, H_TEX_LINK, H_TEX_FREE12, H_BGM_PLAY, H_MOVIE_POLL, H_PAUSE_REQ, H_PAUSE_BEGIN, H_PAUSE_REL,
+       H_BOSS8, H_BOSS47, H_BOSS15, H_BOSS38, H_BOSS23, H_BOSS31, H_SHAKE, H_FLASH, H_BUB750, H_BUB730, H_MAP_KIND, H_SE_REQ, H_SE_REQ2, H_SE_PLAY, H_WARP, H_BUB_CLOSE, H_STONES, H_FIELD_UNLOAD, H_N };
 static hook_t H[H_N];
 
 static void diverged(hook_t *h, const char *fmt, ...)
@@ -103,6 +112,12 @@ static volatile double g_p_st0;
 #define TCODE_SZ 0x10000u
 static uint8_t *g_tcode, *g_tcode_lo, *g_common, *g_post, *g_post_fp;
 
+static void pre_fs(hframe *f);
+#define FS_FULL_N 400u    /* a full-state row (~0.1 s+ a compare) compares at its own rate this often, then at most every FS_THIN-th call */
+#define FS_THIN 600u
+static uint32_t cmp_every(const hook_t *h)
+{ return h->pre == pre_fs && h->every < FS_THIN && (uint32_t)(h->compared - h->skipped) >= FS_FULL_N ? FS_THIN : h->every; }
+
 static uint32_t __cdecl __attribute__((used)) hook_enter(void)
 {
     hook_t *h = &H[g_e_idx];
@@ -122,7 +137,8 @@ static uint32_t __cdecl __attribute__((used)) hook_enter(void)
         g_hd--;
         return 1;
     }
-    f->cmp = h->every <= 1 || h->calls % h->every == 0;
+    uint32_t every = cmp_every(h);
+    f->cmp = every <= 1 || h->calls % every == 0;
     if (f->cmp && h->pre) h->pre(f);
     g_post_sel = A(h->fret ? g_post_fp : g_post);
     g_jmp = h->va;
@@ -431,6 +447,56 @@ static const gsite G_SITES[] = {
     { 0x45fcc1u, 0x45fc30u, 0x108 }, { 0x45fcd5u, 0x45fc30u, 0x114 }, { 0x45fcfbu, 0x45fc30u, 0x108 }, { 0x45fd16u, 0x45fc30u, 0x108 },
     { 0x45fd2du, 0x45fc30u, 0x114 },
     { 0x4606bcu, 0x460690u, 0x104 }, { 0x4606feu, 0x460690u, 0x100 }, { 0x460720u, 0x460690u, 0x100 }, { 0x46073du, 0x460690u, 0x114 },
+    /* batch 4 */
+    { 0x405533u, 0x405530u, 4 }, { 0x40553au, 0x405530u, 4 }, { 0x40555du, 0x405550u, 0 },
+    { 0x405580u, 0x405570u, 8 }, { 0x405586u, 0x405570u, 8 }, { 0x4055aau, 0x405570u, 8 }, { 0x4055fdu, 0x4055c0u, 0xc },
+    { 0x47905bu, 0x479030u, -4 },                                  /* the tail jmp: at entry + 4 */
+    { 0x45ad69u, 0x45ad60u, 0 }, { 0x45ad6eu, 0x45ad60u, 0 }, { 0x45ad89u, 0x45ad60u, 0 },
+    { 0x45e69eu, 0x45e690u, 4 }, { 0x45ffe2u, 0x45ffe0u, 0 },
+    { 0x4648bcu, 0x4648b0u, 8 }, { 0x4648cau, 0x4648b0u, 8 }, { 0x4648e5u, 0x4648b0u, 0xc }, { 0x4648edu, 0x4648b0u, 0x10 },
+    { 0x4648f9u, 0x4648b0u, 0x14 }, { 0x4648ffu, 0x4648b0u, 0x24 }, { 0x46491cu, 0x4648b0u, 0xc }, { 0x464921u, 0x4648b0u, 0xc },
+    { 0x46487du, 0x464830u, 0xc }, { 0x46488eu, 0x464830u, 8 },
+    { 0x42fd4bu, 0x42fd40u, 8 }, { 0x42fd51u, 0x42fd40u, 0x14 }, { 0x42fd5du, 0x42fd40u, 0x18 },
+    { 0x405e7fu, 0x405e60u, 4 }, { 0x405eb0u, 0x405e60u, 4 },
+    { 0x406365u, 0x406310u, 4 }, { 0x406399u, 0x406310u, 4 }, { 0x4063a2u, 0x406310u, 4 }, { 0x4063c1u, 0x406310u, 4 },
+    { 0x4061a9u, 0x406150u, 4 }, { 0x40620au, 0x406150u, 4 },
+    { 0x46e191u, 0x46e070u, 0x28 },
+    /* read_asset: sub esp,204h + 4 pushes = 0x214; the not-found path's wsprintfA args are still pushed at 0x45e3d1 (cdecl: spdelta
+     * takes the indirect call for a stdcall one) */
+    { 0x45e310u, 0x45e2e0u, 0x214 }, { 0x45e31eu, 0x45e2e0u, 0x218 }, { 0x45e37au, 0x45e2e0u, 0x214 }, { 0x45e3a7u, 0x45e2e0u, 0x214 },
+    { 0x45e3d1u, 0x45e2e0u, 0x220 }, { 0x45e406u, 0x45e2e0u, 0x214 }, { 0x45e44bu, 0x45e2e0u, 0x214 }, { 0x45e457u, 0x45e2e0u, 0x218 },
+    { 0x45e45du, 0x45e2e0u, 0x228 }, { 0x45e493u, 0x45e2e0u, 0x214 }, { 0x45e499u, 0x45e2e0u, 0x214 },
+    { 0x45e1d8u, 0x45e1b0u, 0x200 }, { 0x45e212u, 0x45e1b0u, 0x200 },
+    { 0x47b60du, 0x47b5e0u, 0x10c }, { 0x47b678u, 0x47b5e0u, 0x10c },
+    { 0x40b69eu, 0x40b5f0u, 0x2c }, { 0x40b6b3u, 0x40b5f0u, 0x2c },
+    { 0x458f36u, 0x458f20u, 0x100 }, { 0x458f59u, 0x458f20u, 0x118 }, { 0x458f7cu, 0x458f20u, 0x130 }, { 0x458fa2u, 0x458f20u, 0x100 },
+    { 0x458fc5u, 0x458f20u, 0x118 }, { 0x4590bdu, 0x458f20u, 0x100 }, { 0x4590cfu, 0x458f20u, 0x100 }, { 0x4590f8u, 0x458f20u, 0x100 },
+    { 0x45910fu, 0x458f20u, 0x100 }, { 0x459114u, 0x458f20u, 0x100 }, { 0x459119u, 0x458f20u, 0x100 }, { 0x45911eu, 0x458f20u, 0x100 },
+    /* batch 5 */
+    { 0x43f2bbu, 0x43f270u, 0x14 }, { 0x43f345u, 0x43f270u, 0x14 }, { 0x43f451u, 0x43f270u, 0x14 }, { 0x43f493u, 0x43f270u, 0x14 },
+    { 0x43f4a1u, 0x43f270u, 0x14 }, { 0x43f4aeu, 0x43f270u, 0x14 }, { 0x43f4b3u, 0x43f270u, 0x14 }, { 0x43f4ccu, 0x43f270u, 0x14 },
+    { 0x43f4d4u, 0x43f270u, 0x14 }, { 0x43f4feu, 0x43f270u, 0x14 }, { 0x43f514u, 0x43f270u, 0x18 }, { 0x43f51bu, 0x43f270u, 0x28 },
+    { 0x43f549u, 0x43f270u, 0x14 }, { 0x43f56au, 0x43f270u, 0x14 }, { 0x43f5d0u, 0x43f270u, 0x14 }, { 0x43f5d9u, 0x43f270u, 0x14 },
+    { 0x43f5deu, 0x43f270u, 0x14 }, { 0x43f5f7u, 0x43f270u, 0x14 }, { 0x43f5ffu, 0x43f270u, 0x14 }, { 0x43f741u, 0x43f620u, 0xc },
+    { 0x43f780u, 0x43f620u, 0xc }, { 0x43f796u, 0x43f620u, 0x10 }, { 0x43f79du, 0x43f620u, 0x20 }, { 0x43f7a7u, 0x43f620u, 0x28 },
+    { 0x43f7d6u, 0x43f620u, 0xc }, { 0x43f806u, 0x43f620u, 0xc }, { 0x43f880u, 0x43f620u, 0xc }, { 0x43f88cu, 0x43f620u, 0xc },
+    { 0x43f895u, 0x43f620u, 0xc }, { 0x43f89au, 0x43f620u, 0xc }, { 0x43f8a7u, 0x43f620u, 0xc }, { 0x43f8bbu, 0x43f620u, 0x10 },
+    { 0x43f8c4u, 0x43f620u, 0x10 }, { 0x43f91au, 0x43f8d0u, 0x10 }, { 0x43f9a3u, 0x43f8d0u, 0x10 }, { 0x43fab4u, 0x43f8d0u, 0x10 },
+    { 0x43fadau, 0x43f8d0u, 0x10 }, { 0x43faf0u, 0x43f8d0u, 0x14 }, { 0x43fafau, 0x43f8d0u, 0x24 }, { 0x43fb28u, 0x43f8d0u, 0x10 },
+    { 0x43fb57u, 0x43f8d0u, 0x10 }, { 0x43fbd6u, 0x43f8d0u, 0x10 }, { 0x43fc02u, 0x43f8d0u, 0x10 }, { 0x43fc0bu, 0x43f8d0u, 0x10 },
+    { 0x43fc10u, 0x43f8d0u, 0x10 }, { 0x43fc33u, 0x43f8d0u, 0x10 }, { 0x43fc45u, 0x43f8d0u, 0x10 }, { 0x43fc8au, 0x43fc60u, 8 },
+    { 0x43fd0fu, 0x43fc60u, 0xc }, { 0x43fe08u, 0x43fc60u, 8 }, { 0x43fe53u, 0x43fc60u, 8 }, { 0x43fe5bu, 0x43fc60u, 8 },
+    { 0x43febbu, 0x43fe70u, 0x14 }, { 0x43ff45u, 0x43fe70u, 0x14 }, { 0x44005bu, 0x43fe70u, 0x14 }, { 0x440082u, 0x43fe70u, 0x14 },
+    { 0x440098u, 0x43fe70u, 0x18 }, { 0x44009fu, 0x43fe70u, 0x28 }, { 0x4400a9u, 0x43fe70u, 0x30 }, { 0x4400d7u, 0x43fe70u, 0x14 },
+    { 0x440106u, 0x43fe70u, 0x14 }, { 0x440188u, 0x43fe70u, 0x14 }, { 0x4401b0u, 0x43fe70u, 0x14 }, { 0x4401b9u, 0x43fe70u, 0x14 },
+    { 0x4401beu, 0x43fe70u, 0x14 }, { 0x4401d7u, 0x43fe70u, 0x14 }, { 0x4401dfu, 0x43fe70u, 0x14 }, { 0x44023bu, 0x4401f0u, 0x14 },
+    { 0x4402f3u, 0x4401f0u, 0x14 }, { 0x4403ffu, 0x4401f0u, 0x14 }, { 0x440432u, 0x4401f0u, 0x14 }, { 0x440460u, 0x4401f0u, 0x14 },
+    { 0x44049eu, 0x4401f0u, 0x14 }, { 0x44051eu, 0x4401f0u, 0x14 }, { 0x440558u, 0x4401f0u, 0x14 }, { 0x440561u, 0x4401f0u, 0x14 },
+    { 0x440566u, 0x4401f0u, 0x14 }, { 0x44058du, 0x4401f0u, 0x14 }, { 0x44059au, 0x4401f0u, 0x14 }, { 0x4405abu, 0x4401f0u, 0x14 },
+    { 0x4405b3u, 0x4401f0u, 0x14 }, { 0x47b715u, 0x47b710u, 0 }, { 0x458c85u, 0x458c70u, 0 }, { 0x407157u, 0x407140u, 0 },
+    { 0x461641u, 0x461640u, 4 }, { 0x461648u, 0x461640u, 4 }, { 0x461657u, 0x461640u, 4 }, { 0x46166fu, 0x461640u, 4 }, { 0x461679u, 0x461640u, 4 },
+    { 0x461683u, 0x461640u, 4 }, { 0x46168du, 0x461640u, 4 }, { 0x461697u, 0x461640u, 4 }, { 0x4616a1u, 0x461640u, 8 }, { 0x4616abu, 0x461640u, 0xc },
+    { 0x4616b5u, 0x461640u, 0x10 }, { 0x4616bfu, 0x461640u, 0x14 },
 };
 static uint32_t b_gate_call(uint32_t site, uint32_t callee, uint32_t ecx, int n, const uint32_t *a)
 {
@@ -443,6 +509,10 @@ static uint32_t b_gate_call(uint32_t site, uint32_t callee, uint32_t ecx, int n,
 static char *b_gate_buf(uint32_t fn)
 {
     if (fn == 0x4664c0u || fn == 0x45fc30u || fn == 0x460690u) return (char *)(uintptr_t)(gc_ctx((int)fn, "buf") - 0x100u);   /* sub esp,100h first */
+    /* batch 4: each function's locals (the lowest one the port uses) */
+    uint32_t d = fn == 0x45e2e0u || fn == 0x45e1b0u ? 0x200u : fn == 0x47b5e0u ? 0x104u : fn == 0x458f20u ? 0x100u : fn == 0x40b5f0u ? 0x2cu
+               : fn == 0x46e070u ? 0x10u : fn == 0x47c1e0u ? (uint32_t)-4 : 0;   /* 0x47c1e0: its argument slot */
+    if (d) return (char *)(uintptr_t)(gc_ctx((int)fn, "buf") - d);
     rh_fatal("gate: no buffer for %08x", fn);
     return 0;
 }
@@ -486,6 +556,52 @@ static void run_gen(void *u)
     case 0x461210u: r = tex_release_all(); break;
     case 0x45fc30u: r = load_ending_assets(); break;
     case 0x460690u: r = chr_swap_460690(); break;
+    case 0x405530u: r = model_free(f->ecx); break;
+    case 0x405550u: r = model_release_meshes(f->ecx); break;
+    case 0x405570u: r = model_free_tree(f->ecx); break;
+    case 0x4055c0u: r = frame_release_meshes(f->ecx); break;
+    case 0x430740u: r = menu_hand_set(a[0], a[1]); break;
+    case 0x479030u: r = menu_reset(); break;
+    case 0x458b40u: r = A(loader_start_event((int32_t)a[0])); break;
+    case 0x45e260u: r = tex_free_one((void *)(uintptr_t)a[0]); break;
+    case 0x45ad60u: r = evt_open_45ad60(a[0]); break;
+    case 0x45ac00u: r = evt_reset_45ac00(); break;
+    case 0x45e690u: model_rec_free((model_rec *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x4648b0u: r = save_load(); break;
+    case 0x464830u: r = save_validate(); break;
+    case 0x4647b0u: r = save_slot_fresh(a[0]); break;
+    case 0x42fd40u: r = file_size(a[0]); break;
+    case 0x405e60u: r = font_make(); break;
+    case 0x406310u: r = font_menu(); break;
+    case 0x406150u: font_message(); r = f->eax; break;
+    case 0x46e070u: r = equip_update_46e070(); break;
+    case 0x469c90u: r = item_bonus_469c90((int32_t)a[0], (int32_t *)(uintptr_t)a[1]); break;
+    case 0x45e2e0u: r = read_asset((int32_t)a[0], (tex_rec *)(uintptr_t)a[1], (const char *)(uintptr_t)a[2], (int32_t)a[3], (int32_t)a[4]); break;
+    case 0x45e1b0u: r = tex_link((tex_rec *)(uintptr_t)a[0]); break;
+    case 0x45ffe0u: r = tex_free12(); break;
+    case 0x47b5e0u: r = bgm_play((int32_t)a[0]); break;
+    case 0x40b5f0u: r = movie_poll(); break;
+    case 0x458f20u: pause_request(); r = f->eax; break;
+    case 0x458f00u: r = (uint32_t)pause_begin(); break;
+    case 0x458f10u: pause_release(); r = f->eax; break;
+    case 0x43f270u: boss_end_43f270(); r = f->eax; break;
+    case 0x43f620u: boss_end_43f620(); r = f->eax; break;
+    case 0x43f8d0u: boss_end_43f8d0(); r = f->eax; break;
+    case 0x43fc60u: boss_end_43fc60(); r = f->eax; break;
+    case 0x43fe70u: boss_end_43fe70(); r = f->eax; break;
+    case 0x4401f0u: boss_end_4401f0(); r = f->eax; break;
+    case 0x446a90u: r = cam_shake_446a90(a[0], a[1], a[2], a[3]); break;
+    case 0x458e20u: r = flash_458e20(); break;
+    case 0x407750u: r = bubble_set_407750(a[0]); break;
+    case 0x407730u: r = bubble_set_407730(a[0], a[1]); break;
+    case 0x468770u: r = (uint32_t)map_by_kind((int32_t)a[0]); break;
+    case 0x47b6e0u: r = se_request((int32_t)a[0]); break;
+    case 0x47b710u: r = se_request_thunk((int32_t)a[0]); break;
+    case 0x47c1e0u: r = se_play((int32_t)a[0]); break;
+    case 0x458c70u: r = map_warp_458c70((int32_t)a[0], (int32_t)a[1], (int32_t)a[2]); break;
+    case 0x407140u: r = bubble_close(a[0]); break;
+    case 0x46ea50u: stones_back_46ea50(); r = f->eax; break;
+    case 0x461640u: r = field_unload(); break;
     default: rh_fatal("run_gen: %08x", h->va); r = 0;
     }
     gc_pop();
@@ -500,10 +616,23 @@ static void post_gen(hframe *f)
     int d = rh_fs_post(run_gen, f, why, sizeof why);
     if (d < 0) { f->h->skipped++; return; }
     if (d) diverged(f->h, "%s", why);
-    else if (f->r_eax != r) diverged(f->h, "eax retail %08x port %08x", r, f->r_eax);
+    else if (!f->h->noeax && f->r_eax != r) diverged(f->h, "eax retail %08x port %08x", r, f->r_eax);
     f->r_eax = r;
 }
 static void rep_gen(hframe *f) { run_gen(f); }
+/* FUN_00469c90: its only output is the caller's 4-int row, usually on retail's STACK, which a full-state shadow neither rolls back nor
+ * compares (2026-12-10: the re-run added every sampled bonus twice: leg-04 split at f81600 with 0 divergences reported) */
+static void pre_item_bonus(hframe *f) { memcpy(&f->aux[0], (const void *)(uintptr_t)f->a[1], 16); }
+static void post_item_bonus(hframe *f)
+{
+    int32_t *b = (int32_t *)(uintptr_t)f->a[1], r[4], p[4];
+    memcpy(r, b, 16); memcpy(b, &f->aux[0], 16);
+    uint32_t e = item_bonus_469c90((int32_t)f->a[0], b);
+    memcpy(p, b, 16); memcpy(b, r, 16);
+    if (memcmp(r, p, 16) || e != f->r_eax)
+        diverged(f->h, "item %d: retail %d %d %d %d eax %08x port %d %d %d %d eax %08x", (int)f->a[0], r[0], r[1], r[2], r[3], f->r_eax,
+                 p[0], p[1], p[2], p[3], e);
+}
 /* the loader starts' CreateThread: what retail's IAT slot holds now (rhost's handle wrapper) */
 static void *b_create_thread(void *sa, uint32_t st, uint32_t start, void *arg, uint32_t fl, uint32_t *tid)
 {
@@ -511,6 +640,12 @@ static void *b_create_thread(void *sa, uint32_t st, uint32_t start, void *arg, u
         (void *)(uintptr_t)G32(0x4d10e8u);
     return ct(sa, st, (LPTHREAD_START_ROUTINE)(uintptr_t)start, arg, fl, (LPDWORD)tid);
 }
+
+/* wine / Windows user32 as retail's IAT has them */
+static int b_msgbox(uint32_t w, const char *t, const char *c, uint32_t ty)
+{ return ((int (WINAPI *)(HWND, LPCSTR, LPCSTR, UINT))(uintptr_t)G32(0x4d1238u))((HWND)(uintptr_t)w, t, c, ty); }
+static int b_wsprintf(char *o, const char *f, const char *s)
+{ return ((int (WINAPIV *)(LPSTR, LPCSTR, ...))(uintptr_t)G32(0x4d1234u))(o, f, s); }
 
 /* ---- FUN_004661a0 the frame pacer vs src/pacer.c pacer_tick — replace only (it runs the steps and the render: D3D).
  * rhost's own tick calls it (rh_call_tick → g_va_tick, set to this row's stub). Its gates, from the pacer's entry ESP P
@@ -613,6 +748,54 @@ static hook_t H[H_N] = {
     [H_TEX_RELEASE_ALL] = { "tex_release_all", 0x461210u, 0, NULL, NULL, rep_gen },
     [H_LOAD_ENDING]  = { "load_ending", 0x45fc30u, 0, NULL, NULL, rep_gen },
     [H_CHR_SWAP]     = { "chr_swap", 0x460690u, 0, NULL, NULL, rep_gen },
+    /* batch 4 */
+    [H_MODEL_FREE] = { "model_free", 0x405530u, 0, NULL, NULL, rep_gen },   /* device objects Released: replace only (the model_* / frame_* rows, model_rec_free, tex_free_*) */
+    [H_MODEL_REL] = { "model_release_meshes", 0x405550u, 0, NULL, NULL, rep_gen },
+    [H_MODEL_TREE] = { "model_free_tree", 0x405570u, 0, NULL, NULL, rep_gen },
+    [H_FRAME_REL] = { "frame_release_meshes", 0x4055c0u, 0, NULL, NULL, rep_gen },
+    [H_HAND_SET] = { "menu_hand_set", 0x430740u, 0, pre_fs, post_gen, rep_gen },
+    [H_MENU_RESET] = { "menu_reset", 0x479030u, 0, NULL, NULL, rep_gen },   /* font objects (0x406310) */
+    [H_LOAD_EVT_START] = { "load_start", 0x458b40u, 0, NULL, NULL, rep_gen },   /* CreateThread */
+    [H_TEX_FREE_ONE] = { "tex_free_one", 0x45e260u, 0, NULL, NULL, rep_gen },
+    [H_EVT_OPEN] = { "evt_open", 0x45ad60u, 0, NULL, NULL, rep_gen },   /* CreateFont + fopen */
+    [H_EVT_RESET] = { "evt_reset", 0x45ac00u, 0, pre_fs, post_gen, rep_gen },
+    [H_MODEL_REC] = { "model_rec_free", 0x45e690u, 0, NULL, NULL, rep_gen },
+    [H_SAVE_LOAD] = { "save_load", 0x4648b0u, 0, NULL, NULL, rep_gen },   /* fopen */
+    [H_SAVE_VALID] = { "save_validate", 0x464830u, 0, pre_fs, post_gen, rep_gen },
+    [H_SAVE_FRESH] = { "save_slot_fresh", 0x4647b0u, 0, pre_fs, post_gen, rep_gen },
+    [H_FILE_SIZE] = { "file_size", 0x42fd40u, 0, NULL, NULL, rep_gen },   /* the host file position */
+    [H_FONT_MAKE] = { "font_make", 0x405e60u, 0, NULL, NULL, rep_gen },   /* GDI + D3DX font objects */
+    [H_FONT_MENU] = { "font_menu", 0x406310u, 0, NULL, NULL, rep_gen, .jsite = 0x47905bu },   /* … (the jmp: menu_reset's tail) */
+    [H_FONT_MSG] = { "font_message", 0x406150u, 0, NULL, NULL, rep_gen },   /* … */
+    [H_EQUIP] = { "equip_update", 0x46e070u, 0, pre_fs, post_gen, rep_gen },
+    [H_ITEM_BONUS] = { "item_bonus", 0x469c90u, 0, pre_item_bonus, post_item_bonus, rep_gen },
+    [H_READ_ASSET] = { "read_asset", 0x45e2e0u, 0, NULL, NULL, rep_gen },   /* file + texture */
+    [H_TEX_LINK] = { "tex_link", 0x45e1b0u, 0, pre_fs, post_gen, rep_gen },
+    [H_TEX_FREE12] = { "tex_free12", 0x45ffe0u, 0, NULL, NULL, rep_gen },
+    [H_BGM_PLAY] = { "bgm_play", 0x47b5e0u, 0, NULL, NULL, rep_gen },   /* DirectMusic */
+    [H_MOVIE_POLL] = { "movie_poll", 0x40b5f0u, 0, pre_fs, post_gen, rep_gen },
+    [H_PAUSE_REQ] = { "pause_request", 0x458f20u, 0, NULL, NULL, rep_gen },   /* reaches tex_free12 */
+    [H_PAUSE_BEGIN] = { "pause_begin", 0x458f00u, 0, pre_fs, post_gen, rep_gen },
+    [H_PAUSE_REL] = { "pause_release", 0x458f10u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    /* batch 5 */
+    [H_BOSS8] = { "boss_end_8", 0x43f270u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_BOSS47] = { "boss_end_47", 0x43f620u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_BOSS15] = { "boss_end_15", 0x43f8d0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_BOSS38] = { "boss_end_38", 0x43fc60u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_BOSS23] = { "boss_end_23", 0x43fe70u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_BOSS31] = { "boss_end_31", 0x4401f0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_SHAKE] = { "cam_shake", 0x446a90u, 0, pre_fs, post_gen, rep_gen },
+    [H_FLASH] = { "flash", 0x458e20u, 0, pre_fs, post_gen, rep_gen },
+    [H_BUB750] = { "bubble_set_750", 0x407750u, 0, pre_fs, post_gen, rep_gen },
+    [H_BUB730] = { "bubble_set_730", 0x407730u, 0, pre_fs, post_gen, rep_gen },
+    [H_MAP_KIND] = { "map_by_kind", 0x468770u, 0, pre_fs, post_gen, rep_gen },
+    [H_SE_REQ] = { "se_request", 0x47b6e0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_SE_REQ2] = { "se_request2", 0x47b710u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_SE_PLAY] = { "se_play", 0x47c1e0u, 0, NULL, NULL, rep_gen },
+    [H_WARP] = { "map_warp", 0x458c70u, 0, pre_fs, post_gen, rep_gen },
+    [H_BUB_CLOSE] = { "bubble_close", 0x407140u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_STONES] = { "stones_back", 0x46ea50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_FIELD_UNLOAD] = { "field_unload", 0x461640u, 0, NULL, NULL, rep_gen },
 };
 
 static void bind_port(void)
@@ -628,6 +811,7 @@ static void bind_port(void)
     g_audio_calls.call = b_audio_call; g_audio_calls.buf = b_audio_buf;
     g_loader_calls.call = b_loader_call;
     g_gate.call = b_gate_call; g_gate.buf = b_gate_buf; g_sys.CreateThread = b_create_thread;
+    g_sys.MessageBoxA = b_msgbox; g_sys.wsprintfA = b_wsprintf;
 }
 
 void rh_hooks_install(void)
@@ -697,7 +881,7 @@ void rh_hooks_report(void)
             if (!*first && H[k].first[0]) first = H[k].first;
         }
         if (h->mode == 1)
-            rh_log("hook-result shadow %s calls=%ld diverge=%ld skipped=%ld compared=%ld%s%s\n", h->name, calls, div, sk, cmp,
+            rh_log("hook-result shadow %s calls=%ld diverge=%ld skipped=%ld compared=%ld%s%s\n", h->name, calls, div, sk, cmp - sk,   /* really compared: a skipped call (nested in another shadow, host effects) proves nothing */
                    *first ? " first: " : "", first);
         else rh_log("hook-result replace %s calls=%ld\n", h->name, calls);
     }

@@ -14,3 +14,8 @@ uint32_t field_kind_tick(void); /* FUN_004405d0: per map kind 8 15 23 31 38 47 �
 uint32_t slot_reset_437690(void);   /* FUN_00437690: slot +0x10..+0x1c = 24 13 5 10, 0x46e070, (float) slot +0xc → 0x9c48f44 / f48 */
 uint32_t player_set_46e4a0(uint32_t a, uint32_t b, uint32_t c);   /* FUN_0046e4a0: 3 floats (raw) → 0x9c48d90 / d98 / ee4, resets,
                                                                    * then 0x46c7d0(0x9c48b88, 0) (its EAX) */
+uint32_t equip_update_46e070(void);   /* FUN_0046e070: the equipped items' flags + stat bonuses → 0x9c48efc..0x9c48f40 */
+uint32_t item_bonus_469c90(int32_t id, int32_t *b);   /* FUN_00469c90: item kind 2 / 3 / 4 / 5 → b[0..3] += amount, 100 → b[1] and b[3] */
+uint32_t map_warp_458c70(int32_t to, int32_t fade, int32_t nofade);   /* FUN_00458c70 */
+uint32_t bubble_close(uint32_t loud);   /* FUN_00407140 */
+void stones_back_46ea50(void);          /* FUN_0046ea50 */

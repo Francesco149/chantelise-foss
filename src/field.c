@@ -125,3 +125,119 @@ uint32_t player_set_46e4a0(uint32_t a, uint32_t b, uint32_t c)
     s_9c48c04 = 0; s_9c48ed4 = 0; s_9c48ed0 = 0; s_9c48c18 = 1;
     return gc2(0x46e502, 0x46c7d0u, PLAYER_OBJ, 0);
 }
+
+RETAIL_STATIC(0x9e8bc78, int32_t, s_item, [149 * 512]);   /* item table, 596 bytes each: +0 the amount, +4 the kind (size: not RE'd) */
+
+/* FUN_00469c90: an equipped item's amount onto the bonus row; EAX as retail leaves it */
+uint32_t item_bonus_469c90(int32_t id, int32_t *b)
+{
+    if (id == -1) return 0xffffffffu;
+    const int32_t *it = &s_item[149 * id];
+    uint32_t off = (uint32_t)id * 596u;
+    switch (it[1]) {
+    case 2: b[0] += it[0]; return (uint32_t)(uintptr_t)b;
+    case 3: b[1] += it[0]; return off;
+    case 4: b[2] += it[0]; return (uint32_t)it[0];
+    case 5: b[3] += it[0]; return off;
+    case 100: b[1] += it[0]; b[3] += it[0]; return (uint32_t)it[0];
+    default: return off;
+    }
+}
+
+RETAIL_STATIC(0x9c48efc, uint32_t, s_eq, [18]);     /* 0x9c48efc..0x9c48f40: [0] 0.1f, [1..6] flags, [7..12] 24 byte flags, [13] 5 / 15 / 30,
+                                                     * [14..17] the slot's 4 stats (+0x10..) + the bonus row */
+RETAIL_STATIC(0x9e88798, int32_t, s_9e88798, );
+#define EQ_B(va) (((uint8_t *)s_eq)[(va) - 0x9c48efcu])
+
+/* FUN_0046e070: the 5 equipped items' (slot +0x3634) effects; EAX 16 */
+uint32_t equip_update_46e070(void)
+{
+    const uint32_t *s = &g_save_slot_dw[(uint32_t)g_slot * 4267u];
+    int32_t *b = (int32_t *)(void *)g_gate.buf(0x46e070u);
+    memset(b, 0, 16);
+    memset(s_eq, 0, 13 * 4);
+    s_9e88798 = 0;
+    s_eq[13] = 5;
+    for (int i = 0; i < 5; i++) {
+        const uint32_t *e = &s[0x3634 / 4 + i];
+        gc2(0x46e191, 0x469c90u, *e, (uint32_t)(uintptr_t)b);
+        int32_t id = (int32_t)*e;
+        switch (id) {
+        case 32: s_eq[0] = 0x3dcccccdu; break;
+        case 33: s_eq[1] = 1; break;
+        case 34: s_eq[2] = 1; break;
+        case 35: s_eq[3] = 1; break;
+        case 40: if ((int32_t)s_eq[13] < 15) s_eq[13] = 15; break;
+        case 41: if ((int32_t)s_eq[13] < 30) s_eq[13] = 30; break;
+        case 44: s_eq[6] = 1; break;
+        case 48: s_eq[4] = 1; break;
+        case 49: EQ_B(0x9c48f18) = 1; break;
+        case 51: s_eq[5] = 1; break;
+        case 56: EQ_B(0x9c48f24) = 1; break;
+        case 57: EQ_B(0x9c48f22) = 1; break;
+        case 58: EQ_B(0x9c48f23) = 1; break;
+        case 59: EQ_B(0x9c48f25) = 1; break;
+        case 60: EQ_B(0x9c48f26) = 1; break;
+        case 61: EQ_B(0x9c48f27) = 1; break;
+        case 64: EQ_B(0x9c48f19) = 1; break;
+        case 65: EQ_B(0x9c48f1a) = 1; break;
+        case 66: EQ_B(0x9c48f1b) = 1; break;
+        case 67: EQ_B(0x9c48f1c) = 1; break;
+        case 68: EQ_B(0x9c48f1e) = 1; break;
+        case 69: EQ_B(0x9c48f1d) = 1; break;
+        case 70: EQ_B(0x9c48f1f) = 1; break;
+        case 71: EQ_B(0x9c48f20) = 1; break;
+        case 72: case 73: case 74: case 75: case 76: case 77: case 78: case 79:
+            EQ_B(0x9c48f21) = (uint8_t)(id - 71); break;
+        case 120: EQ_B(0x9c48f2a) = 1; break;
+        case 121: EQ_B(0x9c48f28) = 1; break;
+        case 122: EQ_B(0x9c48f29) = 1; break;
+        case 123: EQ_B(0x9c48f2b) = 1; break;
+        case 124: EQ_B(0x9c48f2e) = 1; break;
+        case 125: EQ_B(0x9c48f2c) = 1; break;
+        case 126: EQ_B(0x9c48f2d) = 1; break;
+        case 127: EQ_B(0x9c48f2f) = 1; break;
+        default: break;
+        }
+    }
+    for (int i = 0; i < 4; i++) s_eq[14 + i] = s[4 + i] + (uint32_t)b[i];
+    return 16;
+}
+
+RETAIL_STATIC(0x9dc0fdc, int32_t, s_hold, );         /* scene.c: the loader busy flag */
+RETAIL_STATIC(0x9dc0fec, int32_t, s_warp, [4]);      /* scene.c: request, map, fade, nofade */
+
+/* FUN_00458c70: a map change request (map-exits.md), ignored while loading */
+uint32_t map_warp_458c70(int32_t to, int32_t fade, int32_t nofade)
+{
+    int32_t h = s_hold;
+    if (h != 0) return (uint32_t)h;
+    s_warp[2] = fade;
+    gc2(0x458c85, 0x458680u, (uint32_t)fade, 17);
+    s_warp[1] = to; s_warp[0] = 1; s_warp[3] = nofade;
+    return (uint32_t)to;
+}
+
+/* FUN_00407140 (recet lead speech_bubble_close): loud = with SE 372 */
+uint32_t bubble_close(uint32_t loud)
+{
+    s_bubble_end = 1;
+    return loud == 0 ? 0 : gc1(0x407157, 0x47b710u, 372);
+}
+
+RETAIL_STATIC(0x9c48dc4, int32_t, s_stones, [17]);   /* [0..5] lead: the stone queue (−1 empty), [16] 0x9c48e04 how many were just spent */
+
+/* FUN_0046ea50: the spent stones (0x9c48dd8[..]) back in at the front while the six aren't full; EAX dead */
+void stones_back_46ea50(void)
+{
+    int32_t n = s_stones[16];
+    if (n <= 0) return;
+    for (int32_t i = 0; i != n; i++) {
+        int c = 0;
+        for (int k = 0; k < 6; k++) c += s_stones[k] >= 0;
+        if (c >= 6) continue;
+        for (int k = 5; k > 0; k--) s_stones[k] = s_stones[k - 1];
+        n = s_stones[16];
+        s_stones[0] = s_stones[5 + (n - i)];
+    }
+}

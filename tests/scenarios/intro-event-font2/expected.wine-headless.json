@@ -1,0 +1,15 @@
+{
+ "frame": "2273",
+ "reason": "frames",
+ "rng": "fe5bc475",
+ "scene": "1",
+ "sem_series": {
+  "0": "6ca3816b4b2af622",
+  "1200": "1e3bee687255d391",
+  "1800": "1c57bf1f345d1c9c",
+  "600": "44d3a9243297f75d"
+ },
+ "state_sem": "6424d04e206b22f2",
+ "status": "ok",
+ "vol": "173883913a7c"
+}

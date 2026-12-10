@@ -10,7 +10,9 @@ static void s_sleep(uint32_t ms) { Sleep(ms); }
 static int s_close(void *h) { return CloseHandle(h); }
 static void *s_thread(void *sa, uint32_t st, uint32_t start, void *arg, uint32_t fl, uint32_t *tid)
 { return CreateThread(sa, st, (LPTHREAD_START_ROUTINE)(uintptr_t)start, arg, fl, (DWORD *)tid); }
-sysapi_t g_sys = { s_tgt, s_qpc, s_qpf, s_sleep, s_close, s_thread };
+static int s_msgbox(uint32_t w, const char *t, const char *c, uint32_t ty) { return MessageBoxA((HWND)(uintptr_t)w, t, c, ty); }
+static int s_wsprintf(char *o, const char *f, const char *s) { return wsprintfA(o, f, s); }
+sysapi_t g_sys = { s_tgt, s_qpc, s_qpf, s_sleep, s_close, s_thread, s_msgbox, s_wsprintf };
 #else
 sysapi_t g_sys;
 #endif

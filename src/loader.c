@@ -90,3 +90,13 @@ static void *loader_start(uint32_t entry)
 }
 void *loader_start_scene(void) { return loader_start(0x458880u); }   /* FUN_00458b10 */
 void *loader_start_map(void) { return loader_start(0x458960u); }     /* FUN_00458c40 */
+
+/* FUN_00458b40: the event loader's thread; how = scene.c's s_event_end */
+RETAIL_STATIC(0x9dc0ffc, int32_t, s_event_end, );
+void *loader_start_event(int32_t how)
+{
+    s_9dc0fe4 = 1;
+    s_9dc0fe8 = 1;
+    s_event_end = how;
+    return s_loader_thread = g_sys.CreateThread(0, 0, 0x4589b0u, 0, 0, &s_loader_tid);
+}

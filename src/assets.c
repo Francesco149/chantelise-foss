@@ -2,6 +2,9 @@
 #include "assets.h"
 #include "scene.h"
 #include "gate.h"
+#include "com.h"
+#include "pacer.h"
+#include "sysapi.h"
 #include "retail_data.h"
 
 #define A(p) ((uint32_t)(uintptr_t)(p))
@@ -13,11 +16,6 @@ RETAIL_STATIC(0x9e0cf38, tex_rec *, s_tex_live, [160]);   /* every live texture 
 /* FUN_0045e2a0: EAX = the last slot's last load (the slot, its texture, or Release's return) */
 uint32_t tex_free_group(int32_t group)
 {
-#ifdef __i386__
-    typedef uint32_t (__attribute__((stdcall)) *release_fn)(void *);
-#else
-    typedef uint32_t (*release_fn)(void *);
-#endif
     uint32_t r = 0;
     for (int i = 0; i < 160; i++) {
         tex_rec *t = s_tex_live[i];
@@ -26,7 +24,7 @@ uint32_t tex_free_group(int32_t group)
         void *o = t->tex;
         r = A(o);
         if (o != 0) {
-            r = (*(release_fn *)(*(uintptr_t *)o + 8))(o);
+            r = com_release(o);
             s_tex_live[i]->tex = 0;
         }
         s_tex_live[i] = 0;
@@ -213,4 +211,132 @@ uint32_t chr_swap_460690(void)
     gc3(0x4606fe, SPRINTF, A(b), A(s_fmt_chr), alt != 0 ? 41u : 0u);
     gc5(0x460720, READ_ASSET, 1, A(s_chr_rec), A(b), (uint32_t)s_chr_w, (uint32_t)s_chr_h);
     return gc4(0x46073d, SPRINTF, A(b), A(s_fmt_dd), (uint32_t)s_chr_w, (uint32_t)s_chr_h);
+}
+
+/* FUN_0045e260: unlink every live record holding this texture (Release once per record); tex = 0 unlinks the empty ones.
+ * EAX = the last slot's last load, as tex_free_group */
+uint32_t tex_free_one(void *tex)
+{
+    uint32_t r = 0;
+    for (int i = 0; i < 160; i++) {
+        tex_rec *t = s_tex_live[i];
+        r = A(t);
+        if (t == 0) continue;
+        void *o = t->tex;
+        r = A(o);
+        if (o != tex) continue;
+        if (o != 0) {
+            r = com_release(o);
+            s_tex_live[i]->tex = 0;
+        }
+        s_tex_live[i] = 0;
+    }
+    return r;
+}
+
+/* FUN_0045ffe0 */
+uint32_t tex_free12(void) { return gc1(0x45ffe2, 0x45e2a0u, 12); }
+
+#define OP_DELETE 0x4c20ecu
+
+/* FUN_0045e690: EAX dead (an empty record leaves the caller's) */
+void model_rec_free(model_rec *m)
+{
+    if (m->obj == 0) return;
+    gc1(0x45e69e, OP_DELETE, A(m->buf));
+    if (m->obj != 0) {
+        com_release(m->obj);
+        m->obj = 0;
+    }
+    if (m->obj2 != 0) {
+        com_release(m->obj2);
+        m->obj2 = 0;
+    }
+}
+
+RETAIL_STATIC(0x9e6f65c, uint32_t, s_hwnd, );
+RETAIL_STATIC(0x9e6f69c, uint32_t, s_device, );      /* IDirect3DDevice8* */
+RETAIL_STATIC(0x52a930, const char, s_fmt_tex, [10]) = "TEX:%3d  ";
+RETAIL_STATIC(0x52a91c, const char, s_settexture, [11]) = "setTexture";
+RETAIL_STATIC(0x4df020, const char, s_error, [6]) = "error";
+
+/* FUN_0045e1b0: the debug row (free slots), then the record into the first free slot; EAX = that slot (or the message box's) */
+uint32_t tex_link(tex_rec *t)
+{
+    char *b = g_gate.buf(0x45e1b0u);   /* [0x200]: the row, +0x100 the error */
+    int32_t n = 0;
+    for (int i = 0; i < 160; i++) n += s_tex_live[i] == 0;
+    gc3(0x45e1d8, SPRINTF, A(b), A(s_fmt_tex), (uint32_t)n);
+    dbg_text_put(45, 0, b);
+    for (int i = 0; i < 160; i++)
+        if (s_tex_live[i] == 0) {
+            s_tex_live[i] = t;
+            return A(&s_tex_live[i]);
+        }
+    gc2(0x45e212, SPRINTF, A(b + 0x100), A(s_settexture));
+    return (uint32_t)g_sys.MessageBoxA(s_hwnd, b + 0x100, s_error, 0);
+}
+
+RETAIL_STATIC(0x52a964, const char, s_fmt_nomem, [30]) =
+    "\x83\x81\x83\x82\x83\x8a\x82\xaa\x91\xab\x82\xe8\x82\xdc\x82\xb9\x82\xf1\x81" "Bw:%d h:%d";   /* Shift-JIS: out of memory */
+RETAIL_STATIC(0x52a950, const char, s_fmt_nf2, [19]) = "Not File Found2 %s";
+RETAIL_STATIC(0x52a93c, const char, s_fmt_nf, [18]) = "Not File Found %s";
+RETAIL_STATIC(0x50fd50, const char, s_error2, [6]) = "Error";
+RETAIL_STATIC(0x4deff8, const char, s_rb, [3]) = "rb";
+#define FREE 0x4c2140u
+
+/* FUN_0045e2e0 (recet lead read_asset 0x47193c): a texture from a loose file, else from the archive (data_stream_read 0x430070),
+ * through D3DXCreateTextureFromFileInMemoryEx 0x49459b; .b* files get the colour key 0xff00ff00. EAX dead. */
+uint32_t read_asset(int32_t group, tex_rec *t, const char *name, int32_t w, int32_t h)
+{
+    char *b = g_gate.buf(0x45e2e0u);   /* [0x200]: the messages, +0x100 the "found2" one (never shown) */
+    t->w = w; t->h = h; t->group = group;
+    gc1(0x45e310, 0x45e1b0u, A(t));
+    uint32_t p = gc1(0x45e31e, 0x4c22adu, (uint32_t)w * (uint32_t)h * 8u);
+    uint32_t key = 0;
+    for (int i = 0; i != 256 && name[i] != 0; i++)
+        if (name[i] == '.' && (name[i + 1] == 'b' || name[i + 1] == 'B')) key = 0xff00ff00u;
+    if (p == 0) {
+        gc4(0x45e37a, SPRINTF, A(b), A(s_fmt_nomem), (uint32_t)w, (uint32_t)h);
+        return (uint32_t)g_sys.MessageBoxA(s_hwnd, b, name, 0);
+    }
+    uint32_t n, f = gc2(0x45e3a7, 0x4c2341u, A(name), A(s_rb));
+    if (f != 0) {
+        n = gc1(0x45e44b, 0x42fd40u, f);
+        gc4(0x45e457, 0x4c21c5u, p, 1, n, f);
+        gc1(0x45e45d, 0x4c216fu, f);
+    } else {
+        g_sys.wsprintfA(b + 0x100, s_fmt_nf2, name);
+        n = gc2(0x45e3d1, 0x430070u, A(name), p);
+        if (n == 0) {
+            g_sys.wsprintfA(b, s_fmt_nf, name);
+            g_sys.MessageBoxA(s_hwnd, b, s_error2, 0);
+            return gc1(0x45e406, FREE, p);
+        }
+    }
+    uint32_t a[15] = { s_device, p, n, (uint32_t)w, (uint32_t)h, 1, 0, 0, 1, 0xffffffffu, 0xffffffffu, key, 0, 0, A(t) };
+    g_gate.call(0x45e493, 0x49459bu, 0, 15, a);
+    return gc1(0x45e499, FREE, p);
+}
+
+RETAIL_STATIC(0x9e4f1b8, void *, s_9e4f1b8, [100]);   /* device objects (lead: vertex / index buffers) */
+
+/* FUN_00461640: the field's unload; EAX = the last slot's load / Release */
+uint32_t field_unload(void)
+{
+    static const uint32_t m_site[4] = { 0x46166fu, 0x461679u, 0x461683u, 0x46168du };
+    static const uint32_t m_rec[4] = { 0x9e55a48u, 0x9e55d38u, 0x9e56028u, 0x9e56318u };
+    static const uint32_t r_site[5] = { 0x461697u, 0x4616a1u, 0x4616abu, 0x4616b5u, 0x4616bfu };
+    static const uint32_t r_rec[5] = { 0x9c5ac30u, 0x9c5ac54u, 0x9c5ac78u, 0x9e0cdd0u, 0x9e0cdf4u };
+    gc0(0x461641, 0x461210u);
+    gc1(0x461648, 0x45e2a0u, 3);
+    for (uint32_t p = 0x9e0de98u; p != 0x9e0f038u; p += 0x2f0u) gct0(0x461657, 0x405530u, p);
+    for (int i = 0; i < 4; i++) gct0(m_site[i], 0x405530u, m_rec[i]);
+    for (int i = 0; i < 5; i++) gc1(r_site[i], TEX_RELEASE, r_rec[i]);
+    uint32_t r = 0;
+    for (int i = 0; i < 100; i++) {
+        r = A(s_9e4f1b8[i]);
+        if (r != 0) { r = com_release(s_9e4f1b8[i]); s_9e4f1b8[i] = 0; }
+    }
+    return r;
 }

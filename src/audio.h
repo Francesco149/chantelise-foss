@@ -14,4 +14,8 @@ typedef struct audio_calls {
 extern audio_calls g_audio_calls;
 
 uint32_t audio_update(void);   /* FUN_0047b790 (its EAX is dead: the step tail-jumps here, the pacer's loop drops it) */
+uint32_t bgm_play(int32_t id);     /* FUN_0047b5e0: DirectMusic bgm id (−2: stop); AL 1 = started (nothing if it is g_bgm_cur) */
 uint32_t audio_set_volume(void);   /* FUN_0047b720: SetVolume(cos((9 − MUSIC)·8°)·s_vol·9600 − 9600, or −10000 at MUSIC 0) */
+uint32_t se_request(int32_t id);         /* FUN_0047b6e0 */
+uint32_t se_request_thunk(int32_t id);   /* FUN_0047b710: the same, by a call */
+uint32_t se_play(int32_t row);           /* FUN_0047c1e0: the audio update's per-request start */

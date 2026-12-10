@@ -14,4 +14,5 @@ uint32_t loader_scene(void);   /* FUN_00458880: the scene's assets by g_scene; �
 uint32_t loader_event(void);   /* FUN_004589b0: an event's assets, then the event starts (0x9b2728c = 1); → 1 */
 void *loader_start_scene(void);   /* FUN_00458b10: busy (0x9dc0fdc = 0x9dc0fe0 = 1), thread → loader_scene; → the handle */
 void *loader_start_map(void);     /* FUN_00458c40: the same → loader_map */
+void *loader_start_event(int32_t how);   /* FUN_00458b40: 0x9dc0fe4 = 0x9dc0fe8 = 1, 0x9dc0ffc = how, thread → loader_event; → the handle */
 uint32_t loader_map(void);     /* FUN_00458960: a map (or the field's first load); → 1 */

@@ -1,0 +1,9 @@
+/* xfile.h — freeing a loaded model (the 0x2f0-byte records 0x9e69d30..0x9e6d7f0, and others; names: leads). Layouts: only
+ * the fields these functions touch are known. Replace only under rhost: they Release device objects. */
+#pragma once
+#include <stdint.h>
+
+uint32_t model_free(uint32_t model);          /* FUN_00405530 (ecx): the frame tree's meshes, then the tree + the aligned block; → 0 */
+uint32_t model_release_meshes(uint32_t model);   /* FUN_00405550 (ecx): 0x4055c0 on the root frame (model +0x204 → +4); → 0 */
+uint32_t model_free_tree(uint32_t model);     /* FUN_00405570 (ecx): 0x402770 + delete on +0x204 (then 0), delete the aligned block +0x2e4; → 0 */
+uint32_t frame_release_meshes(uint32_t frame);   /* FUN_004055c0 (ecx): per mesh with +0x20 set: Release +0, +0x48 = 4; child, then siblings; → 0 */

@@ -1,0 +1,11 @@
+# rhost volatile addresses for this scenario only (added to the global list).
+# 2026-12-10: the DIB bits pointer of the two D3DX font objects (after their BITMAPINFOHEADER 256 x 256 x 32, HDC, HBITMAP): memory
+#   CreateDIBSection picks. Stable run to run, but it moves with ANY hook installed (replace:rand alone moves it), so not port state.
+50000cb0
+500453b0
+# 2026-12-10: UNDEF_READ: the tail of the same objects' LOGFONTA.lfFaceName (bytes 24..31; "Microsoft Sans Serif" ends at 20). 0x4932cf
+#   copies a stack LOGFONT that GetObjectA fills only up to the name's NUL, so the tail is dead stack (engine-quirks.md).
+50000d10
+50000d14
+50045410
+50045414

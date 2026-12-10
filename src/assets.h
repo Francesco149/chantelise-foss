@@ -10,6 +10,19 @@ typedef struct tex_rec {
     int32_t group;      /* the loader's group (2 title, 6 ending, 7 shop, 8 event, 10 world map, 12 status, 13 prologue …) */
 } tex_rec;
 
+/* 16 bytes: a buffer + two COM objects (index / vertex data of a model part? lead) */
+typedef struct model_rec {
+    void *obj;
+    uint32_t f4;
+    void *buf;          /* operator new'd */
+    void *obj2;
+} model_rec;
+
+uint32_t read_asset(int32_t group, tex_rec *t, const char *name, int32_t w, int32_t h);   /* FUN_0045e2e0 */
+uint32_t tex_link(tex_rec *t);           /* FUN_0045e1b0 (recet lead sprite_drop 0x47183b): into the live table */
+uint32_t tex_free_one(void *tex);        /* FUN_0045e260: Release + unlink every live record holding tex */
+uint32_t tex_free12(void);               /* FUN_0045ffe0 (recet lead d3d_pool_release_type): group 12 */
+void model_rec_free(model_rec *m);       /* FUN_0045e690 */
 uint32_t tex_free_group(int32_t group);  /* FUN_0045e2a0: Release + unlink every live record of the group */
 uint32_t load_title_assets(void);        /* FUN_0045f950 */
 uint32_t load_op_assets(void);           /* FUN_0045f9d0 (by 0x9b2741c: 2 = the extra prologue) */
@@ -18,5 +31,6 @@ uint32_t load_shop_assets(void);         /* FUN_0045fd60 */
 uint32_t load_status_assets(void);       /* FUN_0045ff00 */
 uint32_t load_event_assets(void);        /* FUN_0045aa90 */
 uint32_t tex_release_all(void);          /* FUN_00461210 */
+uint32_t field_unload(void);             /* FUN_00461640: tex_release_all, group 3, the field models + records, 100 device objects */
 uint32_t load_ending_assets(void);       /* FUN_0045fc30 */
 uint32_t chr_swap_460690(void);          /* FUN_00460690 */

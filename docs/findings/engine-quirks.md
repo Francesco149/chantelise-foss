@@ -25,3 +25,12 @@ or `[chantelise]` (differs / Chantelise-only). Port notes, test counts and stubs
    don't crash), so the outcome depends on undefined data (pillar 5). Recettear: not checked.
    rhost answer (owner 2026-12-06, policy (a)): **every heap allocation starts zeroed** (`rh_heap.c arena_alloc`), so
    the over-read sees 0 = no crash; legs 1–4 replay to the same end rng (`rd check` PASS ×5, leg 4 verify `780aa60c`).
+7. `[chantelise]` With `chante.ini` `fontmode1=1` the message font is **remade every tick**: `FUN_00406150` keeps it only if the int height
+   equals `22·w · 0.0015625f` as x87 computes it, 22.0000003… at 640 (the float constant is above 1/640), so never. rhost 2026-12-10
+   `intro-event-font1`: 1,095 `0x405e60` calls in 2,273 frames. The canonical ini has both font modes 0. Recettear: not checked.
+8. `[chantelise]` The static D3DXCreateFont (`0x4932cf`) copies a stack `LOGFONTA` that `GetObjectA` fills only up to the face name's NUL:
+   the `lfFaceName` tail in the font object (`0x50000d10` / `d14`, `0x50045410` / `414` under rhost) is dead stack (`UNDEF_READ`, never read
+   past the NUL). Masked in the two font scenarios only. Recettear: not checked.
+9. `[chantelise]` `FUN_0047b5e0` (bgm) and `FUN_0047c1e0` (SE) pass the state slot's **value** (0 after its release), not its address, as the
+   new segment state's QueryInterface out pointer: the slot never holds a state. Code-read, both ports keep it. Recettear: not checked.
+10. `[chantelise]` `FUN_004648b0` never frees the malloc'd `save.dat` image: a leak per title-menu entry (code-read). Recettear: not checked.

@@ -11,6 +11,8 @@ typedef struct sysapi {
     void (*Sleep)(uint32_t ms);
     int (*CloseHandle)(void *h);                       /* nonzero = success */
     void *(*CreateThread)(void *sa, uint32_t stack, uint32_t start, void *arg, uint32_t flags, uint32_t *tid);   /* start: a VA */
+    int (*MessageBoxA)(uint32_t hwnd, const char *text, const char *caption, uint32_t type);
+    int (*wsprintfA)(char *out, const char *fmt, const char *s);   /* the one-%s form retail uses */
 } sysapi_t;
 
 extern sysapi_t g_sys;

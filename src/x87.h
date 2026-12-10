@@ -10,3 +10,9 @@ static inline long double x87_fcos(long double x)
     __asm__("fcos" : "=t"(r) : "0"(x));
     return r;
 }
+static inline long double x87_fsin(long double x)
+{
+    long double r;
+    __asm__("fsin" : "=t"(r) : "0"(x));
+    return r;
+}

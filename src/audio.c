@@ -3,6 +3,8 @@
 #include "scene.h"
 #include "pacer.h"
 #include "x87.h"
+#include "gate.h"
+#include "com.h"
 #include "retail_data.h"
 
 RETAIL_GLOBAL(0x531734, int32_t, g_bgm_cur, );
@@ -295,4 +297,92 @@ uint32_t audio_set_volume(void)
     if (v != 0) db = ftol(x87_fcos((long double)(9 - v) * K_VOLSTEP) * (long double)s_vol * K_9600 - K_9600);
     void *o = s_audiopath;
     return (uint32_t)(*(set_volume_fn *)(*(uintptr_t *)o + 0x14))(o, db, 0);
+}
+
+RETAIL_STATIC(0x9e9f1a8, int32_t, s_dm_on, );          /* DirectMusic is up */
+RETAIL_STATIC(0x9e9f1ac, void *, s_dm_perf, );         /* lead IDirectMusicPerformance8: +0x14 Stop, +0xb4 PlaySegmentEx */
+RETAIL_STATIC(0x9e9f018, uint32_t, s_bgm_seg, [27]);   /* per id: the segment */
+RETAIL_STATIC(0x9e9eb28, void *, s_bgm_state, [27]);   /* per id: the playing state (released before a restart) */
+#define IID_SEGSTATE 0x4d5b84u
+
+/* FUN_0047b5e0: the new state's QueryInterface gets the slot's VALUE as its out pointer (retail pushes [slot], not slot: 0 after the
+ * release above), so the slot never holds the state. EAX above AL is dead. */
+uint32_t bgm_play(int32_t id)
+{
+    if (s_dm_on == 0) return 0;
+    char *b = g_gate.buf(0x47b5e0u);   /* [0] the new state, +4 the 256-byte string */
+    if (id == -2) {
+        gc3(0x47b60d, 0x4c238fu, (uint32_t)(uintptr_t)(b + 4), (uint32_t)(uintptr_t)s_fmt_d, (uint32_t)g_bgm_cur);
+        COM_FN(com_fn5, s_dm_perf, 0x14)(s_dm_perf, 0, 0, 0, 0);
+        return 0;
+    }
+    if (g_bgm_cur == id) return 0;
+    uint32_t seg = s_bgm_seg[id];
+    uint32_t *st = (uint32_t *)(void *)b;
+    g_bgm_cur = id;
+    *st = 0;
+    if (seg == 0) return 0;
+    if (s_bgm_state[id] != 0) {
+        com_release(s_bgm_state[id]);
+        s_bgm_state[id] = 0;
+    }
+    gc0(0x47b678, 0x47b720u);
+    if ((int32_t)COM_FN(com_fn10, s_dm_perf, 0xb4)(s_dm_perf, s_bgm_seg[id], 0, 0, 0, 0, 0, (uint32_t)(uintptr_t)st, 0,
+                                                   (uint32_t)(uintptr_t)s_audiopath) < 0) return 0;
+    void *o = (void *)(uintptr_t)*st;
+    COM_FN(com_fn3, o, 0)(o, IID_SEGSTATE, (uint32_t)(uintptr_t)s_bgm_state[id]);
+    o = (void *)(uintptr_t)*st;
+    if (o != 0) com_release(o);
+    return 1;
+}
+
+/* 289 SEs, the index = the segment / state tables' row */
+typedef struct se_def { int32_t id, voice; } se_def;       /* voice != 0: the voice path / volume; a voice also stops every other of its group */
+RETAIL_STATIC(0x530da8, const se_def, s_se_def, [289]);
+RETAIL_STATIC(0x9e9eb94, uint32_t, s_se_seg, [289]);
+RETAIL_STATIC(0x9e9e6a4, void *, s_se_state, [289]);
+RETAIL_STATIC(0x9e9f1b8, void *, s_path_se, );             /* audio paths, as s_audiopath */
+RETAIL_STATIC(0x9e9f1bc, void *, s_path_voice, );
+RETAIL_STATIC(0x9c5a948, int32_t, s_se_vol, );             /* options 0..9 */
+RETAIL_STATIC(0x9c5a950, int32_t, s_voice_vol, );
+
+/* FUN_0047b6e0: request the SE with this id for the next audio update; AL 1 (EAX above is dead) */
+uint32_t se_request(int32_t id)
+{
+    for (int i = 0; i < 289; i++)
+        if (s_se_def[i].id == id) { s_se_req[i] = 1; break; }
+    return 1;
+}
+
+/* FUN_0047b710 */
+uint32_t se_request_thunk(int32_t id) { return gc1(0x47b715, 0x47b6e0u, (uint32_t)id); }
+
+/* FUN_0047c1e0(row): AL 1 = started. The new state's QueryInterface gets the slot's value, as in bgm_play */
+uint32_t se_play(int32_t i)
+{
+    if (s_se_seg[i] == 0) return 0;
+    int32_t voice = s_se_def[i].voice;
+    if (voice != 0)
+        for (int k = 0; k < 289; k++)
+            if (s_se_def[k].voice == voice) COM_FN(com_fn5, s_dm_perf, 0x14)(s_dm_perf, s_se_seg[k], 0, 0, 0);
+    uint32_t *st = (uint32_t *)(void *)g_gate.buf(0x47c1e0u);   /* retail reuses its argument slot for the new state */
+    *st = 0;
+    void *path = voice != 0 ? s_path_voice : s_path_se;
+    int32_t v = voice != 0 ? s_voice_vol : s_se_vol;
+    int32_t db = -10000;
+    if (v != 0) db = ftol(x87_fcos((long double)(9 - v) * K_VOLSTEP) * K_9600 - K_9600);
+    COM_FN(com_fn3, path, 0x14)(path, (uint32_t)db, 0);
+    COM_FN(com_fn5, s_dm_perf, 0x14)(s_dm_perf, s_se_seg[i], 0, 0, 0);
+    if (s_se_state[i] != 0) {
+        com_release(s_se_state[i]);
+        s_se_state[i] = 0;
+    }
+    path = voice != 0 ? s_path_voice : s_path_se;
+    if ((int32_t)COM_FN(com_fn10, s_dm_perf, 0xb4)(s_dm_perf, s_se_seg[i], 0, 0, 0x80, 0, 0, (uint32_t)(uintptr_t)st, 0,
+                                                   (uint32_t)(uintptr_t)path) < 0) return 0;
+    void *o = (void *)(uintptr_t)*st;
+    COM_FN(com_fn3, o, 0)(o, IID_SEGSTATE, (uint32_t)(uintptr_t)s_se_state[i]);
+    o = (void *)(uintptr_t)*st;
+    if (o != 0) com_release(o);
+    return 1;
 }

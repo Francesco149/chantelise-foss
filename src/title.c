@@ -44,3 +44,22 @@ uint32_t title_menu_init(void)
     uint32_t yb; __builtin_memcpy(&yb, &y, 4);
     return gc2(0x47c600, 0x430740u, s_menu_x, yb);
 }
+
+/* FUN_00430740(x, y): the menu hand's position (lead): (x, y) twice, raw dwords; → y */
+RETAIL_STATIC(0x9ab1f0c, uint32_t, s_hand, [7]);   /* [0] x [1] y; [3] x [4] y; [6] 0 */
+uint32_t menu_hand_set(uint32_t x, uint32_t y)
+{
+    s_hand[3] = x; s_hand[4] = y; s_hand[0] = x; s_hand[1] = y;
+    s_hand[6] = 0;
+    return y;
+}
+
+/* FUN_00479030: the 512 20-byte records at 0x9e89318 off, 4 counters 0, then the glyph font (tail jmp) */
+RETAIL_STATIC(0x9e89318, uint32_t, s_9e89318, [512][5]);
+RETAIL_STATIC(0x9e9e694, uint32_t, s_9e9e694, [4]);
+uint32_t menu_reset(void)
+{
+    for (int i = 0; i < 512; i++) s_9e89318[i][0] = 0;
+    for (int i = 0; i < 4; i++) s_9e9e694[i] = 0;
+    return gc0(0x47905b, 0x406310u);
+}

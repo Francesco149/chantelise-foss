@@ -1,0 +1,74 @@
+# intro-event with chante.ini fontmode2=1: the only coverage of font_make 0x405e60 / 0x405ef0 (the canonical ini has both modes 0)
+{"ini": "setup.fontmode2=1"}
+# Fresh boot → title-newgame path (slot 1 new game, prologue held 0x40) → field intro event: every
+# message confirmed at DLG_READY (+1, held 2 ticks) until EVENT_END (19 messages, EVENT_END @1773), then 200 idle ticks (a speech bubble opens @1823).
+{"rngseed": [0, 19937]}
+{"wait": "TITLE_MENU_READY"}
+{"frame": 10, "buttons": "0x0010"}
+{"frame": 13, "buttons": "0x0000"}
+{"wait": "TITLE_SLOTS_READY"}
+{"frame": 10, "buttons": "0x0010"}
+{"frame": 13, "buttons": "0x0000"}
+{"wait": "PROLOGUE_START"}
+{"frame": 10, "buttons": "0x0040"}
+{"wait": "PROLOGUE_END"}
+{"frame": 0, "buttons": "0x0000"}
+{"wait": "DLG_READY"}
+{"frame": 1, "buttons": "0x0010"}
+{"frame": 3, "buttons": "0x0000"}
+{"wait": "DLG_READY"}
+{"frame": 1, "buttons": "0x0010"}
+{"frame": 3, "buttons": "0x0000"}
+{"wait": "DLG_READY"}
+{"frame": 1, "buttons": "0x0010"}
+{"frame": 3, "buttons": "0x0000"}
+{"wait": "DLG_READY"}
+{"frame": 1, "buttons": "0x0010"}
+{"frame": 3, "buttons": "0x0000"}
+{"wait": "DLG_READY"}
+{"frame": 1, "buttons": "0x0010"}
+{"frame": 3, "buttons": "0x0000"}
+{"wait": "DLG_READY"}
+{"frame": 1, "buttons": "0x0010"}
+{"frame": 3, "buttons": "0x0000"}
+{"wait": "DLG_READY"}
+{"frame": 1, "buttons": "0x0010"}
+{"frame": 3, "buttons": "0x0000"}
+{"wait": "DLG_READY"}
+{"frame": 1, "buttons": "0x0010"}
+{"frame": 3, "buttons": "0x0000"}
+{"wait": "DLG_READY"}
+{"frame": 1, "buttons": "0x0010"}
+{"frame": 3, "buttons": "0x0000"}
+{"wait": "DLG_READY"}
+{"frame": 1, "buttons": "0x0010"}
+{"frame": 3, "buttons": "0x0000"}
+{"wait": "DLG_READY"}
+{"frame": 1, "buttons": "0x0010"}
+{"frame": 3, "buttons": "0x0000"}
+{"wait": "DLG_READY"}
+{"frame": 1, "buttons": "0x0010"}
+{"frame": 3, "buttons": "0x0000"}
+{"wait": "DLG_READY"}
+{"frame": 1, "buttons": "0x0010"}
+{"frame": 3, "buttons": "0x0000"}
+{"wait": "DLG_READY"}
+{"frame": 1, "buttons": "0x0010"}
+{"frame": 3, "buttons": "0x0000"}
+{"wait": "DLG_READY"}
+{"frame": 1, "buttons": "0x0010"}
+{"frame": 3, "buttons": "0x0000"}
+{"wait": "DLG_READY"}
+{"frame": 1, "buttons": "0x0010"}
+{"frame": 3, "buttons": "0x0000"}
+{"wait": "DLG_READY"}
+{"frame": 1, "buttons": "0x0010"}
+{"frame": 3, "buttons": "0x0000"}
+{"wait": "DLG_READY"}
+{"frame": 1, "buttons": "0x0010"}
+{"frame": 3, "buttons": "0x0000"}
+{"wait": "DLG_READY"}
+{"frame": 1, "buttons": "0x0010"}
+{"frame": 3, "buttons": "0x0000"}
+{"wait": "EVENT_END"}
+{"frame": 200, "buttons": "0x0000"}

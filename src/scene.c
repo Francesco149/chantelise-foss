@@ -2,6 +2,7 @@
 #include "scene.h"
 #include "pacer.h"
 #include "audio.h"
+#include "gate.h"
 #include "retail_data.h"
 
 RETAIL_GLOBAL(0x9e6d7f8, pad_rec, g_pad, [2]);
@@ -221,4 +222,53 @@ int32_t scene_timers(void)
     if (s_pause_hold != 0) s_pause = p > 12 ? 12 : p;
     else s_pause = p == 20 ? 0 : p;
     return p;
+}
+
+RETAIL_STATIC(0x52a178, const char, s_fmt_fcount, [11]) = "FCOUNT %d ";
+RETAIL_STATIC(0x9b27434, int32_t, s_9b27434, );
+RETAIL_STATIC(0x9b27430, int32_t, s_9b27430, );
+RETAIL_STATIC(0x9dc1024, int32_t, s_pause_from, );     /* the scene the status window opened over */
+RETAIL_STATIC(0x9b2741c, int32_t, s_op_kind, );
+RETAIL_STATIC(0x9b27398, int32_t, s_stage_t, );
+RETAIL_STATIC(0x9c48ed0, int32_t, s_player_state, );
+RETAIL_STATIC(0x9b273e8, int32_t, s_game_over, );
+#define A(p) ((uint32_t)(uintptr_t)(p))
+
+/* FUN_00458f00 / FUN_00458f10 */
+int32_t pause_begin(void) { s_pause = 1; s_pause_hold = 1; return 1; }
+void pause_release(void) { s_pause_hold = 0; }
+
+/* FUN_00458f20: the status button: open the status window (scene 9, by the pause counter), or inside it go back. Debug rows
+ * 20..24 at col 40. EAX dead. */
+void pause_request(void)
+{
+    char *b = g_gate.buf(0x458f20u);
+    const uint32_t site[5] = { 0x458f36u, 0x458f59u, 0x458f7cu, 0x458fa2u, 0x458fc5u };
+    const int32_t *val[5] = { &s_9b27434, &s_9b27430, &s_9dc100c, &g_scene, &s_pause_from };
+    for (int i = 0; i < 5; i++) {
+        gc3(site[i], 0x4c238fu, A(b), A(s_fmt_fcount), (uint32_t)*val[i]);
+        dbg_text_put(40, 20 + i, b);
+    }
+    int32_t sc = g_scene, ps = s_player_state;
+    if (sc == 10 || sc == 3) return;
+    if (s_op_kind == 1 && s_stage_t < 800) return;
+    if (s_event != 0) return;
+    if (sc == 1 && ps >= 12 && ps <= 18) return;
+    if (s_9b27434 != 0 || s_9dc100c != 0 || s_game_over != 0 || s_pause_to2 != 0) return;
+    s_9dc100c = 0;
+    if (sc != 9) {
+        if (s_pause != 0) return;
+        s_9dc1010 = 0;
+        gc1(0x4590bd, 0x47b710u, 363);
+        s_pause_from = g_scene;
+        gc0(0x4590cf, 0x458f00u);
+        return;
+    }
+    if (s_pause < 12) return;
+    g_scene = s_pause_from;
+    if (s_pause_from == 6 || s_shop != 0) gc0(0x4590f8, 0x479480u);
+    if (g_scene == 11 || s_maxhp_menu != 0) gc0(0x45910f, 0x430df0u);
+    gc0(0x459114, 0x46e070u);
+    gc0(0x459119, 0x45ffe0u);
+    gc0(0x45911e, 0x458f10u);
 }

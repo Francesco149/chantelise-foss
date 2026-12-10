@@ -25,3 +25,6 @@ extern scene_calls g_scene_calls;
 int scene_update(void);
 int32_t scene_busy(void);            /* FUN_00458870: the loader busy flag 0x9dc0fdc */
 int32_t scene_timers(void);          /* FUN_00458e80: EAX = s_pause after its +1 (before the clamp / wrap), or s_pause if ≤ 0 */              /* FUN_00459170: → 1 */
+void pause_request(void);            /* FUN_00458f20: the status button */
+int32_t pause_begin(void);           /* FUN_00458f00: the pause counter = hold = 1; → 1 */
+void pause_release(void);            /* FUN_00458f10: hold off (the counter runs out) */
