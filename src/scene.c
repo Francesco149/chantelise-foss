@@ -272,3 +272,13 @@ void pause_request(void)
     gc0(0x459119, 0x45ffe0u);
     gc0(0x45911e, 0x458f10u);
 }
+
+RETAIL_STATIC(0x9b277b8, int32_t, s_9b277b8, );
+
+/* FUN_00458e40 */
+int32_t scene_freeze(int32_t n)
+{
+    if (s_9b277b8 == 1 || s_pause_to2 != 0 || s_pause != 0) return 1;
+    s_9dc1010 = 1;
+    return s_9dc1010_len = n;
+}

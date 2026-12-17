@@ -22,3 +22,9 @@ uint32_t actor_move(uint8_t *e, uint32_t i, float dist);   /* FUN_0042c860: grou
 void actor_think(uint8_t *e);                      /* FUN_0042af80: its kind's AI (or stagger / death), then gravity */
 uint32_t actors_clips(void);                       /* FUN_0042a760: the 3D actors' animation clocks -> a vertex frame per part; -> 128 */
 void actor_die(uint8_t *e);                        /* FUN_0042b6c0: state 2, by kind: explosions, sounds, the kill list, the drop (0x42c830) */
+uint32_t drop_push(uint32_t map, uint32_t item);      /* FUN_0042c830: one more (map, +0xab0) in the list at 0x5dbc24; -> its length */
+int32_t coin_kind(void);                           /* FUN_004383c0: a random 0..3, every other call the first of four player flags' instead (lead) */
+int32_t bits_spawn(uint32_t own, uint32_t x, uint32_t y, uint32_t z, uint32_t kind, int32_t n, float k);   /* FUN_00446880: n bouncing pickups
+                                                    * from the 512 at 0x9cd2808 (floats raw); -> how many */
+void kill_401540(void);                            /* FUN_00401540: map kinds 43 10 26: every 15th kill 0x46ec70(243, 180) */
+void kill_4011a0(void);                            /* FUN_004011a0: map kind 6: every 2nd 0x46ec70(206, 180) */

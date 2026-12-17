@@ -13,6 +13,7 @@
 typedef uint32_t (COM_STDCALL *com_fn1)(void *);
 typedef uint32_t (COM_STDCALL *com_fn2)(void *, uint32_t);
 typedef uint32_t (COM_STDCALL *com_fn3)(void *, uint32_t, uint32_t);
+typedef uint32_t (COM_STDCALL *com_fn4)(void *, uint32_t, uint32_t, uint32_t);
 typedef uint32_t (COM_STDCALL *com_fn5)(void *, uint32_t, uint32_t, uint32_t, uint32_t);
 typedef uint32_t (COM_STDCALL *com_fn10)(void *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 

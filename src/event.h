@@ -10,3 +10,7 @@ uint32_t evt_reset_45ac00(void);   /* FUN_0045ac00: characters, message rows, fl
 uint32_t evt_flags_reset(void);   /* FUN_00447d90: 0x9dbe62c..638 and 0x9dbe610 = 0; -> 0 */
 uint32_t evt_tick(void);        /* FUN_0045ada0: the event scene's tick (dialogue.md): pad 0x20 / 0x40 held = 2x / 8x, up / down = the message log, reveal,
                                  * characters, then the script's commands until one waits; -> 1 = over */
+typedef uint32_t (*evt_cmd_fn)(int32_t a, int32_t b);
+evt_cmd_fn evt_cmd(uint32_t va);   /* the script commands FUN_0045c140 .. FUN_0045c6b0 by retail VA (0: not one); -> 0 wait, 1 go on, 2 next tick, 3 over */
+uint32_t evt_parse_45c6e0(void);   /* FUN_0045c6e0: iv/iv%d_%d.ivt (a file, else the archive) -> the command table, message rows, picture names; -> 1 */
+uint32_t str_prefix(const char *a, const char *b, int32_t n);   /* FUN_00463ef0: the first n bytes equal */

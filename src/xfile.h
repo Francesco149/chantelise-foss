@@ -12,3 +12,5 @@ void mesh_free(uint32_t mesh);                /* FUN_00401710 (ecx): its arrays,
 void frame_free(uint32_t frame);              /* FUN_00401950 (ecx): its keys and mesh, the child (+0x134) and sibling (+0x130) frames */
 int32_t model_load(uint32_t model, const char *path, uint32_t a, uint32_t b);   /* FUN_00404330 (ecx; recet lead model_render_loader_state):
                                                * path -> model +4, its directory -> 0x539c28 (the textures' prefix); -> 0, < 0 failed */
+uint32_t model_render_state(uint32_t model, uint32_t dev);   /* FUN_00404480 (ecx; pops 4): the render states + vertex shader constant 1 every model is drawn with; -> 0 */
+void model_projection(uint32_t model);        /* FUN_004043f0 (ecx): a vertex-shader model (+0x204): the projection: SetTransform, and transposed -> constants 2..5 */

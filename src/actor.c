@@ -3,6 +3,7 @@
 #include "gate.h"
 #include "x87.h"
 #include "rng.h"
+#include "crt.h"
 #include "retail_data.h"
 #include <string.h>
 
@@ -518,7 +519,7 @@ RETAIL_STATIC(0x5dfca4, int32_t, s_dead_n, );
 RETAIL_STATIC(0x5ddc6c, int32_t, s_dead, [10]);      /* the first 10 kinds killed on this map */
 
 #define AGE(e) I32((e) + 0xaa0)
-static void boom(uint32_t site, uint8_t *e, uint32_t size) { gc2(site, 0x41bae0u, A(e), size); }   /* lead: the boss's death explosions */
+static void clip_to(uint32_t site, uint8_t *e, uint32_t size) { gc2(site, 0x41bae0u, A(e), size); }   /* its death clip (ai.c model_clip) */
 static void se(uint32_t site, uint32_t id) { gc1(site, 0x47b710u, id); }
 static void shake(uint32_t site, uint32_t t, uint32_t x, uint32_t y, float k) { gc4(site, 0x446a90u, t, x, y, fbits(k)); }
 /* at its middle */
@@ -542,7 +543,7 @@ static void die_15(uint8_t *e)
         shake(0x42b7a8, 120, 4, 4, 1.0f);
         se(0x42b7b2, 369);
         I32(e + 0xa5c) = 1;
-        boom(0x42b7c4, e, 5);
+        clip_to(0x42b7c4, e, 5);
     }
     if (AGE(e) == 120) I32(e + 0x424) = 0;
     float z = (float)(((long double)rand01() - 0.5f) * 5.0f + E(0x3f4));
@@ -561,7 +562,7 @@ static void die_15(uint8_t *e)
 static void die_hand(uint8_t *e)
 {
     I32(e + 0xa5c) = 1;
-    boom(0x42c670, e, 1);
+    clip_to(0x42c670, e, 1);
     if (AGE(e) == 1)
         for (int i = 20; i != 0; i--) {
             uint32_t v = gc0(0x42c687, 0x4383c0u);
@@ -600,13 +601,13 @@ static void die_69(uint8_t *e)
     if (s_9b27394 == 10) {
         E(0x3f0) = -40.0f;
         if (AGE(e) % 20 == 0) effect(0x42babe, E(0x3ec), -20.0f, E(0x3f4), 103, 1.0f, 1);
-    } else if (AGE(e) >= 300) boom(0x42b959, e, 13);
-    else if (AGE(e) >= 2) boom(0x42ba17, e, 12);
+    } else if (AGE(e) >= 300) clip_to(0x42b959, e, 13);
+    else if (AGE(e) >= 2) clip_to(0x42ba17, e, 12);
 }
 
 static void die_29(uint8_t *e)
 {
-    boom(0x42bada, e, 18);
+    clip_to(0x42bada, e, 18);
     if (AGE(e) == 1) s_9b27414 = 120;
     if (AGE(e) == 20 || AGE(e) == 38) { shake(0x42bb12, 8, 4, 4, 1.0f); se(0x42bb1c, 360); }
     if (AGE(e) == 200) gc1(0x42bb32, 0x458e40u, 80);
@@ -705,7 +706,7 @@ void actor_die(uint8_t *e)
     case 4:
         if (s_9b272b0 == 0 && age == 20) se(0x42b736, 539);
         if (AGE(e) == 1) s_9b27414 = 120;
-        boom(0x42b754, e, 10);
+        clip_to(0x42b754, e, 10);
         break;
     case 15: die_15(e); break;
     case 35:
@@ -713,18 +714,18 @@ void actor_die(uint8_t *e)
         gc5(0x42b8de, 0x420dd0u, A(e), 13, 13, 13, 13);
         s_9b27454 = 0;
         break;
-    case 47: case 90: case 93: I32(e + 0x9bc) = 0; boom(0x42c81e, e, 15); break;
-    case 34: boom(0x42b91b, e, 14); break;
+    case 47: case 90: case 93: I32(e + 0x9bc) = 0; clip_to(0x42c81e, e, 15); break;
+    case 34: clip_to(0x42b91b, e, 14); break;
     case 63: case 64: die_hand(e); break;
     case 62:
-        if (age >= 302) boom(0x42b959, e, 13);
-        else if (age >= 2) boom(0x42ba17, e, 12);
+        if (age >= 302) clip_to(0x42b959, e, 13);
+        else if (age >= 2) clip_to(0x42ba17, e, 12);
         break;
-    case 65: boom(0x42b971, e, 12); break;
+    case 65: clip_to(0x42b971, e, 12); break;
     case 72:
         I32(e + 0x9c8) = 2; I32(e + 0x3fc) = 0; I32(e + 0x9c0) = 1;
-        if (age >= 300) boom(0x42b959, e, 13);
-        else boom(0x42b9ae, e, 12);
+        if (age >= 300) clip_to(0x42b959, e, 13);
+        else clip_to(0x42b9ae, e, 12);
         break;
     case 69: die_69(e); break;
     case 29: die_29(e); break;
@@ -733,4 +734,93 @@ void actor_die(uint8_t *e)
         else if (KIND(e) == 46 || KIND(e) == 83 || KIND(e) == 84) die_big(e);
         else die_small(e);
     }
+}
+
+RETAIL_STATIC(0x5dbc24, uint32_t, s_drop, [1038][2]);    /* (size: up to its counter) */
+RETAIL_STATIC(0x5ddc94, int32_t, s_drop_n, );
+
+/* FUN_0042c830 */
+uint32_t drop_push(uint32_t map, uint32_t item)
+{
+    int32_t n = s_drop_n;
+    s_drop[n][0] = map; s_drop[n][1] = item;
+    return (uint32_t)(s_drop_n = n + 1);
+}
+
+RETAIL_STATIC(0x9b273d4, int32_t, s_coin_calls, );
+RETAIL_STATIC(0x9c48f22, const uint8_t, s_coin_bias, [4]);   /* 1, 2, 0, 3 (lead: an equipped item's) */
+
+/* FUN_004383c0 */
+int32_t coin_kind(void)
+{
+    int32_t v = crt_rand() & 3;
+    if (s_map_kind[1742 * s_map_no] == 31 && v == 2 && (crt_rand() & 1) == 0) v = 0;
+    if (++s_coin_calls & 1) {
+        if (s_coin_bias[2]) v = 0;
+        else if (s_coin_bias[0]) v = 1;
+        else if (s_coin_bias[1]) v = 2;
+        else if (s_coin_bias[3]) v = 3;
+    }
+    return (v + 1) & 3;
+}
+
+typedef struct bit_rec {                             /* a pickup (names: leads) */
+    uint32_t pos[3];
+    float v[3];
+    int32_t w18[4];
+    int32_t kind;                                    /* -1: free */
+    int32_t phase;
+    float k;
+    int32_t w34, w38;
+    uint32_t own;
+    int32_t w40[16];
+} bit_rec;
+_Static_assert(sizeof(bit_rec) == 0x80, "retail layout");
+RETAIL_STATIC(0x9cd2808, bit_rec, s_bits, [512]);
+
+/* FUN_00446880 */
+int32_t bits_spawn(uint32_t own, uint32_t x, uint32_t y, uint32_t z, uint32_t kind, int32_t n, float k)
+{
+    int32_t r = n, done = 0;
+    if (n <= 0) return r;
+    for (int i = 0; i != 512; i++) {
+        bit_rec *b = &s_bits[i];
+        if (b->kind != -1) continue;
+        b->own = own;
+        b->pos[0] = x; b->pos[1] = y; b->pos[2] = z;
+        b->v[2] = 0.0f; b->v[1] = 0.0f; b->v[0] = 0.0f;
+        int32_t ph = crt_rand() & 7;
+        b->kind = (int32_t)kind;
+        b->phase = ph;
+        b->k = 1.0f;
+        b->w38 = 0;
+        float s = (float)(((long double)rand01() + 0.2f) * 0.5f);
+        if (s_map_kind[1742 * s_map_no] != 38) s = (float)(((long double)rand01() * 0.2f + 1.0f) * 0.5f);
+        long double al = (long double)rand01() * 6.2831855f;
+        float a = (float)al;
+        b->v[0] = (float)(x87_fsin(al) * s * k);
+        b->v[1] = (float)(((long double)rand01() + 0.2f) * k * 0.5f);
+        r = ++done;
+        b->v[2] = (float)(x87_fcos(a) * s * k);
+        if (done == n) break;
+    }
+    return r;
+}
+
+RETAIL_STATIC(0x539c10, int32_t, s_kills_15, );
+RETAIL_STATIC(0x539c04, int32_t, s_kills_2, );
+
+/* FUN_00401540 */
+void kill_401540(void)
+{
+    int32_t k = s_map_kind[1742 * s_map_no];
+    if (k != 43 && k != 10 && k != 26) return;
+    if (++s_kills_15 == 15) { s_kills_15 = 0; gc2(0x40158e, 0x46ec70u, 243, 180); }
+}
+
+/* FUN_004011a0 */
+void kill_4011a0(void)
+{
+    if (s_map_kind[1742 * s_map_no] != 6) return;
+    if (++s_kills_2 == 2) { s_kills_2 = 0; gc2(0x4011e2, 0x46ec70u, 206, 180); }
 }

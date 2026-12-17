@@ -1,0 +1,17 @@
+/* ground.h — the collision meshes' ground query */
+#pragma once
+#include <stdint.h>
+
+typedef struct ground_hit {
+    float n[3];          /* the triangle's unit normal (from its edges) */
+    float y;             /* the ground's height */
+    int32_t tri, mesh;
+    int32_t water;       /* 1: below a kind-5 surface, 2: over / in a kind-6 one */
+    float water_y;
+    int32_t pad[4];      /* not written here */
+    float plane[4];      /* the triangle's plane as stored */
+} ground_hit;
+
+int32_t ground_at(float x, float y, float z, ground_hit *h);   /* FUN_0042ebd0: the highest walkable triangle under (x, y + 1.5, z), retried 0.001 off
+                                                                * its edges; -> 1 found (h filled), 0 */
+uint32_t mesh_select(int32_t mesh);                            /* FUN_0042e010: 0x50fcf0 = the mesh's triangles; -> its EAX (mesh) */

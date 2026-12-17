@@ -852,7 +852,7 @@ static void usage(void)
 {
     fprintf(stderr, "usage: rhost --exe RETAIL --game DIR --run DIR [--frames N] [--seed S|--no-seed] [--trace F|--masks F]\n"
                     "  [--flatten F] [--record F] [--realtime] [--dump-at F[,F|end]] [--hash-every N] [--fb-hash] [--audible] [--log-every N]\n"
-                    "  [--hook SPEC] [--coverage F] [--standalone | --standalone-survey --funcs F [--survey-cap N]] [--d3d-proxy DLL --cap FROM:COUNT] [--stall-ms N] [--tail N]\n"
+                    "  [--hook SPEC [--hook-after F]] [--coverage F] [--standalone | --standalone-survey --funcs F [--survey-cap N]] [--d3d-proxy DLL --cap FROM:COUNT] [--stall-ms N] [--tail N]\n"
                     "  [--no-vtime] [--no-defer] [--no-arena] [--no-overlay] [--log-anchors] [--log-files] [--log-heap]\n"
                     "  [--watch-write VA[,VA..] --watch-exec VA[,VA..] (<= 4 in all) [--ww-frames FROM:TO]]\n"
                     "  [--cut] [--preamble CODE[:BANK[:TOGGLE]]] [--turbo] [--tick-hash VA:LEN[,..]] [--tick-hash-vas VA[,..]]\n");
@@ -930,6 +930,7 @@ static void parse(int argc, char **argv)
         else if (!strcmp(a, "--standalone")) O.standalone = 1;
         else if (!strcmp(a, "--standalone-survey")) O.survey = 1;
         else if (!strcmp(a, "--funcs")) O.funcs = ARG();
+        else if (!strcmp(a, "--hook-after")) O.hook_after = strtoul(ARG(), 0, 0);
         else if (!strcmp(a, "--survey-cap")) O.survey_cap = strtoul(ARG(), 0, 0);
         else if (!strcmp(a, "--watch-write")) {   /* up to 4 dword VAs: log every write (x86 debug registers) */
             char b[128]; snprintf(b, sizeof b, "%s", ARG());

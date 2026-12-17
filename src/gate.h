@@ -6,6 +6,7 @@
 
 typedef struct port_gate {
     uint32_t (*call)(uint32_t site, uint32_t callee, uint32_t ecx, int n, const uint32_t *a);   /* ecx: thiscall's this */
+    double (*callf)(uint32_t site, uint32_t callee, int n, const uint32_t *a);                  /* … a callee returning in st0 */
     char *(*buf)(uint32_t fn);   /* fn's local buffer (retail's frame under rhost) */
 } port_gate;
 extern port_gate g_gate;
@@ -40,3 +41,4 @@ static inline uint32_t gct3(uint32_t site, uint32_t callee, uint32_t ecx, uint32
 }
 static inline uint32_t gct1(uint32_t site, uint32_t callee, uint32_t ecx, uint32_t a0) { return g_gate.call(site, callee, ecx, 1, &a0); }
 static inline uint32_t gct0(uint32_t site, uint32_t callee, uint32_t ecx) { return g_gate.call(site, callee, ecx, 0, 0); }   /* thiscall, no args */
+static inline double gcf1(uint32_t site, uint32_t callee, uint32_t a0) { return g_gate.callf(site, callee, 1, &a0); }

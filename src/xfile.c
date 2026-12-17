@@ -132,3 +132,34 @@ int32_t model_load(uint32_t m, const char *path, uint32_t a, uint32_t b)
     r = (int32_t)gct1(0x4043cc, 0x404480u, m, U32(m + 0x108));
     return r < 0 ? r : 0;
 }
+
+RETAIL_STATIC(0x9e6dd80, float, s_fov, );            /* degrees */
+
+/* FUN_004043f0 */
+void model_projection(uint32_t m)
+{
+    if (U32(m + 0x204) == 0) return;
+    float mat[16], fov = (float)((long double)s_fov * 0.017453292f);
+    uint32_t a[5] = { (uint32_t)(uintptr_t)mat, 0, 0x3faaaaabu, 0x3f800000u, 0x47435000u };   /* 4 / 3, 1, 50000 */
+    memcpy(&a[1], &fov, 4);
+    gcn(0x40442b, 0x481733u, 5, a);                  /* D3DXMatrixPerspectiveFovLH (lead), stdcall */
+    void *dev = (void *)(uintptr_t)U32(m + 0x108);
+    if ((int32_t)COM_FN(com_fn3, dev, 0x94)(dev, 3, a[0]) < 0) return;   /* SetTransform(D3DTS_PROJECTION) */
+    gc2(0x404454, 0x480929u, a[0], a[0]);            /* D3DXMatrixTranspose (lead) */
+    COM_FN(com_fn4, dev, 0x13c)(dev, 2, a[0], 4);    /* SetVertexShaderConstant */
+}
+
+/* FUN_00404480 */
+uint32_t model_render_state(uint32_t m, uint32_t d)
+{
+    static const uint16_t rs[10][2] = { { 26, 1 }, { 7, 1 }, { 29, 0 }, { 143, 1 }, { 141, 0 }, { 27, 1 }, { 15, 1 }, { 0, 4 }, { 19, 5 }, { 20, 6 } };
+    void *dev = (void *)(uintptr_t)d;
+    for (int i = 0; i < 10; i++) {
+        if (i == 7) COM_FN(com_fn4, dev, 0xfc)(dev, 0, 4, 4);   /* SetTextureStageState(0, ALPHAOP, MODULATE) */
+        else COM_FN(com_fn3, dev, 0xc8)(dev, rs[i][0], rs[i][1]);   /* SetRenderState */
+    }
+    if (U32(m + 0x204) != 0) gct0(0x404521, 0x4043f0u, m);
+    float c[4] = { 0.0f, 0.0f, 1.0f, 0.0f };
+    COM_FN(com_fn4, dev, 0x13c)(dev, 1, (uint32_t)(uintptr_t)c, 1);
+    return 0;
+}

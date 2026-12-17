@@ -81,6 +81,7 @@ typedef struct {
     int standalone;             /* --standalone: data sections only, .text INT3 + the replace hooks' entry thunks (rh_sa.c) */
     int survey;                 /* --standalone-survey: every unhooked --funcs entry traps, counted (rh_sa.c) */
     const char *funcs;          /* --funcs FILE: IDA's entries ("va size" lines) */
+    uint32_t hook_after;        /* --hook-after F: shadows only count calls before frame F (reach a late divergence / hang fast) */
     uint32_t survey_cap;        /* --survey-cap N: hits counted per entry before it is left off (1000) */
 } rh_opts_t;
 

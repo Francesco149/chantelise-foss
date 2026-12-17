@@ -28,3 +28,4 @@ int32_t scene_timers(void);          /* FUN_00458e80: EAX = s_pause after its +1
 void pause_request(void);            /* FUN_00458f20: the status button */
 int32_t pause_begin(void);           /* FUN_00458f00: the pause counter = hold = 1; → 1 */
 void pause_release(void);            /* FUN_00458f10: hold off (the counter runs out) */
+int32_t scene_freeze(int32_t n);     /* FUN_00458e40: the counter 0x9dc1010 for n ticks (not while 0x9b277b8 is 1 or paused); -> n, or 1 if refused (lead: the hit stop) */

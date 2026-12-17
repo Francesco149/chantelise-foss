@@ -22,3 +22,10 @@ static inline long double x87_fsqrt(long double x)
     __asm__("fsqrt" : "=t"(r) : "0"(x));
     return r;
 }
+/* fpatan: atan2(y, x) (retail: fld y; fld x; fpatan) */
+static inline long double x87_fpatan(long double y, long double x)
+{
+    long double r;
+    __asm__("fpatan" : "=t"(r) : "0"(x), "u"(y) : "st(1)");
+    return r;
+}

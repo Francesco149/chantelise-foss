@@ -49,6 +49,8 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "menu.h"
 #include "archive.h"
 #include "worldmap.h"
+#include "ground.h"
+#include "ai.h"
 
 typedef struct hframe hframe;
 typedef struct {
@@ -61,6 +63,9 @@ typedef struct {
     uint32_t jsite;                      /* a tail `jmp` (E9) to va redirected too (redirect_calls patches E8 calls only) */
     uint8_t noeax;                       /* retail's EAX is dead (void / only AL set): post_gen doesn't compare it */
     uint8_t entry;                       /* reached through a pointer (no E8 sites): replace writes a jmp at va */
+    uint8_t steal;                       /* shadow of an `entry` row: bytes of whole, position-independent instructions (>= 5) at va, run from a copy; the
+                                          * entry becomes a jmp to the stub (no call site to redirect) */
+    uint32_t orig;                       /* … the copy */
     int mode;                            /* 0 off, 1 shadow, 2 replace */
     uint32_t every;
     long calls, compared, diverge, skipped; char first[256];
@@ -73,7 +78,7 @@ struct hframe {
     uint32_t r_eax, r_edx;               /* results */
     double r_st0;                        /* … and st0 (fret) */
     int cmp;                             /* this call is compared */
-    uint32_t aux[8];                     /* per-hook scratch (pre → post) */
+    uint32_t aux[20];                     /* per-hook scratch (pre → post) */
 };
 
 enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK, H_LOAD_METER, H_DBG_TEXT, H_SCENE, H_AUDIO, H_LOADER_SCENE, H_LOADER_EVENT, H_LOADER_MAP,
@@ -88,7 +93,8 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_BOSS8, H_BOSS47, H_BOSS15, H_BOSS38, H_BOSS23, H_BOSS31, H_SHAKE, H_FLASH, H_BUB750, H_BUB730, H_MAP_KIND, H_SE_REQ, H_SE_REQ2, H_SE_PLAY, H_WARP, H_BUB_CLOSE, H_STONES, H_FIELD_UNLOAD,
        H_ACTORS, H_PL_TAIL, H_ANIM_SET, H_ANIM_STEP, H_BUB_OPEN, H_FONT_CREATE, H_TREE_FREE, H_TABS, H_TABS2, H_SHOP_LIST, H_PAUSE_INIT, H_FIELD_LOAD,
        H_STAFF_TICK, H_ARCHIVE, H_WM_INIT, H_WM_TICK, H_PAUSE_TICK, H_PROLOGUE, H_FONT_DBG,
-       H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE, H_N };
+       H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
+       H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5, H_CMD0, H_CMD_LAST = H_CMD0 + 28, H_N };
 static hook_t H[H_N];
 
 static void diverged(hook_t *h, const char *fmt, ...)
@@ -145,10 +151,10 @@ static uint32_t __cdecl __attribute__((used)) hook_enter(void)
         return 1;
     }
     uint32_t every = cmp_every(h);
-    f->cmp = every <= 1 || h->calls % every == 0;
+    f->cmp = g_frame >= O.hook_after && (every <= 1 || h->calls % every == 0);
     if (f->cmp && h->pre) h->pre(f);
     g_post_sel = A(h->fret ? g_post_fp : g_post);
-    g_jmp = h->va;
+    g_jmp = h->orig ? h->orig : h->va;
     return 0;
 }
 static uint32_t __cdecl __attribute__((used)) hook_leave(void)
@@ -248,6 +254,18 @@ static void *entry_stub(int idx)
     p = e8(p, 0xE9); p = REL(p, g_common);                                  /* jmp common */
     g_tcode = (uint8_t *)(((uintptr_t)p + 15) & ~(uintptr_t)15);
     return s;
+}
+
+/* shadow of a function reached through pointers: its first `steal` bytes copied (then a jmp back), a jmp to the stub at its entry */
+static void entry_detour(hook_t *h, void *stub)
+{
+    uint8_t *s = g_tcode, *p = s, *v = (uint8_t *)(uintptr_t)h->va;
+    if (h->steal < 5 || s + 48 > g_tcode_lo + TCODE_SZ) rh_fatal("hook %s @%08x: no room for the entry detour (steal %u)", h->name, h->va, h->steal);
+    memcpy(p, v, h->steal); p += h->steal;
+    p = e8(p, 0xE9); p = REL(p, v + h->steal);
+    g_tcode = (uint8_t *)(((uintptr_t)p + 15) & ~(uintptr_t)15);
+    h->orig = A(s);
+    v[0] = 0xE9; *(int32_t *)(v + 1) = (int32_t)(A(stub) - (h->va + 5));
 }
 
 /* ---- retail call gates ---- */
@@ -608,6 +626,22 @@ static const gsite G_SITES[] = {
     { 0x42c61cu, 0x42b6c0u, 0x18 }, { 0x42c653u, 0x42b6c0u, 0x18 }, { 0x42c670u, 0x42b6c0u, 0x18 }, { 0x42c687u, 0x42b6c0u, 0x18 },
     { 0x42c6aeu, 0x42b6c0u, 0x18 }, { 0x42c6eeu, 0x42b6c0u, 0x18 }, { 0x42c71eu, 0x42b6c0u, 0x18 }, { 0x42c728u, 0x42b6c0u, 0x34 },
     { 0x42c732u, 0x42b6c0u, 0x38 }, { 0x42c81eu, 0x42b6c0u, 0x18 },
+    /* batch 9 */
+    { 0x45c92fu, 0x45c6e0u, 0x44c }, { 0x45c94cu, 0x45c6e0u, 0x44c }, { 0x45ca0bu, 0x45c6e0u, 0x44c }, { 0x45ca51u, 0x45c6e0u, 0x44c },
+    { 0x45ca6du, 0x45c6e0u, 0x44c }, { 0x45ca83u, 0x45c6e0u, 0x44c }, { 0x45ca99u, 0x45c6e0u, 0x44c }, { 0x45caadu, 0x45c6e0u, 0x44c },
+    { 0x45cb3bu, 0x45c6e0u, 0x44c }, { 0x45cb54u, 0x45c6e0u, 0x44c }, { 0x45cb94u, 0x45c6e0u, 0x44c }, { 0x45cbb0u, 0x45c6e0u, 0x44c },
+    { 0x45cbc6u, 0x45c6e0u, 0x44c }, { 0x45cbdcu, 0x45c6e0u, 0x44c }, { 0x45cbf0u, 0x45c6e0u, 0x44c }, { 0x45cc7au, 0x45c6e0u, 0x44c },
+    { 0x45ccbcu, 0x45c6e0u, 0x44c }, { 0x45ccf2u, 0x45c6e0u, 0x44c }, { 0x45cd90u, 0x45c6e0u, 0x44c }, { 0x45cdbfu, 0x45c6e0u, 0x44c },
+    { 0x45ce09u, 0x45c6e0u, 0x44c }, { 0x45ce66u, 0x45c6e0u, 0x44c }, { 0x45cefdu, 0x45c6e0u, 0x44c }, { 0x45cf43u, 0x45c6e0u, 0x44c },
+    { 0x45d05bu, 0x45c6e0u, 0x44c }, { 0x45d072u, 0x45c6e0u, 0x44c }, { 0x45d089u, 0x45c6e0u, 0x44c }, { 0x45d09eu, 0x45c6e0u, 0x44c },
+    { 0x45d103u, 0x45c6e0u, 0x44c }, { 0x45d11au, 0x45c6e0u, 0x44c }, { 0x45d131u, 0x45c6e0u, 0x44c }, { 0x45d146u, 0x45c6e0u, 0x44c },
+    { 0x45d25fu, 0x45c6e0u, 0x44c }, { 0x45d27eu, 0x45c6e0u, 0x44c }, { 0x45d2fcu, 0x45c6e0u, 0x44c }, { 0x45c989u, 0x45c6e0u, 0x44c },
+    { 0x45ceacu, 0x45c6e0u, 0x44c }, { 0x45c704u, 0x45c6e0u, 0x44c }, { 0x45c727u, 0x45c6e0u, 0x44c }, { 0x45c756u, 0x45c6e0u, 0x44c },
+    { 0x45d497u, 0x45c6e0u, 0x44c }, { 0x45c716u, 0x45c6e0u, 0x45c }, { 0x45c733u, 0x45c6e0u, 0x450 }, { 0x45c741u, 0x45c6e0u, 0x454 },
+    { 0x45c747u, 0x45c6e0u, 0x464 }, { 0x45c768u, 0x45c6e0u, 0x450 }, { 0x45d30au, 0x45c6e0u, 0x450 }, { 0x45c14cu, 0x45c140u, 0x0 },
+    { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
+    { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
+    { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
 };
 static uint32_t b_gate_call(uint32_t site, uint32_t callee, uint32_t ecx, int n, const uint32_t *a)
 {
@@ -617,12 +651,19 @@ static uint32_t b_gate_call(uint32_t site, uint32_t callee, uint32_t ecx, int n,
     rh_fatal("gate: site %s not in G_SITES", what);
     return 0;
 }
+static double b_gate_callf(uint32_t site, uint32_t callee, int n, const uint32_t *a)
+{
+    double d;
+    b_gate_call(site, callee, 0, n, a);          /* integer code only until here: the callee's st0 is still there */
+    __asm__ volatile("fstpl %0" : "=m"(d));
+    return d;
+}
 static char *b_gate_buf(uint32_t fn)
 {
     if (fn == 0x4664c0u || fn == 0x45fc30u || fn == 0x460690u || fn == 0x4612c0u || fn == 0x41b0c0u || fn == 0x430070u || fn == 0x4678c0u || fn == 0x4064a0u || fn == 0x45ada0u) return (char *)(uintptr_t)(gc_ctx((int)fn, "buf") - 0x100u);   /* sub esp,100h first */
     /* batch 4: each function's locals (the lowest one the port uses) */
     uint32_t d = fn == 0x45e2e0u || fn == 0x45e1b0u ? 0x200u : fn == 0x47b5e0u ? 0x104u : fn == 0x458f20u ? 0x100u : fn == 0x40b5f0u ? 0x2cu
-               : fn == 0x46e070u ? 0x10u : fn == 0x479100u ? 0x190u : fn == 0x42c860u ? 0x68u : fn == 0x47c1e0u ? (uint32_t)-4 : 0;   /* 0x47c1e0: its argument slot */
+               : fn == 0x46e070u ? 0x10u : fn == 0x479100u ? 0x190u : fn == 0x45c6e0u ? 0x400u : fn == 0x42c860u ? 0x68u : fn == 0x47c1e0u ? (uint32_t)-4 : 0;   /* 0x47c1e0: its argument slot */
     if (d) return (char *)(uintptr_t)(gc_ctx((int)fn, "buf") - d);
     rh_fatal("gate: no buffer for %08x", fn);
     return 0;
@@ -767,7 +808,30 @@ static void run_gen(void *u)
     case 0x42af80u: actor_think((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x42a760u: r = actors_clips(); break;
     case 0x42b6c0u: actor_die((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
-    default: rh_fatal("run_gen: %08x", h->va); r = 0;
+    case 0x45c6e0u: r = evt_parse_45c6e0(); break;
+    case 0x463ef0u: r = str_prefix((const char *)(uintptr_t)a[0], (const char *)(uintptr_t)a[1], (int32_t)a[2]); break;
+    case 0x42c830u: r = drop_push(a[0], a[1]); break;
+    case 0x4383c0u: r = (uint32_t)coin_kind(); break;
+    case 0x446880u: r = (uint32_t)bits_spawn(a[0], a[1], a[2], a[3], a[4], (int32_t)a[5], u2f(a[6])); break;
+    case 0x401540u: kill_401540(); r = f->eax; break;
+    case 0x4011a0u: kill_4011a0(); r = f->eax; break;
+    case 0x458e40u: r = (uint32_t)scene_freeze((int32_t)a[0]); break;
+    case 0x404480u: r = model_render_state(f->ecx, a[0]); break;
+    case 0x4043f0u: model_projection(f->ecx); r = f->eax; break;
+    case 0x42ebd0u: r = (uint32_t)ground_at(u2f(a[0]), u2f(a[1]), u2f(a[2]), (ground_hit *)(uintptr_t)a[3]); break;
+    case 0x42e010u: r = mesh_select((int32_t)a[0]); break;
+    case 0x41bae0u: r = A(model_clip((uint8_t *)(uintptr_t)a[0], (int32_t)a[1])); break;
+    case 0x41bbd0u: turn_to_player((uint8_t *)(uintptr_t)a[0], u2f(a[1])); r = f->eax; break;
+    case 0x41e260u: ai_hopper((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x41c5f0u: ai_41c5f0((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x426f60u: ai_426f60((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x427130u: ai_427130((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x427190u: ai_427190((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    default: {
+        evt_cmd_fn c = evt_cmd(h->va);
+        if (!c) rh_fatal("run_gen: %08x", h->va);
+        r = c((int32_t)a[0], (int32_t)a[1]);
+    }
     }
     gc_pop();
     f->r_eax = r;
@@ -810,6 +874,22 @@ static void post_anim(hframe *f)
     if (memcmp(&r, &p, sizeof r) || A(e) != f->r_eax)
         diverged(f->h, "rec %08x arg %d state %d frame %d t %d: retail %d %d %d %d %d port %d %d %d %d %d", f->a[0], (int)f->a[1], was.state, was.frame, was.t,
                  r.state, r.t, r.total, r.frame, r.want, p.state, p.t, p.total, p.frame, p.want);
+}
+/* FUN_0042ebd0: the 64-byte record (often on the caller's stack) + the selected mesh 0x50fcf0 are all it writes; hot */
+static void pre_ground(hframe *f) { memcpy(&f->aux[0], (const void *)(uintptr_t)f->a[3], 64); f->aux[16] = G32(0x50fcf0u); }
+static void post_ground(hframe *f)
+{
+    uint32_t *o = (uint32_t *)(uintptr_t)f->a[3], r[17], p[17];
+    memcpy(r, o, 64); r[16] = G32(0x50fcf0u);
+    memcpy(o, &f->aux[0], 64); G32(0x50fcf0u) = f->aux[16];
+    uint32_t e = (uint32_t)ground_at(u2f(f->a[0]), u2f(f->a[1]), u2f(f->a[2]), (ground_hit *)o);
+    memcpy(p, o, 64); p[16] = G32(0x50fcf0u);
+    memcpy(o, r, 64); G32(0x50fcf0u) = r[16];
+    int k = 0;
+    while (k < 17 && r[k] == p[k]) k++;
+    if (k < 17 || e != f->r_eax)
+        diverged(f->h, "at %08x %08x %08x: eax %u / %u, dword %d retail %08x port %08x (tri %u / %u mesh %u / %u)", f->a[0], f->a[1], f->a[2],
+                 f->r_eax, e, k, k < 17 ? r[k] : 0, k < 17 ? p[k] : 0, r[4], p[4], r[5], p[5]);
 }
 /* the loader starts' CreateThread: what retail's IAT slot holds now (rhost's handle wrapper) */
 static void *b_create_thread(void *sa, uint32_t st, uint32_t start, void *arg, uint32_t fl, uint32_t *tid)
@@ -1039,6 +1119,34 @@ static hook_t H[H_N] = {
     [H_ACT_THINK] = { "actor_think", 0x42af80u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_CLIPS] = { "actors_clips", 0x42a760u, 0, pre_fs, post_gen, rep_gen },
     [H_ACT_DIE] = { "actor_die", 0x42b6c0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    /* batch 9 */
+    [H_EVT_PARSE] = { "evt_parse", 0x45c6e0u, 0, NULL, NULL, rep_gen },   /* fopen */
+    [H_STRPFX] = { "str_prefix", 0x463ef0u, 0, pre_fs, post_gen, rep_gen },
+    [H_DROP] = { "drop_push", 0x42c830u, 0, pre_fs, post_gen, rep_gen },
+    [H_COIN] = { "coin_kind", 0x4383c0u, 0, pre_fs, post_gen, rep_gen },
+    [H_BITS] = { "bits_spawn", 0x446880u, 0, pre_fs, post_gen, rep_gen },
+    [H_KILL1] = { "kill_401540", 0x401540u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_KILL2] = { "kill_4011a0", 0x4011a0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_FREEZE] = { "scene_freeze", 0x458e40u, 0, pre_fs, post_gen, rep_gen },
+    [H_MRS] = { "model_render_state", 0x404480u, 4, NULL, NULL, rep_gen },   /* device state */
+    [H_MPROJ] = { "model_projection", 0x4043f0u, 0, NULL, NULL, rep_gen, .noeax = 1 },
+    [H_GROUND] = { "ground_at", 0x42ebd0u, 0, pre_ground, post_ground, rep_gen },
+    [H_MESHSEL] = { "mesh_select", 0x42e010u, 0, pre_fs, post_gen, rep_gen },
+    [H_MCLIP] = { "model_clip", 0x41bae0u, 0, pre_fs, post_gen, rep_gen },
+    [H_TURN] = { "turn_to_player", 0x41bbd0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_AI1] = { "ai_hopper", 0x41e260u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_AI2] = { "ai_41c5f0", 0x41c5f0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_AI3] = { "ai_426f60", 0x426f60u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_AI4] = { "ai_427130", 0x427130u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_AI5] = { "ai_427190", 0x427190u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+#define CMD(i, va, n) [H_CMD0 + i] = { "evt_cmds", va, 0, pre_fs, post_gen, rep_gen, .entry = 1, .steal = n }   /* reached through the parsed script only */
+    CMD(0, 0x45c140u, 11), CMD(1, 0x45c160u, 9), CMD(2, 0x45c170u, 9), CMD(3, 0x45c180u, 9), CMD(4, 0x45c190u, 14),
+    CMD(5, 0x45c1b0u, 8), CMD(6, 0x45c1d0u, 7), CMD(7, 0x45c220u, 7), CMD(8, 0x45c280u, 8), CMD(9, 0x45c2a0u, 8),
+    CMD(10, 0x45c2c0u, 8), CMD(11, 0x45c2e0u, 8), CMD(12, 0x45c300u, 8), CMD(13, 0x45c330u, 8), CMD(14, 0x45c350u, 8),
+    CMD(15, 0x45c370u, 5), CMD(16, 0x45c420u, 7), CMD(17, 0x45c510u, 8), CMD(18, 0x45c540u, 8), CMD(19, 0x45c560u, 8),
+    CMD(20, 0x45c5a0u, 8), CMD(21, 0x45c5c0u, 8), CMD(22, 0x45c5e0u, 8), CMD(23, 0x45c600u, 9), CMD(24, 0x45c610u, 8),
+    CMD(25, 0x45c640u, 8), CMD(26, 0x45c670u, 5), CMD(27, 0x45c680u, 9), CMD(28, 0x45c6b0u, 14),
+#undef CMD
 };
 
 static void bind_port(void)
@@ -1053,7 +1161,7 @@ static void bind_port(void)
     g_scene_calls.call = b_scene_call;
     g_audio_calls.call = b_audio_call; g_audio_calls.buf = b_audio_buf;
     g_loader_calls.call = b_loader_call;
-    g_gate.call = b_gate_call; g_gate.buf = b_gate_buf; g_sys.CreateThread = b_create_thread;
+    g_gate.call = b_gate_call; g_gate.callf = b_gate_callf; g_gate.buf = b_gate_buf; g_sys.CreateThread = b_create_thread;
     g_sys.MessageBoxA = b_msgbox; g_sys.wsprintfA = b_wsprintf;
     g_sys.CreateCompatibleDC = b_ccdc; g_sys.CreateFontA = b_font; g_sys.SelectObject = b_selobj; g_sys.DeleteObject = b_delobj;
 }
@@ -1099,6 +1207,7 @@ void rh_hooks_install(void)
                 j[0] = 0xE9; *(int32_t *)(j + 1) = (int32_t)(A(stub) - (h->va + 5));
                 n++;
             }
+            else if (h->entry && m == 1 && h->steal) { entry_detour(h, stub); n++; }
             /* the survey's entry thunk is the way in by itself: an earlier row's 5-byte thunk may have overwritten the only call site
              * (0x405533, the one call of 0x405550, is inside 0x405530's first 5 bytes) */
             if (O.survey && m == 2) n++;
@@ -1130,6 +1239,10 @@ void rh_hooks_report(void)
             rh_log("hook-result shadow %s calls=%ld diverge=%ld skipped=%ld compared=%ld%s%s\n", h->name, calls, div, sk, cmp - sk,   /* really compared: a skipped call (nested in another shadow, host effects) proves nothing */
                    *first ? " first: " : "", first);
         else rh_log("hook-result replace %s calls=%ld\n", h->name, calls);
+        if (h->entry)   /* the script commands: which of them this run reached */
+            for (int k = i; k < H_N; k++)
+                if (H[k].entry && H[k].calls && !strcmp(H[k].name, h->name))
+                    rh_log("hook-row %s %08x calls=%ld compared=%ld\n", h->name, H[k].va, H[k].calls, H[k].compared - H[k].skipped);
     }
     if (g_gate_calls) rh_log("hook-note gates calls=%ld\n", g_gate_calls);
 }
