@@ -482,3 +482,17 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
   meets is ported, unverified). Pause rows 3 / 6 / 7 still have no scenario.
 - Re-survey (29 scenarios): 1,049 retail fns reached (515,076 bytes; game code 550, was 578), **frontier 106** (was 55: the event script's
   ~25 command handlers `0x45c1xx`..`0x45c6xx` and the per-kind AIs are gate callees now).
+
+## 2026-12-17 (2) — standalone loop, batch 9: the event script (commands + parser), the ground query, the first enemy AIs
+- Ported (48 retail fns; per-row list: `tools/rhost/README.md` "batch 9"): the 29 script commands `0x45c140`..`0x45c6b0`, the script parser, its prefix
+  compare, the ground query + mesh select (`src/ground.c`), five AIs, turn-to-player and the model clip cross-fade (`src/ai.c`), drops, pickups, kill
+  counters, the freeze counter, a model's render state + projection. Script language -> `docs/findings/dialogue.md`; quirks 13, 14.
+- IDA made no functions of three commands (`0x45c300` `0x45c350` `0x45c560`): the survey cannot count such code.
+- rhost: shadow of functions reached through pointers only (`steal`: an entry detour), `hook-row` coverage lines, float-returning gates, `--hook-after F`.
+- Evidence (wine headless): `replace: corpus --check --hybrid 29/29 PASS` (ground_at 22,676,637 calls, ai_hopper 1,878,787, evt_cmds 98,846, evt_parse 262);
+  `rhost shadow: corpus --verify`, 0 divergences in all 29: 24 in full, 5 (leg-05c .. leg-08b) with `--hook-after 181000`: the full run cut them at the
+  5400 s limit near f211900 (denser sampling + a survey on the same CPU); leg-05b verified the same recording up to there (traces equal to f181357).
+  Compares so far over both runs: ground_at 709,023, evt_cmds 25,975, turn_to_player 9,270, ai_hopper 5,777, ai_426f60 2,918, ai_41c5f0 2,777, model_clip 2,293,
+  ai_427190 1,906, ai_427130 911, scene_freeze 896, kill_401540 75, kill_4011a0 6.
+- **Not verified:** `0x45c170` (`windowset:`, in no scenario); `evt_parse`, `model_render_state`, `model_projection` are replace only.
+- Re-survey: 1,005 retail fns reached (504,671 bytes; game code 506, was 550), **frontier 71** (was 106).

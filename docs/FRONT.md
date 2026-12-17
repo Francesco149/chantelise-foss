@@ -114,6 +114,12 @@ Open: count which actor kinds the corpus covers in `actor_think` / `actor_die`. 
 `0x404480`; mid: `0x42ebd0` (ground), `0x427190` `0x426f60` `0x41e260` `0x41c5f0` (AIs), `0x402820` `0x4040a0`; then the big shared ones `0x443b50`
 (effects) and `0x4426c0`.
 
+**Standalone loop batch 9** (2026-12-17 (2)): 48 fns (the event script's commands + parser, the ground query, 5 AIs, drops / pickups); hybrid 29/29, verify
+29 scenarios 0 divergences → `PROGRESS.md`. Re-survey: 1,005 reached, **frontier 71**. `corpus --verify` now needs more than the 5400 s floor on leg-05c .. 08b:
+pass `--wine-timeout 14400`, or `--extra=--hook-after 181000` for those five. Batch 10 leads: the wall ray `0x42f110` + its sibling `0x42f5d0` (`src/ground.c` has the
+mesh structs), AIs by coverage `0x41e840` `0x426a50` `0x41cc80` `0x425fb0` `0x41f650` `0x426450` `0x427600` `0x425da0` `0x41c470` `0x41ec20`; then the model loader
+`0x4040a0` `0x402820` and the shared `0x4426c0` (shots), `0x443b50` (effects).
+
 ★ **Next: the standalone port loop** (plan "Then the loop"): port down `$CHF_EPHE/standalone/worklist.tsv` (whole corpus 2026-12-08:
 1,148 retail fns reached, 666 game code; frontier 7 before batch 1: `0x47b790` `0x459170` `0x45a180` `start` + 3 loader thread entries; batch 1 took 5 of them),
 re-survey after each batch. Spine first: CRT `start` 0x4c2ec9 → `WinMain` 0x4662a0 (message loop: rhost's tick hook moves onto the

@@ -46,5 +46,5 @@ Read from `$CHF_EPHE/decompiled-ida/steam/`, confirmed in rhost `--live` (`text`
   full screen) through `0x405980`. Its "Chapter One / The Fairy & the Swordsmaiden" lettering is not a text draw.
 - Event opcodes read on that script (`{fn, a, b}`, `dialogue.md`): `0x45c190(n)` picture id `0x9e0c324` (+ `0x9e0c318 = 0`),
   `0x45c160(n)` `0x9e0c328`, `0x45c180(y)` window y `0x52a1e8`, `0x45c610(argb, n)` / `0x45c640(argb, n)` screen fade
-  (`0x9e0c33c` = 2 / 1), `0x45c600(n)` wait, `0x45c670` end (3), `0x45c370`, `0x45c5e0`, `0x45c2c0` (not read).
+  (`0x9e0c33c` = 2 / 1), `0x45c600(n)` wait, `0x45c670` end (3). The whole script language: `dialogue.md`.
 
