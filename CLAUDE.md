@@ -9,8 +9,7 @@ Recettear (`../openrecet`): engine facts shared by both games are recorded in
 code** (the user owns the game; we read their files at runtime; never commit game data,
 decompiler output, crosswalk TSVs or saves).
 
-Dense on purpose; auto-loads every session. **The repo is the source of truth**; `~/.claude`
-memory holds pointers only. Next-gen preservation project: it starts from the best methodology of
+Dense on purpose; auto-loads every session. Next-gen preservation project: it starts from the best methodology of
 its siblings (`docs/plans/phase0-foundation.md` "Carried over"); improve it, don't regress it.
 
 ## Session start
@@ -24,17 +23,12 @@ its siblings (`docs/plans/phase0-foundation.md` "Carried over"); improve it, don
 - **`ssh win`**: cutestation (native OpenSSH :2222, PowerShell). Game:
   `C:\Program Files (x86)\Steam\steamapps\common\Chantelise\`. IDA Pro 9.4 headless. **Our dirs:
   `C:\chf-*` only** (`C:\chf-ida\`, later `C:\chf-rhost\` + task `chf-rhost-runner`, binary
-  `chf-rhost.exe`). Siblings own `C:\orc-*` `C:\oss-*` `C:\de-*` and their tasks/processes: never
-  touch them, never kill processes by name. sshd runs in session 0 (no D3D): GUI/D3D jobs go through
-  the queue runner. Disk guard: refuse runs below 30 GB free on C:. Wifi: `RHOST_WIN=win-wifi`.
-- **bunker** (`root@10.0.10.58`, openrecet `tools/bunker/README.md`): headless wine batches, only in
-  its bounded pool, own `chf-` prefix.
+  `chf-rhost.exe`). GUI/D3D jobs go through the queue runner. Disk guard: refuse runs below 30 GB free on C:. Wifi: `RHOST_WIN=win-wifi`.
 
 ## Paths
 - **Ephemeral root** `/mnt/ephemeral/chantelise-foss/` (`$CHF_EPHE`): `game/` (copy of the Steam
   install + `chantelise.unpacked.exe`), `extract/` (unpacked archive), `decompiled-ida/{steam,recet}/`,
-  `xgame/` (crosswalk TSVs), `jobs/`, later `rhost-runs/`, `drive/runs/`. Park run output on cold
-  aggressively (`offload park --fast`); check cold before recreating anything.
+  `xgame/` (crosswalk TSVs), `jobs/`, later `rhost-runs/`, `drive/runs/`.
 - **Read-only references** (never commit to them): `../openrecet` (sibling engine: its port, rhost,
   `rd`, findings, `docs/formats/`), `../DioramaEngine` and `../OpenSummoners` (newest methodology:
   standalone, call gates, legs campaign), `../recettear-mod-loader` (`docs/ENGINE-MAP.md`).
@@ -82,9 +76,7 @@ recordings are optional extras for feel, never a blocker.
 - **IDA:** `python3 tools/ida/ida.py export [steam|recet] [--fresh]` (via `tools/job`), `status`.
 - **Crosswalk:** `python3 tools/xgame/crosswalk.py && python3 tools/xgame/fuzzy.py`.
 - **Archive:** openrecet's `tools/extract/data-bin.py <game> <out>` reads Chantelise unchanged.
-- **Subagent call budget:** no call blocks > ~4 min, no idle wait > ~4 min (prompt cache ~5):
-  `tools/job run -- CMD…` / `tools/job wait ID` (detached, 110 s cap, exit 75 = PENDING). Never
-  `sleep`, `run_in_background`, or end the turn to wait. Put this in every subagent brief.
+- Long jobs: `tools/job run -- CMD…` / `tools/job wait ID` (detached, 110 s cap, exit 75 = PENDING).
 - `rd` (agents drive retail): `tools/drive/DRIVER.md`.
 - **Port** (`src/`, linked into rhost with `-DCHF_RHOST`; hooks / gates: `tools/rhost/README.md` "Port hooks"): add a row
   to `rh_hooks.c` + `rhost.py` `VERIFY_HOOKS` / `HYBRID_HOOKS`; gates: `corpus --check --verify` (shadow, 0 diverge) and
@@ -94,8 +86,7 @@ recordings are optional extras for feel, never a blocker.
 ## Conventions
 - **Terse prose** (owner policy, shared with siblings): telegraphic docs, commits, replies; code,
   hex, identifiers, paths, numbers verbatim. Reasoning depth stays.
-- **Batch** independent tool calls. Subagents: Opus, medium effort, mechanical/search/driving;
-  keep RE interpretation, parity adjudication and cross-subsystem decisions (`docs/AGENT-WORKFLOW.md`).
+- Subagents: mechanical/search/driving; keep RE interpretation, parity adjudication and cross-subsystem decisions (`docs/AGENT-WORKFLOW.md`).
 - **Commits:** logical units, without being asked; `master` only; push only when asked (or the daily
   build once it exists). Subject `area: summary` (area ∈ `repo docs ida xgame rhost port formats
   tools tests ci findings site drive`). Trailer: export `CHF_AI_COAUTHOR='<your exact model name>
@@ -104,8 +95,7 @@ recordings are optional extras for feel, never a blocker.
   (`0x4xxxxx`) so the ledger doesn't count it. A Recettear twin is cited as `recet:0x4xxxxx`.
 - **Knowledge in `docs/`.** `FRONT.md` holds only open work; resolved arcs → `PROGRESS.md` or findings
   in the same edit. Archive, don't delete prose.
-- **If a tool can't show you something, improve the tool.** Every driver report lists what the tool
-  lacked; fix it before the next leg.
+- Every driver report lists what the tool lacked; fix it before the next leg.
 - **Human verification:** one-command setup + exactly what to look for.
 - **Showcase = GitHub Pages** (`site/`, `.github/workflows/pages.yml`; no claude.ai artifacts):
   `python3 tools/showcase/build.py` renders it from committed numbers; frames are small JPEGs only.
