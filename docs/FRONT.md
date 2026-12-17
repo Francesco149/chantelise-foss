@@ -106,9 +106,13 @@ boss on a kind-47 map); Windows blessings for `intro-event-font1` / `-font2`. CR
 **Standalone loop batches 6 + 7** (2026-12-10 (2)): 19 fns (actor / player ticks, animation, field load, archive read, pause menu, world map,
 prologue, staff roll); hybrid 29/29, verify 29/29 → `PROGRESS.md`. Re-survey: 1,083 reached, **frontier 55**. Unverified paths: the extra prologue
 (a new game from the cleared save `save:f110433238e75ecb` would cover it), pause rows 3 / 6 / 7, world-map place 8: one short `rd` scenario each.
-Batch 8 leads (small): `0x45fbc0` `0x45fae0` `0x45fd50` `0x4798d0` `0x447d90` `0x45ef80` `0x437710` `0x430770` `0x4307b0` `0x468af0` `0x4798f0`
-`0x464950` (replace only: file) `0x404330` `0x401950` `0x430550` `0x4303f0` `0x479930` `0x478ee0` `0x477030` `0x477260` `0x46dd40`; then
-`0x469990` `0x479100` `0x469510` `0x45ada0`, the actor bodies `0x42af80` `0x42c860` `0x42a760` `0x42b6c0`.
+
+**Standalone loop batch 8** (2026-12-17): 34 fns (menu pages, event tick, archive decoders, model load / free, actor move / think / die / clips);
+hybrid 29/29, verify 29/29 → `PROGRESS.md`; port code now built with `-ffloat-store -fno-strict-aliasing`. Re-survey: 1,049 reached, **frontier 106**.
+Open: count which actor kinds the corpus covers in `actor_think` / `actor_die`. Batch 9 leads: the event script's command handlers
+`0x45c160`..`0x45c6b0` (tiny, ~25; reached through the command table) + the parser `0x45c6e0`; small: `0x42c830` `0x458e40` `0x4383c0` `0x446880`
+`0x404480`; mid: `0x42ebd0` (ground), `0x427190` `0x426f60` `0x41e260` `0x41c5f0` (AIs), `0x402820` `0x4040a0`; then the big shared ones `0x443b50`
+(effects) and `0x4426c0`.
 
 ★ **Next: the standalone port loop** (plan "Then the loop"): port down `$CHF_EPHE/standalone/worklist.tsv` (whole corpus 2026-12-08:
 1,148 retail fns reached, 666 game code; frontier 7 before batch 1: `0x47b790` `0x459170` `0x45a180` `start` + 3 loader thread entries; batch 1 took 5 of them),

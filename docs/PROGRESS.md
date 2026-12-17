@@ -462,3 +462,23 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
   early-out (unreachable in retail, quirk 12); the pause menu's rows 3 / 6 / 7 and the world map's place 8 (their callees `0x468b30` `0x468fd0`
   `0x468e10` / `0x477430` `0x477510` `0x479060` are reached by no scenario).
 - Re-survey (29 scenarios): 1,083 retail fns reached (532,989 bytes; game code 578, was 596), **frontier 55** (was 43: the larger fns' callees).
+
+## 2026-12-17 — standalone loop, batch 8: menu pages, event tick, archive decoders, actor bodies; two port-wide x87 / aliasing fixes
+- Ported (34 retail fns; per-row list: `tools/rhost/README.md` "batch 8"): small timers / resets / texture frees, the yes / no prompt, the menu
+  hands, the pause menu's rows + equip page, item stacks, shop stock, world-map input, the event scene's tick, `save_commit`, model load / free,
+  the two archive decoders (LZ77, 12-bit LZW), and the actors: move, think (AI dispatch), die, clip clocks, the map's ambient effects.
+- **Build flags, all port code** (`build.sh`): (1) `-fno-strict-aliasing`: gcc moved a float load over the int 0 just stored in the same field
+  (`actor_move`, landing: vy stayed -0.049). (2) `-ffloat-store`: after storing a float gcc went on with the unrounded st0, retail reloads it
+  (1 ulp in x, leg-02). `-fexcess-precision=standard` was tried first and is wrong here: it keeps float literals unrounded as well
+  (`0.98f` became an 80-bit constant), 26 of 29 scenarios split.
+- rhost: hook / context nesting limits 64 / 32 → 1024 (`frame_free` recurses per model frame; boss models passed 64: FATAL in 7 legs).
+- Evidence (wine headless, final build): `replace: corpus --check --hybrid 29/29 PASS` (actor_move 10,359,461 calls, frame_free 35,501,
+  lz_decode 20,369, model_load 1,101, shuffle 116, save_commit 26); `rhost shadow: corpus --check --verify 29/29 PASS, 0 divergences`:
+  real compares actors_clips 4,273 / player_map_effects 4,273 / actor_think 3,433 / actor_move 3,413 / evt_tick 2,737 / actor_die 2,317 /
+  ask_tick 536 / lz_decode 392 / menu_hand_tick 367 / pause_rows_tick 67 / equip_page_tick 58 / worldmap_place_input 51 / worldmap_door_input
+  42 / lzw_decode 40. Nested rows shadowed alone (6 scenarios, 0 divergences): lzw_bits 240, lzw_expand 240, worldmap_is_open 14, ask_reset 6,
+  shop_stock 6.
+- **Not measured:** which actor kinds the compared `actor_think` / `actor_die` calls cover (both are per-kind tables: a kind the corpus never
+  meets is ported, unverified). Pause rows 3 / 6 / 7 still have no scenario.
+- Re-survey (29 scenarios): 1,049 retail fns reached (515,076 bytes; game code 550, was 578), **frontier 106** (was 55: the event script's
+  ~25 command handlers `0x45c1xx`..`0x45c6xx` and the per-kind AIs are gate callees now).
