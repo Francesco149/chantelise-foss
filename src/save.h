@@ -7,3 +7,4 @@ uint32_t save_load(void);              /* FUN_004648b0: read save.dat (absent: b
 uint32_t save_validate(void);          /* FUN_00464830: no magic → blank file + default settings; per slot no magic → a fresh slot */
 uint32_t save_slot_fresh(uint32_t s);  /* FUN_004647b0: one slot's defaults; → s + 0x429c */
 uint32_t file_size(uint32_t stream);   /* FUN_0042fd40 (recet lead 0x4341d4): fseek end, ftell, fseek 0 */
+uint32_t save_commit(int32_t slot);   /* FUN_00464950 (recet lead save_io_commit_slot): slot (-1: none) from the live block, then the whole file written; -> fclose, 0 = no file */

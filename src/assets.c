@@ -433,3 +433,17 @@ uint32_t field_load(void)
     gct3(0x461616, MODEL_LOAD, 0x9e0ea58u, A(s_m_gyoei), 0, 1);
     return gct3(0x461628, MODEL_LOAD, 0x9e0ed48u, A(s_m_board), 0, 1);
 }
+
+uint32_t tex_free_worldmap(void) { return gc1(0x45fbc2, 0x45e2a0u, 10); }   /* FUN_0045fbc0 */
+uint32_t tex_free_prologue(void) { return gc1(0x45fae2, 0x45e2a0u, 13); }   /* FUN_0045fae0 */
+uint32_t tex_free_ending(void) { return gc1(0x45fd52, 0x45e2a0u, 6); }      /* FUN_0045fd50 */
+
+RETAIL_STATIC(0x9e55748, uint32_t, s_9e55748, );
+
+/* FUN_0045ef80 */
+uint32_t dev_objects_reset(void)
+{
+    s_9e55748 = 0;
+    for (int i = 0; i < 100; i++) s_9e4f1b8[i] = 0;
+    return 0;
+}

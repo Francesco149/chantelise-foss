@@ -66,6 +66,8 @@ recordings are optional extras for feel, never a blocker.
   undefined data (pillar 5: `UNDEF_READ` record/feed).
 - **x87:** MSVC6 code (linker 6.0, like Recettear: in-game CW 0x027F there; measure Chantelise's).
   Port with `-std=gnu11`; mind literal types (`0.9` ≠ `0.9f`).
+  Built with `-ffloat-store -fno-strict-aliasing` (`tools/rhost/build.sh`): a float store rounds; what retail
+  keeps in st0 past an `fst` is a `long double`.
 - **D3DX8 is statically linked** (0x478c50.. with libpng/zlib/CRT): port or bind it explicitly,
   never assume system d3dx behaviour (`docs/findings/engine-overlap.md`).
 - **Never ship an approximation** (curve fit, guessed order, "close enough"). If a probe can't show

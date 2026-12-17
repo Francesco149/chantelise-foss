@@ -122,3 +122,17 @@ uint32_t map_tables_reset2(void)
     s_tab2_n = 0;
     return (uint32_t)(uintptr_t)&s_tab2_n;
 }
+
+RETAIL_STATIC(0x9b27388, int32_t, s_9b27388, );
+RETAIL_STATIC(0x9b2742c, int32_t, s_9b2742c, );
+RETAIL_STATIC(0x9b277c4, int32_t, s_9b277c4, );
+
+/* FUN_00437710 */
+uint32_t map_state_reset(void)
+{
+    s_9b27388 = 1;
+    gc0(0x43771a, 0x429d90u);
+    gc0(0x43771f, 0x429df0u);
+    s_9b2742c = 0; s_9b277c4 = 0;
+    return 0;
+}

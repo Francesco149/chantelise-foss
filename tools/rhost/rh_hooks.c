@@ -87,7 +87,8 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_READ_ASSET, H_TEX_LINK, H_TEX_FREE12, H_BGM_PLAY, H_MOVIE_POLL, H_PAUSE_REQ, H_PAUSE_BEGIN, H_PAUSE_REL,
        H_BOSS8, H_BOSS47, H_BOSS15, H_BOSS38, H_BOSS23, H_BOSS31, H_SHAKE, H_FLASH, H_BUB750, H_BUB730, H_MAP_KIND, H_SE_REQ, H_SE_REQ2, H_SE_PLAY, H_WARP, H_BUB_CLOSE, H_STONES, H_FIELD_UNLOAD,
        H_ACTORS, H_PL_TAIL, H_ANIM_SET, H_ANIM_STEP, H_BUB_OPEN, H_FONT_CREATE, H_TREE_FREE, H_TABS, H_TABS2, H_SHOP_LIST, H_PAUSE_INIT, H_FIELD_LOAD,
-       H_STAFF_TICK, H_ARCHIVE, H_WM_INIT, H_WM_TICK, H_PAUSE_TICK, H_PROLOGUE, H_FONT_DBG, H_N };
+       H_STAFF_TICK, H_ARCHIVE, H_WM_INIT, H_WM_TICK, H_PAUSE_TICK, H_PROLOGUE, H_FONT_DBG,
+       H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE, H_N };
 static hook_t H[H_N];
 
 static void diverged(hook_t *h, const char *fmt, ...)
@@ -107,7 +108,7 @@ static void diverged(hook_t *h, const char *fmt, ...)
 #define WRETAIL_LO 0x59400000u           /* the workers' retail stack in use: [WRETAIL_LO, WORK_HI) */
 #define WORK_HI 0x59800000u
 #define A(x) ((uint32_t)(uintptr_t)(x))
-static hframe g_hf[64]; static int g_hd;
+static hframe g_hf[1024]; static int g_hd;   /* frame_free recurses per model frame: boss models passed 64 */
 static uint8_t g_dbg_save[80];
 static volatile uint32_t g_hook_top = HOOK_TOP;   /* lowered while a port function on the hook stack calls into retail */
 static volatile uint32_t g_whook_top = WHOOK_TOP; /* … the workers' */
@@ -127,7 +128,7 @@ static uint32_t cmp_every(const hook_t *h)
 static uint32_t __cdecl __attribute__((used)) hook_enter(void)
 {
     hook_t *h = &H[g_e_idx];
-    if (g_hd >= 64) rh_fatal("hooks: nesting deeper than 64");
+    if (g_hd >= 1024) rh_fatal("hooks: nesting deeper than 1024");
     hframe *f = &g_hf[g_hd++];
     memset(f, 0, sizeof *f);
     f->h = h; f->esp = g_e_esp; f->ret = G32(g_e_esp);
@@ -251,8 +252,8 @@ static void *entry_stub(int idx)
 
 /* ---- retail call gates ---- */
 enum { GC_STEP = 1, GC_PACER, GC_SCENE, GC_AUDIO, GC_LOADER };
-static uint32_t g_gc_kind[32], g_gc_esp[32]; static int g_gc_n;
-static void gc_push(int kind, uint32_t esp) { if (g_gc_n >= 32) rh_fatal("gates: contexts deeper than 32"); g_gc_kind[g_gc_n] = kind; g_gc_esp[g_gc_n++] = esp; }
+static uint32_t g_gc_kind[1024], g_gc_esp[1024]; static int g_gc_n;
+static void gc_push(int kind, uint32_t esp) { if (g_gc_n >= 1024) rh_fatal("gates: contexts deeper than 1024"); g_gc_kind[g_gc_n] = kind; g_gc_esp[g_gc_n++] = esp; }
 static void gc_pop(void) { g_gc_n--; }
 static uint32_t gc_ctx(int kind, const char *what)
 {
@@ -549,6 +550,64 @@ static const gsite G_SITES[] = {
     { 0x406779u, 0x4064a0u, 0x100 }, { 0x4067e8u, 0x4064a0u, 0x100 }, { 0x406852u, 0x4064a0u, 0x100 }, { 0x40672eu, 0x4064a0u, 0x118 },
     { 0x40679du, 0x4064a0u, 0x118 }, { 0x40680cu, 0x4064a0u, 0x118 }, { 0x406752u, 0x4064a0u, 0x130 }, { 0x4067c1u, 0x4064a0u, 0x130 },
     { 0x406830u, 0x4064a0u, 0x130 },
+    /* batch 8 */
+    { 0x45fbc2u, 0x45fbc0u, 0x0 }, { 0x45fae2u, 0x45fae0u, 0x0 }, { 0x45fd52u, 0x45fd50u, 0x0 }, { 0x4798ffu, 0x4798f0u, 0x0 },
+    { 0x479924u, 0x4798f0u, 0xc }, { 0x479970u, 0x479930u, 0x0 }, { 0x4799adu, 0x479930u, 0x0 }, { 0x4799d7u, 0x479930u, 0x0 },
+    { 0x4799f3u, 0x479930u, 0x0 }, { 0x479a29u, 0x479930u, 0x0 }, { 0x43771au, 0x437710u, 0x0 }, { 0x43771fu, 0x437710u, 0x0 },
+    { 0x46498du, 0x464950u, 0x4 }, { 0x4649a8u, 0x464950u, 0x4 }, { 0x4649aeu, 0x464950u, 0x14 }, { 0x404340u, 0x404330u, 0x10 },
+    { 0x4043bau, 0x404330u, 0x10 }, { 0x4043ccu, 0x404330u, 0x10 }, { 0x401961u, 0x401950u, 0x8 }, { 0x401978u, 0x401950u, 0xc },
+    { 0x40197eu, 0x401950u, 0xc }, { 0x401992u, 0x401950u, 0xc }, { 0x401998u, 0x401950u, 0xc }, { 0x4019acu, 0x401950u, 0xc },
+    { 0x4019b2u, 0x401950u, 0xc }, { 0x4019c6u, 0x401950u, 0x8 }, { 0x4019dfu, 0x401950u, 0x8 }, { 0x4019f8u, 0x401950u, 0x8 },
+    { 0x401a11u, 0x401950u, 0x8 }, { 0x40171eu, 0x401710u, 0x8 }, { 0x401761u, 0x401710u, 0x8 }, { 0x4017c2u, 0x401710u, 0x8 },
+    { 0x4017d5u, 0x401710u, 0x8 }, { 0x4017e8u, 0x401710u, 0x8 }, { 0x4017fbu, 0x401710u, 0x8 }, { 0x40180fu, 0x401710u, 0x8 },
+    { 0x401815u, 0x401710u, 0x8 }, { 0x43058cu, 0x430550u, 0x14 }, { 0x4305b3u, 0x430550u, 0x14 }, { 0x4305f0u, 0x430550u, 0x14 },
+    { 0x43063cu, 0x430550u, 0x14 }, { 0x477160u, 0x477030u, 0x1c }, { 0x47716au, 0x477030u, 0x24 }, { 0x47733bu, 0x477260u, 0x28 },
+    { 0x4773b9u, 0x477260u, 0x28 }, { 0x4773c3u, 0x477260u, 0x30 }, { 0x46dd8eu, 0x46dd40u, 0x0 }, { 0x46ddd5u, 0x46dd40u, 0x0 },
+    { 0x46de30u, 0x46dd40u, 0x0 }, { 0x46de81u, 0x46dd40u, 0x0 }, { 0x46ded5u, 0x46dd40u, 0x0 }, { 0x469b18u, 0x469990u, 0x4 },
+    { 0x469b9au, 0x469990u, 0x4 }, { 0x469bfbu, 0x469990u, 0x4 }, { 0x469c29u, 0x469990u, 0x4 }, { 0x469c57u, 0x469990u, 0x4 },
+    { 0x46958fu, 0x469510u, 0x18 }, { 0x4695e1u, 0x469510u, 0x18 }, { 0x4695fcu, 0x469510u, 0x18 }, { 0x46963eu, 0x469510u, 0x18 },
+    { 0x46975bu, 0x469510u, 0x18 }, { 0x46977au, 0x469510u, 0x18 }, { 0x46979au, 0x469510u, 0x18 }, { 0x4697acu, 0x469510u, 0x18 },
+    { 0x469800u, 0x469510u, 0x18 }, { 0x46987eu, 0x469510u, 0x18 }, { 0x4698abu, 0x469510u, 0x18 }, { 0x46992bu, 0x469510u, 0x18 },
+    { 0x4790d4u, 0x4790c0u, 0x10 }, { 0x4791f8u, 0x479100u, 0x1a4 }, { 0x479250u, 0x479100u, 0x1a4 }, { 0x4792a9u, 0x479100u, 0x1a4 },
+    { 0x479323u, 0x479100u, 0x1a4 }, { 0x479396u, 0x479100u, 0x1a4 }, { 0x4793edu, 0x479100u, 0x1a4 }, { 0x479446u, 0x479100u, 0x1a4 },
+    { 0x45ae09u, 0x45ada0u, 0x114 }, { 0x45ae32u, 0x45ada0u, 0x114 }, { 0x45ae81u, 0x45ada0u, 0x114 }, { 0x45aecau, 0x45ada0u, 0x114 },
+    { 0x45b1d8u, 0x45ada0u, 0x114 }, { 0x45b213u, 0x45ada0u, 0x114 }, { 0x45b237u, 0x45ada0u, 0x12c }, { 0x42c8c1u, 0x42c860u, 0x78 },
+    { 0x42cdfcu, 0x42c860u, 0x78 }, { 0x42afc4u, 0x42af80u, 0x18 }, { 0x42afd2u, 0x42af80u, 0x18 }, { 0x42afeau, 0x42af80u, 0x18 },
+    { 0x42aff8u, 0x42af80u, 0x18 }, { 0x42b006u, 0x42af80u, 0x18 }, { 0x42b014u, 0x42af80u, 0x18 }, { 0x42b022u, 0x42af80u, 0x18 },
+    { 0x42b030u, 0x42af80u, 0x18 }, { 0x42b04au, 0x42af80u, 0x18 }, { 0x42b058u, 0x42af80u, 0x18 }, { 0x42b066u, 0x42af80u, 0x18 },
+    { 0x42b074u, 0x42af80u, 0x18 }, { 0x42b082u, 0x42af80u, 0x18 }, { 0x42b090u, 0x42af80u, 0x18 }, { 0x42b09eu, 0x42af80u, 0x18 },
+    { 0x42b0acu, 0x42af80u, 0x18 }, { 0x42b0bau, 0x42af80u, 0x18 }, { 0x42b0d2u, 0x42af80u, 0x18 }, { 0x42b0dfu, 0x42af80u, 0x18 },
+    { 0x42b0edu, 0x42af80u, 0x18 }, { 0x42b0fbu, 0x42af80u, 0x18 }, { 0x42b113u, 0x42af80u, 0x18 }, { 0x42b12bu, 0x42af80u, 0x18 },
+    { 0x42b143u, 0x42af80u, 0x18 }, { 0x42b15bu, 0x42af80u, 0x18 }, { 0x42b173u, 0x42af80u, 0x18 }, { 0x42b18bu, 0x42af80u, 0x18 },
+    { 0x42b1a3u, 0x42af80u, 0x18 }, { 0x42b1b1u, 0x42af80u, 0x18 }, { 0x42b1bfu, 0x42af80u, 0x18 }, { 0x42b1cdu, 0x42af80u, 0x18 },
+    { 0x42b1dbu, 0x42af80u, 0x18 }, { 0x42b1e9u, 0x42af80u, 0x18 }, { 0x42b201u, 0x42af80u, 0x18 }, { 0x42b20fu, 0x42af80u, 0x18 },
+    { 0x42b21du, 0x42af80u, 0x18 }, { 0x42b22bu, 0x42af80u, 0x18 }, { 0x42b239u, 0x42af80u, 0x18 }, { 0x42b247u, 0x42af80u, 0x18 },
+    { 0x42b255u, 0x42af80u, 0x18 }, { 0x42b263u, 0x42af80u, 0x18 }, { 0x42b271u, 0x42af80u, 0x18 }, { 0x42b27fu, 0x42af80u, 0x18 },
+    { 0x42b28du, 0x42af80u, 0x18 }, { 0x42b2a5u, 0x42af80u, 0x18 }, { 0x42b2c7u, 0x42af80u, 0x18 }, { 0x42b349u, 0x42af80u, 0x18 },
+    { 0x42b353u, 0x42af80u, 0x28 }, { 0x42b3e1u, 0x42af80u, 0x18 }, { 0x42b40fu, 0x42af80u, 0x18 }, { 0x42b419u, 0x42af80u, 0x28 },
+    { 0x42b46au, 0x42af80u, 0x18 },
+    { 0x42b736u, 0x42b6c0u, 0x18 }, { 0x42b754u, 0x42b6c0u, 0x18 }, { 0x42b7a8u, 0x42b6c0u, 0x18 }, { 0x42b7b2u, 0x42b6c0u, 0x28 },
+    { 0x42b7c4u, 0x42b6c0u, 0x2c }, { 0x42b824u, 0x42b6c0u, 0x18 }, { 0x42b83fu, 0x42b6c0u, 0x18 }, { 0x42b8a3u, 0x42b6c0u, 0x1c },
+    { 0x42b8b6u, 0x42b6c0u, 0x38 }, { 0x42b8deu, 0x42b6c0u, 0x18 }, { 0x42b91bu, 0x42b6c0u, 0x18 }, { 0x42b959u, 0x42b6c0u, 0x18 },
+    { 0x42b971u, 0x42b6c0u, 0x18 }, { 0x42b9aeu, 0x42b6c0u, 0x18 }, { 0x42ba17u, 0x42b6c0u, 0x18 }, { 0x42ba3bu, 0x42b6c0u, 0x18 },
+    { 0x42ba6au, 0x42b6c0u, 0x18 }, { 0x42babeu, 0x42b6c0u, 0x18 }, { 0x42badau, 0x42b6c0u, 0x18 }, { 0x42bb12u, 0x42b6c0u, 0x18 },
+    { 0x42bb1cu, 0x42b6c0u, 0x28 }, { 0x42bb32u, 0x42b6c0u, 0x18 }, { 0x42bb5fu, 0x42b6c0u, 0x18 }, { 0x42bb69u, 0x42b6c0u, 0x28 },
+    { 0x42bb70u, 0x42b6c0u, 0x2c }, { 0x42bb94u, 0x42b6c0u, 0x18 }, { 0x42bb9eu, 0x42b6c0u, 0x20 }, { 0x42bbb2u, 0x42b6c0u, 0x18 },
+    { 0x42bbbcu, 0x42b6c0u, 0x20 }, { 0x42bbd1u, 0x42b6c0u, 0x18 }, { 0x42bc4du, 0x42b6c0u, 0x18 }, { 0x42bc60u, 0x42b6c0u, 0x18 },
+    { 0x42bd23u, 0x42b6c0u, 0x18 }, { 0x42bd66u, 0x42b6c0u, 0x18 }, { 0x42bd9eu, 0x42b6c0u, 0x18 }, { 0x42bda8u, 0x42b6c0u, 0x18 },
+    { 0x42bde5u, 0x42b6c0u, 0x18 }, { 0x42be04u, 0x42b6c0u, 0x18 }, { 0x42be41u, 0x42b6c0u, 0x18 }, { 0x42be7eu, 0x42b6c0u, 0x18 },
+    { 0x42be9du, 0x42b6c0u, 0x18 }, { 0x42bedau, 0x42b6c0u, 0x18 }, { 0x42bf17u, 0x42b6c0u, 0x18 }, { 0x42bf39u, 0x42b6c0u, 0x18 },
+    { 0x42bf79u, 0x42b6c0u, 0x18 }, { 0x42bfb9u, 0x42b6c0u, 0x18 }, { 0x42bfdbu, 0x42b6c0u, 0x18 }, { 0x42c01bu, 0x42b6c0u, 0x18 },
+    { 0x42c05bu, 0x42b6c0u, 0x18 }, { 0x42c07du, 0x42b6c0u, 0x18 }, { 0x42c0ceu, 0x42b6c0u, 0x18 }, { 0x42c10eu, 0x42b6c0u, 0x18 },
+    { 0x42c187u, 0x42b6c0u, 0x18 }, { 0x42c1c3u, 0x42b6c0u, 0x18 }, { 0x42c1e7u, 0x42b6c0u, 0x18 }, { 0x42c21fu, 0x42b6c0u, 0x18 },
+    { 0x42c257u, 0x42b6c0u, 0x18 }, { 0x42c29fu, 0x42b6c0u, 0x18 }, { 0x42c2dau, 0x42b6c0u, 0x18 }, { 0x42c2f4u, 0x42b6c0u, 0x18 },
+    { 0x42c32cu, 0x42b6c0u, 0x18 }, { 0x42c364u, 0x42b6c0u, 0x18 }, { 0x42c37eu, 0x42b6c0u, 0x18 }, { 0x42c3adu, 0x42b6c0u, 0x18 },
+    { 0x42c3dcu, 0x42b6c0u, 0x18 }, { 0x42c3ecu, 0x42b6c0u, 0x34 }, { 0x42c41au, 0x42b6c0u, 0x18 }, { 0x42c4bcu, 0x42b6c0u, 0x18 },
+    { 0x42c4ebu, 0x42b6c0u, 0x18 }, { 0x42c4feu, 0x42b6c0u, 0x18 }, { 0x42c570u, 0x42b6c0u, 0x18 }, { 0x42c58cu, 0x42b6c0u, 0x18 },
+    { 0x42c595u, 0x42b6c0u, 0x28 }, { 0x42c59cu, 0x42b6c0u, 0x34 }, { 0x42c5a6u, 0x42b6c0u, 0x38 }, { 0x42c5edu, 0x42b6c0u, 0x18 },
+    { 0x42c61cu, 0x42b6c0u, 0x18 }, { 0x42c653u, 0x42b6c0u, 0x18 }, { 0x42c670u, 0x42b6c0u, 0x18 }, { 0x42c687u, 0x42b6c0u, 0x18 },
+    { 0x42c6aeu, 0x42b6c0u, 0x18 }, { 0x42c6eeu, 0x42b6c0u, 0x18 }, { 0x42c71eu, 0x42b6c0u, 0x18 }, { 0x42c728u, 0x42b6c0u, 0x34 },
+    { 0x42c732u, 0x42b6c0u, 0x38 }, { 0x42c81eu, 0x42b6c0u, 0x18 },
 };
 static uint32_t b_gate_call(uint32_t site, uint32_t callee, uint32_t ecx, int n, const uint32_t *a)
 {
@@ -560,14 +619,15 @@ static uint32_t b_gate_call(uint32_t site, uint32_t callee, uint32_t ecx, int n,
 }
 static char *b_gate_buf(uint32_t fn)
 {
-    if (fn == 0x4664c0u || fn == 0x45fc30u || fn == 0x460690u || fn == 0x4612c0u || fn == 0x41b0c0u || fn == 0x430070u || fn == 0x4678c0u || fn == 0x4064a0u) return (char *)(uintptr_t)(gc_ctx((int)fn, "buf") - 0x100u);   /* sub esp,100h first */
+    if (fn == 0x4664c0u || fn == 0x45fc30u || fn == 0x460690u || fn == 0x4612c0u || fn == 0x41b0c0u || fn == 0x430070u || fn == 0x4678c0u || fn == 0x4064a0u || fn == 0x45ada0u) return (char *)(uintptr_t)(gc_ctx((int)fn, "buf") - 0x100u);   /* sub esp,100h first */
     /* batch 4: each function's locals (the lowest one the port uses) */
     uint32_t d = fn == 0x45e2e0u || fn == 0x45e1b0u ? 0x200u : fn == 0x47b5e0u ? 0x104u : fn == 0x458f20u ? 0x100u : fn == 0x40b5f0u ? 0x2cu
-               : fn == 0x46e070u ? 0x10u : fn == 0x47c1e0u ? (uint32_t)-4 : 0;   /* 0x47c1e0: its argument slot */
+               : fn == 0x46e070u ? 0x10u : fn == 0x479100u ? 0x190u : fn == 0x42c860u ? 0x68u : fn == 0x47c1e0u ? (uint32_t)-4 : 0;   /* 0x47c1e0: its argument slot */
     if (d) return (char *)(uintptr_t)(gc_ctx((int)fn, "buf") - d);
     rh_fatal("gate: no buffer for %08x", fn);
     return 0;
 }
+static float u2f(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
 static void run_gen(void *u)
 {
     hframe *f = u; hook_t *h = f->h; const uint32_t *a = f->a;
@@ -673,6 +733,40 @@ static void run_gen(void *u)
     case 0x4678c0u: prologue_tick(); r = f->eax; break;
     case 0x4064a0u: r = font_debug_menu(); break;
     case 0x430070u: r = data_stream_read((const char *)(uintptr_t)a[0], a[1]); break;
+    case 0x45fbc0u: r = tex_free_worldmap(); break;
+    case 0x45fae0u: r = tex_free_prologue(); break;
+    case 0x45fd50u: r = tex_free_ending(); break;
+    case 0x4798d0u: r = ask_reset(); break;
+    case 0x4798f0u: r = ask_open((const char *)(uintptr_t)a[0]); break;
+    case 0x479930u: r = (uint32_t)ask_tick((int32_t)a[0]); break;
+    case 0x4307b0u: menu_hand_move(u2f(a[0]), u2f(a[1])); r = f->eax; break;
+    case 0x430770u: r = (uint32_t)menu_hand_tick(); break;
+    case 0x468af0u: pause_hand_move(u2f(a[0]), u2f(a[1])); r = f->eax; break;
+    case 0x447d90u: r = evt_flags_reset(); break;
+    case 0x45ef80u: r = dev_objects_reset(); break;
+    case 0x437710u: r = map_state_reset(); break;
+    case 0x464950u: r = save_commit((int32_t)a[0]); break;
+    case 0x404330u: r = (uint32_t)model_load(f->ecx, (const char *)(uintptr_t)a[0], a[1], a[2]); break;
+    case 0x401950u: frame_free(f->ecx); r = f->eax; break;
+    case 0x401710u: mesh_free(f->ecx); r = f->eax; break;
+    case 0x430550u: r = lzw_decode((const uint8_t *)(uintptr_t)a[0], (uint8_t *)(uintptr_t)a[1], (int32_t)a[2]); break;
+    case 0x430660u: r = lzw_bits((int32_t)a[0]); break;
+    case 0x430700u: r = (uint32_t)lzw_expand((int32_t)a[0], a[1]); break;
+    case 0x4303f0u: r = A(lz_decode((const uint8_t *)(uintptr_t)a[0], (uint8_t *)(uintptr_t)a[1])); break;
+    case 0x478ee0u: r = item_stacks((int32_t)a[0]); break;
+    case 0x477030u: worldmap_door_input(); r = f->eax; break;
+    case 0x477260u: worldmap_place_input((int32_t)a[0]); r = f->eax; break;
+    case 0x477230u: r = (uint32_t)worldmap_is_open((int32_t)a[0]); break;
+    case 0x46dd40u: player_map_effects(); r = f->eax; break;
+    case 0x469990u: r = pause_rows_tick(); break;
+    case 0x469510u: equip_page_tick(); r = f->eax; break;
+    case 0x4790c0u: shuffle((int32_t *)(uintptr_t)a[0], a[1]); r = f->eax; break;
+    case 0x479100u: shop_stock(); r = f->eax; break;
+    case 0x45ada0u: r = evt_tick(); break;
+    case 0x42c860u: r = actor_move((uint8_t *)(uintptr_t)a[0], a[1], u2f(a[2])); break;
+    case 0x42af80u: actor_think((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x42a760u: r = actors_clips(); break;
+    case 0x42b6c0u: actor_die((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     default: rh_fatal("run_gen: %08x", h->va); r = 0;
     }
     gc_pop();
@@ -910,6 +1004,41 @@ static hook_t H[H_N] = {
     [H_PAUSE_TICK] = { "pause_menu_tick", 0x4687a0u, 0, pre_fs, post_gen, rep_gen },
     [H_PROLOGUE] = { "prologue_tick", 0x4678c0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_FONT_DBG] = { "font_debug_menu", 0x4064a0u, 0, pre_fs, post_gen, rep_gen },   /* only its early-out is ever reached */
+    /* batch 8 */
+    [H_TF_WM] = { "tex_free_worldmap", 0x45fbc0u, 0, NULL, NULL, rep_gen },
+    [H_TF_OP] = { "tex_free_prologue", 0x45fae0u, 0, NULL, NULL, rep_gen },
+    [H_TF_END] = { "tex_free_ending", 0x45fd50u, 0, NULL, NULL, rep_gen },
+    [H_ASK_RST] = { "ask_reset", 0x4798d0u, 0, pre_fs, post_gen, rep_gen },
+    [H_ASK_OPEN] = { "ask_open", 0x4798f0u, 0, pre_fs, post_gen, rep_gen },
+    [H_ASK_TICK] = { "ask_tick", 0x479930u, 0, pre_fs, post_gen, rep_gen },
+    [H_HAND_MOVE] = { "menu_hand_move", 0x4307b0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_HAND_TICK] = { "menu_hand_tick", 0x430770u, 0, pre_fs, post_gen, rep_gen },
+    [H_PHAND] = { "pause_hand_move", 0x468af0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_EVT_FLAGS] = { "evt_flags_reset", 0x447d90u, 0, pre_fs, post_gen, rep_gen },
+    [H_DEVOBJ] = { "dev_objects_reset", 0x45ef80u, 0, pre_fs, post_gen, rep_gen },
+    [H_MAPST] = { "map_state_reset", 0x437710u, 0, pre_fs, post_gen, rep_gen },
+    [H_SAVE_COMMIT] = { "save_commit", 0x464950u, 0, NULL, NULL, rep_gen },   /* file */
+    [H_MODEL_LOAD] = { "model_load", 0x404330u, 12, NULL, NULL, rep_gen },   /* files + device objects */
+    [H_FRAME_FREE] = { "frame_free", 0x401950u, 0, NULL, NULL, rep_gen, .noeax = 1 },
+    [H_MESH_FREE] = { "mesh_free", 0x401710u, 0, NULL, NULL, rep_gen, .noeax = 1 },
+    [H_LZW] = { "lzw_decode", 0x430550u, 0, pre_fs, post_gen, rep_gen },
+    [H_LZW_BITS] = { "lzw_bits", 0x430660u, 0, pre_fs, post_gen, rep_gen },
+    [H_LZW_EXP] = { "lzw_expand", 0x430700u, 0, pre_fs, post_gen, rep_gen },
+    [H_LZ] = { "lz_decode", 0x4303f0u, 0, pre_fs, post_gen, rep_gen },
+    [H_STACKS] = { "item_stacks", 0x478ee0u, 0, pre_fs, post_gen, rep_gen },
+    [H_WM_DOOR] = { "worldmap_door_input", 0x477030u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_WM_PLACE] = { "worldmap_place_input", 0x477260u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_WM_OPEN] = { "worldmap_is_open", 0x477230u, 0, pre_fs, post_gen, rep_gen },
+    [H_PL_FX] = { "player_map_effects", 0x46dd40u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_PROWS] = { "pause_rows_tick", 0x469990u, 0, pre_fs, post_gen, rep_gen },
+    [H_EQPAGE] = { "equip_page_tick", 0x469510u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_SHUFFLE] = { "shuffle", 0x4790c0u, 0, NULL, NULL, rep_gen, .noeax = 1 },   /* its array is on the caller's stack */
+    [H_STOCK] = { "shop_stock", 0x479100u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_EVT_TICK] = { "evt_tick", 0x45ada0u, 0, pre_fs, post_gen, rep_gen },
+    [H_ACT_MOVE] = { "actor_move", 0x42c860u, 0, pre_fs, post_gen, rep_gen },
+    [H_ACT_THINK] = { "actor_think", 0x42af80u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_CLIPS] = { "actors_clips", 0x42a760u, 0, pre_fs, post_gen, rep_gen },
+    [H_ACT_DIE] = { "actor_die", 0x42b6c0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
 };
 
 static void bind_port(void)

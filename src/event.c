@@ -1,6 +1,8 @@
 /* event.c — src/event.h */
 #include "event.h"
 #include "gate.h"
+#include "scene.h"
+#include "pacer.h"
 #include "retail_data.h"
 #include <string.h>
 
@@ -87,4 +89,153 @@ uint32_t evt_reset_45ac00(void)
     if (v > 2) s_msg_speed = v = 2;
     s_msg_rate = s_msg_rates[v];
     return (uint32_t)v;
+}
+
+RETAIL_STATIC(0x9dbe62c, int32_t, s_9dbe62c, [4]);
+RETAIL_STATIC(0x9dbe610, int32_t, s_9dbe610, );
+
+/* FUN_00447d90 */
+uint32_t evt_flags_reset(void)
+{
+    for (int i = 0; i < 4; i++) s_9dbe62c[i] = 0;
+    s_9dbe610 = 0;
+    return 0;
+}
+
+RETAIL_STATIC(0x9e0bb50, float, s_ev_w, );           /* debug row "W :" */
+RETAIL_STATIC(0x9e0bb54, float, s_ev_h, );
+RETAIL_STATIC(0x9e0bfd8, int32_t, s_log_at, [102]);  /* [0] the message shown, [1..n] the log (size: up to 0x9e0c170) */
+RETAIL_STATIC(0x9e0c170, int32_t, s_log_len, [102]); /* [0] its glyph count, [1] = the script's command index (s_9e0c174), [2..n + 1] the log's */
+RETAIL_STATIC(0x9dc3e18, const int32_t, s_ev_adv, [3480]);   /* each glyph's reveal cost (size: up to EV_CMDS) */
+RETAIL_STATIC(0x9e0c310, int32_t, s_ev_wait, );      /* ticks until the next command */
+RETAIL_STATIC(0x9e0c314, int32_t, s_ev_ticks, );
+RETAIL_STATIC(0x9e0c318, int32_t, s_9e0c318, );      /* += s_9e0c328, back to 0 past +-1024000 */
+RETAIL_STATIC(0x9e0c31c, int32_t, s_9e0c31c, );
+RETAIL_STATIC(0x9e0c320, int32_t, s_9e0c320, );
+RETAIL_STATIC(0x9e0c328, int32_t, s_9e0c328, );
+RETAIL_STATIC(0x9e0c32c, int32_t, s_9e0c32c, );
+RETAIL_STATIC(0x9e0c330, int32_t, s_9e0c330, );
+RETAIL_STATIC(0x9e0c30c, int32_t, s_9e0c30c, );
+RETAIL_STATIC(0x52a1dc, const char, s_fmt_w, [6]) = "W :%f";
+RETAIL_STATIC(0x52a1d4, const char, s_fmt_h, [6]) = "H :%f";
+RETAIL_STATIC(0x52a1c8, const char, s_fmt_time, [11]) = "TIME  :%3d";
+RETAIL_STATIC(0x52a1bc, const char, s_fmt_script, [10]) = "SCRIPT:%d";
+#define A(p) ((uint32_t)(uintptr_t)(p))
+#define SPRINTF 0x4c238fu
+#define SE 0x47b710u
+#define s_back s_9e0c16c[0]                          /* messages back in the log; -1: not reading it */
+#define s_reveal s_9e0bb3c[0]                        /* the message's reveal ticks, 2048: all of it */
+#define s_revealed s_9e0bb3c[1]                      /* ticks since it is all shown */
+
+static void dbg_float(uint32_t site, const char *fmt, float v, int row)
+{
+    char *b = g_gate.buf(0x45ada0u);
+    double d = v;
+    uint32_t w[2]; memcpy(w, &d, 8);
+    gc4(site, SPRINTF, A(b), A(fmt), w[0], w[1]);
+    dbg_text_put(20, row, b);
+}
+
+static void chr_tick(uint8_t *c)
+{
+#define F(o) (*(float *)(void *)(c + (o)))
+#define I(o) (*(int32_t *)(void *)(c + (o)))
+    if (I(0x2c) == 0) return;
+    for (uint32_t o = 0; o != 8; o += 4) {   /* +4 x, +8 y: step +0x14 / +0x18 towards +0xc / +0x10 */
+        if ((long double)F(0x14 + o) - 1.0f + F(0xc + o) < F(4 + o)) F(4 + o) = (float)((long double)F(4 + o) - F(0x14 + o));
+        if ((long double)F(0xc + o) - ((long double)F(0x14 + o) - 1.0f) > F(4 + o)) F(4 + o) = (float)((long double)F(4 + o) + F(0x14 + o));
+    }
+    if (I(0x34) == 1) F(0) = (float)((long double)F(0) + 1.0f);
+    if (I(0x28) > 0) {
+        I(0x28)--;
+        for (uint32_t o = 0x10; o != 0; ) { o -= 4; F(0x3c + o) = (float)((long double)F(0x4c + o) + F(0x3c + o)); }
+    }
+#undef F
+#undef I
+}
+
+static void evt_advance(int32_t n)
+{
+    int32_t pan = s_9e0c318, t40 = s_52a1e4, fx = s_9e0c33c, t = s_reveal;
+    for (int32_t k = n; k != 0; k--) {
+        pan += s_9e0c328;
+        if (pan <= -1024000 || pan >= 1024000) pan = 0;
+        if (s_9e0c31c != 0) s_9e0c320++;
+        if (t > 0) {
+            s_reveal = ++t;
+            if (((g_pad[1].edge | g_pad[0].edge) & 0x10) || t > 2048) s_reveal = t = 2048;
+        }
+        int32_t sum = 0;
+        for (int32_t i = 0; i != s_log_len[0]; i++) sum += s_ev_adv[i];
+        if ((long double)sum < (long double)s_msg_rate * s_reveal) {
+            if (s_revealed == 0) s_revealed = 1;
+        }
+        if (s_revealed > 0) s_revealed++;
+        if (s_9e0c32c > 0) s_9e0c32c--;
+        if (s_9e0c330 > 0) s_9e0c330--;
+        for (int i = 0; i < 10; i++) chr_tick((uint8_t *)s_ev_chr[i]);
+        if (fx != 0 && ++s_9e0bb68 > s_9e0c344) {
+            s_9e0bb68 = s_9e0c344;
+            if (fx == 2 || fx == 4) fx = 0;
+        }
+        if (t40 >= 0 && ++t40 > 40) t40 = 40;
+    }
+    s_9e0c33c = fx; s_52a1e4 = t40; s_9e0c318 = pan;
+    s_ev_ticks += n;
+    for (int32_t k = n; k != 0; k--) if (s_ev_wait > 0) s_ev_wait--;
+}
+
+/* FUN_0045ada0 */
+uint32_t evt_tick(void)
+{
+    if (s_ev_bad != 0) return 1;
+    uint16_t h = g_pad[1].held | g_pad[0].held;
+    int32_t n = h & 0x20 ? 2 : h & 0x40 ? 8 : 1;
+    dbg_float(0x45ae09, s_fmt_w, s_ev_w, 0);
+    dbg_float(0x45ae32, s_fmt_h, s_ev_h, 1);
+    if (s_log_len[0] != 0) {
+        int moved = 0;
+        if (g_pad[0].rpt & 4) {
+            if (s_back == -1) {
+                if (s_log_at[0] >= 0) { s_back = 1; gc1(0x45ae81, SE, 326); }
+            } else s_back++;
+            if (s_back > s_9e0bfd0[0] - 1) s_back = s_9e0bfd0[0] - 1;
+            else moved = 1;
+        } else if (g_pad[0].rpt & 8) {
+            if (--s_back < 0) s_back = 0;
+            else moved = 1;
+        }
+        if (moved) { gc1(0x45aeca, SE, 326); s_9e0c30c = 2; }
+    }
+    if (s_back != -1) {
+        int32_t c = s_9e0bfd0[0], m = c - s_back;
+        s_reveal = 2048;
+        int32_t at = s_log_at[m];
+        s_log_len[0] = s_log_len[m + 1];
+        s_log_at[0] = at;
+        if (g_pad[0].edge & 0x10) {
+            at = s_log_at[c];
+            int32_t len = s_log_len[c + 1];
+            s_back = -1; s_9e0c30c = 2;
+            s_log_at[0] = at; s_log_len[0] = len;
+        }
+    } else {
+        evt_advance(n);
+        if (s_ev_wait > 0) return 0;
+        for (;;) {
+            const uint32_t *r = (const uint32_t *)(uintptr_t)s_ev_pc + 3 * s_log_len[1];
+            if (r[0] == 0) break;
+            uint32_t v = gc2(0x45b1d8, r[0], r[1], r[2]);
+            if (v == 0) break;
+            if (v == 3) return 1;
+            s_log_len[1]++;
+            if (v == 2) break;
+        }
+    }
+    char *b = g_gate.buf(0x45ada0u);
+    gc3(0x45b213, SPRINTF, A(b), A(s_fmt_time), (uint32_t)s_ev_wait);
+    dbg_text_put(0, 20, b);
+    gc3(0x45b237, SPRINTF, A(b), A(s_fmt_script), (uint32_t)s_log_len[1]);
+    dbg_text_put(0, 21, b);
+    return 0;
 }

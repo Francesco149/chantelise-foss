@@ -12,7 +12,11 @@ mkdir -p "$B"
 exec 9>"$B/.build.lock"; flock 9
 python3 "$H/gen_dev.py" "$H/rh_dev.c" > "$B/rh_dev_gen.h.tmp" && mv "$B/rh_dev_gen.h.tmp" "$B/rh_dev_gen.h"
 S=$ROOT/src
-PORT_CFLAGS=(-std=gnu11 -O2 -march=i686 -mfpmath=387 -Wall -Wextra -Wno-unused-parameter -DCHF_RHOST -I"$S")
+# -fno-strict-aliasing: port code reads one retail field as int and as float (2026-12-17: gcc moved a float load over the int 0 stored there).
+# -ffloat-store: a stored float is read back rounded (by default gcc went on with the unrounded st0; retail reloads). Not
+# -fexcess-precision=standard: it keeps float LITERALS unrounded too (0.98f became 0.98L: 26 of 29 scenarios split).
+# A value retail keeps in st0 past an `fst` is a long double in the port.
+PORT_CFLAGS=(-std=gnu11 -O2 -fno-strict-aliasing -ffloat-store -march=i686 -mfpmath=387 -Wall -Wextra -Wno-unused-parameter -DCHF_RHOST -I"$S")
 mkdir -p "$B/port"
 PORT_OBJS=()
 for c in "$S"/*.c; do

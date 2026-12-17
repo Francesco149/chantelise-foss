@@ -2,6 +2,8 @@
 #include "xfile.h"
 #include "gate.h"
 #include "com.h"
+#include "retail_data.h"
+#include <string.h>
 
 #define U32(a) (*(uint32_t *)(uintptr_t)(a))
 #define U8(a) (*(uint8_t *)(uintptr_t)(a))
@@ -66,4 +68,67 @@ uint32_t tree_free(uint32_t t)
         gc1(0x402783, OP_DELETE, root);
     }
     return gc1(0x40278e, OP_DELETE, U32(t));
+}
+
+static void del_field(uint32_t site, uint32_t at)
+{
+    uint32_t p = U32(at);
+    if (p != 0) { gc1(site, OP_DELETE, p); U32(at) = 0; }
+}
+static void release_field(uint32_t at)
+{
+    uint32_t o = U32(at);
+    if (o != 0) { com_release((void *)(uintptr_t)o); U32(at) = 0; }
+}
+
+/* FUN_00401710 */
+void mesh_free(uint32_t m)
+{
+    del_field(0x40171e, m + 4);
+    if (U32(m + 8) != 0)
+        for (uint32_t i = 0; i < U32(m + 0x10); i++) release_field(U32(m + 8) + 4 * i);
+    del_field(0x401761, m + 8);
+    release_field(m); release_field(m + 0x20); release_field(m + 0x2c); release_field(m + 0x30); release_field(m + 0x44);
+    del_field(0x4017c2, m + 0x28); del_field(0x4017d5, m + 0x24); del_field(0x4017e8, m + 0x1c); del_field(0x4017fb, m + 0x38);
+    uint32_t next = U32(m + 0x18);
+    if (next != 0) {
+        gct0(0x40180f, 0x401710u, next);
+        gc1(0x401815, OP_DELETE, next);
+    }
+}
+
+/* FUN_00401950 */
+void frame_free(uint32_t f)
+{
+    del_field(0x401961, f + 0x13c);
+    uint32_t p = U32(f);
+    if (p != 0) { gct0(0x401978, 0x401710u, p); gc1(0x40197e, OP_DELETE, p); }
+    p = U32(f + 0x134);
+    if (p != 0) { gct0(0x401992, 0x401950u, p); gc1(0x401998, OP_DELETE, p); }
+    p = U32(f + 0x130);
+    if (p != 0) { gct0(0x4019ac, 0x401950u, p); gc1(0x4019b2, OP_DELETE, p); }
+    del_field(0x4019c6, f + 0x108); del_field(0x4019df, f + 0x110); del_field(0x4019f8, f + 0x118); del_field(0x401a11, f + 0x120);
+}
+
+RETAIL_STATIC(0x539c28, char, s_model_dir, [257]);
+
+/* FUN_00404330 */
+int32_t model_load(uint32_t m, const char *path, uint32_t a, uint32_t b)
+{
+    U32(m + 0x2ec) = b;
+    gct0(0x404340, 0x4040a0u, m);
+    strcpy((char *)(uintptr_t)(m + 4), path);
+    int i = 0;
+    for (; i != 256; i++) {
+        s_model_dir[i] = path[i];
+        if (path[i] == '.') break;
+    }
+    for (; i != 0; i--)
+        if (s_model_dir[i] == '/') { s_model_dir[i + 1] = 0; break; }
+    uint32_t dev = U32(m + 0x108);
+    U32(m + 0x2e8) = a;
+    int32_t r = (int32_t)gct1(0x4043ba, 0x402820u, m, dev);
+    if (r < 0) return r;
+    r = (int32_t)gct1(0x4043cc, 0x404480u, m, U32(m + 0x108));
+    return r < 0 ? r : 0;
 }

@@ -83,3 +83,15 @@ uint32_t file_size(uint32_t stream)
     gc3(0x42fd5d, 0x4c2563u, stream, 0, 0);
     return n;
 }
+
+RETAIL_STATIC(0x52bd9c, const char, s_wb, [3]) = "wb";
+
+/* FUN_00464950 */
+uint32_t save_commit(int32_t slot)
+{
+    if (slot != -1) memcpy(&s_save_file[slot * SLOT_DW], &s_save_live[slot * SLOT_DW], SLOT_DW * 4);
+    uint32_t f = gc2(0x46498d, 0x4c2341u, A(s_save_dat), A(s_wb));
+    if (f == 0) return 0;
+    gc4(0x4649a8, 0x4c29a9u, A(s_save_file), 1, SAVE_DW * 4, f);
+    return gc1(0x4649ae, 0x4c216fu, f);
+}

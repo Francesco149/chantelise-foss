@@ -32,9 +32,11 @@ static inline uint32_t gc5(uint32_t site, uint32_t callee, uint32_t a0, uint32_t
     uint32_t a[5] = { a0, a1, a2, a3, a4 };
     return g_gate.call(site, callee, 0, 5, a);
 }
+static inline uint32_t gcn(uint32_t site, uint32_t callee, int n, const uint32_t *a) { return g_gate.call(site, callee, 0, n, a); }
 static inline uint32_t gct3(uint32_t site, uint32_t callee, uint32_t ecx, uint32_t a0, uint32_t a1, uint32_t a2)
 {
     uint32_t a[3] = { a0, a1, a2 };
     return g_gate.call(site, callee, ecx, 3, a);
 }
+static inline uint32_t gct1(uint32_t site, uint32_t callee, uint32_t ecx, uint32_t a0) { return g_gate.call(site, callee, ecx, 1, &a0); }
 static inline uint32_t gct0(uint32_t site, uint32_t callee, uint32_t ecx) { return g_gate.call(site, callee, ecx, 0, 0); }   /* thiscall, no args */

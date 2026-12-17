@@ -845,7 +845,8 @@ VERIFY_HOOKS = {"rand": 1, "rand01": 1, "step": 600, "pace_acc": 1, "pace_mark":
                 "tex_link": 100, "movie_poll": 600, "pause_begin": 1, "pause_release": 1,
                 "boss_end_8": 50, "boss_end_47": 50, "boss_end_15": 50, "boss_end_38": 50, "boss_end_23": 50, "boss_end_31": 50, "cam_shake": 50, "flash": 1, "bubble_set_750": 600, "bubble_set_730": 1, "map_by_kind": 1, "se_request": 10, "se_request2": 10, "map_warp": 1, "bubble_close": 1, "stones_back": 1,
                 "actors_tick": 600, "player_tail": 600, "anim_set": 20, "anim_step": 100, "bubble_open": 1, "map_tables_reset": 1, "map_tables_reset2": 1, "shop_list_refresh": 1, "pause_menu_init": 1, "staff_roll_tick": 20,
-                "worldmap_init": 1, "worldmap_tick": 60, "pause_menu_tick": 60, "prologue_tick": 20, "font_debug_menu": 600}
+                "worldmap_init": 1, "worldmap_tick": 60, "pause_menu_tick": 60, "prologue_tick": 20, "font_debug_menu": 600,
+                "ask_reset": 1, "ask_open": 1, "ask_tick": 20, "menu_hand_move": 1, "menu_hand_tick": 60, "pause_hand_move": 1, "evt_flags_reset": 1, "dev_objects_reset": 1, "map_state_reset": 1, "lzw_decode": 1, "lzw_bits": 5000, "lzw_expand": 5000, "lz_decode": 50, "item_stacks": 1, "worldmap_door_input": 10, "worldmap_place_input": 60, "worldmap_is_open": 10, "player_map_effects": 600, "pause_rows_tick": 60, "equip_page_tick": 60, "shop_stock": 1, "evt_tick": 60, "actor_move": 3000, "actor_think": 3000, "actors_clips": 600, "actor_die": 10}
 HYBRID_HOOKS = ["rand", "rand01", "step", "pacer", "pace_acc", "pace_mark", "load_meter", "dbg_text_put", "scene", "audio", "loader_scene", "loader_event", "loader_map",
                 "fade_tick", "fade_done", "fade_close", "fade_open", "scene_busy", "scene_timers", "load_start", "field_tick", "bubble_tick",
                 "evt_447490", "tex_free8", "font_stats", "title_bgm",
@@ -855,7 +856,8 @@ HYBRID_HOOKS = ["rand", "rand01", "step", "pacer", "pace_acc", "pace_mark", "loa
                 "model_free", "model_release_meshes", "model_free_tree", "frame_release_meshes", "menu_hand_set", "menu_reset", "tex_free_one", "evt_open", "evt_reset", "model_rec_free", "save_load", "save_validate", "save_slot_fresh", "file_size", "font_make", "font_menu", "font_message", "equip_update", "item_bonus", "read_asset", "tex_link", "tex_free12", "bgm_play", "movie_poll", "pause_request", "pause_begin", "pause_release",
                 "boss_end_8", "boss_end_47", "boss_end_15", "boss_end_38", "boss_end_23", "boss_end_31", "cam_shake", "flash", "bubble_set_750", "bubble_set_730", "map_by_kind", "se_request", "se_request2", "se_play", "map_warp", "bubble_close", "stones_back", "field_unload",
                 "actors_tick", "player_tail", "anim_set", "anim_step", "bubble_open", "font_create", "tree_free", "map_tables_reset", "map_tables_reset2", "shop_list_refresh", "pause_menu_init", "field_load", "staff_roll_tick", "data_stream_read",
-                "worldmap_init", "worldmap_tick", "pause_menu_tick", "prologue_tick", "font_debug_menu"]
+                "worldmap_init", "worldmap_tick", "pause_menu_tick", "prologue_tick", "font_debug_menu",
+                "tex_free_worldmap", "tex_free_prologue", "tex_free_ending", "ask_reset", "ask_open", "ask_tick", "menu_hand_move", "menu_hand_tick", "pause_hand_move", "evt_flags_reset", "dev_objects_reset", "map_state_reset", "save_commit", "model_load", "frame_free", "mesh_free", "lzw_decode", "lzw_bits", "lzw_expand", "lz_decode", "item_stacks", "worldmap_door_input", "worldmap_place_input", "worldmap_is_open", "player_map_effects", "pause_rows_tick", "equip_page_tick", "shuffle", "shop_stock", "evt_tick", "actor_move", "actor_think", "actors_clips", "actor_die"]
 
 
 def hook_results(logs):

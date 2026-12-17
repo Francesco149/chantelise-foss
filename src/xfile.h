@@ -8,3 +8,7 @@ uint32_t model_release_meshes(uint32_t model);   /* FUN_00405550 (ecx): 0x4055c0
 uint32_t model_free_tree(uint32_t model);     /* FUN_00405570 (ecx): 0x402770 + delete on +0x204 (then 0), delete the aligned block +0x2e4; → 0 */
 uint32_t frame_release_meshes(uint32_t frame);   /* FUN_004055c0 (ecx): per mesh with +0x20 set: Release +0, +0x48 = 4; child, then siblings; → 0 */
 uint32_t tree_free(uint32_t tree);            /* FUN_00402770 (ecx): the root frame (+4) and +0 deleted, not the tree itself */
+void mesh_free(uint32_t mesh);                /* FUN_00401710 (ecx): its arrays, textures and device objects, then the next mesh (+0x18) */
+void frame_free(uint32_t frame);              /* FUN_00401950 (ecx): its keys and mesh, the child (+0x134) and sibling (+0x130) frames */
+int32_t model_load(uint32_t model, const char *path, uint32_t a, uint32_t b);   /* FUN_00404330 (ecx; recet lead model_render_loader_state):
+                                               * path -> model +4, its directory -> 0x539c28 (the textures' prefix); -> 0, < 0 failed */

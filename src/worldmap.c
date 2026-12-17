@@ -151,3 +151,62 @@ uint32_t worldmap_tick(void)
     s_wm_t = (float)((long double)s_wm_t + 1.0f);
     return r;
 }
+
+RETAIL_STATIC(0x9b27298, int32_t, s_9b27298, );
+RETAIL_STATIC(0x52d434, const int32_t, s_grid, [2 * 15]);   /* two 3 x 5 grids of places, -1: none (the second one's last two overlap s_place's unused head) */
+
+/* FUN_00477030 */
+void worldmap_door_input(void)
+{
+    const uint8_t *s = (const uint8_t *)&g_save_slot_dw[(uint32_t)g_slot * 4267u];
+    int32_t p = s_wm_place, n = 2, all = s_place[34 * p + 35];
+    for (int32_t i = 0; i != all - 1; i++)
+        if (s[0x379f] != 0 || s[0x3a70 + s_place[34 * p + 4 + 4 * i]] != 0) n++;
+    if (n > all) n = all;
+    float x = 224.0f, dy = 0.0f;
+    if (g_scene == 11 || s_9b27298 != 0) { x = 112.0f; dy = -32.0f; n--; }
+    if (p == 8 || n <= 1) return;
+    if (g_pad[0].rpt & 4) s_wm_door = (s_wm_door + n - 1) % n;
+    else if (g_pad[0].rpt & 8) s_wm_door = (s_wm_door + n + 1) % n;
+    else return;
+    gc2(0x477160, HAND_MOVE, fbits(x), fbits((float)((long double)(32 * s_wm_door) + dy + 136.0f)));
+    gc1(0x47716a, SE, 326);
+}
+
+/* FUN_00477230 */
+int32_t worldmap_is_open(int32_t place)
+{
+    for (int32_t i = 0; i != s_open_n; i++) if (s_open[i] == place) return 1;
+    return 0;
+}
+
+/* FUN_00477260: from the current place in the pad's direction; left / right that finds nothing tries the next row down */
+void worldmap_place_input(int32_t alt)
+{
+    uint16_t r = g_pad[0].rpt;
+    int32_t dx = 0, dy = 0;
+    if (r & 2) dx = -1;
+    else if (r & 1) dx = 1;
+    else if (r & 4) dy = -1;
+    else if (r & 8) dy = 1;
+    else return;
+    const int32_t *g = &s_grid[15 * alt];
+    int32_t at = 0;
+    while (g[at] != s_wm_place) if (++at == 15) return;
+    int32_t c0 = at % 3, r0 = at / 3, c = c0, w = r0;
+    for (int pass = 0; ; pass++) {
+        for (int k = 0; k != 5; k++) {
+            c = (dx + c + 3) % 3;
+            w = (dy + w + 5) % 5;
+            int32_t id = g[3 * w + c];
+            if (id == -1 || gc1(0x47733b, 0x477230u, (uint32_t)id) == 0) continue;
+            if ((c0 == c && r0 == w) || id == g[at]) continue;
+            s_wm_place = id;
+            hand(0x4773b9, HAND_MOVE, id, alt != 0 ? 0.7f : 1.0f);
+            gc1(0x4773c3, SE, 326);
+            return;
+        }
+        if (pass != 0 || dx == 0) return;
+        c = c0; w = (r0 + 6) % 5;
+    }
+}

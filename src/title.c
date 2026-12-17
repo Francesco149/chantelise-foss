@@ -119,3 +119,82 @@ void prologue_tick(void)
     gc3(0x467bb8, 0x4c238fu, A(b), A(s_fmt_op), (uint32_t)s_op_t);
     dbg_text_put(10, 20, b);
 }
+
+RETAIL_STATIC(0x9ab1f0c, float, s_hand_f, [7]);    /* s_hand: [0] x [1] y, [3] dx [4] dy a tick, [6] ticks left (int) */
+RETAIL_STATIC(0x9ab1f24, int32_t, s_hand_t, );
+
+/* FUN_004307b0: there in 6 ticks */
+void menu_hand_move(float x, float y)
+{
+    s_hand_t = 6;
+    s_hand_f[3] = (float)(((long double)x - s_hand_f[0]) * 0.16666667f);
+    s_hand_f[4] = (float)(((long double)y - s_hand_f[1]) * 0.16666667f);
+}
+
+/* FUN_00430770 */
+int32_t menu_hand_tick(void)
+{
+    int32_t t = s_hand_t;
+    if (t <= 0) return t;
+    s_hand_t = --t;
+    s_hand_f[0] = (float)((long double)s_hand_f[3] + s_hand_f[0]);
+    s_hand_f[1] = (float)((long double)s_hand_f[4] + s_hand_f[1]);
+    return t;
+}
+
+RETAIL_STATIC(0x9e8bb68, int32_t, s_ask_t, );          /* the yes / no prompt: 0 closed, opens to 8 */
+RETAIL_STATIC(0x9e88de4, int32_t, s_ask_no, );         /* 1: the hand on "no" */
+RETAIL_STATIC(0x9e88ddc, int32_t, s_ask_close, );
+RETAIL_STATIC(0x9e8bb6c, char, s_ask_text, [256]);     /* (size: not RE'd) */
+RETAIL_STATIC(0x4df5c8, const char, s_fmt_s, [3]) = "%s";
+
+/* FUN_004798d0 */
+uint32_t ask_reset(void)
+{
+    s_ask_t = 0; s_ask_no = 0; s_ask_close = 0;
+    return 0;
+}
+
+/* FUN_004798f0 */
+uint32_t ask_open(const char *text)
+{
+    gc3(0x4798ff, 0x4c238fu, A(s_ask_text), A(s_fmt_s), A(text));
+    s_ask_t = 1; s_ask_no = 0; s_ask_close = 0;
+    return gc2(0x479924, 0x430740u, 0x43340000u, 0x43780000u);   /* (180, 248) */
+}
+
+/* FUN_00479930 */
+int32_t ask_tick(int32_t hide)
+{
+    if (s_ask_t <= 0) return 0;
+    if (s_ask_close != 0) {
+        if (--s_ask_t == 0) {
+            s_ask_close = 0;
+            if (hide != 0) gc2(0x479970, 0x430740u, 0, 0xc2800000u);   /* (0, -64) */
+        }
+        return -1;
+    }
+    if (++s_ask_t <= 8) return -1;
+    uint16_t e = g_pad[0].edge;
+    s_ask_t = 8;
+    if (e & 0x20) {
+        s_ask_close = 1;
+        gc1(0x4799ad, 0x47b710u, 317);
+        return 2;
+    }
+    if (e & 0x10) {
+        int32_t no = s_ask_no;
+        s_ask_close = 1;
+        if (no != 0) { gc1(0x4799ad, 0x47b710u, 317); return 2; }
+        gc1(0x4799d7, 0x47b710u, 323);
+        return 1;
+    }
+    if (g_pad[0].rpt & 3) {
+        gc1(0x4799f3, 0x47b710u, 326);
+        s_ask_no ^= 1;
+        float x = (float)((long double)(124 * s_ask_no) + 180.0f);
+        uint32_t xb; __builtin_memcpy(&xb, &x, 4);
+        gc2(0x479a29, 0x4307b0u, xb, 0x43780000u);
+    }
+    return -1;
+}
