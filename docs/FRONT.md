@@ -120,6 +120,10 @@ pass `--wine-timeout 14400`, or `--extra=--hook-after 181000` for those five. Ba
 mesh structs), AIs by coverage `0x41e840` `0x426a50` `0x41cc80` `0x425fb0` `0x41f650` `0x426450` `0x427600` `0x425da0` `0x41c470` `0x41ec20`; then the model loader
 `0x4040a0` `0x402820` and the shared `0x4426c0` (shots), `0x443b50` (effects).
 
+**Standalone loop batch 10** (2026-12-19): 12 fns (the wall rays, ten AIs by coverage); hybrid 29/29, shadow 0 divergences on the legs run so far (the rest
+pending) → `PROGRESS.md`. Run `python3 tools/rhost/check_gates.py` before a corpus gate. Batches 11 .. 13 (shots, effects, actor spawn, 15 more AIs, the golem,
+the model loader) are drafted in `$CHF_EPHE/drafts/2026-12-19/` (installers `apply_b1N.py`) and not yet gated in full.
+
 ★ **Next: the standalone port loop** (plan "Then the loop"): port down `$CHF_EPHE/standalone/worklist.tsv` (whole corpus 2026-12-08:
 1,148 retail fns reached, 666 game code; frontier 7 before batch 1: `0x47b790` `0x459170` `0x45a180` `start` + 3 loader thread entries; batch 1 took 5 of them),
 re-survey after each batch. Spine first: CRT `start` 0x4c2ec9 → `WinMain` 0x4662a0 (message loop: rhost's tick hook moves onto the

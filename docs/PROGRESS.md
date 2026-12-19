@@ -496,3 +496,14 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
   ai_427190 1,906, ai_427130 911, scene_freeze 896, kill_401540 75, kill_4011a0 6.
 - **Not verified:** `0x45c170` (`windowset:`, in no scenario); `evt_parse`, `model_render_state`, `model_projection` are replace only.
 - Re-survey: 1,005 retail fns reached (504,671 bytes; game code 506, was 550), **frontier 71** (was 106).
+
+## 2026-12-19 — standalone loop, batch 10: the wall rays, ten enemy AIs
+- Ported (12 retail fns; per-row list: `tools/rhost/README.md` "batch 10"): the two wall rays (`src/ground.c`) and the AIs of 22 actor kinds (`src/ai.c`);
+  quirks 15, 16.
+- Evidence (wine headless): `replace: corpus --check --hybrid 29/29 PASS` (wall_ray 109,274,732 calls, wall_ray_tiled 21,987,013, the ten AIs 4,099,710).
+  `rhost shadow`, 0 divergences so far: 8 legs complete (intro-event x3, leg-01 .. leg-04): wall_ray 92,553 compares, wall_ray_tiled 107,755, ai_426a50 1,071,
+  ai_41c470 1,011, ai_425da0 888, ai_41e840 782, ai_41f650 70, ai_427600 19; leg-18 on a build that differed only in how sound calls are gated:
+  ai_425fb0 42, ai_41cc80 24, ai_426450 8, ai_41ec20 7.
+- **Pending:** the shadow on the other legs (those last four AIs are compared thinly until then); no re-survey yet.
+- Tools: `check_gates.py` (gate offsets against the disassembly, in seconds), `tools/job stop`, a stopped corpus takes its wine runs along, `corpus -j N` is
+  honoured, two `rhost.py` can stage one new binary at once (they raced on a shared temporary name).

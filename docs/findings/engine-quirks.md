@@ -43,3 +43,7 @@ or `[chantelise]` (differs / Chantelise-only). Port notes, test counts and stubs
     but looks at the answer only after the 1st, 4th and 5th try: the 2nd and 3rd are computed and dropped. Recettear: not checked.
 14. `[chantelise]` The enemies' turn-to-player step `FUN_0041bbd0` snaps to the player's direction when the angle is within one step, and also when it
     is more than pi - step off: an enemy facing exactly away turns round at once. Recettear: not checked.
+15. `[chantelise]` The wall ray `FUN_0042f110` fills all four plane fields of its hit record (+0x30..+0x3c) with the plane's **x**; the ground query
+   `FUN_0042ebd0` copies x, y, z, d there. Recettear: not checked.
+16. `[chantelise]` The second wall ray `FUN_0042f5d0` (camera, markers) returns the nearest hit's distance but leaves in `0x5e1440` the normal of the
+   **last** triangle crossed in mesh order, not the nearest one's. Recettear (lead `0x432e50`): not checked.
