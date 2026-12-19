@@ -87,6 +87,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "effectpass.h"
 #include "posing.h"
 #include "skinning.h"
+#include "fieldcam.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -135,7 +136,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
-       H_M_PART_POSE, H_M_MESH_SHOW, H_M_MESH_PLAIN, H_M_MESH_SKINNED, H_M_MODEL_POSE, H_M_MODEL_PLACE, H_M_MODEL_SHOW, H_M_PARTS_SHOW, H_M_FRAME_MATRICES, H_M_FRAME_CLEARED, H_M_POSE_ACTOR,
+       H_M_CAMERA_TICK, H_M_PART_POSE, H_M_MESH_SHOW, H_M_MESH_PLAIN, H_M_MESH_SKINNED, H_M_MODEL_POSE, H_M_MODEL_PLACE, H_M_MODEL_SHOW, H_M_PARTS_SHOW, H_M_FRAME_MATRICES, H_M_FRAME_CLEARED, H_M_POSE_ACTOR,
     H_M_DROPS_DRAW, H_M_BOUND_RESET, H_M_BOUND_TEXTURE, H_M_ACTORS_DRAW, H_M_SHADOWS_DRAW, H_M_QUAD_SHADE, H_M_WATER_DRAW, H_M_SUN_DRAW, H_M_FLARE_DRAW, H_M_VIEW_KEPT, H_M_VIEW_SET, H_M_ON_SCREEN, H_M_PROJECTED, H_M_VIEW_SCALE,
     H_M_ACTOR_MODEL_DRAW, H_M_IN_SIGHT, H_M_SHEET_DRAW, H_M_PARTY_DRAW, H_M_OBJECTS_DRAW, H_M_FIELD_DRAW, H_M_WALKERS_DRAW_0, H_M_WALKERS_DRAW_1, H_M_LIGHT_SET, H_M_LIGHT_AGAIN, H_M_MAP_DRAW, H_M_MAP_DRAW_CLEAR, H_M_MAP_BLEND, H_M_MAP_STATES, H_M_MAP_MATERIAL, H_M_MESH_DRAW, H_M_SORT_PAIRS, H_M_FLAT_ACTORS_DRAW, H_M_MAP_PARTS,
     H_M_SHOP_TICK, H_M_SHOP_RESTOCK, H_M_SHOP_SAY, H_M_ITEM_ROOM, H_M_SHOP_DRAW, H_M_PROLOGUE_DRAW, H_M_TITLE_SCREEN_DRAW, H_M_MAP_LIST_DRAW, H_M_EQUIP_BOX_DRAW, H_M_MAP_TELLER_TICK, H_M_ITEM_PAGE_DRAW, H_M_EQUIP_PAGE_DRAW, H_M_MAGIC_PAGE_DRAW, H_M_OPTIONS_PAGE_DRAW, H_M_FISH_PAGE_DRAW,
@@ -741,6 +742,11 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 58 */
+    { 0x43eb34u, 0x43e790u, 0x290 }, { 0x43ed67u, 0x43e790u, 0x290 }, { 0x43ed9bu, 0x43e790u, 0x290 }, { 0x43edd0u, 0x43e790u, 0x290 },
+    { 0x43edffu, 0x43e790u, 0x290 }, { 0x43eea8u, 0x43e790u, 0x290 }, { 0x43ef5eu, 0x43e790u, 0x290 }, { 0x43ef72u, 0x43e790u, 0x290 },
+    { 0x43f03fu, 0x43e790u, 0x290 }, { 0x43f089u, 0x43e790u, 0x294 }, { 0x43f09du, 0x43e790u, 0x294 }, { 0x43f0b7u, 0x43e790u, 0x294 },
+    { 0x43f147u, 0x43e790u, 0x290 }, { 0x43f236u, 0x43e790u, 0x290 },
     /* batch 57 */
     { 0x401d97u, 0x401a30u, 0x108 }, { 0x401db4u, 0x401a30u, 0x108 }, { 0x401ec9u, 0x401a30u, 0x108 }, { 0x401f0cu, 0x401a30u, 0x108 },
     { 0x401f1eu, 0x401a30u, 0x108 }, { 0x401f3bu, 0x401a30u, 0x108 }, { 0x4020e0u, 0x401a30u, 0x108 }, { 0x4020fdu, 0x401a30u, 0x108 },
@@ -1458,6 +1464,7 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x43e790u: r = f->eax; camera_tick(); break;
     case 0x401a30u: r = f->eax; part_pose(f->ecx, u2f(a[0]), u2f(a[1]), u2f(a[2])); break;
     case 0x405160u: r = mesh_show(f->ecx, a[0]); break;
     case 0x404720u: r = mesh_plain(f->ecx, a[0]); break;
@@ -2124,6 +2131,7 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_CAMERA_TICK] = { "camera_tick", 0x43e790u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_PART_POSE] = { "part_pose", 0x401a30u, 12, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_MESH_SHOW] = { "mesh_show", 0x405160u, 4, pre_fs, post_gen, rep_gen },
     [H_M_MESH_PLAIN] = { "mesh_plain", 0x404720u, 4, pre_fs, post_gen, rep_gen },
