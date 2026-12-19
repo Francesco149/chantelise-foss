@@ -1,0 +1,11 @@
+# rhost flat trace (rd movie: prologue-cleared, authored with rd from save:f110433238e75ecb): frame-absolute from boot; replays deterministically in rhost
+{"savefile": "save:f110433238e75ecb"}
+{"frame": 1, "buttons": "0x0000"}
+{"frame": 151, "buttons": "0x0010"}
+{"frame": 152, "buttons": "0x0000"}
+{"frame": 192, "buttons": "0x0008"}
+{"frame": 193, "buttons": "0x0000"}
+{"frame": 201, "buttons": "0x0010"}
+{"frame": 202, "buttons": "0x0000"}
+{"frame": 8682, "buttons": "0x0000"}
+{"frame": 8682, "buttons": "0x0000"}
