@@ -67,6 +67,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "quads.h"
 #include "text.h"
 #include "screens.h"
+#include "shops.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -115,6 +116,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_WINDOW_FRAME, H_M_EXCHANGE_DRAW, H_M_MAP_TELLER_DRAW,
        H_M_FADE_OVER_DRAW, H_M_COUNTER_DRAW, H_M_WORLDMAP_DRAW, H_M_MENU_PAGE_2, H_M_MENU_PAGE_3, H_M_SCREEN_RELEASE,
        H_M_TEXT_DRAW, H_M_TEXT_SHOWN,
        H_M_QUAD_ADD, H_M_QUAD_ADD_MIRRORED, H_M_QUAD_ADD_PIXELS, H_M_QUAD_TURNED, H_M_TEXT_CENTRED, H_M_TEXT_REVEALED, H_M_WIDE_TEXTURE, H_M_SMALL_TEXTURE,
@@ -715,6 +717,18 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 36 */
+    { 0x46b693u, 0x46b690u, 0x34 }, { 0x46b760u, 0x46b690u, 0x34 }, { 0x46b7beu, 0x46b690u, 0x44 }, { 0x46b81cu, 0x46b690u, 0x54 },
+    { 0x46b87au, 0x46b690u, 0x64 }, { 0x46b8d6u, 0x46b690u, 0x34 }, { 0x46b92cu, 0x46b690u, 0x44 }, { 0x46b98au, 0x46b690u, 0x54 },
+    { 0x46b9e0u, 0x46b690u, 0x64 }, { 0x46ba3cu, 0x46b690u, 0x34 }, { 0x46ba41u, 0x46b690u, 0x44 }, { 0x46ba46u, 0x46b690u, 0x44 },
+    { 0x430b18u, 0x430af0u, 0x140 }, { 0x430b31u, 0x430af0u, 0x140 }, { 0x430b4au, 0x430af0u, 0x150 }, { 0x430c3cu, 0x430af0u, 0x140 },
+    { 0x430c44u, 0x430af0u, 0x140 }, { 0x430c75u, 0x430af0u, 0x140 }, { 0x430cb6u, 0x430af0u, 0x140 }, { 0x430d2fu, 0x430af0u, 0x140 },
+    { 0x430da0u, 0x430af0u, 0x140 }, { 0x430dcbu, 0x430af0u, 0x154 }, { 0x430dd5u, 0x430af0u, 0x140 }, { 0x430e36u, 0x430e30u, 0x120 },
+    { 0x430ea3u, 0x430e30u, 0x120 }, { 0x430eabu, 0x430e30u, 0x120 }, { 0x430f18u, 0x430e30u, 0x120 }, { 0x430f20u, 0x430e30u, 0x120 },
+    { 0x430f44u, 0x430e30u, 0x120 }, { 0x430f61u, 0x430e30u, 0x134 }, { 0x430f8bu, 0x430e30u, 0x120 }, { 0x430fc9u, 0x430e30u, 0x120 },
+    { 0x430fe4u, 0x430e30u, 0x12c }, { 0x431011u, 0x430e30u, 0x140 }, { 0x43102cu, 0x430e30u, 0x14c }, { 0x431049u, 0x430e30u, 0x120 },
+    { 0x431064u, 0x430e30u, 0x12c }, { 0x431081u, 0x430e30u, 0x140 }, { 0x431090u, 0x430e30u, 0x120 }, { 0x431100u, 0x430e30u, 0x120 },
+    { 0x431105u, 0x430e30u, 0x130 }, { 0x43110au, 0x430e30u, 0x130 }, { 0x43110fu, 0x430e30u, 0x130 },
     /* batch 35 */
     { 0x459940u, 0x459790u, 0x28 }, { 0x459948u, 0x459790u, 0x28 }, { 0x458422u, 0x458320u, 0x12c }, { 0x458440u, 0x458320u, 0x13c },
     { 0x4584bcu, 0x458320u, 0x12c }, { 0x4584d9u, 0x458320u, 0x12c }, { 0x4786b2u, 0x478690u, 0x30 }, { 0x47872bu, 0x478690u, 0x30 },
@@ -1225,6 +1239,9 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x46b690u: r = f->eax; window_frame(a[0], a[1], a[2], a[3]); break;
+    case 0x430af0u: r = f->eax; exchange_draw(); break;
+    case 0x430e30u: r = f->eax; map_teller_draw(); break;
     case 0x459790u: r = f->eax; fade_over_draw(); break;
     case 0x458320u: r = f->eax; counter_draw(); break;
     case 0x478690u: r = f->eax; worldmap_draw(a[0]); break;
@@ -1820,6 +1837,9 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_WINDOW_FRAME] = { "window_frame", 0x46b690u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_EXCHANGE_DRAW] = { "exchange_draw", 0x430af0u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
+    [H_M_MAP_TELLER_DRAW] = { "map_teller_draw", 0x430e30u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
     [H_M_FADE_OVER_DRAW] = { "fade_over_draw", 0x459790u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_COUNTER_DRAW] = { "counter_draw", 0x458320u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_WORLDMAP_DRAW] = { "worldmap_draw", 0x478690u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
