@@ -98,6 +98,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_X_FRAME_ADD_CHILD, H_X_TREE_FIND, H_X_XOBJ_PARSE, H_X_XOBJ_ANIMSET, H_X_XOBJ_ANIM, H_X_FRAME_SUM, H_X_FRAME_FARTHEST,
        H_X_MODEL_SHADERS, H_X_MODEL_OPEN, H_X_TREE_INIT, H_X_FRAME_INIT, H_X_FRAME_BIND_BONES, H_X_MODEL_DROP_TREE, H_X_TREE_BOUNDS,
        H_TURN_TO, H_BROOD, H_AI_428D60, H_AI_429410, H_AI_4290D0, H_AI_4295A0,
        H_EFFECT, H_SHOTS, H_SHOT_SERIAL, H_ACTOR_SLOT, H_ACTOR_SPAWN, H_HP_SCALE, H_AI_41BCE0, H_AI_41BEC0, H_AI_428680, H_AI_428970, H_AI_41F380, H_AI_41C0C0, H_AI_426800, H_AI_426C70, H_AI_426EF0, H_AI_41E610, H_AI_41DF10, H_CMD0, H_CMD_LAST = H_CMD0 + 28, H_N };
@@ -665,6 +666,14 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 14 */
+    { 0x4027d1u, 0x4027c0u, 0x0 }, { 0x402c52u, 0x402bf0u, 0x28 }, { 0x402d00u, 0x402bf0u, 0x28 }, { 0x402d30u, 0x402bf0u, 0x28 },
+    { 0x402d55u, 0x402bf0u, 0x28 }, { 0x402da8u, 0x402bf0u, 0x28 }, { 0x402e46u, 0x402bf0u, 0x28 }, { 0x4033c8u, 0x4033b0u, 0x20 },
+    { 0x40341du, 0x4033b0u, 0x20 }, { 0x4034bau, 0x4033b0u, 0x20 }, { 0x40355eu, 0x403540u, 0x38 }, { 0x40358fu, 0x403540u, 0x38 },
+    { 0x403670u, 0x403540u, 0x38 }, { 0x40370fu, 0x403540u, 0x38 }, { 0x40379bu, 0x403540u, 0x38 }, { 0x403836u, 0x403540u, 0x38 },
+    { 0x4038d2u, 0x403540u, 0x38 }, { 0x403973u, 0x403540u, 0x38 }, { 0x4022a5u, 0x402280u, 0x68 }, { 0x4022c1u, 0x402280u, 0x68 },
+    { 0x402342u, 0x402280u, 0x68 }, { 0x4023bau, 0x402280u, 0x68 }, { 0x402411u, 0x4023f0u, 0x68 }, { 0x402434u, 0x4023f0u, 0x68 },
+    { 0x4024a6u, 0x4023f0u, 0x68 }, { 0x402548u, 0x4023f0u, 0x68 },
     /* batch 13 */
     { 0x4042b2u, 0x4040a0u, 0xf8 }, { 0x402855u, 0x402820u, 0x20 }, { 0x402878u, 0x402820u, 0x24 }, { 0x40287eu, 0x402820u, 0x24 },
     { 0x40288eu, 0x402820u, 0x24 }, { 0x4028fcu, 0x402820u, 0x24 }, { 0x4029a3u, 0x402820u, 0x24 }, { 0x4029d7u, 0x402820u, 0x24 },
@@ -899,6 +908,13 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x402230u: r = frame_add_child(f->ecx, a[0]); break;
+    case 0x4027c0u: r = tree_find(f->ecx, a[0]); break;
+    case 0x402bf0u: r = (uint32_t)xobj_parse(f->ecx, a[0], a[1], a[2], a[3]); break;
+    case 0x4033b0u: r = (uint32_t)xobj_animset(f->ecx, a[0], a[1], a[2], a[3]); break;
+    case 0x403540u: r = (uint32_t)xobj_anim(f->ecx, a[0], a[1], a[2], a[3]); break;
+    case 0x402280u: r = (uint32_t)frame_sum(f->ecx, a[0], a[1], a[2]); break;
+    case 0x4023f0u: r = (uint32_t)frame_farthest(f->ecx, a[0], a[1], a[2]); break;
     case 0x4040a0u: r = (uint32_t)model_shaders(f->ecx); break;
     case 0x402820u: r = (uint32_t)model_open(f->ecx, a[0]); break;
     case 0x402750u: r = tree_init(f->ecx); break;
@@ -1012,6 +1028,26 @@ static void post_ray(hframe *f)
     if (k < n || e != f->r_eax)
         diverged(f->h, "from %08x %08x %08x by %08x %08x %08x: eax %u / %u, out %d retail %08x port %08x", f->a[0], f->a[1], f->a[2], f->a[3], f->a[4],
                  f->a[5], e, f->r_eax, k, k < n ? r[k] : 0, k < n ? p[k] : 0);
+    f->r_eax = e;
+}
+/* FUN_00402280 / FUN_004023f0: their only outputs are the caller's sum + count / distance, on its stack */
+static int walk_outs(const hframe *f, uint32_t **o)
+{
+    if (f->h->va == 0x4023f0u) { o[0] = (uint32_t *)(uintptr_t)f->a[2]; return 1; }
+    for (int k = 0; k < 3; k++) o[k] = (uint32_t *)(uintptr_t)f->a[1] + k;
+    o[3] = (uint32_t *)(uintptr_t)f->a[2];
+    return 4;
+}
+static void pre_walk(hframe *f) { uint32_t *o[4]; int n = walk_outs(f, o); for (int k = 0; k < n; k++) f->aux[k] = *o[k]; }
+static void post_walk(hframe *f)
+{
+    uint32_t *o[4], r[4], p[4], e = f->r_eax;
+    int n = walk_outs(f, o), k;
+    for (k = 0; k < n; k++) { r[k] = *o[k]; *o[k] = f->aux[k]; }
+    run_gen(f);
+    for (k = 0; k < n; k++) { p[k] = *o[k]; *o[k] = r[k]; }
+    for (k = 0; k < n && r[k] == p[k]; k++) ;
+    if (k < n || e != f->r_eax) diverged(f->h, "frame %08x: eax %08x / %08x, out %d retail %08x port %08x", f->ecx, e, f->r_eax, k, k < n ? r[k] : 0, k < n ? p[k] : 0);
     f->r_eax = e;
 }
 /* the loader starts' CreateThread: what retail's IAT slot holds now (rhost's handle wrapper) */
@@ -1274,6 +1310,13 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_X_FRAME_ADD_CHILD] = { "frame_add_child", 0x402230u, 4, pre_fs, post_gen, rep_gen },
+    [H_X_TREE_FIND] = { "tree_find", 0x4027c0u, 4, pre_fs, post_gen, rep_gen },
+    [H_X_XOBJ_PARSE] = { "xobj_parse", 0x402bf0u, 16, NULL, NULL, rep_gen },
+    [H_X_XOBJ_ANIMSET] = { "xobj_animset", 0x4033b0u, 16, NULL, NULL, rep_gen },
+    [H_X_XOBJ_ANIM] = { "xobj_anim", 0x403540u, 16, NULL, NULL, rep_gen },
+    [H_X_FRAME_SUM] = { "frame_sum", 0x402280u, 12, pre_walk, post_walk, rep_gen },
+    [H_X_FRAME_FARTHEST] = { "frame_farthest", 0x4023f0u, 12, pre_walk, post_walk, rep_gen },
     [H_X_MODEL_SHADERS] = { "model_shaders", 0x4040a0u, 0, NULL, NULL, rep_gen },
     [H_X_MODEL_OPEN] = { "model_open", 0x402820u, 4, NULL, NULL, rep_gen },
     [H_X_TREE_INIT] = { "tree_init", 0x402750u, 0, pre_fs, post_gen, rep_gen },

@@ -325,3 +325,260 @@ out:
     if (r < 0 && t != 0) { gct0(0x402b3b, 0x402770u, t); gc1(0x402b41, OP_DELETE, t); }
     return r;
 }
+
+/* ---- the .x file's objects (batch 14) ---- */
+#define E_ARG ((int32_t)0x80070057)
+#define P(x) ((uint32_t)(uintptr_t)(x))
+/* d3dxof objects: GetName 0xc, GetData 0x14 (a reference: Resolve), GetType 0x18, GetNextObject 0x1c */
+static int32_t xo2(uint32_t o, uint32_t off, void *a) { return (int32_t)COM_FN(com_fn2, OBJ(o), off)(OBJ(o), P(a)); }
+static int32_t xo3(uint32_t o, uint32_t off, uint32_t a, void *b) { return (int32_t)COM_FN(com_fn3, OBJ(o), off)(OBJ(o), a, P(b)); }
+static int32_t xo_data(uint32_t o, uint32_t *size, uint32_t *data) { return (int32_t)COM_FN(com_fn4, OBJ(o), 0x14)(OBJ(o), 0, P(size), P(data)); }
+static void drop(uint32_t *o) { if (*o != 0) { com_release(OBJ(*o)); *o = 0; } }
+static int is_type(uint32_t guid, uint32_t type) { return memcmp(OBJ(guid), OBJ(type), 16) == 0; }
+#define T_MESH 0x4d5d44u                             /* the exe's template GUIDs (names by what is done with them: leads) */
+#define T_FRAME 0x4d5d34u
+#define T_MATRIX 0x4d5d24u
+#define T_ANIM 0x4d5d14u
+#define T_ANIMSET 0x4d5d04u
+#define T_KEYS 0x4d5cf4u
+#define I_DATA 0x4d5cd4u
+#define I_REF 0x4d5cc4u
+static int32_t scold(uint32_t text, int32_t r) { g_sys.MessageBoxA(0, (const char *)OBJ(text), (const char *)OBJ(0x4defe8u), 0x10); return r; }
+static uint32_t frame_new(uint32_t site) { uint32_t f = gc1(site, OP_NEW, 0x140); return f != 0 ? frame_init(f) : 0; }
+
+/* FUN_00402230 */
+uint32_t frame_add_child(uint32_t f, uint32_t child)
+{
+    uint32_t first = U32(f + 0x134);
+    if (first == 0) U32(f + 0x134) = child;
+    else { U32(child + 0x130) = U32(first + 0x130); U32(first + 0x130) = child; }
+    return child;
+}
+
+/* FUN_004027c0 */
+uint32_t tree_find(uint32_t t, uint32_t name)
+{
+    uint32_t root = U32(t + 4);
+    return root != 0 ? gct1(0x4027d1, 0x4021b0u, root, name) : 0;
+}
+
+/* FUN_00402bf0 */
+int32_t xobj_parse(uint32_t f, uint32_t ob, uint32_t t, uint32_t opt, uint32_t m)
+{
+    uint32_t type = 0, kid = 0, data = 0, len = 0, a[4] = { ob, t, opt, m };
+    int32_t r = xo2(ob, 0x18, &type);
+    if (r < 0) return scold(0x4defdcu, r);
+    if (is_type(T_MESH, type)) {
+        uint32_t g[3] = { ob, opt, m };
+        r = (int32_t)g_gate.call(0x402c52, 0x402ed0u, f, 3, g);
+        return r < 0 ? scold(0x4defd0u, r) : r;
+    }
+    if (is_type(T_MATRIX, type)) {
+        r = xo_data(ob, &len, &data);
+        if (r < 0) return scold(0x4defc4u, r);
+        memcpy(OBJ(f + 4), OBJ(data), 64); memcpy(OBJ(f + 0x84), OBJ(data), 64);
+        return r;
+    }
+    if (is_type(T_ANIMSET, type)) { g_gate.call(0x402d00, 0x4033b0u, f, 4, a); return r; }   /* their failures are dropped (quirk) */
+    if (is_type(T_ANIM, type)) { g_gate.call(0x402d30, 0x403540u, f, 4, a); return r; }
+    if (!is_type(T_FRAME, type)) return r;
+    uint32_t n = frame_new(0x402d55);
+    if (n == 0) return E_OOM;
+    r = xo3(ob, 0xc, 0, &len);
+    if (r < 0) return scold(0x4defb8u, r);
+    if (len != 0) {
+        uint32_t p = gc1(0x402da8, OP_NEW, len);
+        U32(n + 0x13c) = p;
+        if (p == 0) return scold(0x4defacu, E_OOM);
+        r = xo3(ob, 0xc, p, &len);
+        if (r < 0) return scold(0x4defa0u, r);
+    }
+    frame_add_child(f, n);
+    data = 0;
+    while (xo2(ob, 0x1c, &kid) >= 0) {
+        r = xo3(kid, 0, I_DATA, &data);
+        if (r >= 0) {
+            uint32_t g[4] = { data, t, opt, m };
+            r = (int32_t)g_gate.call(0x402e46, 0x402bf0u, n, 4, g);
+            if (r < 0) { scold(0x4def94u, r); break; }
+            drop(&data);
+        }
+        drop(&kid);
+    }
+    drop(&data); drop(&kid);
+    return r;
+}
+
+/* FUN_004033b0 */
+int32_t xobj_animset(uint32_t f, uint32_t ob, uint32_t t, uint32_t opt, uint32_t m)
+{
+    uint32_t kid = 0, data = 0, len = 0, type = 0, n = frame_new(0x4033c8);
+    if (n == 0) return E_OOM;
+    frame_add_child(f, n);
+    U8(n + 0x138) = 1;
+    int32_t r = xo3(ob, 0xc, 0, &len);
+    if (r < 0) return r;
+    if (len != 0) {
+        uint32_t p = gc1(0x40341d, OP_NEW, len);
+        U32(n + 0x13c) = p;
+        if (p == 0) return E_OOM;
+        r = xo3(ob, 0xc, p, &len);
+        if (r < 0) return r;
+    }
+    while (xo2(ob, 0x1c, &kid) >= 0) {
+        r = xo3(kid, 0, I_DATA, &data);
+        if (r >= 0) {
+            r = xo2(data, 0x18, &type);
+            if (r < 0) break;
+            if (is_type(T_ANIM, type)) {
+                uint32_t g[4] = { data, t, opt, m };
+                r = (int32_t)g_gate.call(0x4034ba, 0x403540u, n, 4, g);
+                if (r < 0) break;
+            }
+            drop(&data);
+        }
+        drop(&kid);
+    }
+    drop(&data); drop(&kid);
+    return r;
+}
+
+/* one key list: from a (time, count, values) row per key to (time, values) -> 0, < 0 */
+static int32_t keys_take(uint32_t n, uint32_t p)
+{
+    static const struct { uint16_t at, size, step; uint8_t vals; } K[5] = { { 0x110, 20, 0x18, 4 }, { 0x118, 16, 0x14, 3 }, { 0x108, 16, 0x14, 3 }, { 0, 0, 0, 0 }, { 0x120, 68, 0x48, 16 } };
+    static const uint32_t site[5] = { 0x40379b, 0x403836, 0x4038d2, 0, 0x403973 };
+    uint32_t kind = U32(p), count = U32(p + 4);
+    if (kind > 4 || kind == 3 || U32(n + K[kind].at) != 0) return E_ARG;
+    uint32_t to = gc1(site[kind], OP_NEW, count * K[kind].size);
+    U32(n + K[kind].at) = to;
+    if (to == 0) return E_OOM;
+    U32(n + K[kind].at + 4) = count;
+    p += 8;
+    for (uint32_t i = 0; i != count; i++, p += K[kind].step, to += K[kind].size) {
+        U32(to) = U32(p);
+        for (uint32_t k = 0; k != K[kind].vals; k++) U32(to + 4 + 4 * k) = U32(p + 8 + 4 * (kind == 0 ? (k + 1) & 3 : k));   /* w x y z -> x y z w */
+    }
+    return 0;
+}
+
+/* FUN_00403540 */
+int32_t xobj_anim(uint32_t f, uint32_t ob, uint32_t t, uint32_t opt, uint32_t m)
+{
+    uint32_t kid = 0, data = 0, ref = 0, len = 0, type = 0, p = 0, n = frame_new(0x40355e);
+    int32_t r = 0;
+    if (n == 0) return E_OOM;
+    frame_add_child(f, n);
+    gct1(0x40358f, 0x4027a0u, t, n);
+    U8(n + 0x138) = 1;
+    while (xo2(ob, 0x1c, &kid) >= 0) {
+        if (xo3(kid, 0, I_REF, &ref) >= 0) {         /* the frame it moves, by reference */
+            r = xo2(ref, 0x14, &data);
+            if (r >= 0) {
+                r = xo2(data, 0x18, &type);
+                if (r < 0) break;
+                if (is_type(T_FRAME, type)) {
+                    if (U32(n + 0x12c) != 0) { r = E_ARG; break; }
+                    r = xo3(data, 0xc, 0, &len);
+                    if (r < 0) break;
+                    if (len == 0) { r = E_ARG; break; }
+                    uint32_t name = P(__builtin_alloca((len + 3) & ~3u));
+                    r = xo3(data, 0xc, name, &len);
+                    if (r < 0) break;
+                    U32(n + 0x12c) = gct1(0x403670, 0x4027c0u, t, name);
+                    if (U32(n + 0x12c) == 0) { r = E_ARG; break; }
+                }
+                drop(&data);
+            }
+            drop(&ref);
+        } else {
+            r = xo3(kid, 0, I_DATA, &data);
+            if (r >= 0) {
+                r = xo2(data, 0x18, &type);
+                if (r < 0) break;
+                if (is_type(T_FRAME, type)) {
+                    uint32_t g[4] = { data, t, opt, m };
+                    r = (int32_t)g_gate.call(0x40370f, 0x402bf0u, n, 4, g);
+                    if (r < 0) break;
+                } else if (is_type(T_KEYS, type)) {  /* (0x4d5ce4, the options, is skipped like any other) */
+                    r = xo_data(data, &len, &p);
+                    if (r < 0) break;
+                    int32_t k = keys_take(n, p);
+                    if (k < 0) { r = k; break; }
+                }
+                drop(&data);
+            }
+        }
+        drop(&kid);
+    }
+    drop(&data); drop(&kid); drop(&ref);
+    return r;
+}
+
+/* the vertices of a frame's meshes in world space, (0, 0, 0) ones skipped; ID3DXMesh: GetNumVertices 0x14, GetFVF 0x18, Lock / UnlockVertexBuffer 0x38 0x3c */
+typedef struct walk { uint32_t mul, size, xform; } walk;
+static int32_t frame_vertices(uint32_t f, uint32_t parent, float *mat, const walk *w, void (*each)(const float *v, void *u), void *u)
+{
+    gc3(w->mul, 0x4806e0u, P(mat), f + 4, parent);   /* D3DXMatrixMultiply (lead) */
+    int32_t r = 0;
+    for (uint32_t i = U32(f); i != 0; i = U32(i + 0x18)) {
+        void *o = OBJ(U32(i));
+        uint32_t v = 0, step = gc1(w->size, 0x483536u, COM_FN(com_fn1, o, 0x18)(o));   /* D3DXGetFVFVertexSize (lead) */
+        o = OBJ(U32(i));
+        uint32_t count = COM_FN(com_fn1, o, 0x14)(o);
+        r = (int32_t)COM_FN(com_fn3, o, 0x38)(o, 0, P(&v));
+        if (r < 0) { if (v != 0) COM_FN(com_fn1, o, 0x3c)(o); return r; }
+        for (uint32_t k = 0, at = v; k != count; k++, at += step) {
+            const float *q = OBJ(at);
+            if (!(q[0] < 0.0 || q[0] > 0.0 || q[1] < 0.0 || q[1] > 0.0 || q[2] < 0.0 || q[2] > 0.0)) continue;
+            float out[3];
+            gc3(w->xform, 0x4800e7u, P(out), at, P(mat));   /* D3DXVec3TransformCoord (lead) */
+            each(out, u);
+        }
+        o = OBJ(U32(i));
+        COM_FN(com_fn1, o, 0x3c)(o);
+    }
+    return r;
+}
+typedef struct vsum { float *sum; uint32_t n; } vsum;
+static void add_vertex(const float *v, void *u) { vsum *s = u; s->n++; for (int k = 0; k != 3; k++) s->sum[k] = (float)((long double)v[k] + s->sum[k]); }
+/* FUN_00402280 */
+int32_t frame_sum(uint32_t f, uint32_t parent, uint32_t sum, uint32_t n)
+{
+    static const walk w = { 0x4022a5, 0x4022c1, 0x402342 };
+    float mat[16];
+    vsum s = { OBJ(sum), 0 };
+    int32_t r = frame_vertices(f, parent, mat, &w, add_vertex, &s);
+    if (r < 0) return r;
+    U32(n) += s.n;
+    for (uint32_t c = U32(f + 0x134); c != 0; c = U32(c + 0x130)) {
+        r = (int32_t)gct3(0x4023ba, 0x402280u, c, P(mat), sum, n);
+        if (r < 0) break;
+    }
+    return r;
+}
+typedef struct vfar { const float *from; float d2; } vfar;
+static void far_vertex(const float *v, void *u)
+{
+    vfar *s = u;
+    float x = (float)((long double)v[0] - s->from[0]), y = (float)((long double)v[1] - s->from[1]);
+    long double zl = (long double)v[2] - s->from[2];
+    float z = (float)zl;
+    long double d = zl * z + (long double)y * y + (long double)x * x;
+    if (d > s->d2) s->d2 = (float)d;
+}
+/* FUN_004023f0 */
+int32_t frame_farthest(uint32_t f, uint32_t parent, uint32_t from, uint32_t d2)
+{
+    static const walk w = { 0x402411, 0x402434, 0x4024a6 };
+    float mat[16];
+    vfar s = { OBJ(from), F32(d2) };
+    int32_t r = frame_vertices(f, parent, mat, &w, far_vertex, &s);
+    if (r < 0) return r;
+    F32(d2) = s.d2;
+    for (uint32_t c = U32(f + 0x134); c != 0; c = U32(c + 0x130)) {
+        r = (int32_t)gct3(0x402548, 0x4023f0u, c, P(mat), from, d2);
+        if (r < 0) break;
+    }
+    return r;
+}

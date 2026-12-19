@@ -21,3 +21,10 @@ uint32_t frame_init(uint32_t frame);          /* FUN_00401820 (ecx): three ident
 int32_t frame_bind_bones(uint32_t frame, uint32_t tree);   /* FUN_00402b60 (ecx; pops 4): each skinned mesh's bone -> that frame's +0xc4 matrix */
 uint32_t model_drop_tree(uint32_t model);     /* FUN_00405620 (ecx) */
 int32_t tree_bounds(uint32_t tree);           /* FUN_00402580 (ecx): the vertices' mean -> +0xc, the radius -> +0x18 */
+uint32_t frame_add_child(uint32_t frame, uint32_t child);   /* FUN_00402230 (ecx; pops 4): after the first child; -> child */
+uint32_t tree_find(uint32_t tree, uint32_t name);   /* FUN_004027c0 (ecx; pops 4): the frame of that name, 0 */
+int32_t xobj_parse(uint32_t frame, uint32_t obj, uint32_t tree, uint32_t opt, uint32_t model);     /* FUN_00402bf0 (ecx; pops 16): one .x object into the frame */
+int32_t xobj_animset(uint32_t frame, uint32_t obj, uint32_t tree, uint32_t opt, uint32_t model);   /* FUN_004033b0 (the same) */
+int32_t xobj_anim(uint32_t frame, uint32_t obj, uint32_t tree, uint32_t opt, uint32_t model);      /* FUN_00403540: a frame's key lists +0x108 .. +0x124 */
+int32_t frame_sum(uint32_t frame, uint32_t parent, uint32_t sum, uint32_t n);          /* FUN_00402280 (ecx; pops 12): adds its vertices and children's */
+int32_t frame_farthest(uint32_t frame, uint32_t parent, uint32_t from, uint32_t d2);   /* FUN_004023f0 (ecx; pops 12): the largest distance squared */
