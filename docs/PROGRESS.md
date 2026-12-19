@@ -591,3 +591,5 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
   `dbg_draw` is dead code (quirk 12).
 - Batch 46, `prologue_draw` `0x467be0` (`src/crawl.c`): shadow 0 divergences over the whole opening (`opening-crawl`, early and late part sampled apart), replaced corpus 33/33
   PASS. Its other branch, the second scenario's crawl (`title-flow.md`), is reached by nothing we have: unverified.
+- Batches 47, 48, the shop (`src/shopdraw.c`, `src/shoptick.c`): new scenario `shop` (a whole visit to Aira's: refused, too dear, sold twice, bought, talked, left). shadow, 0 divergences, compares: `shop_draw` 401, `shop_tick` 402,
+  `shop_restock` 3, `shop_say` 11, `item_room` 4; replaced corpus 34/34 PASS. The field's shop (kinds 1, 2: goods sold there, things made of them) is reached by no scenario: unverified.

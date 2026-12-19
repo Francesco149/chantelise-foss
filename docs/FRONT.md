@@ -130,7 +130,7 @@ no scenario reaches (`0x426150` `0x4273a0`, `b16/parked/`); not drafted for the 
 the frame's drawing, hits / drops / spawns, the overlays, 22 map start scripts); hybrid 29/29, shadow 0 divergences. **Batches 30 .. 38**
 (2026-12-19 (6)): 68 fns (the last map scripts, the quad batch, text, small screens); hybrid 29/29, shadow 0 divergences; functions no run verifies: `PROGRESS.md` (10); **unverified: `exchange_draw`** (needs a
 Familiar Forest leg) and `dbg_draw` (dead code). **Batches 39 .. 41** (2026-12-19 (7)): 6 fns (glyph cache, pause menu and its pages); replaced 30/30. **42, 43** (2026-12-19 (8)): 4 fns (item and
-equipment pages, the map teller's input). **44, 45** ((9)): 2 fns (the lists over the world map, the title screen). **46**: the opening crawl `0x467be0`. Next: the shop (`0x47a6d0` `0x479b50` `0x479570`), then the big ones
+equipment pages, the map teller's input). **44, 45** ((9)): 2 fns (the lists over the world map, the title screen). **46**: the opening crawl `0x467be0`. **47, 48**: the shop (5 fns). Next: the field frame's drawing (`0x434000` and its children), then the big ones
 (`0x471280` player tick, `0x43b020`, `0x40d2e0` particles, `0x4079f0`); a re-survey is due.
 
 ★ **Next: the standalone port loop** (plan "Then the loop"): port down `$CHF_EPHE/standalone/worklist.tsv` (whole corpus 2026-12-08:

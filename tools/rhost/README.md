@@ -154,6 +154,7 @@ feed `corpus --verify` / `--hybrid`.
 | batch 42, 43 | `item_page_draw` `0x46b230`, `equip_page_draw` `0x469da0` (`src/pausepages.c`), `equip_box_draw` `0x4072a0`, `map_teller_tick` `0x477800` (`src/teller.c`) | `run_gen` / `post_gen`; the two pages: `post_font` | shadow + replace |
 | batch 44, 45 | `map_list_draw` `0x477b60` (`src/maplists.c`), `title_screen_draw` `0x47d3e0` (`src/titledraw.c`) | `run_gen` / `post_font` | shadow + replace |
 | batch 46 | `prologue_draw` `0x467be0` (`src/crawl.c`) | `run_gen` / `post_gen` | shadow (`opening-crawl`) + replace; the second scenario's crawl: unverified |
+| batch 47, 48 | `shop_draw` `0x47a6d0` (`src/shopdraw.c`), `shop_tick` `0x479b50`, `shop_restock` `0x479570`, `shop_say` `0x4798a0`, `item_room` `0x46e6a0` (`src/shoptick.c`) | `run_gen` / `post_gen`; the drawing: `post_font` | shadow (`shop`) + replace; the field's shop (kinds 1, 2): unverified |
 
 Before a corpus gate: `python3 tools/rhost/check_gates.py` (seconds: every `G_SITES` offset against `spdelta`; a site the port calls and the table lacks).
 `corpus -j N` runs N at once (default up to 6); `tools/job stop ID` ends one with its wine runs.
