@@ -63,6 +63,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "fieldhp.h"
 #include "overlay.h"
 #include "mapscripts.h"
+#include "smallbits.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -111,6 +112,10 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_QUAD_FLUSH, H_M_TEXT_AT, H_M_FONT_SIZE, H_M_TARGET_BACK, H_M_TARGET_TAKE, H_M_PAIR_LISTED, H_M_ARROW_DRAW,
+       H_M_SPEECH_RESET, H_M_NUMBER_DIGITS, H_M_POPUP_ADD, H_M_PARTNER_HIT, H_M_MAP_KIND_1_OPEN, H_M_TABLE_9E0CF38_CLEAR, H_M_PAUSE_WASH,
+       H_M_SCREEN_TEXTURES, H_M_WORLDMAP_SHUFFLE, H_M_WORLDMAP_MUSIC, H_M_SLOT_336C_CLEAR, H_M_BANNER_DRAW, H_M_VALUE_5319D4, H_M_DRAW_STATES,
+       H_M_LEAVE_MENU_DRAW,
        H_M_SAVE_PLACE, H_M_MAP_KIND_1_RESET, H_M_MAP_KIND_9, H_M_MAP_KIND_16, H_M_MAP_KIND_24, H_M_MAP_KIND_32, H_M_MAP_KIND_41, H_M_MAP_KIND_42,
        H_M_MAP_KIND_43, H_M_MAP_KIND_44, H_M_MAP_KIND_45, H_M_MAP_KIND_46, H_M_MAP_KIND_47,
        H_M_MAP_KIND_26, H_M_MAP_KIND_27, H_M_MAP_KIND_28, H_M_MAP_KIND_29, H_M_MAP_KIND_30, H_M_MAP_KIND_31, H_M_MAP_KIND_34, H_M_MAP_KIND_35,
@@ -702,6 +707,16 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 32 */
+    { 0x406124u, 0x4060d0u, 0x0 }, { 0x406422u, 0x4063d0u, 0x4 }, { 0x406480u, 0x4063d0u, 0x4 }, { 0x406920u, 0x4068d0u, 0x100 },
+    { 0x406936u, 0x4068d0u, 0x100 }, { 0x406944u, 0x4068d0u, 0x10c }, { 0x430890u, 0x4307f0u, 0x24 }, { 0x430895u, 0x4307f0u, 0x34 },
+    { 0x430df2u, 0x430df0u, 0x0 }, { 0x430dfau, 0x430df0u, 0x0 }, { 0x44683bu, 0x4467c0u, 0x14 }, { 0x446850u, 0x4467c0u, 0x30 },
+    { 0x446865u, 0x4467c0u, 0x4c }, { 0x4473d5u, 0x4473a0u, 0x8 }, { 0x459963u, 0x459960u, 0x20 }, { 0x459975u, 0x459960u, 0x20 },
+    { 0x459a7bu, 0x459960u, 0x20 }, { 0x459a83u, 0x459960u, 0x20 }, { 0x464f20u, 0x464ec0u, 0x8 }, { 0x464f25u, 0x464ec0u, 0x8 },
+    { 0x477461u, 0x477430u, 0x18 }, { 0x4774b6u, 0x477430u, 0x18 }, { 0x47751du, 0x477510u, 0x0 }, { 0x479afau, 0x479a40u, 0x28 },
+    { 0x479affu, 0x479a40u, 0x38 }, { 0x479b22u, 0x479a40u, 0x38 }, { 0x479b3cu, 0x479a40u, 0x4c }, { 0x479b46u, 0x479a40u, 0x28 },
+    { 0x47e045u, 0x47e040u, 0x2c }, { 0x47e0abu, 0x47e040u, 0x2c }, { 0x47e0b3u, 0x47e040u, 0x2c }, { 0x47e0efu, 0x47e040u, 0x2c },
+    { 0x47e110u, 0x47e040u, 0x2c }, { 0x47e115u, 0x47e040u, 0x2c },
     /* batch 31 */
     { 0x446be1u, 0x446bd0u, 0x0 }, { 0x44ad49u, 0x44ad00u, 0x18 }, { 0x44ad6eu, 0x44ad00u, 0x18 }, { 0x44b00au, 0x44afc0u, 0x18 },
     { 0x451ce0u, 0x451c50u, 0x20 }, { 0x451d75u, 0x451c50u, 0x20 }, { 0x44b130u, 0x44b0f0u, 0x1c }, { 0x44b32cu, 0x44b2b0u, 0x1c },
@@ -1184,6 +1199,28 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x405e00u: r = f->eax; quad_flush(); break;
+    case 0x4060d0u: r = (uint32_t)text_at(a[0], a[1], a[2], a[3], a[4], a[5]); break;
+    case 0x4063d0u: r = f->eax; font_size(); break;
+    case 0x406880u: r = f->eax; target_back(); break;
+    case 0x4068d0u: r = f->eax; target_take(); break;
+    case 0x42a1d0u: r = (uint32_t)pair_listed(a[0], a[1]); break;
+    case 0x4307f0u: r = f->eax; arrow_draw(); break;
+    case 0x430df0u: r = f->eax; speech_reset(); break;
+    case 0x4467c0u: r = f->eax; number_digits(a[0], a[1], a[2], a[3], (int32_t)a[4]); break;
+    case 0x4469b0u: r = f->eax; popup_add(a[0], a[1], a[2], a[3], a[4]); break;
+    case 0x4473a0u: r = f->eax; partner_hit(a[0]); break;
+    case 0x44b770u: r = (uint32_t)map_kind_1_open(); break;
+    case 0x45e190u: r = f->eax; table_9e0cf38_clear(); break;
+    case 0x459960u: r = f->eax; pause_wash(); break;
+    case 0x464ec0u: r = (uint32_t)screen_textures(); break;
+    case 0x477430u: r = (uint32_t)worldmap_shuffle(); break;
+    case 0x477510u: r = (uint32_t)worldmap_music(); break;
+    case 0x479060u: r = f->eax; slot_336c_clear(); break;
+    case 0x479a40u: r = f->eax; banner_draw(); break;
+    case 0x47c640u: r = (uint32_t)value_5319d4(a[0]); break;
+    case 0x47d2e0u: r = f->eax; draw_states(); break;
+    case 0x47e040u: r = f->eax; leave_menu_draw(); break;
     case 0x446bd0u: r = save_place(a[0], a[1], a[2]); break;
     case 0x44b4a0u: r = f->eax; map_kind_1_reset(); break;
     case 0x44ad00u: r = f->eax; map_kind_9(); break;
@@ -1710,6 +1747,28 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_QUAD_FLUSH] = { "quad_flush", 0x405e00u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_TEXT_AT] = { "text_at", 0x4060d0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_FONT_SIZE] = { "font_size", 0x4063d0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_TARGET_BACK] = { "target_back", 0x406880u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_TARGET_TAKE] = { "target_take", 0x4068d0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_PAIR_LISTED] = { "pair_listed", 0x42a1d0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_ARROW_DRAW] = { "arrow_draw", 0x4307f0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_SPEECH_RESET] = { "speech_reset", 0x430df0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_NUMBER_DIGITS] = { "number_digits", 0x4467c0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_POPUP_ADD] = { "popup_add", 0x4469b0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_PARTNER_HIT] = { "partner_hit", 0x4473a0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAP_KIND_1_OPEN] = { "map_kind_1_open", 0x44b770u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_TABLE_9E0CF38_CLEAR] = { "table_9e0cf38_clear", 0x45e190u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_PAUSE_WASH] = { "pause_wash", 0x459960u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_SCREEN_TEXTURES] = { "screen_textures", 0x464ec0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_WORLDMAP_SHUFFLE] = { "worldmap_shuffle", 0x477430u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_WORLDMAP_MUSIC] = { "worldmap_music", 0x477510u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_SLOT_336C_CLEAR] = { "slot_336c_clear", 0x479060u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_BANNER_DRAW] = { "banner_draw", 0x479a40u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_VALUE_5319D4] = { "value_5319d4", 0x47c640u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_DRAW_STATES] = { "draw_states", 0x47d2e0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_LEAVE_MENU_DRAW] = { "leave_menu_draw", 0x47e040u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_SAVE_PLACE] = { "save_place", 0x446bd0u, 0, pre_fs, post_gen, rep_gen },
     [H_M_MAP_KIND_1_RESET] = { "map_kind_1_reset", 0x44b4a0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_MAP_KIND_9] = { "map_kind_9", 0x44ad00u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
