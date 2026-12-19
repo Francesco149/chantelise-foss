@@ -121,14 +121,14 @@ mesh structs), AIs by coverage `0x41e840` `0x426a50` `0x41cc80` `0x425fb0` `0x41
 `0x4040a0` `0x402820` and the shared `0x4426c0` (shots), `0x443b50` (effects).
 
 **Standalone loop batches 10 .. 15** (2026-12-19): 56 fns (wall rays, 25 AIs, the golem, effects, shots, spawning, the whole model loader); hybrid 29/29, shadow
-0 divergences so far (the full pass is pending) → `PROGRESS.md`. Before a corpus gate: `python3 tools/rhost/check_gates.py`. No re-survey yet. Drafted and parked: AIs
+0 divergences, full pass done → `PROGRESS.md` (10). Before a corpus gate: `python3 tools/rhost/check_gates.py`. No re-survey yet. Drafted and parked: AIs
 no scenario reaches (`0x426150` `0x4273a0`, `b16/parked/`); not drafted for the same reason: `0x425920` `0x41c900`.
 
 **Standalone loop batches 16 .. 21** (2026-12-19 (3)): 28 fns (a map's start, files, objects, collision build; the field's tick and its small parts); hybrid 29/29, shadow
-0 divergences on the short legs, the full pass is running → `PROGRESS.md`. **Batches 22 .. 25** (2026-12-19 (4)): 12 fns
-(the actors' tick, the boss AIs); hybrid 29/29, shadow 0 divergences, the full pass is running. **Batches 26 .. 29** (2026-12-19 (5)): 50 fns (the title menu,
-the frame's drawing, hits / drops / spawns, the overlays, 22 map start scripts); hybrid 29/29, shadow 0 divergences on the short legs, the full pass is running. **Batches 30 .. 38**
-(2026-12-19 (6)): 68 fns (the last map scripts, the quad batch, text, small screens); hybrid 29/29, the shadow pass over 30 .. 35 is running; **unverified: `exchange_draw`** (needs a
+0 divergences, full pass done → `PROGRESS.md` (10). **Batches 22 .. 25** (2026-12-19 (4)): 12 fns
+(the actors' tick, the boss AIs); hybrid 29/29, shadow 0 divergences. **Batches 26 .. 29** (2026-12-19 (5)): 50 fns (the title menu,
+the frame's drawing, hits / drops / spawns, the overlays, 22 map start scripts); hybrid 29/29, shadow 0 divergences. **Batches 30 .. 38**
+(2026-12-19 (6)): 68 fns (the last map scripts, the quad batch, text, small screens); hybrid 29/29, shadow 0 divergences; functions no run verifies: `PROGRESS.md` (10); **unverified: `exchange_draw`** (needs a
 Familiar Forest leg) and `dbg_draw` (dead code). **Batches 39 .. 41** (2026-12-19 (7)): 6 fns (glyph cache, pause menu and its pages); replaced 30/30. **42, 43** (2026-12-19 (8)): 4 fns (item and
 equipment pages, the map teller's input). **44, 45** ((9)): 2 fns (the lists over the world map, the title screen). Next: the prologue `0x467be0`, then the big ones
 (`0x471280` player tick, `0x43b020`, `0x40d2e0` particles, `0x4079f0`); a re-survey is due.

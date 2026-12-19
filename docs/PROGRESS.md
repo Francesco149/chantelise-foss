@@ -513,7 +513,7 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
   12: the bosses that run on the stage clock, the golem. 13 .. 15: a model from its .x file to the finished frame tree (shaders, objects, animations, bounds,
   meshes, skinning, textures): what is left of it in retail code is D3DX, d3dxof's thunk and the CRT. Quirks 17, 18.
 - Evidence (wine headless): `replace: corpus --check --hybrid 29/29 PASS` (effect_spawn 1,454,115 calls, shots_spawn 93,741, turn_towards 2,507,824, frame_find
-  1,155,972,965, xobj_parse 67,635, mesh_load 4,254, texture_load 7,742). `rhost shadow`: 0 divergences on the short legs; **the full pass is running** (batches
+  1,155,972,965, xobj_parse 67,635, mesh_load 4,254, texture_load 7,742). `rhost shadow`: 0 divergences on the short legs; **the full pass is done, see (10)** (batches
   10 .. 14 in one run).
 - Checked before any run, in seconds: every float literal of a draft against the constants of the retail functions (caught one literal a rounding step off), the
   effect kinds' random draws against a walk of retail's branches (119 kinds, same sequence), gate offsets (`check_gates.py`).
@@ -524,28 +524,28 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
   objects (`src/mapload.c`, `src/mapobj.c`), map meshes (`src/xfile.c`), the collision build (`src/ground.c`), the field's tick (`src/fieldstep.c`) and eight of the
   parts it calls (`src/fieldsys.c`; the per-map-kind jump table checked entry by entry against the exe's).
 - replace: `corpus --check --hybrid` 29/29 PASS (wine headless), one run over all six. shadow: 0 divergences on the short legs; the full corpus pass (39 rows, batches
-  15 .. 25) is running. Replace only: `map_mesh_load`, `map_load`, `chars_used`, `floor_mask`, `collision_load`.
+  15 .. 25) is done, see (10). Replace only: `map_mesh_load`, `map_load`, `chars_used`, `floor_mask`, `collision_load`.
 - rhost: the redirect table held 256 VAs, batch 16 passed it ("more than 256 redirected VAs"): 2048. Quirks 19 .. 21.
 
 ## 2026-12-19 (4) — standalone loop, batches 22 .. 25: the actors' tick, the bosses
 - Ported (12 retail fns; per-row list: `tools/rhost/README.md` "batch 22" .. "batch 25"): the tick over the 128 actors (`src/actorrun.c`: wake range, clips, held parts,
   pushes, falls) and the AIs of the last kinds the corpus reaches (`src/ai.c`: crab, jelly, flying bosses, the pair 63 / 64 and its leader 62, the two-armed 69, the wyvern).
 - replace: `corpus --check --hybrid` 29/29 PASS (wine headless; one tree, 26 + 3 scenarios). shadow: 0 divergences on the legs that reach them (4,857 compares);
-  the full corpus pass is running. Quirks 22, 23.
+  the full corpus pass is done, see (10). Quirks 22, 23.
 - Parked, no scenario reaches them: the AIs `0x426150` `0x4273a0` `0x425920` `0x41c900`.
 
 ## 2026-12-19 (5) — standalone loop, batches 26 .. 29: the title menu, the frame's drawing, hits and drops, overlays, map scripts
 - Ported (50 retail fns; `tools/rhost/README.md` "batch 26" .. "batch 29").
 - replace: `corpus --check --hybrid` 29/29 PASS (wine headless), one run over all four. shadow: 0 divergences on the short legs (3 for batch 26, 4 each for 27 .. 29).
   **Not compared yet** (0 calls there): 19 of the 22 map kinds, `item_add`, `load_scene_7`, `value_57cde8`, `down_notice`; `load_scene_2` is called but always
-  skipped. The full shadow pass over batches 26 .. 30 is running. Replace only: `frame_draw`, `shared_textures_load`.
+  skipped. The full shadow pass is done, see (10). Replace only: `frame_draw`, `shared_textures_load`.
 - Found by the shadow: the quad routines (`0x405980`, `0x4058d0`) scale the target rectangle **in place**; a port that reuses its rectangle for a second quad
   draws the second one scaled twice (`staff_draw`, fixed before the gate).
 - The full shadow pass over batches 10 .. 14 is done: 29/29 scenarios, 0 divergences.
 
 ## 2026-12-19 (6) — standalone loop, batches 30 .. 38: the last map scripts, the quad batch, text, screens
 - Ported (68 retail fns; `tools/rhost/README.md` "batch 30" .. "batch 38"). Every map kind's start script is ours now.
-- replace: `corpus --check --hybrid` 29/29 PASS (wine headless), one run over all nine. shadow: 0 divergences so far; the full pass over batches 30 .. 35 is running.
+- replace: `corpus --check --hybrid` 29/29 PASS (wine headless), one run over all nine. shadow: 0 divergences; the full pass is done, see (10).
 - **Batches 36 .. 38 were committed without evidence**: the old 29 scenarios never call their five functions, so the commit messages' "0 divergences" says nothing.
   Made up for by the new scenario `pause-pages` (every page of the story pause menu): shadow, 0 divergences: `window_frame` 148 compares, `menu_page_1` 400,
   `menu_page_2` 163, `menu_page_3` 246. `map_teller_draw` 400
@@ -566,7 +566,7 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
 - replace: `corpus --check --hybrid` 30/30 PASS (wine headless), one run over the three; the glyph cache also alone (ported callers reach it through a gate, so a
   full replaced run still runs retail's copy). shadow, 0 divergences, compares so far: `glyph_get` 3232, `glyph_tga` **never compared**, `pause_menu_draw` 563, `magic_page_draw` 180, `options_page_draw` 262, `fish_page_draw` 241.
 - The shadow passes over batches 20 .. 35 lost legs at 16:34 (wine dropped the prefix's `c:` link on a disk event; fixed in `rhost.py`). One thinner pass over all 31
-  scenarios with the 152 hooks of batches 15 .. 41 replaces what was left of them; it is running.
+  scenarios with the 152 hooks of batches 15 .. 41 replaces what was left of them: done, see (10).
 
 ## 2026-12-19 (8) — standalone loop, batches 42, 43: the last pause menu pages, the map teller's input
 - Ported (4 retail fns). The pause menu is ours whole: input, picture, every page.
@@ -579,3 +579,13 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
 - replace: `corpus --check --hybrid` 32/32 PASS (wine headless). shadow, 0 divergences, compares: `map_list_draw` 319, `title_screen_draw` 443.
   Not reached by any scenario: the survival dungeon's records and the other text mode's small pictures in `map_list_draw`.
 - Found by the shadow: two format strings swapped between the "no time yet" and "best time" calls. The drafts' static check now compares which string goes to which call.
+
+## 2026-12-19 (10) — the full shadow pass over batches 15 .. 41, and what no run verifies
+- `corpus --check` with 152 shadow hooks (frequent ones sampled ten times thinner): 31/31 scenarios PASS, 0 divergences. With the day's other finished shadow runs:
+  2,634,918 compares, 202 functions (batches 10 .. 46), 0 divergences.
+- **Never called in any scenario (19):** `counter_draw` `dbg_draw` `exchange_draw` `leave_menu_draw` `map_kind_16` `map_kind_24` `map_kind_32` `map_kind_41` `map_kind_42` `map_kind_43` `map_kind_44` `map_kind_45` `map_kind_46` `map_kind_47` `map_kind_9` `slot_336c_clear` `value_5319d4` `worldmap_music` `worldmap_shuffle`.
+- **Called, never compared (7; a call that makes a file handle, a thread, a device object or a font is not run twice):** `load_scene_2` `load_scene_7` `map_kind_33` `scene_arrival` `text_at` `timer_57ce0c_reset` `value_57cde8`. Only the replaced runs stand
+  behind these.
+- Compared fewer than five times: `map_kind_18` `map_kind_1_reset` `map_kind_21` `map_kind_22` `map_kind_23` `map_kind_29` `map_kind_31` `map_kind_35` `map_kind_37` `map_kind_38` `map_kind_39` `map_kind_40` `path_start` `save_place` `speech_reset`.
+- What would reach the never-called ones: the practice mode's and the side dungeons' maps (the map kinds), the Familiar Forest (`exchange_draw`), practice mode (`leave_menu_draw`);
+  `dbg_draw` is dead code (quirk 12).
