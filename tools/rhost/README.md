@@ -144,6 +144,12 @@ feed `corpus --verify` / `--hybrid`.
 | batch 27 | 20 fns: hits, heals, drops (`src/fieldhp.c`), a map's actors, follower paths (`src/actorspawn.c`), small setters, title / scene 8 drawing (`src/fieldbits.c`); names: `rhost.py` `VERIFY_HOOKS` | `run_gen` / `post_gen` | shadow + replace |
 | batch 28 | `loading_draw` `0x458cb0`, `player_rings_draw` `0x40ade0`, `item_box_draw` `0x40b0d0`, `speech_draw` `0x40a800`, `staff_draw` `0x41b280`, `shared_textures_load` `0x45f650` (`src/overlay.c`) | `run_gen` / `post_gen` | shadow + replace; `shared_textures_load` replace only (loads files) |
 | batch 29 | `map_kind_N`, 22 map kinds' start scripts (`src/mapscripts.c`) | `run_gen` / `post_gen` | shadow + replace |
+| batch 30, 31 | the other 23 `map_kind_N`, `save_place` `0x446bd0`, `map_kind_1_reset` `0x44b4a0` (`src/mapscripts.c`) | `run_gen` / `post_gen` | shadow + replace |
+| batch 32 | 22 small shared fns (`src/smallbits.c`; names: `rhost.py` `HYBRID_HOOKS`) | `run_gen` / `post_gen`; text: `post_font` | shadow + replace; `font_size` `target_back` `target_take` `pause_wash` `screen_textures` replace only (device objects) |
+| batch 33 | `quad_add` `0x405980` + 2 variants, `quad_turned`, `text_centred`, `text_revealed`, 2 textures (`src/quads.c`) | `quad_add`(`_mirrored`): `pre_quad` / `post_quad` (the rectangle scaled in place on the caller's stack) | shadow + replace; the textures replace only |
+| batch 34 | `text_draw` `0x466d00`, `text_shown` `0x4676e0` (`src/text.c`), width in st0: gates use `callf` | `run_gen` / `post_gen`, st0 compared | shadow + replace |
+| batch 35 | `fade_over_draw` `0x459790`, `counter_draw`, `worldmap_draw`, `menu_page_2`, `menu_page_3`, `screen_release` (`src/screens.c`) | `run_gen` / `post_gen` | shadow + replace; `screen_release` replace only |
+| batch 36 .. 38 | `window_frame` `0x46b690`, `exchange_draw` `0x430af0`, `map_teller_draw` `0x430e30` (`src/shops.c`), `menu_page_1` `0x468fd0` (`src/screens.c`), `dbg_draw` `0x457d60` (`src/dbgdraw.c`) | `run_gen` / `post_gen`; the two screens: `post_font` | shadow + replace |
 
 Before a corpus gate: `python3 tools/rhost/check_gates.py` (seconds: every `G_SITES` offset against `spdelta`; a site the port calls and the table lacks).
 `corpus -j N` runs N at once (default up to 6); `tools/job stop ID` ends one with its wine runs.
@@ -168,6 +174,11 @@ Evidence per row: `docs/PROGRESS.md` (2026-12-08 entries).
   cited by `src/`, kinds, entries, scenarios, first, a retail / a port return address), ranked frontier (port / gate
   callers) first, then scenarios, then bytes; `--aggregate-only` re-ranks. The traps' exception frames land below ESP on
   retail's stack: diagnostic, not parity (title-newgame still ended = pure).
+
+- **Before a corpus gate** (seconds each): `check_gates.py` (gate offsets; plain gates to callees that return in st0) and `check_eax.py` (`.noeax` rows whose
+  EAX a retail caller reads: the shadow does not compare it there, a replaced run hands back garbage).
+- **`pre_font` / `post_font`**: rows that can reach `0x405fc0` (the other text mode, D3DX's font over GDI). A call in which retail made a font is never run twice:
+  GDI objects are not rolled back, the end state splits. Covered by the replaced runs of `intro-event-font1` / `-font2`.
 
 ## What makes a run deterministic
 

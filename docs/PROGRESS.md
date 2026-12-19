@@ -542,3 +542,14 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
 - Found by the shadow: the quad routines (`0x405980`, `0x4058d0`) scale the target rectangle **in place**; a port that reuses its rectangle for a second quad
   draws the second one scaled twice (`staff_draw`, fixed before the gate).
 - The full shadow pass over batches 10 .. 14 is done: 29/29 scenarios, 0 divergences.
+
+## 2026-12-19 (6) — standalone loop, batches 30 .. 38: the last map scripts, the quad batch, text, screens
+- Ported (68 retail fns; `tools/rhost/README.md` "batch 30" .. "batch 38"). Every map kind's start script is ours now.
+- replace: `corpus --check --hybrid` 29/29 PASS (wine headless), one run over all nine. shadow: 0 divergences so far; the full pass is running.
+- Port bug found by the shadow alone: `worldmap_draw` read the plates' places with the 136-byte stride of the table beside it (they are 8 apart). The headless
+  replaced runs passed: what is drawn does not reach the compared state there. A drawing fn needs its shadow (or `--fb-hash`) before it counts.
+- Two hook rows were wrong, not the port: `text_at` and `worldmap_music` return a value retail's callers read, their rows said "ignored". The shadow was silent by
+  construction; the first full hybrid split at the end of `intro-event-font2` (a text width kept at `0x57cdac`). Now `check_eax.py`.
+- Shadowing the D3DX font path is unsound (GDI state is not rolled back; replaying the font calls did not cure it): such calls are skipped.
+  **`text_at` is therefore never compared by a shadow** (it always makes a font): its evidence is the replaced font scenarios (end state = pure, widths included).
+- Plain gates to `0x466d00` / `0x4676e0` would have left their st0 on the x87 stack (four calls, caught before a run counted): `check_gates.py` refuses them.

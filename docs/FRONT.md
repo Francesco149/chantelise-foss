@@ -127,8 +127,9 @@ no scenario reaches (`0x426150` `0x4273a0`, `b16/parked/`); not drafted for the 
 **Standalone loop batches 16 .. 21** (2026-12-19 (3)): 28 fns (a map's start, files, objects, collision build; the field's tick and its small parts); hybrid 29/29, shadow
 0 divergences on the short legs, the full pass is running → `PROGRESS.md`. **Batches 22 .. 25** (2026-12-19 (4)): 12 fns
 (the actors' tick, the boss AIs); hybrid 29/29, shadow 0 divergences, the full pass is running. **Batches 26 .. 29** (2026-12-19 (5)): 50 fns (the title menu,
-the frame's drawing, hits / drops / spawns, the overlays, 22 map start scripts); hybrid 29/29, shadow 0 divergences on the short legs, the full pass is running. Batch 30 (12 more map
-scripts) is drafted in `$CHF_EPHE/drafts/2026-12-19/` (`apply_b30.py`), full gate running. Next: the 11 map scripts left, then the small gated callees.
+the frame's drawing, hits / drops / spawns, the overlays, 22 map start scripts); hybrid 29/29, shadow 0 divergences on the short legs, the full pass is running. **Batches 30 .. 38**
+(2026-12-19 (6)): 68 fns (the last map scripts, the quad batch, text, small screens); hybrid 29/29, the full shadow pass is running. Next: `0x46ba50` (pause menu), the glyph cache `0x466ee0` + `0x467330`, then the big ones
+(`0x471280` player tick, `0x43b020`, `0x40d2e0` particles, `0x4079f0`); a re-survey is due.
 
 ★ **Next: the standalone port loop** (plan "Then the loop"): port down `$CHF_EPHE/standalone/worklist.tsv` (whole corpus 2026-12-08:
 1,148 retail fns reached, 666 game code; frontier 7 before batch 1: `0x47b790` `0x459170` `0x45a180` `start` + 3 loader thread entries; batch 1 took 5 of them),
