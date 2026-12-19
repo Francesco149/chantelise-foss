@@ -2019,7 +2019,7 @@ void ai_4278c0(uint8_t *e)
     if (!chases && --I(0xa84) < 0) I(0xa84) = 0;
 }
 
-/* FUN_00422db0: kinds 62, 63: a pair, one each side of her; 62 leads (+0xa2c: 1.. they join for one attack) (leads) */
+/* FUN_00422db0: kinds 63, 64: a pair, one each side; kind 62 calls them (+0xa2c: 1 called, 2 there, 3 fire) (leads) */
 static void twin_spark(uint32_t site, uint8_t *e, float wide, float tall, float up, int low, uint32_t kind, float size, uint32_t n)
 {
     float x = (float)(((long double)rand01() - 0.5f) * wide + E(0x3ec));
@@ -2157,4 +2157,488 @@ void ai_422db0(uint8_t *e)
     }
     default: return;
     }
+}
+
+/* ---- batch 25: the pair's leader, the one with two arms, the wyvern ---- */
+#define S_KANI_4F 0x4dfe94u                          /* "KANI:%4f  " */
+#define S_STAT 0x4dfe7cu                             /* "STAT:%d " */
+RETAIL_STATIC(0x5dfcb0, int32_t, s_lead_ring, );     /* which of five paths its ten followers (kind 96) take (lead) */
+static void shoot_n(uint32_t site, uint8_t *e, uint32_t pattern, uint32_t n) { gc3(site, SHOOT, A(e), pattern, n); }
+static void shoot_mouth(uint32_t site, uint8_t *e, uint32_t pattern, uint32_t n)   /* from its first joint, place and yaw kept */
+{
+    const int32_t x = I(0x3ec), y = I(0x3f0), z = I(0x3f4), yaw = I(0x41c);
+    for (int i = 0; i != 3; i++) I(0x3ec + 4 * i) = I(0x6c4 + 4 * i);
+    shoot_n(site, e, pattern, n);
+    I(0x41c) = yaw; I(0x3ec) = x; I(0x3f0) = y; I(0x3f4) = z;
+}
+static uint8_t *actor_of(int32_t kind, uint8_t *none)   /* the last live one */
+{
+    for (uint8_t *o = s_actors; o != s_actors + 128 * 0xb20; o += 0xb20) if (I32(o + 0x424) != 0 && I32(o + 0x420) == kind) none = o;
+    return none;
+}
+static void done(uint8_t *e, int32_t t) { if (I(0xa1c) >= t) rest(e); }
+
+/* FUN_00423ff0: kind 62, between the pair 63 / 64; 65: a part, turned like actor 0 (leads) */
+static void lead_slam(uint8_t *e)                    /* state 1 */
+{
+    ++I(0xa1c);
+    model_clip(e, 5);
+    if (I(0xa1c) == 10) sound(0x424419, 556);
+    if (I(0xa90) == 1 && IA(0x9c48e1cu) > 0) {       /* ends what she has running (lead) */
+        if (I(0xa1c) == 150) {
+            for (int i = 0; i != 3; i++) effect(0x424474, (long double)s_pl_pos[0] + 2.0f, s_pl_pos[1], s_pl_pos[2], 25, 0.5f);
+            gc4(0x42448a, SHAKE, 30, 4, 4, 0x3f800000u);
+            sound(0x424494, 365);
+            gc1(0x42449b, FREEZE, 32);
+            IA(0x9c48e1cu) = 0;
+        }
+    } else for (int i = 0; i != 3; i++) {
+        if (I(0xa1c) != 150 + 10 * i) continue;
+        const float k = (float)((long double)i * 0.5f + 1.0f);
+        shoot_n(0x4244e4, e, 28, 2);
+        effect(0x424515, E(0x3ec), E(0x3f0), E(0x3f4), 66, (long double)k * 1.4f);
+        effect(0x42453a, E(0x3ec), E(0x3f0), E(0x3f4), 67, k);
+        gc4(0x42454a, SHAKE, 30, 4, 4, 0x3f800000u);
+        sound(0x424557, 365);
+        gc1(0x42455e, FREEZE, 32);
+    }
+    done(e, 180);
+}
+static void lead_joint(uint8_t *e, uint8_t *a, uint8_t *b)   /* state 5: 1 called, 2 there, 3 fire; 1200 ticks at most */
+{
+    I(0xa20)++;
+    model_clip(e, 9);
+    if (I32(a + 0xa2c) == 2 && I32(b + 0xa2c) == 2) I32(a + 0xa2c) = I32(b + 0xa2c) = 3;
+    if (I32(a + 0xa2c) == 3 && I32(b + 0xa2c) == 3) { ++I(0xa1c); done(e, 240); }
+    if (I32(a + 0xa2c) == 0 && I32(b + 0xa2c) == 0) rest(e);
+    if (I(0xa20) < 1200) return;
+    rest(e);
+    uint8_t *both[2] = { a, b };
+    for (int i = 0; i != 2; i++) if (I32(both[i] + 0xa2c) != 0) { I32(both[i] + 0xa2c) = 0; rest(both[i]); }
+}
+void ai_423ff0(uint8_t *e)
+{
+    if (KIND == 65) { I(0xab4) = 1; I(0x41c) = I32(s_actors + 0x41c); return; }
+    long double dx = (long double)s_pl_pos[0] - E(0x3ec), dz = (long double)s_pl_pos[2] - E(0x3f4), d2 = dz * dz + dx * dx;
+    float dist = 0.01f;
+    if (nil(d2)) dz = 0.01f; else dist = (float)x87_fsqrt(d2);
+    const float want = (float)x87_fpatan(dx, dz);
+    uint8_t *none = (uint8_t *)(uintptr_t)fb(want);  /* retail: an unset pointer, the angle's bits */
+    uint8_t *a = actor_of(63, none), *b = actor_of(64, none);
+    if (!(E(0x428) >= (long double)E(0x42c) * 0.5f)) { I(0xa90) = 1; if (++I(0xb1c) > 30) I(0xb1c) = 30; } else I(0xa90) = 0;
+    if (I(0xa90) != 0) {
+        float x = (float)(((long double)rand01() - 0.5f) * 15.0f + E(0x3ec));
+        float y = (float)((long double)rand01() * 15.5f + E(0x3f0) + 5.0f);
+        effect(0x424178, x, y, ((long double)rand01() - 0.5f) * 15.0f + E(0x3f4), 146, 0.2f);
+    }
+    char *t = g_gate.buf(0x423ff0u);
+    const double dd = dist;
+    uint32_t g[4] = { A(t), S_KANI_4F };
+    __builtin_memcpy(&g[2], &dd, 8);
+    gcn(0x424194, SPRINTF, 4, g);
+    gc3(0x4241a2, SHOW, 30, 12, A(t));
+    gc0(0x4241aa, 0x4249a0u);
+    if (I(0xa28) == 1) {
+        if (++I(0xa20) == 1) model_clip(e, 1);
+        if (I(0xa20) == 180) model_clip(e, 2);
+        if (I(0xa20) == 360) model_clip(e, 3);
+        if (I(0xa20) == 600) { I(0xa20) = 0; I(0xa28) = 0; }
+        I(0x3f0) = 0;
+        return;
+    }
+    const int32_t st = I(0xa18);
+    if (st == 10) { if (s_stage_phase == 6) { I(0xa5c) = 0; rest(e); } return; }
+    switch (st) {
+    case 0: {
+        ++I(0xa1c);
+        model_clip(e, 0);
+        if (I(0xa1c) < 100) break;
+        static const int32_t next[2][6] = { { 3, 2, 8, 6, 4, 6 }, { 3, 3, 8, 6, 4, 1 } };   /* 6: 7 when hurt */
+        I(0xa1c) = 0;
+        const int32_t r = ++I(0xa24) % 6;
+        if (r < 0) break;
+        const int32_t n = next[!(dist >= 15.0f)][r];
+        I(0xa18) = n == 6 ? (I(0xa90) != 0) + 6 : n;
+        break;
+    }
+    case 1: lead_slam(e); break;
+    case 2:
+        ++I(0xa1c);
+        model_clip(e, 6);
+        if (I(0xa1c) == 1) { sound(0x4245cd, 345); shoot_mouth(0x424623, e, 55, 2); }
+        done(e, 60);
+        break;
+    case 3:
+        ++I(0xa1c);
+        model_clip(e, 7);
+        if (I(0xa1c) == 30) { shoot(0x424721, e, 54); sound(0x42472b, 665); }
+        if (I(0xa1c) >= 90) { s_lead_ring = (s_lead_ring + 1) % 5; rest(e); }
+        break;
+    case 4:                                          /* calls the pair */
+        ++I(0xa1c);
+        model_clip(e, 8);
+        face(e, want, 0.015707964f);
+        if (I(0xa1c) == 1) { I32(a + 0xa2c) = 1; I32(b + 0xa2c) = 1; }
+        if (I(0xa1c) == 30) sound(0x4247c7, 548);
+        if (I(0xa1c) >= 180) { I(0xa1c) = 0; I(0xa18) = 5; }
+        break;
+    case 5: lead_joint(e, a, b); break;
+    case 6: case 7:
+        ++I(0xa1c);
+        model_clip(e, 5);
+        if (I(0xa1c) == 80) {
+            sound(0x424377, 557);
+            for (int i = 0; i != 8; i++) {
+                const int32_t yaw = I(0x41c);
+                E(0x41c) = (float)((long double)i * 0.7853982f);
+                shoot(0x4243b3, e, I(0xa18) == 6 ? 73 : 74);
+                I(0x41c) = yaw;
+            }
+        }
+        done(e, 250);
+        break;
+    case 8:                                          /* ten followers, 16 ticks apart */
+        ++I(0xa1c);
+        model_clip(e, 7);
+        for (int32_t i = 0; i != 10; i++) {
+            if (I(0xa1c) != 16 * i + 1) continue;
+            const uint32_t o = gc4(0x4246a5, 0x41de00u, 0, 0, 0, 96);   /* actor_spawn */
+            if (i == 0) gc1(0x4246ba, 0x424940u, (uint32_t)s_lead_ring);
+            IA(o + 0xa28) = i;
+            IA(o + 0xa24) = s_lead_ring;
+        }
+        done(e, 90);
+        break;
+    default: break;
+    }
+    I(0x3f0) = 0;
+}
+
+/* FUN_00423800: kind 69 with its arms 71, 70 (72: a part, turned like actor 0) */
+static void arms_place(uint8_t *e, uint8_t *l, uint8_t *r)
+{
+    const int32_t t = ++I(0xa20);
+    if (l != 0) {
+        *(float *)(void *)(l + 0x3f0) = (float)x87_fsin((long double)t * 0.05f);
+        *(float *)(void *)(l + 0x3ec) = (float)(x87_fcos(-(long double)E(0x41c)) * 10.0f);
+        *(float *)(void *)(l + 0x3f4) = (float)(x87_fsin(-(long double)E(0x41c)) * 10.0f - 5.0f);
+    }
+    if (r != 0) {
+        *(float *)(void *)(r + 0x3f0) = (float)x87_fsin((long double)t * 0.05f + 1.5707964f);
+        *(float *)(void *)(r + 0x3ec) = (float)(x87_fcos(3.1415927f - (long double)E(0x41c)) * 10.0f);
+        *(float *)(void *)(r + 0x3f4) = (float)(x87_fsin(3.1415927f - (long double)E(0x41c)) * 10.0f - 5.0f);
+    }
+}
+void ai_423800(uint8_t *e)
+{
+    int32_t t;
+    if (KIND == 72) { E(0x3f0) = -1.3f; I(0x41c) = I32(s_actors + 0x41c); }
+    if (KIND == 70 || KIND == 71 || KIND == 72) { I(0xab4) = 1; return; }
+    E(0x3f0) = -1.3f;
+    long double dx = (long double)s_pl_pos[0] - E(0x3ec), dz = (long double)s_pl_pos[2] - E(0x3f4);
+    if (nil(dz * dz + dx * dx)) dz = 0.01f;
+    const float want = (float)x87_fpatan(dx, dz);
+    uint8_t *arm[2] = { actor_of(71, 0), actor_of(70, 0) };
+    arms_place(e, arm[0], arm[1]);
+    const int32_t st = I(0xa18);
+    if (st == 10) { if (s_stage_phase == 3) rest(e); return; }
+    if (st < 0 || st > 4) return;
+    static const uint8_t pose[5] = { 0, 7, 7, 5, 7 };
+    ++I(0xa1c);
+    model_clip(e, pose[st]);
+    if (st == 0 || st == 2 || st == 3) {
+        face(e, want, 0.031415928f);
+        for (int i = 0; i != 2; i++) if (arm[i] != 0) face(arm[i], want, 0.031415928f);
+    }
+    switch (st) {
+    case 0: if (I(0xa1c) >= 100) { I(0xa1c) = 0; I(0xa18) = (crt_rand() & 3) + 1; } break;
+    case 1:                                          /* the arms sweep outwards */
+        if (I(0xa1c) < 60) {
+            if (arm[0] != 0) face(arm[0], 1.5707964f, 0.031415928f);
+            if (arm[1] != 0) face(arm[1], -1.5707964f, 0.031415928f);
+        } else for (int i = 0; i != 2; i++) {
+            if (arm[i] == 0) continue;
+            float *yaw = (float *)(void *)(arm[i] + 0x41c);
+            *yaw = (float)(i == 0 ? (long double)*yaw + 0.02617994f : (long double)*yaw - 0.02617994f);
+        }
+        for (int32_t k = 60; k != 160; k += 10)
+            for (int i = 0; i != 2; i++) if (arm[i] != 0 && I(0xa1c) == k) shoot_mouth(0x423f56, arm[i], 49, 1);
+        till(e, 130);
+        break;
+    case 2:                                          /* five volleys of ten */
+        for (int32_t k = 60; k != 1060; k += 200)
+            for (int i = 0; i != 10; i++) if (I(0xa1c) == k + 17 * i) shoot_mouth(0x423c68, e, 49, 1);
+        till(e, 1100);
+        break;
+    case 3:
+        if (I(0xa1c) == 90) { shoot(0x423b55, e, 50); sound(0x423b5f, 665); }
+        till(e, 200);
+        break;
+    case 4:                                          /* the arms by turns, every 100 ticks */
+        for (int i = 0; i != 4; i++) {
+            uint8_t *m = arm[i & 1];
+            t = I(0xa1c) - 100 * i;
+            if (t < 0 || t > 120 || m == 0) continue;
+            float *yaw = (float *)(void *)(m + 0x41c);
+            if (t < 60) face(m, want, 0.031415928f);
+            else *yaw = (float)(*yaw - ((i & 1) == 1 ? -1.0f : 1.0f) * (long double)0.009424779f);
+            for (int32_t k = 60; k != 105; k += 5) if (t == k) shoot_mouth(0x423dc9, m, 49, 1);
+        }
+        till(e, 530);
+        break;
+    }
+}
+
+/* FUN_004217e0: kinds 47 90 93: the wyvern: +0xa28 0 flies, 1 comes down, 2 on the ground, 3 takes off; +0xa24 the ticks */
+RETAIL_STATIC(0x4df8c4, const float, s_perch, [4][2]);   /* where it lands: x, z */
+static void wyvern_steps(uint8_t *e)                 /* its clips' sounds, by the clock's bits */
+{
+#define CL I(0x30 + 4 * I(0x2c))
+#define CK I(0x50 + 4 * I(0x2c))
+    if (CL >= 0 && CL <= 3 && (CK == 0x41a00000 || CK == 0x42c80000)) sound(0x4219f4, 373);
+    if (CL == 4) {
+        if (CK == 0x41200000) sound(0x421a15, 373);
+        if (nil((long double)E(0x50 + 4 * I(0x2c)) - 60.0f)) sound(0x421a36, 373);
+    }
+    if (CL == 5 && CK == 0x42200000) sound(0x421a5b, 373);
+    if (CL == 6 && CK == 0x42700000) sound(0x421a7c, 373);
+    if (CL == 8 && (CK == 0x420c0000 || CK == 0x42960000)) sound(0x421aa7, 552);
+#undef CL
+#undef CK
+}
+static void wyvern_lands(uint8_t *e)
+{
+    if (++I(0xa24) < 80) I(0x3fc) = 0;
+    float best = 60.0f;
+    int near = 0;
+    for (int i = 0; i != 4; i++) {
+        long double x = (long double)s_perch[i][0] - E(0x3ec), z = (long double)s_perch[i][1] - E(0x3f4), d = z * z + x * x;
+        if (d > 0.0f) d = x87_fsqrt(d);
+        if (best > d) { best = (float)d; near = i; }
+    }
+    if (I(0xa20) > 0) {
+        if (++I(0xa20) == 45) sound(0x421c10, 365);
+        if (I(0xa20) >= 110) { I(0xa28) = 2; I(0xa20) = 0; I(0xa24) = 0; I(0xa18) = 0; }
+    }
+    I(0x9bc) = 0;
+    if (!(E(0x3f0) > E(0x3dc))) { I(0x3f8) = 0; I(0x400) = 0; return; }
+    if ((long double)E(0x3dc) + 10.0f >= E(0x3f0) && I(0xa20) == 0) { I(0xa20) = 1; model_clip(e, 16); }
+    if (I(0xa24) <= 60) return;
+    E(0x3f8) = (float)(((long double)s_perch[near][0] - E(0x3ec)) * 0.025f);
+    E(0x400) = (float)(((long double)s_perch[near][1] - E(0x3f4)) * 0.025f);
+    face(e, x87_fpatan(E(0x3ec), E(0x3f4)) + 3.1415927f, 0.04712389f);
+    E(0x3fc) = (float)((long double)E(0x3fc) * 0.8f);
+}
+static void wyvern_next(uint8_t *e, float dist, float off)
+{
+    I(0xa24) = 0; I(0xa18) = 0;
+    if (!(dist >= 10.0f)) I(0xa18) = !((!(off >= 0.0f) ? -(long double)off : off) >= 0.7853982f) ? 4 : 1;
+    else if (dist > 20.0f) I(0xa18) = 2;
+}
+static void wyvern_again(uint8_t *e, int32_t t) { if (I(0xa24) == t) { I(0xa24) = 0; I(0xa18) = 0; } }
+static uint32_t last_shot(void) { return IA(0x527650u) == -1 ? 0 : 0x9cb0008u + 276u * WA(0x527650u); }   /* the shot just made, 276 bytes */
+static void wyvern_fights(uint8_t *e, float want, float dist, float off)
+{
+    const int32_t st = I(0xa18), x = I(0x3ec), y = I(0x3f0), z = I(0x3f4);
+    I(0xab8) = 0;
+    E(0x3f8) = (float)((long double)E(0x3f8) * 0.88f);
+    I(0xa24)++; I(0x9c4) = 1;
+    E(0x400) = (float)((long double)E(0x400) * 0.88f);
+    switch (st) {
+    case 0: {
+        long double a = turn_towards(E(0x41c), want, 0.04712389f);
+        E(0x41c) = (float)a;
+        E(0x3f8) = (float)(x87_fsin(a) * 0.015f + E(0x3f8));
+        E(0x400) = (float)(x87_fcos(a) * 0.015f + E(0x400));
+        model_clip(e, 8);
+        if (I(0xa24) != 60) return;
+        if (++I(0xa20) == 5) { I(0xa28) = 3; I(0xab8) = 1; I(0xa24) = 0; return; }
+        crt_rand();                                  /* retail picks 1 3 4 5 by distance, side and this draw, then always takes 3 */
+        I(0xa18) = 3; I(0xa24) = 0;
+        return;
+    }
+    case 1:
+        model_clip(e, 10);
+        if (I(0xa24) == 60) {
+            sound(0x421edc, 530);
+            gc1(0x421ee3, FREEZE, 32);
+            shoot(0x421eec, e, 28);
+            effect(0x421f10, E(0x3ec), E(0x3f0), E(0x3f4), 66, 2.8f);
+            effect(0x421f34, E(0x3ec), E(0x3f0), E(0x3f4), 67, 2.0f);
+        }
+        wyvern_again(e, 160);
+        return;
+    case 2: {                                        /* its breath: 90 shots */
+        model_clip(e, 11);
+        if (I(0xa24) < 160) face(e, want, 0.031415928f);
+        const float yaw = E(0x41c), wide = I(0xa90) == 0 ? 0.125f : I(0xa90) == 1 ? 0.2f : 0.25f;
+        for (int i = 0; i != 3; i++) I(0x3ec + 4 * i) = I(0x6c4 + 4 * i);
+        if (I(0xa24) == 130) sound(0x421ffa, 554);
+        for (int32_t i = 0; i != 90; i++) {
+            if (I(0xa24) != i + 130) continue;
+            E(0x41c) = (float)(((long double)rand01() - 0.5f) * wide * 3.1415927f + yaw);
+            shoot(0x422061, e, 47);
+        }
+        I(0x3ec) = x; I(0x3f0) = y; I(0x3f4) = z; E(0x41c) = yaw;
+        wyvern_again(e, 340);
+        return;
+    }
+    case 3: {                                        /* three fireballs (lead) */
+        model_clip(e, 12);
+        const float wide = I(0xa90) == 1 ? 0.15f : I(0xa90) == 2 ? 0.35f : 0.125f;
+        for (int i = 0; i != 3; i++) {
+            if (I(0xa24) != 45) continue;
+            const float yaw = E(0x41c);
+            for (int j = 0; j != 3; j++) I(0x3ec + 4 * j) = I(0x6c4 + 4 * j);
+            if (i == 1) E(0x41c) = (float)((long double)wide * 3.1415927f + yaw);
+            else if (i == 2) E(0x41c) = (float)(yaw - (long double)wide * 3.1415927f);
+            shoot(0x422188, e, 72);
+            if (last_shot() != 0) FA(last_shot() + 0x68) = -0.16f;
+            sound(0x4221b2, 376);
+            E(0x41c) = yaw; I(0x3ec) = x; I(0x3f0) = y; I(0x3f4) = z;
+        }
+        if (I(0xa24) == 70) wyvern_next(e, dist, off);
+        return;
+    }
+    case 4:
+        if (I(0xa24) == 40) sound(0x422208, 373);
+        if (I(0xa24) == 50) shoot_at(0x42225f, e, 0, 17);
+        model_clip(e, 13);
+        wyvern_again(e, 80);
+        return;
+    case 5: {                                        /* its wings' wind */
+        model_clip(e, 14);
+        if (I(0xa24) == 40) sound(0x4222d3, 373);
+        if (I(0xa24) == 80) sound(0x4222e9, 373);
+        if (I(0xa24) == 40) { IA(0x9b27458u) = 100; IA(0x9b2745cu) = I(0x41c); }
+        const float yaw = E(0x41c), fx = E(0x3ec), fy = E(0x3f0), fz = E(0x3f4);
+        for (int32_t k = 30; k != 70; k += 4) {
+            if (I(0xa24) != k) continue;
+            E(0x3ec) = (float)(((long double)rand01() - 0.5f) * 12.0f + fx);
+            E(0x3f0) = (float)((long double)rand01() * 8.0f + fy + 1.0f);
+            E(0x3f4) = (float)(((long double)rand01() - 0.5f) * 12.0f + fz);
+            E(0x41c) = (float)(((long double)rand01() - 0.5f) * 0.07853982f + yaw);
+            shoot(0x4223b5, e, 71);
+        }
+        I(0x3f0) = y; E(0x41c) = yaw; I(0x3ec) = x; I(0x3f4) = z;
+        if (I(0xa24) == 150) wyvern_next(e, dist, off);
+        return;
+    }
+    default: return;
+    }
+}
+static void wyvern_aims(uint8_t *e)                  /* the last shot, at her, faster with its wounds */
+{
+    const uint32_t p = last_shot();
+    if (p == 0) return;
+    long double dyl = (long double)s_pl_pos[1] - FA(p + 0x5c);
+    float dy = (float)dyl, dz = (float)((long double)s_pl_pos[2] - FA(p + 0x60));
+    long double dxl = (long double)s_pl_pos[0] - FA(p + 0x58);
+    FA(p + 0x6c) = dz;
+    float dx = (float)dxl;
+    FA(p + 0x64) = (float)dxl; FA(p + 0x68) = (float)dyl;
+    long double k = I(0xa90) == 1 ? 1.0f : I(0xa90) == 2 ? 1.5f : 0.8f, d = (long double)dz * dz + (long double)dy * dy + (long double)dx * dx;
+    d = x87_fsqrt(d);
+    if (!(d > k)) return;
+    FA(p + 0x64) = (float)(k * dx / d);
+    FA(p + 0x68) = (float)(k * dy / d);
+    FA(p + 0x6c) = (float)(k * dz / d);
+}
+static void wyvern_flies(uint8_t *e, float want)
+{
+    const int32_t st = I(0xa18);
+    I(0xab8) = 0;
+    I(0xa20)++;
+    E(0x3f0) = 25.0f;
+    if (st == 0) {                                   /* to a point of the circle of 30 */
+        model_clip(e, ++I(0xa24) > 120 ? 5 : 4);
+        if (I(0xa20) == 1) {
+            long double a = ((long double)rand01() + 0.5f) * 3.1415927f + E(0xa70);
+            E(0xa70) = (float)a;
+            E(0xa6c) = (float)(x87_fsin(a) * 30.0f);
+            E(0xa74) = (float)(x87_fcos(a) * 30.0f);
+        }
+        float gx = (float)((long double)E(0xa6c) - E(0x3ec));
+        long double gzl = (long double)E(0xa74) - E(0x3f4);
+        float gz = (float)gzl;
+        long double d2 = gzl * gz + (long double)gx * gx;
+        float d = (float)d2;
+        if (d > 0.0f) d = (float)x87_fsqrt(d);
+        if (d > 0.01f) face(e, x87_fpatan(gx, gz), 0.031415928f);
+        if (d > 5.0f) {
+            if (I(0xa24) > 60) { E(0x3f8) = (float)((long double)gx * 0.001f + E(0x3f8)); E(0x400) = (float)((long double)gz * 0.001f + E(0x400)); }
+        } else { const int one = crt_rand() & 1; I(0xa24) = 0; I(0xa18) = one ? 1 : 2; }
+    } else if (st == 1 || st == 2) {
+        E(0x3f8) = (float)((long double)E(0x3f8) * 0.95f);
+        const int32_t t = ++I(0xa24);
+        E(0x400) = (float)((long double)E(0x400) * 0.95f);
+        if (t >= 20 && t <= 80) face(e, want, 0.062831856f);
+        if (I(0xa24) == 1) model_clip(e, 6);
+        if (I(0xa24) == 80) { model_clip(e, 0); if (I(0xa24) == 80) model_clip(e, I(0xa18) == 1 ? 2 : 3); }
+        const int32_t x = I(0x3ec), y = I(0x3f0), z = I(0x3f4);
+        const float yaw = E(0x41c);
+        if (I(0xa18) == 1) {                         /* its breath */
+            for (int i = 0; i != 3; i++) I(0x3ec + 4 * i) = I(0x6c4 + 4 * i);
+            if (I(0xa24) == 190) sound(0x4227ba, 554);
+            for (int32_t i = 0; i != 30; i++) {
+                if (I(0xa24) != i + 190) continue;
+                E(0x41c) = (float)(((long double)rand01() - 0.5f) * 0.7853982f + yaw);
+                shoot(0x4227f5, e, 48);
+            }
+            E(0x41c) = yaw; I(0x3ec) = x; I(0x3f0) = y; I(0x3f4) = z;
+        } else for (int32_t k = 110; k != 190; k += 40) {
+            if (I(0xa24) != k) continue;
+            for (int i = 0; i != 3; i++) I(0x3ec + 4 * i) = I(0x6c4 + 4 * i);
+            E(0x41c) = (float)(((long double)rand01() - 0.5f) * 0.3926991f + yaw);
+            shoot(0x4228ac, e, 72);
+            wyvern_aims(e);
+            sound(0x422987, 376);
+            E(0x41c) = yaw; I(0x3ec) = x; I(0x3f0) = y; I(0x3f4) = z;
+        }
+        if (I(0xa24) == (I(0x30 + 4 * I(0x2c)) == 2 ? 240 : 160)) model_clip(e, 0);
+        if (I(0xa24) == (I(0xa18) == 2 ? 240 : 320)) { model_clip(e, 4); I(0xa20) = 0; I(0xa24) = 0; I(0xa18) = 0; }
+    }
+    long double v = (long double)E(0x3f8) * E(0x3f8) + (long double)E(0x400) * E(0x400);
+    if (v > 0.0f) {
+        v = x87_fsqrt(v);
+        if (v > 2.0f) { E(0x3f8) = (float)(((long double)E(0x3f8) + E(0x3f8)) / v); E(0x400) = (float)(((long double)E(0x400) + E(0x400)) / v); }
+    }
+    char *b = g_gate.buf(0x4217e0u);
+    gc3(0x422a98, SPRINTF, A(b), S_ALGO, (uint32_t)I(0xa24));
+    gc3(0x422aa6, SHOW, 30, 12, A(b));
+    gc3(0x422abc, SPRINTF, A(b), S_STAT, (uint32_t)I(0xa18));
+    gc3(0x422aca, SHOW, 30, 13, A(b));
+}
+void ai_4217e0(uint8_t *e)
+{
+    long double dx = (long double)s_pl_pos[0] - E(0x3ec), dz = (long double)s_pl_pos[2] - E(0x3f4), d2 = dz * dz + dx * dx;
+    float dist = 0.01f;
+    if (nil(d2)) dz = 0.01f; else dist = (float)x87_fsqrt(d2);
+    long double w = x87_fpatan(dx, dz);
+    yaw_wrap(e);
+    w = wrapped(w);
+    const float want = (float)w, off = (float)wrapped(w - E(0x41c));
+    I(0xa90) = !(E(0x428) >= (long double)E(0x42c) * 0.33f) ? 2 : (long double)E(0x42c) * 0.66f > E(0x428) ? 1 : 0;
+    wyvern_steps(e);
+    if (I(0xa18) == 10) {                            /* comes up from below */
+        I(0x41c) = 0; I(0xa5c) = 1;
+        ++I(0xa1c);
+        model_clip(e, 0);
+        const int32_t t = I(0xa1c);
+        rise_to(e, (long double)t * 0.4f - 20.0f, 25.0f);
+        if (t == 10) sound(0x421b24, 530);
+        if (I(0xa1c) >= 320) { I(0xa5c) = 0; rest(e); }
+        return;
+    }
+    const int32_t mode = I(0xa28);
+    I(0x9bc) = 1; I(0x9c0) = 1;
+    if (mode == 1) wyvern_lands(e);
+    else if (mode == 2) wyvern_fights(e, want, dist, off);
+    else if (mode == 3) {
+        model_clip(e, I(0xa24) < 120 ? 17 : 0);
+        if (++I(0xa24) > 60) E(0x3fc) = 0.3f;
+        if (!(E(0x3f0) >= 25.0f)) return;
+        E(0x3f0) = 25.0f;
+        zero(e, 0xa18, 0xa20, 0xa24, 0xa28);
+    } else wyvern_flies(e, want);
 }
