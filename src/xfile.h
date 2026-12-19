@@ -35,3 +35,4 @@ uint32_t frame_find(uint32_t frame, uint32_t name);       /* FUN_004021b0 (ecx; 
 int32_t mesh_skin(uint32_t model, uint32_t mesh);         /* FUN_00403ef0 (ecx; pops 4) */
 int32_t mesh_load(uint32_t frame, uint32_t obj, uint32_t opt, uint32_t model);   /* FUN_00402ed0 (ecx; pops 12) */
 void texture_load(uint32_t rec, const char *name);        /* FUN_0045e4b0 */
+int32_t map_mesh_load(uint32_t *rec, const char *path);   /* FUN_0045efa0 */

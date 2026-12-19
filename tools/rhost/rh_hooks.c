@@ -52,6 +52,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "ground.h"
 #include "ai.h"
 #include "shots.h"
+#include "mapstart.h"
 #include "effects.h"
 
 typedef struct hframe hframe;
@@ -98,6 +99,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_MAP_START, H_M_BOSS_END_RESET, H_M_KILLS_RESET, H_M_RECORDS_RESET, H_M_BUBBLE_RESET, H_M_ACTORS_RESET, H_M_MAP_MESH_LOAD,
        H_X_MESH_INIT, H_X_FRAME_ADD_MESH, H_X_TREE_ADD_ANIM, H_X_FRAME_FIND, H_X_MESH_SKIN, H_X_MESH_LOAD, H_X_TEXTURE_LOAD,
        H_X_FRAME_ADD_CHILD, H_X_TREE_FIND, H_X_XOBJ_PARSE, H_X_XOBJ_ANIMSET, H_X_XOBJ_ANIM, H_X_FRAME_SUM, H_X_FRAME_FARTHEST,
        H_X_MODEL_SHADERS, H_X_MODEL_OPEN, H_X_TREE_INIT, H_X_FRAME_INIT, H_X_FRAME_BIND_BONES, H_X_MODEL_DROP_TREE, H_X_TREE_BOUNDS,
@@ -667,6 +669,23 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 16 */
+    { 0x43774du, 0x437740u, 0x20 }, { 0x437b18u, 0x437740u, 0x20 }, { 0x437b1du, 0x437740u, 0x20 }, { 0x437b22u, 0x437740u, 0x20 },
+    { 0x437b27u, 0x437740u, 0x20 }, { 0x437b2cu, 0x437740u, 0x20 }, { 0x437b33u, 0x437740u, 0x20 }, { 0x437b3bu, 0x437740u, 0x20 },
+    { 0x437b45u, 0x437740u, 0x20 }, { 0x437bdau, 0x437740u, 0x20 }, { 0x437be4u, 0x437740u, 0x20 }, { 0x437beeu, 0x437740u, 0x20 },
+    { 0x437bf8u, 0x437740u, 0x20 }, { 0x437c02u, 0x437740u, 0x20 }, { 0x437c16u, 0x437740u, 0x20 }, { 0x437c20u, 0x437740u, 0x20 },
+    { 0x437c2au, 0x437740u, 0x20 }, { 0x437c34u, 0x437740u, 0x20 }, { 0x437c3eu, 0x437740u, 0x20 }, { 0x437c48u, 0x437740u, 0x20 },
+    { 0x437c58u, 0x437740u, 0x20 }, { 0x437c68u, 0x437740u, 0x20 }, { 0x437c78u, 0x437740u, 0x20 }, { 0x437c88u, 0x437740u, 0x20 },
+    { 0x437c98u, 0x437740u, 0x20 }, { 0x437ca2u, 0x437740u, 0x20 }, { 0x437cacu, 0x437740u, 0x20 }, { 0x437cb6u, 0x437740u, 0x20 },
+    { 0x437cc0u, 0x437740u, 0x20 }, { 0x437ccau, 0x437740u, 0x20 }, { 0x437cd4u, 0x437740u, 0x20 }, { 0x437ce4u, 0x437740u, 0x20 },
+    { 0x437ceeu, 0x437740u, 0x20 }, { 0x437cf8u, 0x437740u, 0x20 }, { 0x437d02u, 0x437740u, 0x20 }, { 0x437d0cu, 0x437740u, 0x20 },
+    { 0x437d13u, 0x437740u, 0x20 }, { 0x437d1au, 0x437740u, 0x20 }, { 0x437d21u, 0x437740u, 0x20 }, { 0x437d28u, 0x437740u, 0x20 },
+    { 0x437d2fu, 0x437740u, 0x20 }, { 0x437d36u, 0x437740u, 0x20 }, { 0x437d3du, 0x437740u, 0x20 }, { 0x437d44u, 0x437740u, 0x20 },
+    { 0x437d4bu, 0x437740u, 0x20 }, { 0x437d52u, 0x437740u, 0x20 }, { 0x437d59u, 0x437740u, 0x20 }, { 0x437d60u, 0x437740u, 0x20 },
+    { 0x437d67u, 0x437740u, 0x20 }, { 0x437d6eu, 0x437740u, 0x20 }, { 0x437d75u, 0x437740u, 0x20 }, { 0x437d7cu, 0x437740u, 0x20 },
+    { 0x437d83u, 0x437740u, 0x20 }, { 0x437d8au, 0x437740u, 0x20 }, { 0x437e0bu, 0x437740u, 0x20 }, { 0x437e13u, 0x437740u, 0x20 },
+    { 0x40d2b0u, 0x40d250u, -4 }, { 0x407053u, 0x407020u, 0x4 }, { 0x45efddu, 0x45efa0u, 0x144 }, { 0x45f063u, 0x45efa0u, 0x148 },
+    { 0x45f07au, 0x45efa0u, 0x14c }, { 0x45f35fu, 0x45efa0u, 0x164 }, { 0x45f47cu, 0x45efa0u, 0x144 },
     /* batch 15 */
     { 0x40220bu, 0x4021b0u, 0x8 }, { 0x40221fu, 0x4021b0u, 0x8 }, { 0x403f5cu, 0x403ef0u, 0x10 }, { 0x403f89u, 0x403ef0u, 0x10 },
     { 0x403fa5u, 0x403ef0u, 0x10 }, { 0x403fc1u, 0x403ef0u, 0x10 }, { 0x403fddu, 0x403ef0u, 0x10 }, { 0x45e4bcu, 0x45e4b0u, 0x104 },
@@ -920,6 +939,13 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x437740u: r = map_start(); break;
+    case 0x43f250u: r = boss_end_reset(); break;
+    case 0x401170u: r = kills_reset(); break;
+    case 0x40d250u: r = records_reset(); break;
+    case 0x407020u: r = f->eax; bubble_reset(); break;
+    case 0x41b760u: r = actors_reset(); break;
+    case 0x45efa0u: r = (uint32_t)map_mesh_load((uint32_t *)(uintptr_t)a[0], (const char *)(uintptr_t)a[1]); break;
     case 0x4016c0u: r = mesh_init(f->ecx); break;
     case 0x402270u: r = frame_add_mesh(f->ecx, a[0]); break;
     case 0x4027a0u: r = tree_add_anim(f->ecx, a[0]); break;
@@ -1329,6 +1355,13 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAP_START] = { "map_start", 0x437740u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_BOSS_END_RESET] = { "boss_end_reset", 0x43f250u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_KILLS_RESET] = { "kills_reset", 0x401170u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_RECORDS_RESET] = { "records_reset", 0x40d250u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_BUBBLE_RESET] = { "bubble_reset", 0x407020u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_ACTORS_RESET] = { "actors_reset", 0x41b760u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_MAP_MESH_LOAD] = { "map_mesh_load", 0x45efa0u, 0, NULL, NULL, rep_gen },
     [H_X_MESH_INIT] = { "mesh_init", 0x4016c0u, 0, pre_fs, post_gen, rep_gen },
     [H_X_FRAME_ADD_MESH] = { "frame_add_mesh", 0x402270u, 4, pre_fs, post_gen, rep_gen },
     [H_X_TREE_ADD_ANIM] = { "tree_add_anim", 0x4027a0u, 4, pre_fs, post_gen, rep_gen },

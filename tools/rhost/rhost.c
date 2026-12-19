@@ -128,7 +128,7 @@ int iat_try(const char *name, void *fn) { uint32_t *s = iat_slot(name); if (s) *
 void *iat_lookup(const char *name) { uint32_t *s = iat_slot(name); return s ? (void *)(uintptr_t)*s : NULL; }
 /* every redirect is recorded (va → hook), call sites found or not: a port's retail call gate calls what a retail call to va
  * would reach (rhost's own hooks: the scripted pad poll; a hook's stub) — in the standalone too, where no call site exists */
-static struct { uint32_t va; void *hook; } g_redir[256]; static int g_nredir;
+static struct { uint32_t va; void *hook; } g_redir[2048]; static int g_nredir;   /* a hybrid run of every row passed 256 (2026-12-19) */
 void *rh_redirect_target(uint32_t va)
 {
     for (int i = g_nredir - 1; i >= 0; i--) if (g_redir[i].va == va) return g_redir[i].hook;
@@ -137,7 +137,7 @@ void *rh_redirect_target(uint32_t va)
 int redirect_calls(uint32_t va, void *hook)
 {
     int n = 0;
-    if (g_nredir < 256) { g_redir[g_nredir].va = va; g_redir[g_nredir++].hook = hook; } else rh_fatal("redirect_calls: more than 256 redirected VAs");
+    if (g_nredir < (int)(sizeof g_redir / sizeof *g_redir)) { g_redir[g_nredir].va = va; g_redir[g_nredir++].hook = hook; } else rh_fatal("redirect_calls: g_redir is full");
     for (uint8_t *p = (uint8_t *)RT_TEXT_LO, *e = p + RT_TEXT_SZ - 5; p < e; p++) {
         if (*p != 0xE8) continue;
         uint32_t tgt = (uint32_t)(uintptr_t)p + 5 + *(int32_t *)(p + 1);

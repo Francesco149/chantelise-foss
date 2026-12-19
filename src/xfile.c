@@ -3,6 +3,7 @@
 #include "gate.h"
 #include "com.h"
 #include "sysapi.h"
+#include "event.h"
 #include "x87.h"
 #include "retail_data.h"
 #include <string.h>
@@ -763,4 +764,73 @@ done:
     if (adj != 0) com_release(OBJ(adj));
     if (mats != 0) com_release(OBJ(mats));
     return r;
+}
+
+/* ---- a map's mesh (batch 16) ---- */
+#define N_TEX (*(int32_t *)OBJ(0x9e55748u))          /* the map textures loaded so far: names 0x9e4f348 (256 each), handles 0x9e4f1b8, a byte per flag below */
+static int has(const char *s, uint32_t what, uint32_t n) { return str_prefix(s, (const char *)OBJ(what), (int32_t)n) != 0; }
+
+/* FUN_0045efa0: rec = mesh, texture numbers, materials, adjacency, count, the box's low and high corner; -> 1, 0: not found */
+int32_t map_mesh_load(uint32_t *rec, const char *path)
+{
+    char *dir = OBJ(0x9e56ac8u);
+    uint32_t mats = 0, mesh, vb, pv;
+    int32_t n, i;
+    uint32_t a[7] = { P(path), 0x220, s_dev, P(rec + 3), P(&mats), P(&n), P(&mesh) };
+    if ((int32_t)gcn(0x45efdd, 0x492e98u, 7, a) < 0) {   /* D3DXLoadMeshFromX (lead) */
+        g_sys.MessageBoxA(s_wnd, path, (const char *)OBJ(0x52aa90u), 0);
+        return 0;
+    }
+    for (i = 0; i != 256; i++) if ((dir[i] = path[i]) == '.') break;
+    for (; i != 0; i--) if (dir[i] == '/') { dir[i + 1] = 0; break; }
+    rec[0] = mesh;
+    const uint8_t *m = OBJ(com0(mats, 0xc));
+    rec[1] = gc1(0x45f063, OP_NEW, 4 * (uint32_t)n);
+    rec[2] = gc1(0x45f07a, OP_NEW, 68 * (uint32_t)n);
+    rec[4] = (uint32_t)n;
+    for (i = 0; i < n; i++) U32(rec[1] + 4 * (uint32_t)i) = ~0u;
+    for (i = 0; i < n; i++, m += 72) {
+        uint32_t to = rec[2] + 68 * (uint32_t)i;
+        memcpy(OBJ(to), m, 68);
+        memcpy(OBJ(to + 16), OBJ(to), 16);           /* ambient = diffuse */
+        const char *name = OBJ(*(const uint32_t *)(const void *)(m + 68));
+        if (name == 0) continue;
+        /* what its name says: water.., hikari.. (light), .t(ga), and tags anywhere in it */
+        uint8_t water = (uint8_t)has(name, 0x52aa88u, 5), light = (uint8_t)has(name, 0x52aa80u, 6), tga = 0, f1 = 0, f2 = 0, u = 0, v = 0;
+        for (int k = 0; k != 256 && name[k] != 0; k++) {
+            const char *s = name + k;
+            if (has(s, 0x52aa78u, 2)) tga = 1;
+            if (has(s, 0x52aa74u, 2)) f1 = 1;
+            if (has(s, 0x52aa70u, 2)) f2 = 1;
+            for (uint32_t q = 0; q != 4; q++) if (has(s, 0x52aa6cu - 4 * q, 3)) u = (uint8_t)q;
+            for (uint32_t q = 0; q != 4; q++) if (has(s, 0x52aa5cu - 4 * q, 3)) v = (uint8_t)q;
+        }
+        int32_t at = 0;
+        while (at != N_TEX && str_prefix(name, OBJ(0x9e4f348u + 256 * (uint32_t)at), (int32_t)strlen(name)) != 1) at++;
+        U32(rec[1] + 4 * (uint32_t)i) = (uint32_t)at;
+        if (at != N_TEX) continue;
+        char file[512];
+        uint32_t t = (uint32_t)N_TEX;
+        strcpy(OBJ(0x9e4f348u + 256 * t), name);
+        strcpy(file, dir); strcat(file, name);
+        gc2(0x45f35f, 0x45e4b0u, 0x9e4f1b8u + 4 * t, P(file));
+        t = (uint32_t)N_TEX;
+        U8(0x9e55814u + t) = tga; U8(0x9e557b0u + t) = light; U8(0x9e5574cu + t) = water; U8(0x9e55878u + t) = f1; U8(0x9e558dcu + t) = f2;
+        U8(0x9e55940u + t) = u; U8(0x9e559a4u + t) = v;
+        if (++N_TEX >= 100) grumble(0x52aa38u, 0);
+    }
+    if (mats != 0) com_release(OBJ(mats));
+    COM_FN(com_fn2, OBJ(mesh), 0x30)(OBJ(mesh), P(&vb));   /* GetVertexBuffer, Lock */
+    COM_FN(com_fn5, OBJ(vb), 0x2c)(OBJ(vb), 0, 0, P(&pv), 0);
+    uint32_t fvf = com0(mesh, 0x18), b[5] = { pv, com0(mesh, 0x14), fvf, P(rec + 5), P(rec + 8) };
+    gcn(0x45f47c, 0x48557du, 5, b);                  /* D3DXComputeBoundingBox (lead) */
+    com0(vb, 0x30);
+    com_release(OBJ(vb));
+    if (com0(rec[0], 0x18) != 0x152) {               /* to position, normal, colour, one texture */
+        uint32_t to = 0, opt = com0(rec[0], 0x20);
+        COM_FN(com_fn5, OBJ(rec[0]), 0x28)(OBJ(rec[0]), opt, 0x152, s_dev, P(&to));   /* CloneMeshFVF */
+        com_release(OBJ(rec[0]));
+        rec[0] = to;
+    }
+    return 1;
 }
