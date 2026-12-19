@@ -1,5 +1,6 @@
 /* mapscripts.h — what each map kind sets up when it starts (map_start calls them by kind). */
 #pragma once
+#include <stdint.h>
 
 void map_kind_0(void);   /* FUN_00447db0 */
 void map_kind_1(void);   /* FUN_00449340 */
@@ -35,3 +36,16 @@ void map_kind_36(void);   /* FUN_00454ba0 */
 void map_kind_37(void);   /* FUN_00455540 */
 void map_kind_38(void);   /* FUN_00455d40 */
 void map_kind_40(void);   /* FUN_00457940 */
+uint32_t save_place(uint32_t at3, uint32_t half3, uint32_t yaw);   /* FUN_00446bd0: an object of kind 8, opened 3 */
+void map_kind_1_reset(void);   /* FUN_0044b4a0 */
+void map_kind_9(void);   /* FUN_0044ad00 */
+void map_kind_16(void);   /* FUN_0044afc0 */
+void map_kind_24(void);   /* FUN_00451c50 */
+void map_kind_32(void);   /* FUN_0044b0f0 */
+void map_kind_41(void);   /* FUN_0044b2b0 */
+void map_kind_42(void);   /* FUN_0044bf60 */
+void map_kind_43(void);   /* FUN_0044c5d0 */
+void map_kind_44(void);   /* FUN_0044c9f0 */
+void map_kind_45(void);   /* FUN_0044cd60 */
+void map_kind_46(void);   /* FUN_0044d100 */
+void map_kind_47(void);   /* FUN_0044d450 */

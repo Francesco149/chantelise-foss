@@ -111,6 +111,8 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_SAVE_PLACE, H_M_MAP_KIND_1_RESET, H_M_MAP_KIND_9, H_M_MAP_KIND_16, H_M_MAP_KIND_24, H_M_MAP_KIND_32, H_M_MAP_KIND_41, H_M_MAP_KIND_42,
+       H_M_MAP_KIND_43, H_M_MAP_KIND_44, H_M_MAP_KIND_45, H_M_MAP_KIND_46, H_M_MAP_KIND_47,
        H_M_MAP_KIND_26, H_M_MAP_KIND_27, H_M_MAP_KIND_28, H_M_MAP_KIND_29, H_M_MAP_KIND_30, H_M_MAP_KIND_31, H_M_MAP_KIND_34, H_M_MAP_KIND_35,
        H_M_MAP_KIND_36, H_M_MAP_KIND_37, H_M_MAP_KIND_38, H_M_MAP_KIND_40,
        H_M_MAP_KIND_0, H_M_MAP_KIND_1, H_M_MAP_KIND_2, H_M_MAP_KIND_3, H_M_MAP_KIND_4, H_M_MAP_KIND_6, H_M_MAP_KIND_7, H_M_MAP_KIND_8,
@@ -700,6 +702,13 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 31 */
+    { 0x446be1u, 0x446bd0u, 0x0 }, { 0x44ad49u, 0x44ad00u, 0x18 }, { 0x44ad6eu, 0x44ad00u, 0x18 }, { 0x44b00au, 0x44afc0u, 0x18 },
+    { 0x451ce0u, 0x451c50u, 0x20 }, { 0x451d75u, 0x451c50u, 0x20 }, { 0x44b130u, 0x44b0f0u, 0x1c }, { 0x44b32cu, 0x44b2b0u, 0x1c },
+    { 0x44bfe6u, 0x44bf60u, 0x0 }, { 0x44c688u, 0x44c5d0u, 0x1c }, { 0x44c6b0u, 0x44c5d0u, 0x1c }, { 0x44c73fu, 0x44c5d0u, 0x1c },
+    { 0x44caa8u, 0x44c9f0u, 0x1c }, { 0x44cad0u, 0x44c9f0u, 0x1c }, { 0x44cb62u, 0x44c9f0u, 0x1c }, { 0x44ce2eu, 0x44cd60u, 0x1c },
+    { 0x44ce53u, 0x44cd60u, 0x1c }, { 0x44d1aeu, 0x44d100u, 0x1c }, { 0x44d1d6u, 0x44d100u, 0x1c }, { 0x44d268u, 0x44d100u, 0x1c },
+    { 0x44d52fu, 0x44d450u, 0x18 },
     /* batch 30 */
     { 0x452208u, 0x452150u, 0x1c }, { 0x452297u, 0x452150u, 0x1c }, { 0x4522bdu, 0x452150u, 0x18 }, { 0x452674u, 0x4525b0u, 0x1c },
     { 0x452700u, 0x4525b0u, 0x1c }, { 0x452729u, 0x4525b0u, 0x18 }, { 0x452a3du, 0x452980u, 0x20 }, { 0x452a80u, 0x452980u, 0x2c },
@@ -1175,6 +1184,19 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x446bd0u: r = save_place(a[0], a[1], a[2]); break;
+    case 0x44b4a0u: r = f->eax; map_kind_1_reset(); break;
+    case 0x44ad00u: r = f->eax; map_kind_9(); break;
+    case 0x44afc0u: r = f->eax; map_kind_16(); break;
+    case 0x451c50u: r = f->eax; map_kind_24(); break;
+    case 0x44b0f0u: r = f->eax; map_kind_32(); break;
+    case 0x44b2b0u: r = f->eax; map_kind_41(); break;
+    case 0x44bf60u: r = f->eax; map_kind_42(); break;
+    case 0x44c5d0u: r = f->eax; map_kind_43(); break;
+    case 0x44c9f0u: r = f->eax; map_kind_44(); break;
+    case 0x44cd60u: r = f->eax; map_kind_45(); break;
+    case 0x44d100u: r = f->eax; map_kind_46(); break;
+    case 0x44d450u: r = f->eax; map_kind_47(); break;
     case 0x452150u: r = f->eax; map_kind_26(); break;
     case 0x4525b0u: r = f->eax; map_kind_27(); break;
     case 0x452980u: r = f->eax; map_kind_28(); break;
@@ -1688,6 +1710,19 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_SAVE_PLACE] = { "save_place", 0x446bd0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_MAP_KIND_1_RESET] = { "map_kind_1_reset", 0x44b4a0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAP_KIND_9] = { "map_kind_9", 0x44ad00u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAP_KIND_16] = { "map_kind_16", 0x44afc0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAP_KIND_24] = { "map_kind_24", 0x451c50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAP_KIND_32] = { "map_kind_32", 0x44b0f0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAP_KIND_41] = { "map_kind_41", 0x44b2b0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAP_KIND_42] = { "map_kind_42", 0x44bf60u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAP_KIND_43] = { "map_kind_43", 0x44c5d0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAP_KIND_44] = { "map_kind_44", 0x44c9f0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAP_KIND_45] = { "map_kind_45", 0x44cd60u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAP_KIND_46] = { "map_kind_46", 0x44d100u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAP_KIND_47] = { "map_kind_47", 0x44d450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_MAP_KIND_26] = { "map_kind_26", 0x452150u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_MAP_KIND_27] = { "map_kind_27", 0x4525b0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_MAP_KIND_28] = { "map_kind_28", 0x452980u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
