@@ -15,6 +15,9 @@
 #define KIND I(0x420)
 #define VARIANT I(0xa90)
 #define ON_GROUND (E(0x3f0) == E(0x3dc))
+#define S_WINGS 0x4dfef8u                            /* the boss's two lines (the exe's strings) */
+#define S_SHAVES 0x4dfeacu
+#define S_ALGO 0x4dfe88u                             /* "ALGO:%d  " */
 #define SHOOT 0x4426c0u                              /* (e, pattern, 1) */
 
 RETAIL_STATIC(0x9c48d90, const float, s_pl_pos, [3]);
@@ -1052,4 +1055,307 @@ void ai_41df10(uint8_t *e)
     if (t < I(0xa24) + 30) return;
     I(0xa1c) = 0;
     if (ON_GROUND) I(0xa18) = ++I(0xa20) & 1 ? 1 : 2;
+}
+
+/* ---- batch 12: the bosses that play out on the stage clock, and the golem ---- */
+#define FREEZE 0x458e40u
+#define SHAKE 0x446a90u
+#define CUT 0x40adc0u                                /* (n): lead: a camera cut */
+static void effect_n(uint32_t site, long double x, long double y, long double z, uint32_t kind, long double size, uint32_t n)
+{
+    uint32_t a[7] = { 0, fb(x), fb(y), fb(z), kind, fb(size), n };
+    gcn(site, FX, 7, a);
+}
+static void gone(uint8_t *e) { I(0x424) = 0; }
+/* rises from the ground at k a tick after `from`, up to `top` (as bits: retail's literal) */
+static void rise_to(uint8_t *e, long double y, float top) { E(0x3f0) = (float)y; if (y > top) E(0x3f0) = top; }
+/* squashed flat / stretched by k in 0..1 (+0xa7c: width, +0xa80: height; lead) */
+static long double upto1(int32_t t) { long double k = (long double)t * 0.05f; return k > 1.0f ? 1.0f : k; }
+static void shrink(uint8_t *e, int32_t t) { long double k = upto1(t); E(0xa7c) = (float)(1.0f - k); E(0xa80) = (float)(k + 1.0f); }
+static void grow(uint8_t *e, int32_t t) { long double k = upto1(t); E(0xa7c) = (float)k; E(0xa80) = (float)(2.0f - k); }
+
+/* FUN_00428d60: kind 8 */
+void ai_428d60(uint8_t *e)
+{
+    int32_t b = s_stage_t, end = 980, off = 0;
+    I(0xa5c) = 1;
+    I(0x41c) = 0;
+    if (VARIANT == 2) {
+        I(0x41c) = 0x4016cbe4;                       /* 3 pi / 4 */
+        off = s_stage_phase != 2;
+        b = s_stage_t + 320; end = 970;
+    }
+    if (off || b < 340) { E(0x3f0) = -10.0f; clip(e, 0); return; }
+    if (b >= end) { gone(e); return; }
+    if (b >= 420) { clip(e, 3); if ((b & 7) == 0) sound(0x428df5, 324); return; }
+    clip(e, 0);                                      /* (retail's rise from 690 on sits behind b < 420: dead code) */
+    E(0x3f0) = 1.0f;
+    E(0x3ec) = -0.25f;
+}
+
+/* FUN_00428e90: kind 7, variant 2 */
+static void ai_428e90(uint8_t *e)
+{
+    I(0x41c) = 0x4016cbe4;
+    if (s_stage_phase != 2) return;
+    int32_t b = s_stage_t + 320, pose = b < 340 ? -1 : b < 460 ? 7 : 8;
+    if (b == 420) {
+        sound(0x428eca, 614);
+        gc1(0x428ed7, 0x407750u, 0x3ecccccdu);
+        gc4(0x428eed, 0x407070u, 0x43b90000u, 0x42b80000u, 0, S_WINGS);
+        gc1(0x428ef7, 0x407760u, 0x41a00000u);
+    } else if (b == 570) {
+        sound(0x428f11, 615);
+        gc4(0x428f2a, 0x407070u, 0x43b90000u, 0x42b80000u, 0, S_SHAVES);
+        gc1(0x428f34, 0x407760u, 0x41a00000u);
+    } else if (b == 810) sound(0x428f4d, 616);
+    else if (b == 970) { sound(0x428f66, 617); gc1(0x428f70, 0x407140u, 1); }
+    if (pose >= 0) {
+        clip(e, pose);
+        I(0xa5c) = 1;
+        rise_to(e, ((long double)b - 340.0f) * 0.02f, 0.3f);
+    }
+    if (b == 790) {
+        effect(0x429003, E(0x3ec), (long double)E(0x3f0) + 1.0f, E(0x3f4), 36, 3.0f);
+        gc1(0x42900d, FREEZE, 150);
+        sound(0x429017, 374);
+        gc1(0x42901e, CUT, 0);
+        return;
+    }
+    if (b == 886) {
+        sound(0x429036, 379);
+        effect(0x429067, E(0x3ec), (long double)E(0x3f0) + 1.0f, E(0x3f4), 49, 1.0f);
+        return;
+    }
+    if (b >= 970) { I(0xa5c) = 1; rise_to(e, (long double)(b - 970) * 0.4f + 0.3f, 33.3f); }
+    if (b == 1002) gone(e);
+}
+
+/* FUN_00429410: kind 7 */
+void ai_429410(uint8_t *e)
+{
+    if (VARIANT == 2) { ai_428e90(e); return; }
+    I(0x41c) = 0;
+    if (s_stage_t >= 1280) gone(e);
+    if (s_stage_t >= 340) {
+        clip(e, s_stage_t < 460 ? 7 : 8);
+        I(0xa5c) = 1;
+        rise_to(e, ((long double)s_stage_t - 340.0f) * 0.02f, 0.3f);
+    }
+    if (s_stage_t == 790) {
+        effect(0x4294d9, E(0x3ec), (long double)E(0x3f0) + 1.0f, E(0x3f4), 36, 3.0f);
+        gc1(0x4294e3, FREEZE, 150);
+        sound(0x4294ed, 374);
+        gc1(0x4294f4, CUT, 1);
+    }
+    if (s_stage_t == 886) {
+        sound(0x42950d, 379);
+        effect(0x42953e, E(0x3ec), (long double)E(0x3f0) + 1.0f, E(0x3f4), 49, 1.0f);
+    }
+    if (s_stage_t >= 970) { I(0xa5c) = 1; rise_to(e, (long double)(s_stage_t - 970) * 0.2f + 0.3f, 12.3f); }
+}
+
+/* FUN_004290d0: kind 56, a part by variant */
+void ai_4290d0(uint8_t *e)
+{
+    int32_t t = s_stage_t;
+    I(0xab8) = 1; I(0xabc) = 1;
+    switch (VARIANT) {
+    case 1:
+        if (t == 401) gone(e);
+        if (t >= 381) shrink(e, t - 381);
+        clip(e, 2);
+        return;
+    case 4: clip(e, 1); I(0x41c) = 0; return;
+    case 3:
+        I(0x41c) = 0x40490fdb;                       /* pi */
+        if (t == 60) clip(e, 8);
+        if (s_stage_t == 2) {
+            effect(0x4291db, E(0x3ec), (long double)E(0x3f0) + 0.05f, E(0x3f4), 36, 1.0f);
+            gc1(0x4291e5, FREEZE, 150);
+            sound(0x4291ef, 374);
+            gc1(0x4291f6, CUT, 2);
+        }
+        if (s_stage_t == 120) { sound(0x42920c, 349); shoot(0x429216, e, 1); }
+        if (s_stage_t == 160) clip(e, 0);
+        return;
+    case 5:
+        I(0x41c) = (int32_t)0xbea0d97cu;             /* -pi / 10 */
+        if (++I(0xa20) > 0) grow(e, I(0xa20));
+        return;
+    }
+    I(0x41c) = 0;
+    if (t >= 511) {
+        clip(e, t < 631 ? 7 : 8);
+        I(0xa5c) = 1;
+        rise_to(e, (long double)(s_stage_t - 511) * 0.02f, 0.3f);
+    }
+    if (s_stage_t == 541) {
+        effect(0x429335, E(0x3ec), E(0x3f0), E(0x3f4), 36, 1.0f);
+        sound(0x42933f, 374);
+        gc1(0x429346, CUT, 1);
+    }
+    if (s_stage_t == 601) { sound(0x42935f, 379); effect(0x429384, E(0x3ec), E(0x3f0), E(0x3f4), 49, 0.3f); }
+    if (s_stage_t == 680) gc1(0x42939a, FREEZE, 60);
+    if (s_stage_t >= 700) gone(e);
+    if (s_stage_t >= 680) shrink(e, s_stage_t - 680);
+}
+
+/* FUN_0046c890: a, one step towards want the short way round, in -pi .. pi; within a step: want itself */
+double turn_towards(float a, float want, float step)
+{
+    long double x = a, w = want;
+    if (!(x >= -3.1415927f)) { do x += 6.2831855f; while (!(x >= -3.1415927f)); a = (float)x; }
+    if (x > 3.1415927f) { do x -= 6.2831855f; while (x > 3.1415927f); a = (float)x; }
+    while (!(w >= -3.1415927f)) w += 6.2831855f;
+    while (w > 3.1415927f) w -= 6.2831855f;
+    long double d = a - w, m = !(d >= 0.0f) ? -d : d;
+    if (!(m >= step) || m > 6.2831855f - (long double)step) return (double)w;
+    int up = !(a >= w) ? !(w - 3.1415927f > a) : !(w + 3.1415927f >= a);
+    long double r = up ? (long double)a + step : (long double)a - step;
+    while (!(r >= -3.1415927f)) r += 6.2831855f;
+    while (r > 3.1415927f) r -= 6.2831855f;
+    return (double)r;
+}
+
+/* FUN_00429d00: kind-11 hoppers on a half circle of 30 before the camera until 8 actors live */
+void golem_brood(void)
+{
+    int32_t n = 8;
+    for (uint8_t *o = s_actors; o != s_actors + 128 * 0xb20; o += 0xb20) if (I32(o + 0x424) != 0) n--;
+    for (; n > 0; n--) {
+        long double a = ((long double)rand01() - 0.5f) * 3.1415927f + s_cam_yaw;
+        uint32_t z = fb(x87_fcos(a) * 30.0f), x = fb(x87_fsin(a) * -30.0f);
+        uint8_t *o = actor_spawn(x, 0, z, 11);
+        I32(o + 0xa14) = crt_rand() & 0x3f;
+        I32(o + 0xaac) = 60;
+    }
+}
+
+/* FUN_004295a0: kind 4, the golem: a 12-step script of punches (its arms: kinds 5 and 6), shots and jumps */
+RETAIL_STATIC(0x4df934, const int32_t, s_golem_script, [12][2]);   /* ticks to wait, action */
+static void golem_next(uint8_t *e, int dead5, int dead6)
+{
+    int32_t i = I(0xa24), act = s_golem_script[i][1];
+    if (I(0xa1c) < s_golem_script[i][0]) return;
+    I(0xa1c) = 0;
+    I(0xa24) = (i + 1) % 12;
+    switch (act) {
+    case 0: case 1: case 2:                          /* a punch; 1 sets arm 0 as well (quirk) */
+        I(0xa20) = act == 2 ? crt_rand() & 1 : 0;
+        if (I(0xa20) == 0 ? dead5 : dead6) { I(0xa18) = 4; return; }
+        model_clip(e, I(0xa20) == 0 ? 1 : 2);
+        I(0xa18) = 1;
+        return;
+    case 3:
+        if (dead5 && dead6) { I(0xa18) = 1; return; }
+        I(0xa18) = 2;
+        effect(0x4297e8, E(0x3ec), (long double)E(0x3f0) + 6.0f, E(0x3f4), 44, 4.0f);
+        return;
+    case 4: case 5:
+        I(0xa18) = 3; I(0xa1c) = 0;
+        I(0xa20) = act != 4;
+        model_clip(e, 6);
+        sound(0x4298a5, 373);
+        return;
+    case 6: I(0xa18) = 4; sound(0x429746, 349); return;
+    }
+}
+void ai_4295a0(uint8_t *e)
+{
+    const float ex = E(0x3ec), ez = E(0x3f4);
+    const float dx = (float)((long double)s_pl_pos[0] - ex), dz = (float)((long double)s_pl_pos[2] - ez);
+    float to = (float)x87_fpatan(dx, dz);
+    int dead5 = 0, dead6 = 0, over = 0;
+    int32_t strike[2] = { 0, 0 }, t;
+    for (uint8_t *o = s_actors; o != s_actors + 128 * 0xb20; o += 0xb20) {
+        if (*(float *)(void *)(o + 0x428) > 0.0f) continue;
+        if (I32(o + 0x420) == 6) dead6 = 1;
+        if (I32(o + 0x420) == 5) dead5 = 1;
+    }
+    int32_t st = I(0xa18);
+    I(0x9c0) = 1;
+    switch (st) {
+    case 10:                                         /* comes up out of the ground */
+        I(0xa5c) = 1;
+        model_clip(e, 3);
+        t = I(0xa1c);
+        rise_to(e, (long double)t * 0.2f - 12.0f, 0.0f);
+        if (t >= 320) { I(0xa5c) = 0; over = 1; }
+        break;
+    case 9: over = I(0xa1c) >= 90; break;
+    case 0: {
+        golem_brood();
+        model_clip(e, 0);
+        if (ON_GROUND) golem_next(e, dead5, dead6);
+        float yaw = E(0x41c);
+        E(0x3f8) = (float)(x87_fsin(yaw) * 0.12f);
+        E(0x400) = (float)(x87_fcos(yaw) * 0.12f);
+        E(0x41c) = (float)turn_towards(yaw, to, 0.031415928f);
+        break;
+    }
+    case 4:
+        if (I(0xa1c) == 20) shoot(0x4298c5, e, 10);
+        over = I(0xa1c) > 120;
+        break;
+    case 3:                                          /* a jump: at the player, or back to the middle */
+        t = I(0xa1c);
+        if (t == 20) E(0x3fc) = 2.3f;
+        E(0x3f8) = (float)((long double)E(0x3f8) * 0.95f);
+        E(0x400) = (float)((long double)E(0x400) * 0.95f);
+        if (t >= 20 && t < 80 && (long double)dz * dz + (long double)dx * dx > 0.0f) {
+            E(0x3f8) = (float)(I(0xa20) == 0 ? (long double)dx * 0.05f : (long double)E(0x3ec) * -0.05f);
+            E(0x400) = (float)(I(0xa20) == 0 ? (long double)dz * 0.05f : (long double)E(0x3f4) * -0.05f);
+        }
+        if (t == 84 || t == 88) effect_n(0x4299d0, ex, (long double)E(0x3f0) - 4.0f, ez, 51, 2.0f, 4);
+        if (I(0xa1c) == 90) {
+            shoot(0x4299e6, e, 17);
+            gc4(0x4299f6, SHAKE, 30, 4, 4, 0x3f800000u);
+            sound(0x429a00, 365);
+            gc1(0x429a07, FREEZE, 32);
+        }
+        over = I(0xa1c) > 140;
+        break;
+    case 2:                                          /* both arms fire */
+        if (I(0xa1c) == 61) { model_clip(e, 7); sound(0x429a43, 349); }
+        if (I(0xa1c) == 68) effect(0x429a7c, E(0x3ec), (long double)E(0x3f0) + 4.0f, E(0x3f4), 50, 3.0f);
+        t = I(0xa1c);
+        if (t > 75 && t < 105) strike[0] = strike[1] = 1;
+        over = t > 180;
+        break;
+    default:                                         /* 1: a punch */
+        to = (float)(I(0xa20) == 0 ? (long double)to + 0.15707964f : (long double)to - 0.15707964f);
+        if (I(0xa1c) < 80) E(0x41c) = (float)turn_towards(E(0x41c), to, 0.062831856f);
+        t = I(0xa1c);
+        if (t == 80) E(0x3fc) = 0.5f;
+        if (t > 80 && t < 100) { E(0x3f8) = (float)(x87_fsin(E(0x41c)) * 0.4f); E(0x400) = (float)(x87_fcos(E(0x41c)) * 0.4f); }
+        if (t == 100) {
+            strike[I(0xa20)] = 1;
+            gc4(0x429b5f, SHAKE, 8, 4, 4, 0x3f800000u);
+            sound(0x429b69, 328);
+            gc1(0x429b70, FREEZE, 32);
+        }
+        if (I(0xa1c) == 130) model_clip(e, I(0x30 + 4 * I(0x2c)) == 1 ? 8 : 9);
+        over = I(0xa1c) > 160;
+        break;
+    }
+    if (over) rest(e);
+    I(0xa1c)++;
+    for (uint8_t *o = s_actors; o != s_actors + 128 * 0xb20; o += 0xb20) {   /* the arms that strike: a shot from the fist */
+        int32_t k = I32(o + 0x420) - 5, was[3];
+        if (I32(o + 0x424) == 0 || k < 0 || k > 1 || strike[k] == 0) continue;
+        const int32_t *fist = (const int32_t *)(const void *)(o + 0x6c4 + 12 * k);
+        int32_t *at = (int32_t *)(void *)(o + 0x3ec);
+        for (int i = 0; i != 3; i++) { was[i] = at[i]; at[i] = fist[i]; }
+        shoot(0x429c3a, o, 17);
+        for (int i = 0; i != 3; i++) at[i] = was[i];
+        if (I(0xa18) != 1) continue;
+        for (int i = 0; i != 2; i++) {
+            uint32_t g[7] = { 0, (uint32_t)fist[0], 0, (uint32_t)fist[2], 2, 0x3e4ccccdu, 1 };
+            gcn(i == 0 ? 0x429c79 : 0x429c96, FX, 7, g);
+        }
+    }
+    char *b = g_gate.buf(0x4295a0u);
+    gc3(0x429cc3, 0x4c238fu, A(b), S_ALGO, (uint32_t)I(0xa18));
+    gc3(0x429cd1, 0x457d20u, 30, 10, A(b));
 }

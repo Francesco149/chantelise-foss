@@ -30,3 +30,9 @@ void ai_426c70(uint8_t *e);                        /* FUN_00426c70: kind 53: cir
 void ai_426ef0(uint8_t *e);                        /* FUN_00426ef0: kind 73: grows in over 20 ticks */
 void ai_41e610(uint8_t *e);                        /* FUN_0041e610: kind 51: hovers about its home, five shots */
 void ai_41df10(uint8_t *e);                        /* FUN_0041df10: kind 19: hops; by turns spawns kind-20 hoppers or leaps */
+void ai_428d60(uint8_t *e);                        /* FUN_00428d60: kind 8: comes up and goes by the stage clock */
+void ai_429410(uint8_t *e);                        /* FUN_00429410: kind 7: the same, with its landing and take-off (variant 2: FUN_00428e90) */
+void ai_4290d0(uint8_t *e);                        /* FUN_004290d0: kind 56: a part by variant, on the stage clock */
+void ai_4295a0(uint8_t *e);                        /* FUN_004295a0: kind 4: the golem */
+double turn_towards(float a, float want, float step);   /* FUN_0046c890: a, one step towards want the short way, in -pi .. pi (st0) */
+void golem_brood(void);                            /* FUN_00429d00: kind-11 hoppers until 8 actors live */

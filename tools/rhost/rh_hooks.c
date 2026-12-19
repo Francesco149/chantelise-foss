@@ -98,6 +98,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_TURN_TO, H_BROOD, H_AI_428D60, H_AI_429410, H_AI_4290D0, H_AI_4295A0,
        H_EFFECT, H_SHOTS, H_SHOT_SERIAL, H_ACTOR_SLOT, H_ACTOR_SPAWN, H_HP_SCALE, H_AI_41BCE0, H_AI_41BEC0, H_AI_428680, H_AI_428970, H_AI_41F380, H_AI_41C0C0, H_AI_426800, H_AI_426C70, H_AI_426EF0, H_AI_41E610, H_AI_41DF10, H_CMD0, H_CMD_LAST = H_CMD0 + 28, H_N };
 static hook_t H[H_N];
 
@@ -344,6 +345,7 @@ static void post_rand01(hframe *f)
 static void rep_rand01(hframe *f) { f->r_st0 = rand01(); }
 
 /* ---- FUN_0041b7e0 actor_hp_scale (st0): reads only ---- */
+static float u2f(uint32_t u);
 static void pre_none(hframe *f) { (void)f; }
 static void post_hp_scale(hframe *f)
 {
@@ -351,6 +353,13 @@ static void post_hp_scale(hframe *f)
     if (memcmp(&p, &r, 8)) diverged(f->h, "retail %.17g port %.17g", r, p);
 }
 static void rep_hp_scale(hframe *f) { f->r_st0 = actor_hp_scale(); }
+/* FUN_0046c890 turn_towards (st0): reads its arguments only */
+static void post_turn_to(hframe *f)
+{
+    double r = f->r_st0, p = turn_towards(u2f(f->a[0]), u2f(f->a[1]), u2f(f->a[2]));
+    if (memcmp(&p, &r, 8)) diverged(f->h, "%08x to %08x by %08x: retail %.17g port %.17g", f->a[0], f->a[1], f->a[2], r, p);
+}
+static void rep_turn_to(hframe *f) { f->r_st0 = turn_towards(u2f(f->a[0]), u2f(f->a[1]), u2f(f->a[2])); }
 
 /* ---- FUN_00466030 the logic step vs src/app.c app_step: no frame — its two calls run at the entry ESP, the tail jmp at
  * entry + 4 (the callee's return slot = the step's) ---- */
@@ -655,6 +664,21 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 12 (0x428e90 runs inside 0x429410: its entry = that entry - 0xc) */
+    { 0x428df5u, 0x428d60u, 0xc }, { 0x428ecau, 0x429410u, 0x14 }, { 0x428ed7u, 0x429410u, 0x14 }, { 0x428eedu, 0x429410u, 0x18 },
+    { 0x428ef7u, 0x429410u, 0x28 }, { 0x428f11u, 0x429410u, 0x14 }, { 0x428f2au, 0x429410u, 0x14 }, { 0x428f34u, 0x429410u, 0x24 },
+    { 0x428f4du, 0x429410u, 0x14 }, { 0x428f66u, 0x429410u, 0x14 }, { 0x428f70u, 0x429410u, 0x14 }, { 0x429003u, 0x429410u, 0x14 },
+    { 0x42900du, 0x429410u, 0x30 }, { 0x429017u, 0x429410u, 0x34 }, { 0x42901eu, 0x429410u, 0x38 }, { 0x429036u, 0x429410u, 0x14 },
+    { 0x429067u, 0x429410u, 0x14 }, { 0x4294d9u, 0x429410u, 0x4 }, { 0x4294e3u, 0x429410u, 0x20 }, { 0x4294edu, 0x429410u, 0x24 },
+    { 0x4294f4u, 0x429410u, 0x28 }, { 0x42950du, 0x429410u, 0x4 }, { 0x42953eu, 0x429410u, 0x4 }, { 0x4291dbu, 0x4290d0u, 0x4 },
+    { 0x4291e5u, 0x4290d0u, 0x20 }, { 0x4291efu, 0x4290d0u, 0x24 }, { 0x4291f6u, 0x4290d0u, 0x28 }, { 0x42920cu, 0x4290d0u, 0x4 },
+    { 0x429216u, 0x4290d0u, 0x8 }, { 0x429335u, 0x4290d0u, 0x4 }, { 0x42933fu, 0x4290d0u, 0x20 }, { 0x429346u, 0x4290d0u, 0x24 },
+    { 0x42935fu, 0x4290d0u, 0x4 }, { 0x429384u, 0x4290d0u, 0x8 }, { 0x42939au, 0x4290d0u, 0x4 }, { 0x429746u, 0x4295a0u, 0x138 },
+    { 0x4297e8u, 0x4295a0u, 0x138 }, { 0x4298a5u, 0x4295a0u, 0x140 }, { 0x4298c5u, 0x4295a0u, 0x138 }, { 0x4299d0u, 0x4295a0u, 0x138 },
+    { 0x4299e6u, 0x4295a0u, 0x138 }, { 0x4299f6u, 0x4295a0u, 0x144 }, { 0x429a00u, 0x4295a0u, 0x154 }, { 0x429a07u, 0x4295a0u, 0x158 },
+    { 0x429a43u, 0x4295a0u, 0x140 }, { 0x429a7cu, 0x4295a0u, 0x138 }, { 0x429b5fu, 0x4295a0u, 0x138 }, { 0x429b69u, 0x4295a0u, 0x148 },
+    { 0x429b70u, 0x4295a0u, 0x14c }, { 0x429c3au, 0x4295a0u, 0x138 }, { 0x429c79u, 0x4295a0u, 0x138 }, { 0x429c96u, 0x4295a0u, 0x154 },
+    { 0x429cc3u, 0x4295a0u, 0x138 }, { 0x429cd1u, 0x4295a0u, 0x144 },
     /* batch 11 */
     { 0x442f58u, 0x4426c0u, 0x154 }, { 0x4438e4u, 0x4426c0u, 0x154 }, { 0x4438f2u, 0x4426c0u, 0x160 },
     { 0x446563u, 0x443b50u, 0x130 }, { 0x44644au, 0x443b50u, 0x130 }, { 0x446457u, 0x443b50u, 0x13c },
@@ -691,7 +715,7 @@ static char *b_gate_buf(uint32_t fn)
     if (fn == 0x4664c0u || fn == 0x45fc30u || fn == 0x460690u || fn == 0x4612c0u || fn == 0x41b0c0u || fn == 0x430070u || fn == 0x4678c0u || fn == 0x4064a0u || fn == 0x45ada0u) return (char *)(uintptr_t)(gc_ctx((int)fn, "buf") - 0x100u);   /* sub esp,100h first */
     /* batch 4: each function's locals (the lowest one the port uses) */
     uint32_t d = fn == 0x45e2e0u || fn == 0x45e1b0u ? 0x200u : fn == 0x47b5e0u ? 0x104u : fn == 0x458f20u ? 0x100u : fn == 0x40b5f0u ? 0x2cu
-               : fn == 0x46e070u ? 0x10u : fn == 0x479100u ? 0x190u : fn == 0x45c6e0u ? 0x400u : fn == 0x42c860u ? 0x68u : fn == 0x4426c0u || fn == 0x443b50u ? 0x100u : fn == 0x41bce0u || fn == 0x41bec0u ? 0x40u : fn == 0x47c1e0u ? (uint32_t)-4 : 0;   /* 0x47c1e0: its argument slot */
+               : fn == 0x46e070u ? 0x10u : fn == 0x479100u ? 0x190u : fn == 0x45c6e0u ? 0x400u : fn == 0x42c860u ? 0x68u : fn == 0x4426c0u || fn == 0x443b50u || fn == 0x4295a0u ? 0x100u : fn == 0x41bce0u || fn == 0x41bec0u ? 0x40u : fn == 0x47c1e0u ? (uint32_t)-4 : 0;   /* 0x47c1e0: its argument slot */
     if (d) return (char *)(uintptr_t)(gc_ctx((int)fn, "buf") - d);
     rh_fatal("gate: no buffer for %08x", fn);
     return 0;
@@ -867,6 +891,11 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x429d00u: golem_brood(); r = f->eax; break;
+    case 0x428d60u: ai_428d60((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x429410u: ai_429410((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x4290d0u: ai_4290d0((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x4295a0u: ai_4295a0((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x443b50u: effect_spawn((const uint8_t *)(uintptr_t)a[0], u2f(a[1]), u2f(a[2]), u2f(a[3]), (int32_t)a[4], u2f(a[5]), (int32_t)a[6]); r = f->eax; break;
     case 0x4426c0u: shots_spawn((uint8_t *)(uintptr_t)a[0], (int32_t)a[1], (int32_t)a[2]); r = f->eax; break;
     case 0x441440u: r = (uint32_t)shot_serial(); break;
@@ -1230,6 +1259,12 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_TURN_TO] = { "turn_towards", 0x46c890u, 0, pre_none, post_turn_to, rep_turn_to, .fret = 1 },
+    [H_BROOD] = { "golem_brood", 0x429d00u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_AI_428D60] = { "ai_428d60", 0x428d60u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_AI_429410] = { "ai_429410", 0x429410u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_AI_4290D0] = { "ai_4290d0", 0x4290d0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_AI_4295A0] = { "ai_4295a0", 0x4295a0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_EFFECT] = { "effect_spawn", 0x443b50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_SHOTS] = { "shots_spawn", 0x4426c0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_SHOT_SERIAL] = { "shot_serial", 0x441440u, 0, pre_fs, post_gen, rep_gen },

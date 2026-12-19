@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 # spdelta takes an indirect call for a stdcall one; these rows were derived by hand (0x45e2e0: wsprintfA through esi is cdecl, its 12
 # bytes are still pushed at 0x45e3d1 and the paths after it)
 BY_HAND = {0x45e3d1: 0x220, 0x45e406: 0x214, 0x45e499: 0x214}
-HELPERS = {"shoot": 3, "sound": 1, "effect": 7}   # ai.c's: (site, ..) with a fixed argument count
+HELPERS = {"shoot": 3, "sound": 1, "effect": 7, "effect_n": 7}   # ai.c's: (site, ..) with a fixed argument count
 
 
 def port_args():
