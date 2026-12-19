@@ -606,3 +606,6 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
 - Batches 60 .. 62, event pictures, shader-skinned meshes, small field functions (13 fns): shadow, 0 divergences, compares: `event_draw` 265, `quad_add_whole` 121, `mesh_shaded` 51, `map_talk_tick` 365, `gauge_frame_draw` 51,
   `actor_sighted` 19, `spell_line` 88, `segments_cross` 15, `kept_outside` 481, `aimed_at` 49, `both_sides` 50, `side_of` 40, `shot_thrown` 2; replaced corpus 34/34 PASS.
   Skinned meshes always take the shader path here (`mesh_shaded`): `mesh_skinned` is called by no scenario.
+- Batches 63 .. 65, her step, the spells and their shots (5 fns): shadow, 0 divergences, compares: `her_walk` 840, `footing` 409, `spell_cast` 10, `shot_spawn` 640 (every call in three legs; not broken down by kind);
+  replaced corpus 34/34 PASS. `lasting_start` (the four spells that stay with her) is called by no leg tried: unverified.
+  Retail slip kept in `her_walk`: the second ledge check takes the angle of (x, x) instead of (x, z).
