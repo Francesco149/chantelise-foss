@@ -20,3 +20,6 @@ int32_t wall_ray(float x, float y, float z, float dx, float dy, float dz, float 
 int32_t wall_ray_tiled(float x, float y, float z, float dx, float dy, float dz, float *at);   /* FUN_0042f5d0: the same for the camera and the
                                                                 * markers; the mesh repeats along z (2 passes) unless the map record's kind is 2 */
 void map_markers(void);   /* FUN_0042e060: the places marked by kind 8..15 triangles */
+void tri_set(void *tri, int32_t a, int32_t b, int32_t c);   /* FUN_0042e900 */
+void tris_build(int32_t skip, int32_t faces);               /* FUN_0042e380: the faces read -> the collision meshes */
+int32_t collision_load(const char *path, int32_t mesh);     /* FUN_0045e6d0 */

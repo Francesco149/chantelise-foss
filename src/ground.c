@@ -1,6 +1,7 @@
 /* ground.c — src/ground.h */
 #include "ground.h"
 #include "gate.h"
+#include "event.h"
 #include "x87.h"
 #include "retail_data.h"
 
@@ -253,4 +254,166 @@ void map_markers(void)
             __builtin_memcpy(&turn, &yaw, 4);
             gc4(0x42e32a, 0x4465a0u, (uint32_t)(uintptr_t)at, (uint32_t)(uintptr_t)size, turn, K[k].what);
         }
+}
+
+/* ---- the collision mesh from a map's .x file (batch 19) ---- */
+typedef struct face { int32_t v[3], kind; uint8_t flag[4]; } face;
+RETAIL_STATIC(0x9a51b70, float, s_vert, [10240][3]);
+RETAIL_STATIC(0x9a6fb70, face, s_face, [10240]);
+_Static_assert(sizeof(face) == 20, "retail layout");
+#define HALF 10240                                   /* a mesh record holds each triangle twice: for the queries, and from here on for its bounds */
+
+static void span(const float *v, float *lo, float *hi)
+{
+    *lo = v[0]; if (*lo > v[1]) *lo = v[1]; if (*lo > v[2]) *lo = v[2];
+    *hi = v[0]; if (!(*hi >= v[1])) *hi = v[1]; if (!(*hi >= v[2])) *hi = v[2];
+}
+
+/* FUN_0042e900: the corners (b and c swapped), a box 10 wider (30 up), the edges, the plane */
+void tri_set(void *to, int32_t a, int32_t b, int32_t c)
+{
+    tri *t = to;
+    const int32_t v[3] = { a, c, b };
+    for (int k = 0; k != 3; k++) { t->x[k] = s_vert[v[k]][0]; t->y[k] = s_vert[v[k]][1]; t->z[k] = s_vert[v[k]][2]; }
+    span(t->x, &t->lo[0], &t->hi[0]); span(t->y, &t->lo[1], &t->hi[1]); span(t->z, &t->lo[2], &t->hi[2]);
+    for (int k = 0; k != 3; k++) { t->lo[k] = (float)((long double)t->lo[k] - 10.0f); t->hi[k] = (float)((long double)t->hi[k] + (k == 1 ? 30.0f : 10.0f)); }
+    /* the first edge and the second's z stay unrounded for the plane */
+    long double x0 = (long double)t->x[1] - t->x[0], y0 = (long double)t->y[1] - t->y[0], z0 = (long double)t->z[1] - t->z[0];
+    t->ex[0] = (float)x0; t->ey[0] = (float)y0; t->ez[0] = (float)z0;
+    float x1 = (float)((long double)t->x[2] - t->x[1]), y1 = (float)((long double)t->y[2] - t->y[1]);
+    long double z1 = (long double)t->z[2] - t->z[1];
+    t->ex[1] = x1; t->ey[1] = y1; t->ez[1] = (float)z1;
+    t->ex[2] = (float)((long double)t->x[0] - t->x[2]); t->ey[2] = (float)((long double)t->y[0] - t->y[2]); t->ez[2] = (float)((long double)t->z[0] - t->z[2]);
+    float nx = (float)(y1 * z0 - z1 * y0), ny = (float)(z1 * x0 - x1 * z0);
+    long double nz = x1 * y0 - y1 * x0;
+    t->plane[0] = nx; t->plane[1] = ny; t->plane[2] = (float)nz;
+    t->plane[3] = (float)-(nz * t->z[0] + (long double)nx * t->x[0] + (long double)ny * t->y[0]);
+    *(float *)(void *)&t->w10[0] = (float)(nz * nz + (long double)ny * ny + (long double)nx * nx);
+}
+
+/* all three corners on one side of 0 along an axis (0: x, 2: z) */
+static int beyond(const face *f, int axis, int above)
+{
+    for (int k = 0; k != 3; k++) { float p = s_vert[f->v[k]][axis]; if (above ? !(p > 0.0f) : p >= 0.0f) return 0; }
+    return 1;
+}
+/* FUN_0042e380: the faces into up to four more meshes, one per quarter of the map; a face that crosses goes into each it touches */
+void tris_build(int32_t skip, int32_t n)
+{
+    if (skip != 0) return;
+    for (int q = 0; q != 4; q++) {
+        mesh *m = &s_mesh[s_mesh_n];
+        int32_t kept = 0;
+        m->n = 0;
+        for (int32_t i = 0; i != n; i++) {
+            const face *f = &s_face[i];
+            if (f->kind == 4) continue;
+            if (f->kind >= 8 && f->kind <= 15) { if (q != 0) continue; }   /* places (map_markers): the first quarter only */
+            else if (beyond(f, 0, !(q & 1)) || beyond(f, 2, q < 2)) continue;
+            tri *all = &m->t[HALF + kept];
+            tri_set(all, f->v[0], f->v[1], f->v[2]);
+            all->kind = f->kind;
+            for (int k = 0; k != 3; k++) ((uint8_t *)&all->w94)[k] = f->flag[k];
+            tri_set(&m->t[m->n], f->v[0], f->v[1], f->v[2]);
+            m->t[m->n++].kind = f->kind;
+            kept++;
+        }
+        m->w4 = kept;
+        const tri *t = &m->t[HALF];
+        m->lo[0] = m->hi[0] = t->x[0]; m->lo[2] = m->hi[2] = t->z[0];
+        for (int32_t i = 0; i < n; i++, t++)         /* n, not `kept`: what earlier maps left behind them counts too (quirk) */
+            for (int k = 0; k != 6; k++) {
+                float v = k < 3 ? t->x[k] : t->z[k - 3], *lo = &m->lo[k < 3 ? 0 : 2], *hi = &m->hi[k < 3 ? 0 : 2];
+                if (*lo > v) *lo = v;
+                if (!(*hi >= v)) *hi = v;
+            }
+        if (m->n > 0) s_mesh_n++;
+    }
+    char *b = g_gate.buf(0x42e380u);
+    gc3(0x42e8d3, 0x4c238fu, (uint32_t)(uintptr_t)b, 0x50fcf4u, (uint32_t)s_mesh_n);
+    gc3(0x42e8e1, 0x457d20u, 35, 32, (uint32_t)(uintptr_t)b);
+}
+
+#define AT(p) ((uint32_t)(uintptr_t)(p))
+static int is(const char *p, uint32_t what, int32_t n) { return str_prefix(p, (const char *)(uintptr_t)what, n) != 0; }
+static const char *past(const char *p, char c) { while (*p != c) p++; return p + 1; }
+/* a material's name says what its faces are */
+static int32_t material(const char *p)
+{
+    static const struct { uint32_t name; uint8_t n, kind; } K[17] = {
+        { 0x52aa04, 4, 5 }, { 0x52a9fc, 4, 1 }, { 0x52a9f4, 6, 7 }, { 0x52a9ec, 4, 7 }, { 0x52a9e4, 5, 6 }, { 0x52a9dc, 4, 2 }, { 0x52a9d4, 5, 2 }, { 0x52a9d0, 3, 3 }, { 0x52a9c8, 5, 4 },
+        { 0x52a9c0, 4, 8 }, { 0x52a9b8, 7, 15 }, { 0x52a9b0, 7, 10 }, { 0x52a9a8, 7, 11 }, { 0x52a9a0, 6, 13 }, { 0x52a998, 4, 12 }, { 0x52a98c, 8, 14 }, { 0x52a984, 4, 9 },
+    };
+    for (int i = 0; i != 17; i++) if (is(p, K[i].name, K[i].n)) return K[i].kind;
+    return 0;
+}
+
+/* FUN_0045e6d0: reads the .x text line by line (its layout is taken for granted) -> 1, 0: no such file */
+int32_t collision_load(const char *path, int32_t k)
+{
+    enum { TOP = -1, FRAME, SKIP, ROW0, ROW3 = 5, MESH, VERTS, VERTEX, FACES, FACE, MATS, LIST, NAME };
+    char *line = g_gate.buf(0x45e6d0u);
+    float mat[16], v[3];
+    uint32_t out[4], rot[16];
+    int32_t s = TOP, nvert = 0, vi = 0, verts = 0, vbase = 0, nface = 0, fi = 0, faces = 0, fbase = 0, stage = 0, nlist = 0, most = 0, names = 0, kinds[256];
+    for (int i = 0; i != 10240; i++) s_face[i].kind = 0;
+    uint32_t f = gc2(0x45e72c, 0x4c2341u, AT(path), 0x52aa34u);
+    if (f == 0) return 0;
+    for (uint32_t site = 0x45e759; gc3(site, 0x4c291eu, AT(line), 512, f) != 0; site = 0x45ef30) {
+        const char *p = line;
+        if (*p == 13 || *p == 10) continue;
+        while (*p == ' ') p++;
+        if (s == TOP || s == FRAME) { if (str_prefix((const char *)(uintptr_t)0x52aa2cu, p, 6)) s++; }
+        else if (s == SKIP) s = ROW0;
+        else if (s <= ROW3) {
+            for (int i = 0; i != 4; i++) { mat[4 * (s - ROW0) + i] = (float)gcf1(0x45e80a, 0x4c2813u, AT(p)); if (i != 3) p = past(p, ','); }
+            s++;
+        } else if (s == MESH) { if (str_prefix((const char *)(uintptr_t)0x52aa24u, p, 5)) s = VERTS; }
+        else if (s == VERTS) {
+            nvert = (int32_t)gc1(0x45e938, 0x4c28ebu, AT(p));
+            vi = 0; s = VERTEX;
+            if (is(path, 0x52aa0cu, 22)) {  /* this one map is modelled lying down */
+                gc2(0x45e97a, 0x48115du, AT(rot), 0x3fc90fdbu); gc3(0x45e991, 0x4806e0u, AT(mat), AT(rot), AT(mat));
+                gc2(0x45e9a3, 0x4811fau, AT(rot), 0x40490fdbu); gc3(0x45e9ba, 0x4806e0u, AT(mat), AT(rot), AT(mat));
+            }
+        } else if (s == VERTEX) {
+            for (int i = 0; i != 3; i++) { v[i] = (float)gcf1(0x45e9d0, 0x4c2813u, AT(p)); p = past(p, ';'); }
+            gc3(0x45ea1b, 0x480049u, AT(out), AT(v), AT(mat));   /* D3DXVec3Transform (lead) */
+            __builtin_memcpy(s_vert[verts++], out, 12);
+            if (++vi == nvert) s = FACES;
+        } else if (s == FACES) {
+            nface = (int32_t)gc1(0x45ea7b, 0x4c28ebu, AT(p));
+            if (nface > 0) { fi = 0; s = FACE; s_mesh[k].w4 = nface; }
+        } else if (s == FACE) {
+            p = past(p, ';');
+            for (int i = 0; i != 3; i++) { s_face[faces].v[i] = (int32_t)gc1(0x45ead9, 0x4c28ebu, AT(p)) + vbase; p = past(p, ','); }
+            faces++;
+            if (++fi >= nface) { fi = 0; s = MATS; vbase += vi; }
+        } else if (s == MATS) { s = LIST; stage = 0; }
+        else if (s == LIST) {                        /* the number of materials, of entries, then a material per face */
+            for (int eol = 0; !eol;) {
+                int32_t n = (int32_t)gc1(0x45eb6e, 0x4c28ebu, AT(p));
+                while (*p != ';' && *p != ',' && *p != 13 && *p != 10) p++;
+                p++;
+                if (*p == 13 || *p == 10 || *p == ' ') eol = 1;
+                if (stage == 0) stage = 1;
+                else if (stage == 1) {
+                    stage = 2; nlist = n; names = 0; most = 0;
+                    for (int i = 0; i != nface; i++) s_face[fbase + i].kind = 0;
+                } else {
+                    if (most < n) most = n;
+                    s_face[fbase + fi].kind = n;
+                    if (++fi >= nlist) { s = NAME; break; }
+                }
+            }
+        } else {
+            kinds[names++] = material(past(p, '{'));
+            if (most != 0) { most--; continue; }
+            for (int i = 0; i != nface; i++) s_face[fbase + i].kind = kinds[s_face[fbase + i].kind];
+            fbase += nface; fi = 0; s = FRAME;
+        }
+    }
+    gc1(0x45ef48, 0x4c216fu, f);
+    gc3(0x45ef5c, 0x42e380u, 0, (uint32_t)faces, 4 * (uint32_t)k);   /* (the third argument is not read) */
+    return 1;
 }

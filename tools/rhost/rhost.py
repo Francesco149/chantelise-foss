@@ -870,6 +870,7 @@ VERIFY_HOOKS = {"rand": 1, "rand01": 1, "step": 600, "pace_acc": 1, "pace_mark":
                 "evt_cmds": 1, "str_prefix": 5000, "drop_push": 1, "coin_kind": 3, "bits_spawn": 10, "kill_401540": 1, "kill_4011a0": 1, "scene_freeze": 1, "ground_at": 20,   # mesh_select: hot (36M calls in 3 scenarios), its one output is compared by ground_at
                 "model_clip": 60, "turn_to_player": 60, "ai_hopper": 120, "ai_41c5f0": 120, "ai_426f60": 120, "ai_427130": 120, "ai_427190": 120,
                 "wall_ray": 100, "wall_ray_tiled": 20, "ai_41c470": 120, "ai_41cc80": 120, "ai_41e840": 120, "ai_41ec20": 120, "ai_41f650": 120, "ai_425da0": 120, "ai_425fb0": 120, "ai_426450": 120, "ai_426a50": 120, "ai_427600": 120,
+                "tri_set": 500, "tris_build": 2,
                 "meshes_reset": 1, "object_place": 10,
                 "objects_tick": 60, "map_markers": 2, "records_9ce2834_reset": 1, "timer_57ce0c_reset": 1,
                 "map_start": 3, "boss_end_reset": 1, "kills_reset": 1, "records_reset": 1, "bubble_reset": 1, "actors_reset": 1,
@@ -892,6 +893,7 @@ HYBRID_HOOKS = ["rand", "rand01", "step", "pacer", "pace_acc", "pace_mark", "loa
                 "evt_cmds", "evt_parse", "str_prefix", "drop_push", "coin_kind", "bits_spawn", "kill_401540", "kill_4011a0", "scene_freeze", "model_render_state", "model_projection", "ground_at", "mesh_select",
                 "model_clip", "turn_to_player", "ai_hopper", "ai_41c5f0", "ai_426f60", "ai_427130", "ai_427190",
                 "wall_ray", "wall_ray_tiled", "ai_41c470", "ai_41cc80", "ai_41e840", "ai_41ec20", "ai_41f650", "ai_425da0", "ai_425fb0", "ai_426450", "ai_426a50", "ai_427600",
+                "tri_set", "tris_build", "collision_load",
                 "map_load", "meshes_reset", "chars_used", "floor_mask", "object_place",
                 "objects_tick", "map_markers", "records_9ce2834_reset", "timer_57ce0c_reset",
                 "map_start", "boss_end_reset", "kills_reset", "records_reset", "bubble_reset", "actors_reset", "map_mesh_load",
