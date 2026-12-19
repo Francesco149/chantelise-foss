@@ -567,3 +567,9 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
   full replaced run still runs retail's copy). shadow, 0 divergences, compares so far: `glyph_get` 3232, `glyph_tga` **never compared**, `pause_menu_draw` 563, `magic_page_draw` 180, `options_page_draw` 262, `fish_page_draw` 241.
 - The shadow passes over batches 20 .. 35 lost legs at 16:34 (wine dropped the prefix's `c:` link on a disk event; fixed in `rhost.py`). One thinner pass over all 31
   scenarios with the 152 hooks of batches 15 .. 41 replaces what was left of them; it is running.
+
+## 2026-12-19 (8) — standalone loop, batches 42, 43: the last pause menu pages, the map teller's input
+- Ported (4 retail fns). The pause menu is ours whole: input, picture, every page.
+- replace: `corpus --check --hybrid` 31/31 PASS (wine headless). shadow, 0 divergences, compares: `item_page_draw` 400, `equip_page_draw` 107, `equip_box_draw` 588, `map_teller_tick` 400.
+- Re-survey (6 short scenarios): 409 of 888 game functions ported (205 of 494 KB); reached there and still retail: 271 functions, 220 KB, half of it in `0x410f10` (41 KB),
+  `0x471280`, `0x43b020`, `0x4079f0`, `0x40d2e0`, `0x4619a0`.
