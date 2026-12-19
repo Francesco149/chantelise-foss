@@ -64,6 +64,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "overlay.h"
 #include "mapscripts.h"
 #include "smallbits.h"
+#include "quads.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -112,6 +113,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_QUAD_ADD, H_M_QUAD_ADD_MIRRORED, H_M_QUAD_ADD_PIXELS, H_M_QUAD_TURNED, H_M_TEXT_CENTRED, H_M_TEXT_REVEALED, H_M_WIDE_TEXTURE, H_M_SMALL_TEXTURE,
        H_M_QUAD_FLUSH, H_M_TEXT_AT, H_M_FONT_SIZE, H_M_TARGET_BACK, H_M_TARGET_TAKE, H_M_PAIR_LISTED, H_M_ARROW_DRAW,
        H_M_SPEECH_RESET, H_M_NUMBER_DIGITS, H_M_POPUP_ADD, H_M_PARTNER_HIT, H_M_MAP_KIND_1_OPEN, H_M_TABLE_9E0CF38_CLEAR, H_M_PAUSE_WASH,
        H_M_SCREEN_TEXTURES, H_M_WORLDMAP_SHUFFLE, H_M_WORLDMAP_MUSIC, H_M_SLOT_336C_CLEAR, H_M_BANNER_DRAW, H_M_VALUE_5319D4, H_M_DRAW_STATES,
@@ -707,6 +709,9 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 33 */
+    { 0x405906u, 0x4058d0u, 0x10 }, { 0x40596eu, 0x405910u, 0x10 }, { 0x4675ddu, 0x467550u, 0x14 }, { 0x46760cu, 0x467550u, 0x14 },
+    { 0x467664u, 0x467550u, 0xc }, { 0x4676c5u, 0x467550u, 0xc }, { 0x40a7deu, 0x40a750u, 0x10c },
     /* batch 32 */
     { 0x406124u, 0x4060d0u, 0x0 }, { 0x406422u, 0x4063d0u, 0x4 }, { 0x406480u, 0x4063d0u, 0x4 }, { 0x406920u, 0x4068d0u, 0x100 },
     { 0x406936u, 0x4068d0u, 0x100 }, { 0x406944u, 0x4068d0u, 0x10c }, { 0x430890u, 0x4307f0u, 0x24 }, { 0x430895u, 0x4307f0u, 0x34 },
@@ -1199,6 +1204,14 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x405980u: r = f->eax; quad_add((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], a[2], a[3]); break;
+    case 0x4058d0u: r = f->eax; quad_add_mirrored((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], a[2], a[3]); break;
+    case 0x405910u: r = f->eax; quad_add_pixels((const float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], a[2], a[3]); break;
+    case 0x407160u: r = f->eax; quad_turned((const float *)(uintptr_t)a[0], (const uint32_t *)(uintptr_t)a[1], a[2]); break;
+    case 0x467550u: r = f->eax; text_centred(a[0], a[1], a[2], a[3], a[4]); break;
+    case 0x40a750u: r = (uint32_t)text_revealed(a[0], a[1], a[2], a[3], a[4], (int32_t)a[5]); break;
+    case 0x464f40u: r = f->eax; wide_texture(); break;
+    case 0x464f90u: r = f->eax; small_texture(); break;
     case 0x405e00u: r = f->eax; quad_flush(); break;
     case 0x4060d0u: r = (uint32_t)text_at(a[0], a[1], a[2], a[3], a[4], a[5]); break;
     case 0x4063d0u: r = f->eax; font_size(); break;
@@ -1400,6 +1413,19 @@ static void post_gen(hframe *f)
     f->r_eax = r;
 }
 static void rep_gen(hframe *f) { run_gen(f); }
+/* FUN_00405980 / FUN_004058d0 scale the caller's rectangle in place, on retail's STACK: saved, put back for the port's run, compared here
+ * (2026-12-19: the first shadow scaled it twice and reported every call) */
+static void pre_quad(hframe *f) { pre_fs(f); memcpy(&f->aux[4], (const void *)(uintptr_t)f->a[0], 16);   /* aux 0 .. 3: pre_fs */ }
+static void post_quad(hframe *f)
+{
+    void *to = (void *)(uintptr_t)f->a[0];
+    uint32_t r[4], p[4], skipped = f->h->skipped;
+    memcpy(r, to, 16); memcpy(to, &f->aux[4], 16);
+    post_gen(f);
+    memcpy(p, to, 16); memcpy(to, r, 16);
+    if (f->h->skipped == skipped && memcmp(r, p, 16))
+        diverged(f->h, "rectangle retail %08x %08x %08x %08x port %08x %08x %08x %08x", r[0], r[1], r[2], r[3], p[0], p[1], p[2], p[3]);
+}
 /* FUN_00469c90: its only output is the caller's 4-int row, usually on retail's STACK, which a full-state shadow neither rolls back nor
  * compares (2026-12-10: the re-run added every sampled bonus twice: leg-04 split at f81600 with 0 divergences reported) */
 static void pre_item_bonus(hframe *f) { memcpy(&f->aux[0], (const void *)(uintptr_t)f->a[1], 16); }
@@ -1747,6 +1773,14 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_QUAD_ADD] = { "quad_add", 0x405980u, 0, pre_quad, post_quad, rep_gen, .noeax = 1 },
+    [H_M_QUAD_ADD_MIRRORED] = { "quad_add_mirrored", 0x4058d0u, 0, pre_quad, post_quad, rep_gen, .noeax = 1 },
+    [H_M_QUAD_ADD_PIXELS] = { "quad_add_pixels", 0x405910u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_QUAD_TURNED] = { "quad_turned", 0x407160u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_TEXT_CENTRED] = { "text_centred", 0x467550u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_TEXT_REVEALED] = { "text_revealed", 0x40a750u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_WIDE_TEXTURE] = { "wide_texture", 0x464f40u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_SMALL_TEXTURE] = { "small_texture", 0x464f90u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_QUAD_FLUSH] = { "quad_flush", 0x405e00u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_TEXT_AT] = { "text_at", 0x4060d0u, 0, pre_fs, post_gen, rep_gen },
     [H_M_FONT_SIZE] = { "font_size", 0x4063d0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
