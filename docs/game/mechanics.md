@@ -228,6 +228,8 @@ Poison 30000, Paralysis 30000, Fire / Water / Earth / Void (strips foe magic) 20
 - **Pause (story)**: `Return to Game`, `Equipment`, `Items`, `Spell List`, `Options`, `Save`, `Return to Title` [MAN gamemenu01.jpg].
   Left: stats + `Play Time` [MAN]. Help lines: `Return to the game.`, `Change equipment.`, `Check your inventory.`,
   `See possible magic combinations.`, `Change options.`, `Save your game data.`, `Return to the title screen.` [EXE].
+- [RD pause-pages] Story menu: one B leaves a page, the next closes the menu. Items: A sorts by item number, R enters the fish grid (3 columns, 16 rows, the last row has one
+  place), L in its first column leaves it.
 - **Pause (practice)**: `Return to Game`, `Restart`, `World Map`, `Items`, `Spell List`, `Options`, `Save`, `Return to Title`
   [MAN gamemenu02.jpg]; confirms `Restarting practice. Are you sure?`, `Returning to world map. Are you sure?` [EXE].
   `Returning to title screen. Are you sure?` [EXE].
