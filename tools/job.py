@@ -8,6 +8,7 @@ call streams its output until it ends or the budget runs out, and `job wait ID` 
 
     tools/job run [--budget S] [--label TEXT] -- CMD ARG..   # exit = CMD's exit code, or 75 (PENDING: still running)
     tools/job wait ID [--budget S]                           # the next part of ID's output; same exit codes
+    tools/job stop ID                                        # end ID (SIGTERM to its session; rhost.py takes its wine runs along)
     tools/job ls                                             # recent jobs: id, state, age, label
     tools/job tail ID [-n N]                                 # the last N lines (does not move the wait cursor)
 
@@ -17,6 +18,7 @@ import argparse
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -117,6 +119,36 @@ def wait(jid, b=None, out=None, hint=None):
         time.sleep(min(nap, max(0.0, t_end - time.time())))
 
 
+def stop(jid, grace=20):
+    """SIGTERM to the job's process group, SIGKILL after `grace` s; records rc 143 → True if it was running"""
+    if state(jid) != "running":
+        return False
+    pid = int(open(os.path.join(_dir(jid), "pid")).read())
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(pid, sig)
+        except ProcessLookupError:
+            break
+        t = time.time() + grace
+        while time.time() < t:
+            try:
+                os.killpg(pid, 0)
+            except ProcessLookupError:
+                break
+            try:
+                os.waitpid(pid, os.WNOHANG)
+            except ChildProcessError:
+                pass
+            time.sleep(0.05)
+        else:
+            continue
+        break
+    rc = os.path.join(_dir(jid), "rc")
+    if not os.path.exists(rc):
+        open(rc, "w").write("143\n")
+    return True
+
+
 def run(argv, b=None, label=None, env=None, cwd=None, meta=None, hint=None):
     jid = start(argv, label=label, env=env, cwd=cwd, meta=meta)
     return wait(jid, b, hint=hint.replace("{id}", jid) if hint else None)
@@ -147,6 +179,7 @@ def main():
     p = sp.add_parser("run"); p.add_argument("--budget", type=float); p.add_argument("--label"); p.add_argument("cmd", nargs=argparse.REMAINDER)
     p = sp.add_parser("wait"); p.add_argument("id"); p.add_argument("--budget", type=float)
     sp.add_parser("ls")
+    p = sp.add_parser("stop"); p.add_argument("id")
     p = sp.add_parser("tail"); p.add_argument("id"); p.add_argument("-n", type=int, default=30)
     a = ap.parse_args()
     if a.op == "run":
@@ -158,6 +191,9 @@ def main():
         sys.exit(wait(jid, a.budget))
     if a.op == "wait":
         sys.exit(wait(a.id, a.budget))
+    if a.op == "stop":
+        print(f"[job {a.id}: {'stopped' if stop(a.id) else state(a.id) + ' already'}]")
+        return
     if a.op == "tail":
         lp = os.path.join(_dir(a.id), "log")
         lines = open(lp, errors="replace").read().splitlines() if os.path.exists(lp) else []
