@@ -12,7 +12,7 @@ Coverage side trips belong in the leg where they first become reachable, not in 
 | T3 | Delete Saved Game yes / no | title, a used slot | |
 | T4 | continue an existing save (slot byte paths 1 / 2 / other) | title, after the first save | |
 | T5 | opening movie `chan_op.wmv` (title idle 3960 ticks) | title | |
-| T6 | extras lists: staff roll, gallery, Jukebox / Sound Test (Music Box), Event Player | title, clear data / items | |
+| T6 | extras lists: staff roll, gallery, Jukebox / Sound Test (Music Box), Event Player | title, clear data / items | lists opened and scrolled, options, the delete question: `title-pages`; playing a track / an event, the credits: open |
 | T7 | pause menu (every page: items, equip, status, story vs practice menu), Return to Title | field, `P` | every story-menu page: `pause-pages` (equipment, items + sort, the fish grid to its last row, spell list, options); Save: `leg-01-plains`; the practice menu and Return to Title: open |
 | T8 | window menu (File › Return to Title / Exit; Display) | Win32 menu (posted command) | |
 
