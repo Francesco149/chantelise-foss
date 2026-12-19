@@ -151,6 +151,96 @@ void menu_page_3(void)
     if ((KEYS & 0x80000) && CURSOR(PAGE) < 4) cursor_step(0x468d4e, 0x468da4, 1, 6, 40, 96.0f, 48.0f);
     hand_slide();
 }
+static void hand_to(uint32_t site, float x, long double y) { gc2(site, 0x468af0u, bits(x), bits(y)); }
+static int listed(int32_t item)                      /* kinds 0, 1, 20, 30 are not in the list */
+{
+    const uint32_t kind = W(0x9e8bc7cu + 596u * (uint32_t)item);
+    return kind != 0 && kind != 1 && kind != 20 && kind != 30;
+}
+/* the bag in order of item number; what she wears keeps pointing at its item */
+static void bag_sort(uint32_t slot)
+{
+#define BAG(i) (*(int8_t *)(uintptr_t)(slot + 0x2c + (uint32_t)(i)))
+#define COUNT I(slot + 0x362c)
+#define WORN(k) I(slot + 0x3634 + 4 * (k))           /* item */
+#define WORN_ROW(k) I(slot + 0x3648 + 4 * (k))       /* its row in the list */
+#define WORN_AT(k) I(slot + 0x365c + 4 * (k))        /* its place in the bag */
+    if (COUNT <= 0) return;
+    for (int32_t i = 0; i != COUNT - 1; i++) {
+        if (BAG(i) == -1 || i == COUNT) continue;
+        int32_t j = i;
+        do {
+            if (BAG(j) == -1 || BAG(j) >= BAG(i)) continue;
+            for (uint32_t k = 0; k != 5; k++) if (WORN_AT(k) == i) WORN_AT(k) = j;
+            const int8_t t = BAG(j);
+            BAG(j) = BAG(i); BAG(i) = t;
+        } while (++j != COUNT);
+    }
+    for (uint32_t k = 0; k != 5; k++) WORN_ROW(k) = -1;
+    int32_t row = 0;
+    for (int32_t i = 0; i != COUNT; i++) {
+        for (uint32_t k = 0; k != 5; k++) {
+            if (WORN_ROW(k) != -1 || WORN(k) != BAG(i)) continue;
+            WORN_ROW(k) = row; WORN_AT(k) = i;
+            break;
+        }
+        if (listed(BAG(i))) row++;
+    }
+    int32_t n = 1;
+    W(0x9e7bf18u) = ~0u; I(0x9e88768u) = n;
+    for (int32_t i = 0; i != COUNT; i++) {
+        if (!listed(BAG(i))) continue;
+        I(0x9e7bf18u + 4 * (uint32_t)n) = BAG(i); I(0x9e6f708u + 4 * (uint32_t)n) = i;
+        I(0x9e88768u) = ++n;
+    }
+}
+/* FUN_00468fd0 */
+void menu_page_1(void)
+{
+#define IN_GRID W(0x9e88788u)                        /* the three columns on the right have the hand */
+#define COL I(0x9e8878cu)
+#define ROW I(0x9e88790u)
+#define SCROLL I(0x9e88794u)
+    const uint32_t slot = SLOT;
+    PAGE = 1;
+    if (IN_GRID == 1) {
+        const int32_t c = COL, r = ROW, t = SCROLL;
+        if (KEYS & 0x20) {
+            gc1(0x46901b, SOUND, 317);
+            W(0x9e88780u) = 0; W(0x9e88770u) = 0;
+        } else {
+            if (KEYS & 0x40000) { if (r > 0) ROW = r - 1; else if (t > 0) SCROLL = t - 1; }
+            else if (KEYS & 0x80000) { if (r < 2) ROW = r + 1; else if (t < 13) SCROLL = t + 1; }
+            else if (KEYS & 0x20000) {
+                if (c == 0) {
+                    IN_GRID = 0;
+                    gc1(0x4690b8, SOUND, 326);
+                    hand_to(0x4690ef, 48.0f, (long double)(40 * (CURSOR(PAGE) - TOP(PAGE))) + 60.0f);
+                } else COL = (c + 2) % 3;
+            } else if ((KEYS & 0x10000) && c < 2) COL = c + 1;
+            if (c != COL || r != ROW || t != SCROLL) {
+                hand_to(0x469178, (float)((long double)(106 * COL) + 320.0f), (long double)(96 * ROW) + 80.0f);
+                gc1(0x469182, SOUND, 326);
+            }
+        }
+    } else if (KEYS & 1) {
+        IN_GRID = 1;
+        hand_to(0x4691d9, (float)((long double)(106 * COL) + 320.0f), (long double)(96 * ROW) + 80.0f);
+        gc1(0x4691e3, SOUND, 326);
+    } else if (KEYS & 0x20) {
+        gc1(0x4691f9, SOUND, 317);
+        W(0x9e88780u) = 0; W(0x9e88770u) = 0;
+    } else if (KEYS & 0x10) {
+        gc1(0x46921f, SOUND, 323);
+        bag_sort(slot);
+        gc1(0x4693af, 0x478ee0u, 1);
+    } else {
+        const int32_t rows = I(0x9e88dd8u);
+        if ((KEYS & 0x40000) && CURSOR(1) > 0) cursor_step(0x4693d9, 0x469430, -1, 6, 40, 60.0f, 48.0f);
+        if ((KEYS & 0x80000) && CURSOR(PAGE) < rows - 1) cursor_step(0x469455, 0x4694ad, 1, 6, 40, 60.0f, 48.0f);
+    }
+    hand_slide();
+}
 /* FUN_004616f0 */
 void screen_release(void)
 {
