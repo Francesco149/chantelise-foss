@@ -219,3 +219,14 @@ void camera_tick(void)
     shaken();
     gc0(0x43f236, 0x401640u);                        /* the view matrix */
 }
+
+/* FUN_00401640 */
+void view_made(void)
+{
+    const float up[3] = { 0.0f, 1.0f, 0.0f };
+    float tilt[16], m[16];
+    gc4(0x401674, 0x4815ebu, 0x9e6dc7cu, VIEW_EYE, VIEW_LOOK, P(up));
+    gc2(0x40168e, 0x4811fau, P(tilt), bits((long double)F(0x539d44u) * 0.5f));
+    gc3(0x4016a2, 0x4806e0u, P(m), 0x9e6dc7cu, P(tilt));
+    memcpy((void *)(uintptr_t)0x9e6dc7cu, m, 64);
+}
