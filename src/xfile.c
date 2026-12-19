@@ -582,3 +582,185 @@ int32_t frame_farthest(uint32_t f, uint32_t parent, uint32_t from, uint32_t d2)
     }
     return r;
 }
+
+/* ---- meshes and their textures (batch 15) ---- */
+#define C_MALLOC 0x4c22adu
+#define C_FREE 0x4c2140u
+#define C_FOPEN 0x4c2341u
+#define C_FREAD 0x4c21c5u
+#define C_FCLOSE 0x4c216fu
+#define S_RB 0x4deff8u
+RETAIL_STATIC(0x539d34, const int32_t, s_539d34, );
+RETAIL_STATIC(0x9e6f65c, uint32_t, s_wnd, );
+RETAIL_STATIC(0x9e6f69c, uint32_t, s_dev, );
+RETAIL_STATIC(0x9b27260, const uint32_t, s_tex_format, );
+RETAIL_STATIC(0x9b277cc, const int32_t, s_tex_quality, );   /* > 0: textures are loaded smaller */
+RETAIL_STATIC(0x52a3d4, const int32_t, s_tex_div, [8]);     /* ... by this (size: not RE'd) */
+static int32_t grumble(uint32_t text, int32_t r) { g_sys.MessageBoxA(0, (const char *)OBJ(text), (const char *)OBJ(0x4df020u), 0); return r; }
+static uint32_t com0(uint32_t o, uint32_t off) { return COM_FN(com_fn1, OBJ(o), off)(OBJ(o)); }
+
+/* FUN_004016c0 */
+uint32_t mesh_init(uint32_t i) { for (uint32_t o = 0; o != 0x54; o += 4) U32(i + o) = o == 0x48 ? 4 : 0; return i; }
+/* FUN_00402270 */
+uint32_t frame_add_mesh(uint32_t f, uint32_t i) { U32(i + 0x18) = U32(f); U32(f) = i; return i; }
+/* FUN_004027a0 */
+uint32_t tree_add_anim(uint32_t t, uint32_t f) { U32(f + 0x128) = U32(t + 8); U32(t + 8) = f; return f; }
+
+/* FUN_004021b0: itself, then its children, then its siblings */
+uint32_t frame_find(uint32_t f, uint32_t name)
+{
+    uint32_t own = U32(f + 0x13c), r;
+    if (own != 0 && strcmp(OBJ(own), OBJ(name)) == 0) return f;
+    if (U32(f + 0x134) != 0 && (r = gct1(0x40220b, 0x4021b0u, U32(f + 0x134), name)) != 0) return r;
+    return U32(f + 0x130) != 0 ? gct1(0x40221f, 0x4021b0u, U32(f + 0x130), name) : 0;
+}
+
+/* FUN_00403ef0: the skinned mesh in the form the model asks for (+0x210) */
+int32_t mesh_skin(uint32_t m, uint32_t i)
+{
+    static const uint32_t to[4][3] = { { 0x403f89, 0x403a80, 0x4df03c }, { 0x403fc1, 0x403cf0, 0x4df034 }, { 0x403fdd, 0x403e00, 0x4df030 }, { 0x403fa5, 0x403bb0, 0x4df038 } };
+    uint32_t o = 0;
+    com0(U32(i + 0x20), 0xc);
+    int32_t r = xo2(U32(i + 0x20), 0x20, &o);
+    if (r < 0) grumble(0x4deff4u, r);
+    else {
+        if (U32(i) != 0) { com_release(OBJ(U32(i))); U32(i) = 0; }
+        uint32_t p = U32(m + 0x2e4), kind = U32(m + 0x210);
+        if (p != 0) gc1(0x403f5c, OP_DELETE, p - U8(p - 1));
+        U32(i) = 0;
+        U32(m + 0x2e4) = 0;
+        if (kind <= 3) {
+            r = (int32_t)gct1(to[kind][0], to[kind][1], m, i);
+            if (r < 0) grumble(to[kind][2], r);
+        }
+        if (r >= 0) U32(i + 0x48) = U32(m + 0x210);
+    }
+    if (o != 0) com_release(OBJ(o));
+    return r;
+}
+
+/* FUN_0045e4b0: the texture file `name` (loose, else from the archive) -> *rec */
+void texture_load(uint32_t rec, const char *name)
+{
+    char text[256];
+    uint32_t b = gc1(0x45e4bc, C_MALLOC, 0x800000), size, w = ~0u, h = ~0u;
+    if (b == 0) {
+        gc2(0x45e4d4, 0x4c238fu, P(text), 0x50fd38u);
+        g_sys.MessageBoxA(s_wnd, text, name, 0);
+        return;
+    }
+    uint32_t f = gc2(0x45e50d, C_FOPEN, P(name), S_RB), free_at = 0x45e63d, make_at = 0x45e636;
+    if (f == 0) {
+        size = gc2(0x45e521, 0x430070u, P(name), b);
+        if (size == 0) {
+            g_sys.wsprintfA(text, (const char *)OBJ(0x52a93cu), name);
+            g_sys.MessageBoxA(s_wnd, text, (const char *)OBJ(0x50fd50u), 0);
+            gc1(0x45e559, C_FREE, b);
+            return;
+        }
+        free_at = 0x45e59f; make_at = 0x45e599;
+    } else {
+        size = gc1(0x45e5b3, 0x42fd40u, f);
+        gc4(0x45e5bf, C_FREAD, b, 1, size, f);
+        gc1(0x45e5c5, C_FCLOSE, f);
+        w = h = 0;
+        if (s_tex_quality > 0) {                     /* the header's size, divided: .t*: TGA, all else BMP */
+            int i = 0;
+            while (i != 256 && name[i] != '.') i++;
+            uint32_t at = b + (i != 256 && (name[i + 1] == 't' || name[i + 1] == 'T') ? 0xc : 0x12);
+            int32_t d = s_tex_div[s_tex_quality];
+            w = (uint32_t)((U8(at) | U8(at + 1) << 8) / d);
+            at += at == b + 0xc ? 2 : 4;
+            h = (uint32_t)((U8(at) | U8(at + 1) << 8) / d);
+        }
+    }
+    uint32_t a[15] = { s_dev, b, size, w, h, s_tex_format, 0, 0, 1, ~0u, ~0u, 0xff00ff00u, 0, 0, rec };
+    gcn(make_at, 0x49459bu, 15, a);                  /* D3DXCreateTextureFromFileInMemoryEx (lead): green is transparent */
+    gc1(free_at, C_FREE, b);
+}
+
+/* FUN_00402ed0: a mesh object -> a record on the frame: the (skinned) mesh, its materials and textures */
+int32_t mesh_load(uint32_t f, uint32_t ob, uint32_t opt, uint32_t m)
+{
+    uint32_t adj = 0, mats = 0, len = 0, p, n;
+    int32_t r;
+    uint32_t i = gc1(0x402eea, OP_NEW, 0x54);
+    if (i == 0) return grumble(0x4df01cu, E_OOM);
+    mesh_init(i);
+    r = xo3(ob, 0xc, 0, &len);
+    if (r < 0) { grumble(0x4df018u, r); goto fail; }
+    if (len != 0) {
+        p = gc1(0x402f55, OP_NEW, len);
+        U32(i + 0x1c) = p;
+        if (p == 0) { r = grumble(0x4df014u, E_OOM); goto fail; }
+        r = xo3(ob, 0xc, p, &len);
+        if (r < 0) { grumble(0x4df010u, r); goto fail; }
+    }
+    uint32_t a[9] = { ob, opt, U32(m + 0x108), P(&adj), P(&mats), i + 0x10, i + 0x2c, i + 0x30, i + 0x20 };
+    r = (int32_t)gcn(0x402fd3, 0x4929b6u, 9, a);     /* D3DXLoadSkinMeshFromXof (lead) */
+    if (r == (int32_t)0x88760b5a) { r = 0; goto fail; }   /* an empty mesh: no record, no error */
+    if (r < 0) { grumble(0x4df00cu, r); goto fail; }
+    uint32_t bytes = 12 * com0(U32(i + 0x20), 0xc), from = com0(adj, 0xc);
+    p = gc1(0x40301e, OP_NEW, bytes);
+    U32(i + 0x38) = p;
+    if (p == 0) { r = grumble(0x4df008u, E_OOM); goto fail; }
+    memcpy(OBJ(p), OBJ(from), bytes);
+    if (com0(U32(i + 0x20), 0x44) == 0) {            /* no bones: the plain mesh */
+        uint32_t s = U32(i + 0x20);
+        COM_FN(com_fn2, OBJ(s), 0x48)(OBJ(s), i);
+        com_release(OBJ(U32(i + 0x20)));
+        U32(i + 0x20) = 0;
+        U32(i + 0xc) = U32(i + 0x10);
+    } else {
+        uint32_t most = U32(m + 0x208);
+        n = com0(U32(i + 0x20), 0x44);
+        U32(m + 0x208) = n > most ? com0(U32(i + 0x20), 0x44) : U32(m + 0x208);
+        p = gc1(0x4030a5, OP_NEW, 4 * com0(U32(i + 0x20), 0x44));
+        U32(i + 0x28) = p;
+        if (p == 0) goto fail;                       /* r is still a success (quirk) */
+        U32(i + 0x34) = com0(U32(i + 0x30), 0xc);
+        r = (int32_t)gct1(0x4030c3, 0x403ef0u, m, i);
+        if (r < 0) { grumble(0x4df004u, r); goto fail; }
+    }
+    n = U32(i + 0x10);
+    if (mats != 0 && n != 0) {
+        U32(i + 4) = gc1(0x40316c, OP_NEW, 68 * n);
+        U32(i + 8) = gc1(0x40317b, OP_NEW, 4 * U32(i + 0x10));
+        if (U32(i + 4) == 0 || U32(i + 8) == 0) { r = grumble(0x4deff4u, E_OOM); goto fail; }
+        from = com0(mats, 0xc);
+        for (uint32_t k = 0; k < U32(i + 0x10); k++, from += 72) {   /* D3DXMATERIAL: the material, its texture's name */
+            uint32_t to = U32(i + 4) + 68 * k, tex = U32(i + 8) + 4 * k;
+            memcpy(OBJ(to), OBJ(from), 68);
+            if (U32(m + 0x2e8) != 0) { U32(to) = U32(to + 4) = U32(to + 8) = 0; U32(to + 0x10) = U32(to + 0x14) = U32(to + 0x18) = 0x3f800000u; }
+            U32(tex) = 0;
+            if (U32(from + 68) == 0) continue;
+            char name[512];
+            strcpy(name, s_model_dir); strcat(name, OBJ(U32(from + 68)));
+            if (s_539d34 > 0) {                      /* reads 40 bytes of it and drops them (quirk) */
+                uint32_t h = gc2(0x403267, C_FOPEN, P(name), S_RB), q = gc1(0x403270, C_MALLOC, 40);
+                gc4(0x40327d, C_FREAD, q, 1, 40, h);
+                gc1(0x403283, C_FCLOSE, h);
+                gc1(0x403289, C_FREE, q);
+            }
+            gc2(0x4032a0, 0x45e4b0u, tex, P(name));
+            r = 1;
+        }
+    } else {                                         /* one black material without a texture */
+        p = gc1(0x4032fb, OP_NEW, 68);
+        U32(i + 4) = p;
+        if (p == 0) { r = grumble(0x4deff0u, E_OOM); goto fail; }
+        memset(OBJ(p), 0, 68);
+        p = gc1(0x403373, OP_NEW, 4);
+        U32(i + 8) = p;
+        if (p == 0) { r = grumble(0x4defecu, E_OOM); goto fail; }
+        U32(p) = 0;
+    }
+    frame_add_mesh(f, i);
+    goto done;
+fail:
+    gct0(0x4030ea, 0x401710u, i); gc1(0x4030f0, OP_DELETE, i);
+done:
+    if (adj != 0) com_release(OBJ(adj));
+    if (mats != 0) com_release(OBJ(mats));
+    return r;
+}

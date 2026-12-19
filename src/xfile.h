@@ -28,3 +28,10 @@ int32_t xobj_animset(uint32_t frame, uint32_t obj, uint32_t tree, uint32_t opt, 
 int32_t xobj_anim(uint32_t frame, uint32_t obj, uint32_t tree, uint32_t opt, uint32_t model);      /* FUN_00403540: a frame's key lists +0x108 .. +0x124 */
 int32_t frame_sum(uint32_t frame, uint32_t parent, uint32_t sum, uint32_t n);          /* FUN_00402280 (ecx; pops 12): adds its vertices and children's */
 int32_t frame_farthest(uint32_t frame, uint32_t parent, uint32_t from, uint32_t d2);   /* FUN_004023f0 (ecx; pops 12): the largest distance squared */
+uint32_t mesh_init(uint32_t mesh);            /* FUN_004016c0 (ecx) */
+uint32_t frame_add_mesh(uint32_t frame, uint32_t mesh);   /* FUN_00402270 (ecx; pops 4): first in its list; -> mesh */
+uint32_t tree_add_anim(uint32_t tree, uint32_t frame);    /* FUN_004027a0 (ecx; pops 4): first in +8; -> frame */
+uint32_t frame_find(uint32_t frame, uint32_t name);       /* FUN_004021b0 (ecx; pops 4): the frame of that name in the subtree, 0 */
+int32_t mesh_skin(uint32_t model, uint32_t mesh);         /* FUN_00403ef0 (ecx; pops 4) */
+int32_t mesh_load(uint32_t frame, uint32_t obj, uint32_t opt, uint32_t model);   /* FUN_00402ed0 (ecx; pops 12) */
+void texture_load(uint32_t rec, const char *name);        /* FUN_0045e4b0 */

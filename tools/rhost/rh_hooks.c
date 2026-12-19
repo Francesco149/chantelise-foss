@@ -98,6 +98,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_X_MESH_INIT, H_X_FRAME_ADD_MESH, H_X_TREE_ADD_ANIM, H_X_FRAME_FIND, H_X_MESH_SKIN, H_X_MESH_LOAD, H_X_TEXTURE_LOAD,
        H_X_FRAME_ADD_CHILD, H_X_TREE_FIND, H_X_XOBJ_PARSE, H_X_XOBJ_ANIMSET, H_X_XOBJ_ANIM, H_X_FRAME_SUM, H_X_FRAME_FARTHEST,
        H_X_MODEL_SHADERS, H_X_MODEL_OPEN, H_X_TREE_INIT, H_X_FRAME_INIT, H_X_FRAME_BIND_BONES, H_X_MODEL_DROP_TREE, H_X_TREE_BOUNDS,
        H_TURN_TO, H_BROOD, H_AI_428D60, H_AI_429410, H_AI_4290D0, H_AI_4295A0,
@@ -666,6 +667,17 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 15 */
+    { 0x40220bu, 0x4021b0u, 0x8 }, { 0x40221fu, 0x4021b0u, 0x8 }, { 0x403f5cu, 0x403ef0u, 0x10 }, { 0x403f89u, 0x403ef0u, 0x10 },
+    { 0x403fa5u, 0x403ef0u, 0x10 }, { 0x403fc1u, 0x403ef0u, 0x10 }, { 0x403fddu, 0x403ef0u, 0x10 }, { 0x45e4bcu, 0x45e4b0u, 0x104 },
+    { 0x45e4d4u, 0x45e4b0u, 0x104 }, { 0x45e50du, 0x45e4b0u, 0x10c }, { 0x45e521u, 0x45e4b0u, 0x10c }, { 0x45e559u, 0x45e4b0u, 0x10c },
+    { 0x45e599u, 0x45e4b0u, 0x10c }, { 0x45e59fu, 0x45e4b0u, 0x10c }, { 0x45e5b3u, 0x45e4b0u, 0x110 }, { 0x45e5bfu, 0x45e4b0u, 0x114 },
+    { 0x45e5c5u, 0x45e4b0u, 0x124 }, { 0x45e636u, 0x45e4b0u, 0x110 }, { 0x45e63du, 0x45e4b0u, 0x10c }, { 0x402eeau, 0x402ed0u, 0x130 },
+    { 0x402f55u, 0x402ed0u, 0x130 }, { 0x402fd3u, 0x402ed0u, 0x130 }, { 0x40301eu, 0x402ed0u, 0x130 }, { 0x4030a5u, 0x402ed0u, 0x130 },
+    { 0x4030c3u, 0x402ed0u, 0x130 }, { 0x4030eau, 0x402ed0u, 0x130 }, { 0x4030f0u, 0x402ed0u, 0x130 }, { 0x40316cu, 0x402ed0u, 0x130 },
+    { 0x40317bu, 0x402ed0u, 0x134 }, { 0x403267u, 0x402ed0u, 0x130 }, { 0x403270u, 0x402ed0u, 0x138 }, { 0x40327du, 0x402ed0u, 0x13c },
+    { 0x403283u, 0x402ed0u, 0x14c }, { 0x403289u, 0x402ed0u, 0x150 }, { 0x4032a0u, 0x402ed0u, 0x130 }, { 0x4032fbu, 0x402ed0u, 0x130 },
+    { 0x403373u, 0x402ed0u, 0x130 },
     /* batch 14 */
     { 0x4027d1u, 0x4027c0u, 0x0 }, { 0x402c52u, 0x402bf0u, 0x28 }, { 0x402d00u, 0x402bf0u, 0x28 }, { 0x402d30u, 0x402bf0u, 0x28 },
     { 0x402d55u, 0x402bf0u, 0x28 }, { 0x402da8u, 0x402bf0u, 0x28 }, { 0x402e46u, 0x402bf0u, 0x28 }, { 0x4033c8u, 0x4033b0u, 0x20 },
@@ -908,6 +920,13 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x4016c0u: r = mesh_init(f->ecx); break;
+    case 0x402270u: r = frame_add_mesh(f->ecx, a[0]); break;
+    case 0x4027a0u: r = tree_add_anim(f->ecx, a[0]); break;
+    case 0x4021b0u: r = frame_find(f->ecx, a[0]); break;
+    case 0x403ef0u: r = (uint32_t)mesh_skin(f->ecx, a[0]); break;
+    case 0x402ed0u: r = (uint32_t)mesh_load(f->ecx, a[0], a[1], a[2]); break;
+    case 0x45e4b0u: r = f->eax; texture_load(a[0], (const char *)(uintptr_t)a[1]); break;
     case 0x402230u: r = frame_add_child(f->ecx, a[0]); break;
     case 0x4027c0u: r = tree_find(f->ecx, a[0]); break;
     case 0x402bf0u: r = (uint32_t)xobj_parse(f->ecx, a[0], a[1], a[2], a[3]); break;
@@ -1310,6 +1329,13 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_X_MESH_INIT] = { "mesh_init", 0x4016c0u, 0, pre_fs, post_gen, rep_gen },
+    [H_X_FRAME_ADD_MESH] = { "frame_add_mesh", 0x402270u, 4, pre_fs, post_gen, rep_gen },
+    [H_X_TREE_ADD_ANIM] = { "tree_add_anim", 0x4027a0u, 4, pre_fs, post_gen, rep_gen },
+    [H_X_FRAME_FIND] = { "frame_find", 0x4021b0u, 4, pre_fs, post_gen, rep_gen },
+    [H_X_MESH_SKIN] = { "mesh_skin", 0x403ef0u, 4, NULL, NULL, rep_gen },
+    [H_X_MESH_LOAD] = { "mesh_load", 0x402ed0u, 12, NULL, NULL, rep_gen },
+    [H_X_TEXTURE_LOAD] = { "texture_load", 0x45e4b0u, 0, NULL, NULL, rep_gen, .noeax = 1 },
     [H_X_FRAME_ADD_CHILD] = { "frame_add_child", 0x402230u, 4, pre_fs, post_gen, rep_gen },
     [H_X_TREE_FIND] = { "tree_find", 0x4027c0u, 4, pre_fs, post_gen, rep_gen },
     [H_X_XOBJ_PARSE] = { "xobj_parse", 0x402bf0u, 16, NULL, NULL, rep_gen },
