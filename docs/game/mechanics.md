@@ -198,6 +198,8 @@ Poison 30000, Paralysis 30000, Fire / Water / Earth / Void (strips foe magic) 20
 - Currency **`pix`** [DATA bmp/shopwin.tga, soubi_win.tga]. Coins drop in dungeons (`b_coin.tga`; Coin Emblem) [DATA].
 - **World map** regions: `Terran Ruins`, `Town`, `The Plains` visible; other ruins `Ignan`, `Aquan`, `Zephyran` [MAN map.jpg][EXE].
   Dungeon list per region with `Story Mode` + per-area entries (`BestTime --:--:-- Treasure`, `Clear!`) [MAN map.jpg][EXE].
+- [RD shop] Aira's prices: buying the same thing again costs **double** each time (Cat Statue 5,000 → 10,000). She pays **half** the base price, 3 % less for each one sold before, never
+  under a twentieth; an item she does not take is red with dashes. Buy / Sell / Talk / EXIT: left / right; A asks first, then Yes / No.
 - **Town**: item shop of **Aira** (`Aira's Shop` events), fortune-teller's mansion (hints for Max HP, §5), chapel/priest [EXE].
   Shop menu labels: `Talk`, `Sell`, `EXIT` (+ buy, label not a string) ; confirms `Buying %s. Are you sure?` / `Selling %s. Are you sure?` [EXE].
   Shop stock grows with story (`I have some new items in stock!`); dev `/shopall:1` lists all [EXE][DATA config.idx].
@@ -258,7 +260,7 @@ Poison 30000, Paralysis 30000, Fire / Water / Earth / Void (strips foe magic) 20
 5. Equip slot count at start (2?) and the 3/4/5 unlock points; same-type multi-equip limit.
 6. Death: game over → title? continue from save? money/items lost?
 7. Ferromin Max HP amounts (file says 0); fortune-teller Max HP cost per hint.
-8. Sell price ratio; shop stock per story stage.
+8. Shop stock per story stage.
 9. Combo length, jumpstep i-frames (`steptime:35`?), hold-to-cancel duration for magic.
 10. Same-element immunity: zero damage or reduced? Elemental shields/charms = resistance?
 11. `Cannot change equipment until the dungeon is cleared!`: where it fires.
