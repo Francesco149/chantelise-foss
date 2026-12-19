@@ -573,3 +573,9 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
 - replace: `corpus --check --hybrid` 31/31 PASS (wine headless). shadow, 0 divergences, compares: `item_page_draw` 400, `equip_page_draw` 107, `equip_box_draw` 588, `map_teller_tick` 400.
 - Re-survey (6 short scenarios): 409 of 888 game functions ported (205 of 494 KB); reached there and still retail: 271 functions, 220 KB, half of it in `0x410f10` (41 KB),
   `0x471280`, `0x43b020`, `0x4079f0`, `0x40d2e0`, `0x4619a0`.
+
+## 2026-12-19 (9) — standalone loop, batches 44, 45: the lists over the world map, the title screen
+- Ported (2 retail fns); new scenario `title-pages` (every page of the cleared game's title menu).
+- replace: `corpus --check --hybrid` 32/32 PASS (wine headless). shadow, 0 divergences, compares: `map_list_draw` 319, `title_screen_draw` 443.
+  Not reached by any scenario: the survival dungeon's records and the other text mode's small pictures in `map_list_draw`.
+- Found by the shadow: two format strings swapped between the "no time yet" and "best time" calls. The drafts' static check now compares which string goes to which call.
