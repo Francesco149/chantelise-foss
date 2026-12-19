@@ -97,6 +97,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "shotspawn.h"
 #include "meadow.h"
 #include "plains.h"
+#include "ruins.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -145,7 +146,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
-       H_M_PLAINS_TICK, H_M_MEADOW_TICK, H_M_MEADOW_STOCK, H_M_SHOT_SPAWN, H_M_LASTING_START, H_M_SPELL_CAST, H_M_HER_WALK, H_M_FOOTING, H_M_KEPT_OUTSIDE, H_M_AIMED_AT, H_M_BOTH_SIDES, H_M_SIDE_OF, H_M_SHOT_THROWN, H_M_MESH_SHADED, H_M_MAP_TALK_TICK, H_M_GAUGE_FRAME_DRAW, H_M_ACTOR_SIGHTED, H_M_SPELL_LINE, H_M_SEGMENTS_CROSS,
+       H_M_RUIN_HALL_TICK, H_M_RUIN_GATE_TICK, H_M_PLAINS_TICK, H_M_MEADOW_TICK, H_M_MEADOW_STOCK, H_M_SHOT_SPAWN, H_M_LASTING_START, H_M_SPELL_CAST, H_M_HER_WALK, H_M_FOOTING, H_M_KEPT_OUTSIDE, H_M_AIMED_AT, H_M_BOTH_SIDES, H_M_SIDE_OF, H_M_SHOT_THROWN, H_M_MESH_SHADED, H_M_MAP_TALK_TICK, H_M_GAUGE_FRAME_DRAW, H_M_ACTOR_SIGHTED, H_M_SPELL_LINE, H_M_SEGMENTS_CROSS,
     H_M_EVENT_DRAW, H_M_QUAD_ADD_WHOLE, H_M_PAUSE_BLUR, H_M_VIEW_MADE, H_M_CAMERA_TICK, H_M_PART_POSE, H_M_MESH_SHOW, H_M_MESH_PLAIN, H_M_MESH_SKINNED, H_M_MODEL_POSE, H_M_MODEL_PLACE, H_M_MODEL_SHOW, H_M_PARTS_SHOW, H_M_FRAME_MATRICES, H_M_FRAME_CLEARED, H_M_POSE_ACTOR,
     H_M_DROPS_DRAW, H_M_BOUND_RESET, H_M_BOUND_TEXTURE, H_M_ACTORS_DRAW, H_M_SHADOWS_DRAW, H_M_QUAD_SHADE, H_M_WATER_DRAW, H_M_SUN_DRAW, H_M_FLARE_DRAW, H_M_VIEW_KEPT, H_M_VIEW_SET, H_M_ON_SCREEN, H_M_PROJECTED, H_M_VIEW_SCALE,
     H_M_ACTOR_MODEL_DRAW, H_M_IN_SIGHT, H_M_SHEET_DRAW, H_M_PARTY_DRAW, H_M_OBJECTS_DRAW, H_M_FIELD_DRAW, H_M_WALKERS_DRAW_0, H_M_WALKERS_DRAW_1, H_M_LIGHT_SET, H_M_LIGHT_AGAIN, H_M_MAP_DRAW, H_M_MAP_DRAW_CLEAR, H_M_MAP_BLEND, H_M_MAP_STATES, H_M_MAP_MATERIAL, H_M_MESH_DRAW, H_M_SORT_PAIRS, H_M_FLAT_ACTORS_DRAW, H_M_MAP_PARTS,
@@ -752,6 +753,13 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 68 */
+    { 0x449befu, 0x449b80u, 0x10 }, { 0x449c8au, 0x449b80u, 0xc }, { 0x449d05u, 0x449b80u, 0x14 }, { 0x449d0bu, 0x449b80u, 0xc },
+    { 0x449d13u, 0x449b80u, 0xc }, { 0x449d42u, 0x449b80u, 0xc }, { 0x449d4au, 0x449b80u, 0xc }, { 0x449d89u, 0x449b80u, 0xc },
+    { 0x449d92u, 0x449b80u, 0xc }, { 0x449da1u, 0x449b80u, 0xc }, { 0x449da9u, 0x449b80u, 0xc }, { 0x449df5u, 0x449b80u, 0xc },
+    { 0x44a130u, 0x44a010u, 0x18 }, { 0x44a136u, 0x44a010u, 0x10 }, { 0x44a13eu, 0x44a010u, 0x10 }, { 0x44a16cu, 0x44a010u, 0x10 },
+    { 0x44a174u, 0x44a010u, 0x10 }, { 0x44a241u, 0x44a010u, 0x10 }, { 0x44a24bu, 0x44a010u, 0x20 }, { 0x44a29eu, 0x44a010u, 0xc },
+    { 0x44a2a6u, 0x44a010u, 0xc },
     /* batch 67 */
     { 0x449529u, 0x4494b0u, 0x114 }, { 0x449542u, 0x4494b0u, 0x114 }, { 0x449549u, 0x4494b0u, 0x118 }, { 0x4495fbu, 0x4494b0u, 0x114 },
     { 0x44962au, 0x4494b0u, 0x114 }, { 0x449657u, 0x4494b0u, 0x114 }, { 0x44965du, 0x4494b0u, 0x114 }, { 0x4496b3u, 0x4494b0u, 0x114 },
@@ -1548,6 +1556,8 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x449b80u: r = f->eax; ruin_hall_tick(); break;
+    case 0x44a010u: r = f->eax; ruin_gate_tick(); break;
     case 0x4494b0u: r = f->eax; plains_tick(); break;
     case 0x44b7c0u: r = f->eax; meadow_tick(); break;
     case 0x44bd90u: r = f->eax; meadow_stock(); break;
@@ -2238,6 +2248,8 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_RUIN_HALL_TICK] = { "ruin_hall_tick", 0x449b80u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x4406e5u },
+    [H_M_RUIN_GATE_TICK] = { "ruin_gate_tick", 0x44a010u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x4406eau },
     [H_M_PLAINS_TICK] = { "plains_tick", 0x4494b0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x4406e0u },
     [H_M_MEADOW_TICK] = { "meadow_tick", 0x44b7c0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_MEADOW_STOCK] = { "meadow_stock", 0x44bd90u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
