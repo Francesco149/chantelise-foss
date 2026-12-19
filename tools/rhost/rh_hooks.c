@@ -68,6 +68,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "text.h"
 #include "screens.h"
 #include "shops.h"
+#include "dbgdraw.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -116,7 +117,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
-       H_M_MENU_PAGE_1,
+       H_M_DBG_DRAW, H_M_MENU_PAGE_1,
        H_M_WINDOW_FRAME, H_M_EXCHANGE_DRAW, H_M_MAP_TELLER_DRAW,
        H_M_FADE_OVER_DRAW, H_M_COUNTER_DRAW, H_M_WORLDMAP_DRAW, H_M_MENU_PAGE_2, H_M_MENU_PAGE_3, H_M_SCREEN_RELEASE,
        H_M_TEXT_DRAW, H_M_TEXT_SHOWN,
@@ -718,6 +719,11 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 38 */
+    { 0x457df9u, 0x457d60u, 0x23c }, { 0x457e2eu, 0x457d60u, 0x23c }, { 0x457e41u, 0x457d60u, 0x248 }, { 0x457e68u, 0x457d60u, 0x23c },
+    { 0x457e74u, 0x457d60u, 0x248 }, { 0x457eaeu, 0x457d60u, 0x23c }, { 0x457ebbu, 0x457d60u, 0x248 }, { 0x457f20u, 0x457d60u, 0x23c },
+    { 0x457fe2u, 0x457d60u, 0x23c }, { 0x458083u, 0x457d60u, 0x23c }, { 0x4580e8u, 0x457d60u, 0x24c }, { 0x4581a9u, 0x457d60u, 0x23c },
+    { 0x45822eu, 0x457d60u, 0x23c }, { 0x458293u, 0x457d60u, 0x23c }, { 0x458300u, 0x457d60u, 0x23c }, { 0x458308u, 0x457d60u, 0x23c },
     /* batch 37 */
     { 0x46901bu, 0x468fd0u, 0x18 }, { 0x4690b8u, 0x468fd0u, 0x18 }, { 0x4690efu, 0x468fd0u, 0x18 }, { 0x469178u, 0x468fd0u, 0x18 },
     { 0x469182u, 0x468fd0u, 0x20 }, { 0x4691d9u, 0x468fd0u, 0x18 }, { 0x4691e3u, 0x468fd0u, 0x20 }, { 0x4691f9u, 0x468fd0u, 0x18 },
@@ -1245,6 +1251,7 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x457d60u: r = f->eax; dbg_draw(); break;
     case 0x468fd0u: r = f->eax; menu_page_1(); break;
     case 0x46b690u: r = f->eax; window_frame(a[0], a[1], a[2], a[3]); break;
     case 0x430af0u: r = f->eax; exchange_draw(); break;
@@ -1844,6 +1851,7 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_DBG_DRAW] = { "dbg_draw", 0x457d60u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_MENU_PAGE_1] = { "menu_page_1", 0x468fd0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_WINDOW_FRAME] = { "window_frame", 0x46b690u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_EXCHANGE_DRAW] = { "exchange_draw", 0x430af0u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
