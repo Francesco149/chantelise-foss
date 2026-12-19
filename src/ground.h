@@ -15,3 +15,7 @@ typedef struct ground_hit {
 int32_t ground_at(float x, float y, float z, ground_hit *h);   /* FUN_0042ebd0: the highest walkable triangle under (x, y + 1.5, z), retried 0.001 off
                                                                 * its edges; -> 1 found (h filled), 0 */
 uint32_t mesh_select(int32_t mesh);                            /* FUN_0042e010: 0x50fcf0 = the mesh's triangles; -> its EAX (mesh) */
+int32_t wall_ray(float x, float y, float z, float dx, float dy, float dz, float *at, ground_hit *h);   /* FUN_0042f110: the nearest wall on
+                                                                * p + [0, 1] d; -> 1 found (at; h's normal, tri, mesh, plane), 0 (both untouched) */
+int32_t wall_ray_tiled(float x, float y, float z, float dx, float dy, float dz, float *at);   /* FUN_0042f5d0: the same for the camera and the
+                                                                * markers; the mesh repeats along z (2 passes) unless the map record's kind is 2 */

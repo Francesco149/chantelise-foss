@@ -105,3 +105,124 @@ int32_t ground_at(float x0, float y0, float z0, ground_hit *h)
     for (int k = 0; k < 4; k++) h->plane[k] = t->plane[k];
     return 1;
 }
+
+/* ---- the wall rays ---- */
+RETAIL_STATIC(0x9b27468, const float, s_mesh_at, [3][20]);   /* each mesh's offset: x, y, z */
+RETAIL_STATIC(0x9c5af10, const uint8_t *, s_map, );          /* the current map's record (loader.c) */
+RETAIL_STATIC(0x5e1440, float, s_wall_n, [3]);               /* 0x42f5d0's last wall: its normal */
+#define MAPF(o) (*(const float *)(const void *)(s_map + (o)))
+
+static long double mag(long double v) { return !(v >= 0.0f) ? -v : v; }
+static int wall_kind(const tri *t) { return !(s_kind7_solid == 0 && t->kind == 7) && t->kind != 5 && t->kind != 6 && !(t->kind >= 8 && t->kind <= 15); }
+typedef struct box { float lo[3], hi[3]; } box;
+static box ray_box(long double x, long double y, long double z, float dx, float dy, float dz)
+{
+    box b;
+    long double ax = mag(dx), ay = mag(dy), az = mag(dz);
+    b.hi[0] = (float)(ax + x); b.lo[0] = (float)(x - ax);
+    b.hi[1] = (float)(ay + y); b.lo[1] = (float)(y - ay);
+    b.hi[2] = (float)(az + z); b.lo[2] = (float)(z - az);
+    return b;
+}
+static int mesh_off(const mesh *s, const box *b)     /* x and z only */
+{ return s->lo[0] > b->hi[0] || !(s->hi[0] >= b->lo[0]) || s->lo[2] > b->hi[2] || !(s->hi[2] >= b->lo[2]); }
+static int tri_off(const tri *t, const box *b)
+{
+    for (int k = 0; k != 3; k++) if (t->lo[k] > b->hi[k] || !(t->hi[k] >= b->lo[k])) return 1;
+    return 0;
+}
+/* the segment p + [0, 1] d against the triangle's front -> 1 and where. tiled: 0x42f5d0's copy adds the edge terms in another order */
+static int seg_tri(const tri *t, float x, float y, long double z, float dx, float dy, float dz, int tiled, long double *at)
+{
+    long double side = (long double)y * t->plane[1] + z * t->plane[2] + (long double)x * t->plane[0] + t->plane[3];
+    float s = (float)side;
+    if (!(side >= 0.0f)) return 0;
+    long double into = (long double)dy * t->plane[1] + (long double)dz * t->plane[2] + (long double)dx * t->plane[0];
+    if (into >= 0.0f) return 0;
+    for (int k = 0; k != 3; k++) {
+        long double a = ((long double)dx * t->ey[k] - (long double)dy * t->ex[k]) * (z - t->z[k]);
+        long double b = ((long double)dz * t->ex[k] - (long double)dx * t->ez[k]) * ((long double)y - t->y[k]);
+        long double c = ((long double)dy * t->ez[k] - (long double)dz * t->ey[k]) * ((long double)x - t->x[k]);
+        if (!((tiled ? c + a + b : a + b + c) >= 0.0f)) return 0;
+    }
+    *at = -(s / into);
+    return !(*at > 1.0f);
+}
+
+/* FUN_0042f110 */
+int32_t wall_ray(float x0, float y0, float z0, float dx0, float dy, float dz, float *at, ground_hit *h)
+{
+    float dx = -dx0, nx = -x0, best = 1000.0f;
+    box b = ray_box(nx, y0, z0, dx, dy, dz);
+    int32_t bm = 0, bt = 0;
+    if (s_mesh_n == 0) return 0;
+    for (int32_t m = 0; m != s_mesh_n; m++) {
+        const mesh *s = &s_mesh[m];
+        mesh_select(m);
+        float x = (float)((long double)nx + s_mesh_at[0][m]), y = (float)((long double)y0 - s_mesh_at[1][m]), z = (float)((long double)z0 - s_mesh_at[2][m]);
+        if (mesh_off(s, &b)) continue;
+        for (int32_t i = 0; i != s->n; i++) {
+            const tri *t = &s_tris[i];
+            long double u;
+            if (!wall_kind(t) || tri_off(t, &b) || !seg_tri(t, x, y, z, dx, dy, dz, 0, &u)) continue;
+            if (best > u) { best = (float)u; bm = m; bt = i; }
+        }
+    }
+    if (!(best < 1000.0f || best > 1000.0f)) return 0;
+    *at = best;
+    h->tri = bt; h->mesh = bm;
+    mesh_select(bm);
+    const tri *t = &s_tris[bt];
+    h->n[0] = (float)((long double)t->ez[1] * t->ey[0] - (long double)t->ey[1] * t->ez[0]);
+    h->n[1] = (float)((long double)t->ex[1] * t->ez[0] - (long double)t->ez[1] * t->ex[0]);
+    long double n2 = (long double)t->ey[1] * t->ex[0] - (long double)t->ex[1] * t->ey[0];
+    h->n[2] = (float)n2;
+    long double len = x87_fsqrt((long double)h->n[1] * h->n[1] + (long double)h->n[0] * h->n[0] + n2 * n2);
+    h->n[0] = (float)(h->n[0] / len);
+    h->n[1] = (float)-(h->n[1] / len);
+    h->n[2] = (float)(h->n[2] / len);
+    for (int k = 0; k < 4; k++) h->plane[k] = t->plane[0];   /* all four the plane's x (quirk) */
+    return 1;
+}
+
+/* FUN_0042f5d0 */
+int32_t wall_ray_tiled(float x0, float y0, float z0, float dx0, float dy, float dz, float *at)
+{
+    int one = *(const int32_t *)(const void *)s_map == 2;
+    long double zl = z0, yl = y0;
+    if (!one) {
+        while (zl > MAPF(0x1a34)) zl = zl - MAPF(0x1a34);
+        yl = yl - MAPF(0x1a70);
+    }
+    float dx = -dx0, nx = -x0, best = 1000.0f;
+    box b = ray_box(nx, yl, zl, dx, dy, dz);
+    float ny = (float)yl, nz = (float)zl;
+    for (int pass = 0; pass != 2; pass++) {
+        for (int32_t m = 0; m != s_mesh_n; m++) {
+            const mesh *s = &s_mesh[m];
+            if (one && mesh_off(s, &b)) continue;
+            mesh_select(m);
+            float x = (float)((long double)nx + s_mesh_at[0][m]), y = (float)((long double)ny - s_mesh_at[1][m]);
+            long double z = (long double)nz - s_mesh_at[2][m];
+            for (int32_t i = 0; i != s->n; i++) {
+                const tri *t = &s_tris[i];
+                long double u;
+                if (!wall_kind(t) || (one && tri_off(t, &b)) || !seg_tri(t, x, y, z, dx, dy, dz, 1, &u)) continue;
+                float *n = s_wall_n;                 /* the last one crossed, not the nearest (quirk) */
+                n[0] = (float)((long double)t->ey[0] * t->ez[1] - (long double)t->ey[1] * t->ez[0]);
+                n[1] = (float)((long double)t->ez[0] * t->ex[1] - (long double)t->ez[1] * t->ex[0]);
+                n[2] = (float)((long double)t->ey[1] * t->ex[0] - (long double)t->ey[0] * t->ex[1]);
+                if (n[0] < 0.0f || n[0] > 0.0f || n[1] < 0.0f || n[1] > 0.0f || n[2] < 0.0f || n[2] > 0.0f) {
+                    long double len = x87_fsqrt((long double)n[2] * n[2] + (long double)n[1] * n[1] + (long double)n[0] * n[0]);
+                    for (int k = 0; k != 3; k++) n[k] = (float)(n[k] / len);
+                }
+                if (best > u) best = (float)u;
+            }
+        }
+        if (one) break;
+        nz = (float)((long double)nz - MAPF(0x1a34));
+    }
+    if (!(best < 1000.0f || best > 1000.0f)) return 0;
+    *at = best;
+    return 1;
+}

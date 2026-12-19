@@ -29,6 +29,7 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -411,9 +412,23 @@ def wine_stage():
     os.makedirs(bdir_bin, exist_ok=True)
     exe_l = os.path.join(bdir_bin, "rhost.exe")
     if not os.path.exists(exe_l):
-        shutil.copy2(os.path.join(BUILD, "rhost.exe"), exe_l + ".new")
-        os.replace(exe_l + ".new", exe_l)
+        new = f"{exe_l}.{os.getpid()}.new"   # per process: two corpus runs staging one new binary raced on a shared name (2026-12-19)
+        shutil.copy2(os.path.join(BUILD, "rhost.exe"), new)
+        os.replace(new, exe_l)
     return exe_l
+
+
+LIVE = set()   # wine runs in flight: each is its own session, so a signal to rhost.py's group never reaches them
+
+
+def stop_live(sig, _frame):
+    """stopped (tools/job stop, ^C): take the runs down too (2026-12-19: a stopped corpus left 12 wine processes running)"""
+    for pid in list(LIVE):
+        try:
+            os.killpg(pid, 9)
+        except OSError:
+            pass
+    os._exit(128 + sig)
 
 
 def run_batch_wine(a, runs, tag, fetch):
@@ -426,6 +441,9 @@ def run_batch_wine(a, runs, tag, fetch):
     # (Windows: the real dir; wine: drive_c/chf-rhost -> WINE_ROOT, WINE_ROOT/game -> GAME), so they hash equal
     wine_link(prefix)
     z = lambda p: WROOT + p[len(WINE_ROOT):].replace("/", "\\") if p.startswith(WINE_ROOT + "/") else "Z:" + p.replace("/", "\\")
+
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, stop_live)
 
     def one(run):
         name, trace, save = run
@@ -444,6 +462,7 @@ def run_batch_wine(a, runs, tag, fetch):
             xv, xfd = xvfb_cmd()
             p = subprocess.Popen(xv + ["wine", z(exe_l)] + args, stdout=so, stderr=subprocess.DEVNULL, env=env,
                                  cwd=rdir, start_new_session=True)
+        LIVE.add(p.pid)
         # a finished run can hang in wine's teardown: the RESULT line is the end (20 s grace, then kill)
         t0, done_at = time.time(), None
         while p.poll() is None:
@@ -453,6 +472,7 @@ def run_batch_wine(a, runs, tag, fetch):
             if (done_at and time.time() - done_at > 20) or time.time() - t0 > a.wine_timeout:
                 os.killpg(p.pid, 9)
                 break
+        LIVE.discard(p.pid)
         so.close()
         if xfd is not None:
             os.close(xfd)
@@ -848,7 +868,8 @@ VERIFY_HOOKS = {"rand": 1, "rand01": 1, "step": 600, "pace_acc": 1, "pace_mark":
                 "worldmap_init": 1, "worldmap_tick": 60, "pause_menu_tick": 60, "prologue_tick": 20, "font_debug_menu": 600,
                 "ask_reset": 1, "ask_open": 1, "ask_tick": 20, "menu_hand_move": 1, "menu_hand_tick": 60, "pause_hand_move": 1, "evt_flags_reset": 1, "dev_objects_reset": 1, "map_state_reset": 1, "lzw_decode": 1, "lzw_bits": 5000, "lzw_expand": 5000, "lz_decode": 50, "item_stacks": 1, "worldmap_door_input": 10, "worldmap_place_input": 60, "worldmap_is_open": 10, "player_map_effects": 600, "pause_rows_tick": 60, "equip_page_tick": 60, "shop_stock": 1, "evt_tick": 60, "actor_move": 3000, "actor_think": 3000, "actors_clips": 600, "actor_die": 10,
                 "evt_cmds": 1, "str_prefix": 5000, "drop_push": 1, "coin_kind": 3, "bits_spawn": 10, "kill_401540": 1, "kill_4011a0": 1, "scene_freeze": 1, "ground_at": 20,   # mesh_select: hot (36M calls in 3 scenarios), its one output is compared by ground_at
-                "model_clip": 60, "turn_to_player": 60, "ai_hopper": 120, "ai_41c5f0": 120, "ai_426f60": 120, "ai_427130": 120, "ai_427190": 120}
+                "model_clip": 60, "turn_to_player": 60, "ai_hopper": 120, "ai_41c5f0": 120, "ai_426f60": 120, "ai_427130": 120, "ai_427190": 120,
+                "wall_ray": 100, "wall_ray_tiled": 20, "ai_41c470": 120, "ai_41cc80": 120, "ai_41e840": 120, "ai_41ec20": 120, "ai_41f650": 120, "ai_425da0": 120, "ai_425fb0": 120, "ai_426450": 120, "ai_426a50": 120, "ai_427600": 120}
 HYBRID_HOOKS = ["rand", "rand01", "step", "pacer", "pace_acc", "pace_mark", "load_meter", "dbg_text_put", "scene", "audio", "loader_scene", "loader_event", "loader_map",
                 "fade_tick", "fade_done", "fade_close", "fade_open", "scene_busy", "scene_timers", "load_start", "field_tick", "bubble_tick",
                 "evt_447490", "tex_free8", "font_stats", "title_bgm",
@@ -861,7 +882,8 @@ HYBRID_HOOKS = ["rand", "rand01", "step", "pacer", "pace_acc", "pace_mark", "loa
                 "worldmap_init", "worldmap_tick", "pause_menu_tick", "prologue_tick", "font_debug_menu",
                 "tex_free_worldmap", "tex_free_prologue", "tex_free_ending", "ask_reset", "ask_open", "ask_tick", "menu_hand_move", "menu_hand_tick", "pause_hand_move", "evt_flags_reset", "dev_objects_reset", "map_state_reset", "save_commit", "model_load", "frame_free", "mesh_free", "lzw_decode", "lzw_bits", "lzw_expand", "lz_decode", "item_stacks", "worldmap_door_input", "worldmap_place_input", "worldmap_is_open", "player_map_effects", "pause_rows_tick", "equip_page_tick", "shuffle", "shop_stock", "evt_tick", "actor_move", "actor_think", "actors_clips", "actor_die",
                 "evt_cmds", "evt_parse", "str_prefix", "drop_push", "coin_kind", "bits_spawn", "kill_401540", "kill_4011a0", "scene_freeze", "model_render_state", "model_projection", "ground_at", "mesh_select",
-                "model_clip", "turn_to_player", "ai_hopper", "ai_41c5f0", "ai_426f60", "ai_427130", "ai_427190"]
+                "model_clip", "turn_to_player", "ai_hopper", "ai_41c5f0", "ai_426f60", "ai_427130", "ai_427190",
+                "wall_ray", "wall_ray_tiled", "ai_41c470", "ai_41cc80", "ai_41e840", "ai_41ec20", "ai_41f650", "ai_425da0", "ai_425fb0", "ai_426450", "ai_426a50", "ai_427600"]
 
 
 def hook_results(logs):
@@ -900,7 +922,7 @@ def cmd_corpus(a):
     if not a.headless:
         a.extra = ((a.extra or "") + " --fb-hash").strip()
     runs = [(n,) + tuple(scenario_inputs(n)) for n in names]
-    a.jobs = max(a.jobs, min(len(runs), 6))
+    a.jobs = a.jobs or min(len(runs), 6)     # -j N is honoured (it used to be raised to 6: too much next to other work)
     kind = f"{a.target}{'-headless' if a.headless else ''}"
     # corpus floor 5400 s (owner 2026-12-09): --verify shadows cut the long legs (04b..08b, up to 331k f) at the old 1800 s
     a.wine_timeout = max(a.wine_timeout, 5400)
@@ -1074,6 +1096,8 @@ def main():
         p.add_argument("--headless", action="store_true", help="fake devices (rh_dev.c)")
         p.add_argument("--extra", help="raw rhost.exe args")
         p.add_argument("-j", "--jobs", type=int, default=1)
+        if name == "corpus":
+            p.set_defaults(jobs=0)           # 0: up to 6
         p.add_argument("--wine-timeout", type=int, default=1800)
         if name == "det":
             p.add_argument("-n", type=int, default=3)
