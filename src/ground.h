@@ -19,3 +19,4 @@ int32_t wall_ray(float x, float y, float z, float dx, float dy, float dz, float 
                                                                 * p + [0, 1] d; -> 1 found (at; h's normal, tri, mesh, plane), 0 (both untouched) */
 int32_t wall_ray_tiled(float x, float y, float z, float dx, float dy, float dz, float *at);   /* FUN_0042f5d0: the same for the camera and the
                                                                 * markers; the mesh repeats along z (2 passes) unless the map record's kind is 2 */
+void map_markers(void);   /* FUN_0042e060: the places marked by kind 8..15 triangles */

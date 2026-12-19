@@ -1,5 +1,6 @@
 /* ground.c — src/ground.h */
 #include "ground.h"
+#include "gate.h"
 #include "x87.h"
 #include "retail_data.h"
 
@@ -225,4 +226,31 @@ int32_t wall_ray_tiled(float x0, float y0, float z0, float dx0, float dy, float 
     if (!(best < 1000.0f || best > 1000.0f)) return 0;
     *at = best;
     return 1;
+}
+
+/* FUN_0042e060: triangles of kinds 8..15 in a map's mesh are not walls but places: one marker on each, lying on the ground below its lowest corner,
+ * turned and sized by the edge between the other two */
+void map_markers(void)
+{
+    static const struct { uint32_t what; float size; } K[8] = { { 0, 1.0f }, { 1, 1.0f }, { 2, 1.0f }, { 3, 5.0f }, { 4, 7.0f }, { 7, 0.7f }, { 14, 1.5f }, { 21, 3.0f } };
+    for (int32_t m = 0; m != s_mesh_n; m++)
+        for (int32_t i = 0; i != s_mesh[m].n; i++) {
+            const tri *t = &s_mesh[m].t[i];
+            if (t->kind < 8 || t->kind > 15) continue;
+            const float *y = t->y;
+            int lo, a, b;
+            if (!(y[0] >= y[1]) && !(y[0] >= y[2])) { lo = 0; a = 1; b = 2; }
+            else if (!(y[1] >= y[0]) && !(y[1] >= y[2])) { lo = 1; a = 0; b = 2; }
+            else { lo = 2; a = 0; b = 1; }
+            float at[3] = { -t->x[lo], y[lo], t->z[lo] }, down = 0.0f;
+            if (wall_ray_tiled(at[0], (float)((long double)at[1] + 3.0f), at[2], 0.0f, -1000.0f, 0.0f, &down) != 0)
+                at[1] = (float)(at[1] - (long double)down * 1000.0f + 3.0f);
+            float yaw = (float)x87_fpatan((long double)t->x[a] - t->x[b], (long double)t->z[a] - t->z[b]);
+            long double dx = (long double)t->x[b] - t->x[a], dz = (long double)t->z[b] - t->z[a];
+            float h = (float)(((long double)y[a] - y[lo]) * 0.083333336f), w = (float)(x87_fsqrt(dz * dz + dx * dx) * 0.083333336f), size[3] = { w, h, w };
+            uint32_t k = (uint32_t)t->kind - 8, turn;
+            if (K[k].size != 1.0f) { size[0] = size[2] = (float)((long double)w * K[k].size); size[1] = (float)((long double)h * K[k].size); }
+            __builtin_memcpy(&turn, &yaw, 4);
+            gc4(0x42e32a, 0x4465a0u, (uint32_t)(uintptr_t)at, (uint32_t)(uintptr_t)size, turn, K[k].what);
+        }
 }
