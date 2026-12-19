@@ -198,14 +198,13 @@ Poison 30000, Paralysis 30000, Fire / Water / Earth / Void (strips foe magic) 20
 - Currency **`pix`** [DATA bmp/shopwin.tga, soubi_win.tga]. Coins drop in dungeons (`b_coin.tga`; Coin Emblem) [DATA].
 - **World map** regions: `Terran Ruins`, `Town`, `The Plains` visible; other ruins `Ignan`, `Aquan`, `Zephyran` [MAN map.jpg][EXE].
   Dungeon list per region with `Story Mode` + per-area entries (`BestTime --:--:-- Treasure`, `Clear!`) [MAN map.jpg][EXE].
-- [RD shop] Aira's prices: buying the same thing again costs **double** each time (Cat Statue 5,000 → 10,000). She pays **half** the base price, 3 % less for each one sold before, never
-  under a twentieth; an item she does not take is red with dashes. Buy / Sell / Talk / EXIT: left / right; A asks first, then Yes / No.
 - **Town**: item shop of **Aira** (`Aira's Shop` events), fortune-teller's mansion (hints for Max HP, §5), chapel/priest [EXE].
   Shop menu labels: `Talk`, `Sell`, `EXIT` (+ buy, label not a string) ; confirms `Buying %s. Are you sure?` / `Selling %s. Are you sure?` [EXE].
   Shop stock grows with story (`I have some new items in stock!`); dev `/shopall:1` lists all [EXE][DATA config.idx].
   [RD leg15] Stock = pages of the table 0x52e86c picked by story bytes (Ch5: White Gauntlet 30000, Big Shield 8000, Popular Charm 6000,
   Hallowed Charm 20000, Cat Statue 5000, Void Crystal 20000, Ferromin FX 10000, Ferromin R 20000). **Buy price doubles per purchase of
   that item** (slot +12844 + 4·id). Sell = list/2 × 0.97^(times sold) (slot +13356 + 4·id), floor list/20; equipped items can't be sold;
+  both rules seen in play [RD shop] (Cat Statue 5,000 → 10,000); items she refuses are red with dashes;
   only a 99-per-item cap in the inventory add. Leaving: EXIT + A takes ~145 ticks — a pause opened before that is in the shop scene and
   its save resumes on the world map.
 - **Travelling merchant** in the forest near some ruins (`Just looking is free!`) [EXE].
