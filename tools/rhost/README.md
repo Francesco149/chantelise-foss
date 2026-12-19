@@ -140,6 +140,10 @@ feed `corpus --verify` / `--hybrid`.
 | batch 23 | `ai_424c00` (kind 34, the crab), `ai_41d2e0` (46 83 84) (`src/ai.c`) | `run_gen` / `post_gen` | shadow + replace |
 | batch 24 | `ai_421040` (35, the jelly), `ai_4278c0` (66, eats pickups), `ai_422db0` (63 64, the pair) (`src/ai.c`) | `run_gen` / `post_gen` | shadow + replace |
 | batch 25 | `ai_423ff0` (62, the pair's leader; 65), `ai_423800` (69 and its arms 70 71; 72), `ai_4217e0` (47 90 93, the wyvern) (`src/ai.c`) | `run_gen` / `post_gen` | shadow + replace |
+| batch 26 | `title_menu_tick` `0x47c650` (`src/titlemenu.c`), `frame_draw` `0x45a180` (`src/framedraw.c`) | `run_gen` / `post_gen` | shadow + replace; `frame_draw` replace only |
+| batch 27 | 20 fns: hits, heals, drops (`src/fieldhp.c`), a map's actors, follower paths (`src/actorspawn.c`), small setters, title / scene 8 drawing (`src/fieldbits.c`); names: `rhost.py` `VERIFY_HOOKS` | `run_gen` / `post_gen` | shadow + replace |
+| batch 28 | `loading_draw` `0x458cb0`, `player_rings_draw` `0x40ade0`, `item_box_draw` `0x40b0d0`, `speech_draw` `0x40a800`, `staff_draw` `0x41b280`, `shared_textures_load` `0x45f650` (`src/overlay.c`) | `run_gen` / `post_gen` | shadow + replace; `shared_textures_load` replace only (loads files) |
+| batch 29 | `map_kind_N`, 22 map kinds' start scripts (`src/mapscripts.c`) | `run_gen` / `post_gen` | shadow + replace |
 
 Before a corpus gate: `python3 tools/rhost/check_gates.py` (seconds: every `G_SITES` offset against `spdelta`; a site the port calls and the table lacks).
 `corpus -j N` runs N at once (default up to 6); `tools/job stop ID` ends one with its wine runs.

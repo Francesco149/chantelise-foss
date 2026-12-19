@@ -533,3 +533,12 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
 - replace: `corpus --check --hybrid` 29/29 PASS (wine headless; one tree, 26 + 3 scenarios). shadow: 0 divergences on the legs that reach them (4,857 compares);
   the full corpus pass is running. Quirks 22, 23.
 - Parked, no scenario reaches them: the AIs `0x426150` `0x4273a0` `0x425920` `0x41c900`.
+
+## 2026-12-19 (5) — standalone loop, batches 26 .. 29: the title menu, the frame's drawing, hits and drops, overlays, map scripts
+- Ported (50 retail fns; `tools/rhost/README.md` "batch 26" .. "batch 29").
+- replace: `corpus --check --hybrid` 29/29 PASS (wine headless), one run over all four. shadow: 0 divergences on the short legs (3 for batch 26, 4 each for 27 .. 29).
+  **Not compared yet** (0 calls there): 19 of the 22 map kinds, `item_add`, `load_scene_7`, `value_57cde8`, `down_notice`; `load_scene_2` is called but always
+  skipped. The full shadow pass over batches 26 .. 30 is running. Replace only: `frame_draw`, `shared_textures_load`.
+- Found by the shadow: the quad routines (`0x405980`, `0x4058d0`) scale the target rectangle **in place**; a port that reuses its rectangle for a second quad
+  draws the second one scaled twice (`staff_draw`, fixed before the gate).
+- The full shadow pass over batches 10 .. 14 is done: 29/29 scenarios, 0 divergences.
