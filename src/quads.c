@@ -134,3 +134,24 @@ static void made_texture(uint32_t w, uint32_t h, uint32_t tex, uint32_t surface)
 void wide_texture(void) { if (W(0x9b277b4u) == 0 || W(0x9b277b8u) == 0) made_texture(1280, 256, 0x9e6e02cu, 0x9e6e014u); }
 /* FUN_00464f90 */
 void small_texture(void) { made_texture(128, 128, 0x9e6e030u, 0x9e6e018u); }
+
+/* FUN_00405bc0 */
+void quad_add_whole(float *to, const float *from, uint32_t tex, uint32_t colour)
+{
+    for (int i = 0; i != 4; i++) to[i] = (float)((long double)WIDTH * to[i] * 0.0015625f);
+    const float tw = (float)I(tex + 4), th = (float)I(tex + 8), w = to[2], h = to[3];
+    const int32_t x = ftol(to[0]), y = ftol(to[1]);
+    to[0] = (float)((long double)I(0x9b27560u) + x);
+    to[1] = (float)((long double)I(0x9b27564u) + (float)y);
+    static const uint8_t corner[6] = { 3, 2, 1, 2, 0, 1 };   /* 1: right, 2: low */
+    for (uint32_t i = 0; i != 6; i++) {
+        const uint32_t p = FIRST + 32 * (VERTS + i);
+        const int right = corner[i] & 1, low = (corner[i] & 2) != 0;
+        F(p) = right ? (float)((long double)w + to[0]) : to[0];
+        F(p + 4) = low ? (float)((long double)h + to[1]) : to[1];
+        W(p + 0x10) = colour;
+        F(p + 0x18) = (float)(((long double)from[right ? 2 : 0] + 0.5f) / tw);
+        F(p + 0x1c) = (float)(((long double)from[low ? 3 : 1] + 0.5f) / th);
+    }
+    VERTS += 6;
+}

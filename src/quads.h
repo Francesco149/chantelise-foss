@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 void quad_add(float *to, const float *from, uint32_t tex, uint32_t colour);       /* FUN_00405980: scales `to` in place */
+void quad_add_whole(float *to, const float *from, uint32_t tex, uint32_t colour);   /* FUN_00405bc0: the same, the source rectangle not half a pixel short */
 void quad_add_mirrored(float *to, const float *from, uint32_t tex, uint32_t colour);   /* FUN_004058d0 */
 void quad_add_pixels(const float *to, const float *from, uint32_t tex, uint32_t colour);   /* FUN_00405910 */
 void quad_turned(const float *at, const uint32_t *uv, uint32_t colour);           /* FUN_00407160 */
