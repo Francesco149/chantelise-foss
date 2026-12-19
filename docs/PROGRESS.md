@@ -599,3 +599,7 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
 - Batches 52 .. 56, the rest of the field's passes and model posing (21 fns): shadow, 0 divergences, compares: `water_draw` 840, `sun_draw` 995, `flare_draw` 995, `on_screen` 1008, `shadows_draw` 1011, `actors_draw` 97,
   `drops_draw` 97, `bound_texture` 382, `model_pose` 149, `model_place` 149, `model_show` 149, `parts_show` 614, `frame_matrices` 480; replaced corpus 34/34 PASS. `view_scale` was not compared on its own.
   `actors_draw`: retail leaves the white material's alphas and power unset (stack); the port passes 0, and nothing compares the device's copy. Open: whether a real device shows a difference.
+- Batches 57 .. 59, keyframes and meshes, the camera, the pause blur (7 fns): shadow, 0 divergences, compares: `part_pose` 502, `mesh_show` 62, `mesh_plain` 55, `mesh_skinned` 0, `camera_tick` 816, `pause_blur` 1210, `view_made` 63;
+  replaced corpus 34/34 PASS.
+  Found on the way: retail's `_CIfmod` keeps its last result (`0x9e9ff40`, `0x9e9ff48`) and sets `errno` (`0x9e9feb0`) to EDOM when a track's only key is at tick 0. The first showed in 1 of 173 compares, the second only in the replaced run's sem series
+  (frame 2400; the end state agreed). A thinned shadow and an equal end state are not enough for a function that calls the CRT.
