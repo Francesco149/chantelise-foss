@@ -144,6 +144,8 @@ Rows 1–2 from the manual image; rows 3–4 are `[EXE infer]` (16 names in 4 gr
   M-Def/4; /2 per matching element resist; + rand(0..dmg/5). Stage mult (`sub_41B7E0`): 2.0 Zephyran (stage idx 26..33), 2.5 Sealed Palace
   (**34–49**: [RD leg17] correction), Survival 1.3 + 0.0627·floor. Live stats Atk / Def / Magic / M-Def = 0x9c48f34 / 38 / 3c / 40 (`atk dfn mag mdef`; refresh on
   leaving the pause menu).
+- [RD map-teller] Her screen: town (23, 42) + A; A opens a map's hints, A on one asks, Yes pays (a 3 HP hint: MAXHP 96 → 93) and shows it at once; a bought hint stays
+  readable for free; the tutorial's costs 0; B leaves the hints, then the screen.
 - Fortune teller: treasure hints per map for a **Max HP donation** (`You'll need to donate %d Max HP; is that okay?`,
   `Ah, you lack the vitality for this!`) [EXE].
 

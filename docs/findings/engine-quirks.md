@@ -38,7 +38,8 @@ or `[chantelise]` (differs / Chantelise-only). Port notes, test counts and stubs
    never cleared: after one failure a retry that opens is not decoded and sleeps again, forever (a malloc'd block leaked each round); after two
    it returns the row's size with nothing decoded. Code-read, the port keeps it (`src/archive.c`). Recettear (`recet:0x4346bf`): not checked.
 12. `[chantelise]` The font editor `FUN_004064a0` runs only if `0x9dc0fc8`, which no instruction in the exe writes (two reads): dead debug code.
-   Ported from the code; only its early-out can be verified. Recettear: not checked.
+   Ported from the code; only its early-out can be verified. Recettear: not checked. The debug grid over the frame (`FUN_00457d60`) hangs on the
+    same switch: dead as well.
 13. `[chantelise]` The ground query `FUN_0042ebd0` retries a miss at (x + 0.001, z), (x + 0.001, z + 0.001), (x, z) and (x + 0.001, z + 0.001) again,
     but looks at the answer only after the 1st, 4th and 5th try: the 2nd and 3rd are computed and dropped. Recettear: not checked.
 14. `[chantelise]` The enemies' turn-to-player step `FUN_0041bbd0` snaps to the player's direction when the angle is within one step, and also when it

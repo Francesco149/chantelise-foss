@@ -548,7 +548,9 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
 - replace: `corpus --check --hybrid` 29/29 PASS (wine headless), one run over all nine. shadow: 0 divergences so far; the full pass over batches 30 .. 35 is running.
 - **Batches 36 .. 38 were committed without evidence**: the old 29 scenarios never call their five functions, so the commit messages' "0 divergences" says nothing.
   Made up for by the new scenario `pause-pages` (every page of the story pause menu): shadow, 0 divergences: `window_frame` 148 compares, `menu_page_1` 400,
-  `menu_page_2` 163, `menu_page_3` 246. **Still unverified** (static checks only): `exchange_draw`, `map_teller_draw`, `dbg_draw`.
+  `menu_page_2` 163, `menu_page_3` 246. `map_teller_draw` 400
+  (scenario `map-teller`: maps, hints, declined, bought, left). **Still unverified** (static checks only): `exchange_draw` (opens at the actor of type 32 in the
+  Familiar Forest, `0x4494b0`: needs a side-content leg) and `dbg_draw` (dead in the shipped game: nothing writes its switch `0x9dc0fc8`, quirk 12).
 - A drawer called only from inside functions that are compared at every call is never compared itself (nested: skipped): `window_frame` needed a run of its own.
 - `worldmap_draw` after the fix: 1,226 compares over the corpus, 0 divergences.
 - Port bug found by the shadow alone: `worldmap_draw` read the plates' places with the 136-byte stride of the table beside it (they are 8 apart). The headless
