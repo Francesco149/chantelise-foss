@@ -15,7 +15,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 # bytes are still pushed at 0x45e3d1 and the paths after it)
 BY_HAND = {0x45e3d1: 0x220, 0x45e406: 0x214, 0x45e499: 0x214,
            0x45f35f: 0x164, 0x45f47c: 0x144,
-           0x43ae2c: 0x10, 0x43ae51: 0x10, 0x43ae7c: 0x10, 0x43aeb1: 0x10}   # 0x45efa0: two wsprintfA (0x1c bytes) still pushed; after COM calls spdelta cannot size
+           0x43ae2c: 0x10, 0x43ae51: 0x10, 0x43ae7c: 0x10, 0x43aeb1: 0x10,
+           0x4610f6: 0x208}   # 0x45efa0: two wsprintfA (0x1c bytes) still pushed; after COM calls spdelta cannot size
 HELPERS = {"shoot": 3, "sound": 1, "effect": 7, "effect_n": 7}   # ai.c's: (site, ..) with a fixed argument count
 
 
