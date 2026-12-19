@@ -61,6 +61,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "titlemenu.h"
 #include "framedraw.h"
 #include "fieldhp.h"
+#include "overlay.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -109,6 +110,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_LOADING_DRAW, H_M_PLAYER_RINGS_DRAW, H_M_ITEM_BOX_DRAW, H_M_SPEECH_DRAW, H_M_STAFF_DRAW, H_M_SHARED_TEXTURES_LOAD,
        H_M_ACTOR_HURT, H_M_PLAYER_HURT, H_M_PLAYER_HEAL, H_M_PLAYER_GROW, H_M_NUMBER_SHOW, H_M_ITEM_ADD, H_M_MAP_ACTORS,
        H_M_PATHS_TICK, H_M_PATH_START, H_M_LOADER_BUSY, H_M_LOAD_SCENE_2, H_M_LOAD_SCENE_7, H_M_TITLE_DRAW, H_M_PAIR_9E88928_RESET,
        H_M_PLAYER_OVERLAY, H_M_ITEM_NOTICE, H_M_VALUE_57CDE8, H_M_SCENE_8_DRAW, H_M_CAMERA_SET, H_M_DOWN_NOTICE,
@@ -692,6 +694,22 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 28 */
+    { 0x458dacu, 0x458cb0u, 0x20 }, { 0x458db1u, 0x458cb0u, 0x30 }, { 0x458e10u, 0x458cb0u, 0x30 }, { 0x40ae06u, 0x40ade0u, 0x40 },
+    { 0x40b072u, 0x40ade0u, 0x40 }, { 0x40b20bu, 0x40b0d0u, 0x38 }, { 0x40b213u, 0x40b0d0u, 0x38 }, { 0x40b221u, 0x40b0d0u, 0x38 },
+    { 0x40b279u, 0x40b0d0u, 0x38 }, { 0x40b2cbu, 0x40b0d0u, 0x38 }, { 0x40b388u, 0x40b0d0u, 0x38 }, { 0x40b390u, 0x40b0d0u, 0x38 },
+    { 0x40a967u, 0x40a800u, 0x3c }, { 0x40aa3au, 0x40a800u, 0x3c }, { 0x40aa42u, 0x40a800u, 0x3c }, { 0x40aa76u, 0x40a800u, 0x48 },
+    { 0x40abc7u, 0x40a800u, 0x48 }, { 0x40abecu, 0x40a800u, 0x48 }, { 0x40ad75u, 0x40a800u, 0x48 }, { 0x40adaeu, 0x40a800u, 0x48 },
+    { 0x41b2a6u, 0x41b280u, 0x134 }, { 0x41b343u, 0x41b280u, 0x134 }, { 0x41b34eu, 0x41b280u, 0x140 }, { 0x41b401u, 0x41b280u, 0x140 },
+    { 0x41b409u, 0x41b280u, 0x140 }, { 0x41b4f9u, 0x41b280u, 0x140 }, { 0x41b501u, 0x41b280u, 0x140 }, { 0x41b5d0u, 0x41b280u, 0x140 },
+    { 0x41b5d8u, 0x41b280u, 0x140 }, { 0x41b694u, 0x41b280u, 0x140 }, { 0x41b69cu, 0x41b280u, 0x140 }, { 0x41b6d5u, 0x41b280u, 0x140 },
+    { 0x41b6e3u, 0x41b280u, 0x14c }, { 0x41b6fau, 0x41b280u, 0x134 }, { 0x41b6ffu, 0x41b280u, 0x134 }, { 0x45f659u, 0x45f650u, 0x10c },
+    { 0x45f65eu, 0x45f650u, 0x10c }, { 0x45f6afu, 0x45f650u, 0x10c }, { 0x45f6cau, 0x45f650u, 0x120 }, { 0x45f6e2u, 0x45f650u, 0x134 },
+    { 0x45f6fau, 0x45f650u, 0x148 }, { 0x45f719u, 0x45f650u, 0x10c }, { 0x45f72du, 0x45f650u, 0x118 }, { 0x45f743u, 0x45f650u, 0x12c },
+    { 0x45f773u, 0x45f650u, 0x10c }, { 0x45f78eu, 0x45f650u, 0x120 }, { 0x45f7a9u, 0x45f650u, 0x134 }, { 0x45f7c4u, 0x45f650u, 0x148 },
+    { 0x45f7e2u, 0x45f650u, 0x10c }, { 0x45f7fdu, 0x45f650u, 0x120 }, { 0x45f818u, 0x45f650u, 0x134 }, { 0x45f833u, 0x45f650u, 0x148 },
+    { 0x45f851u, 0x45f650u, 0x10c }, { 0x45f86cu, 0x45f650u, 0x120 }, { 0x45f887u, 0x45f650u, 0x134 }, { 0x45f8a2u, 0x45f650u, 0x148 },
+    { 0x45f8c0u, 0x45f650u, 0x10c }, { 0x45f8dbu, 0x45f650u, 0x120 }, { 0x45f8f8u, 0x45f650u, 0x10c }, { 0x45f90fu, 0x45f650u, 0x118 },
     /* batch 27 */
     { 0x42a276u, 0x42a210u, 0x88 }, { 0x42a2b4u, 0x42a210u, 0x88 }, { 0x42a309u, 0x42a210u, 0x88 }, { 0x42a342u, 0x42a210u, 0x88 },
     { 0x42a369u, 0x42a210u, 0x88 }, { 0x42a392u, 0x42a210u, 0x88 }, { 0x42a6afu, 0x42a210u, 0x88 }, { 0x42a6fau, 0x42a210u, 0x88 },
@@ -948,7 +966,7 @@ static char *b_gate_buf(uint32_t fn)
     if (fn == 0x4664c0u || fn == 0x45fc30u || fn == 0x460690u || fn == 0x4612c0u || fn == 0x41b0c0u || fn == 0x430070u || fn == 0x4678c0u || fn == 0x4064a0u || fn == 0x45ada0u) return (char *)(uintptr_t)(gc_ctx((int)fn, "buf") - 0x100u);   /* sub esp,100h first */
     /* batch 4: each function's locals (the lowest one the port uses) */
     uint32_t d = fn == 0x45e2e0u || fn == 0x45e1b0u || fn == 0x460750u || fn == 0x45e6d0u ? 0x200u : fn == 0x47b5e0u ? 0x104u : fn == 0x458f20u ? 0x100u : fn == 0x40b5f0u ? 0x2cu
-               : fn == 0x46e070u ? 0x10u : fn == 0x479100u ? 0x190u : fn == 0x45c6e0u ? 0x400u : fn == 0x42c860u ? 0x68u : fn == 0x4426c0u || fn == 0x443b50u || fn == 0x4295a0u || fn == 0x424c00u || fn == 0x423ff0u || fn == 0x4217e0u || fn == 0x421040u || fn == 0x4278c0u || fn == 0x42e380u || fn == 0x440890u ? 0x100u : fn == 0x41bce0u || fn == 0x41bec0u ? 0x40u : fn == 0x47c1e0u ? (uint32_t)-4 : 0;   /* 0x47c1e0: its argument slot */
+               : fn == 0x46e070u ? 0x10u : fn == 0x479100u ? 0x190u : fn == 0x45c6e0u ? 0x400u : fn == 0x42c860u ? 0x68u : fn == 0x4426c0u || fn == 0x443b50u || fn == 0x4295a0u || fn == 0x41b280u || fn == 0x45f650u || fn == 0x424c00u || fn == 0x423ff0u || fn == 0x4217e0u || fn == 0x421040u || fn == 0x4278c0u || fn == 0x42e380u || fn == 0x440890u ? 0x100u : fn == 0x41bce0u || fn == 0x41bec0u ? 0x40u : fn == 0x47c1e0u ? (uint32_t)-4 : 0;   /* 0x47c1e0: its argument slot */
     if (d) return (char *)(uintptr_t)(gc_ctx((int)fn, "buf") - d);
     rh_fatal("gate: no buffer for %08x", fn);
     return 0;
@@ -1124,6 +1142,12 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x458cb0u: r = f->eax; loading_draw(); break;
+    case 0x40ade0u: r = f->eax; player_rings_draw(); break;
+    case 0x40b0d0u: r = f->eax; item_box_draw(); break;
+    case 0x40a800u: r = f->eax; speech_draw(); break;
+    case 0x41b280u: r = f->eax; staff_draw(); break;
+    case 0x45f650u: r = f->eax; shared_textures_load(); break;
     case 0x42a210u: r = f->eax; actor_hurt((uint8_t *)(uintptr_t)a[0], (int32_t)a[1], (int32_t)a[2], (int32_t)a[3]); break;
     case 0x46f950u: r = f->eax; player_hurt((int32_t)a[0]); break;
     case 0x46e510u: r = f->eax; player_heal((int32_t)a[0], (int32_t)a[1]); break;
@@ -1597,6 +1621,12 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_LOADING_DRAW] = { "loading_draw", 0x458cb0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_PLAYER_RINGS_DRAW] = { "player_rings_draw", 0x40ade0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_ITEM_BOX_DRAW] = { "item_box_draw", 0x40b0d0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_SPEECH_DRAW] = { "speech_draw", 0x40a800u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_STAFF_DRAW] = { "staff_draw", 0x41b280u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_SHARED_TEXTURES_LOAD] = { "shared_textures_load", 0x45f650u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_ACTOR_HURT] = { "actor_hurt", 0x42a210u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_PLAYER_HURT] = { "player_hurt", 0x46f950u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_PLAYER_HEAL] = { "player_heal", 0x46e510u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
