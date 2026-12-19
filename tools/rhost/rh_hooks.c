@@ -93,6 +93,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "fieldsmall.h"
 #include "herstep.h"
 #include "herwalk.h"
+#include "spellcast.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -141,7 +142,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
-       H_M_HER_WALK, H_M_FOOTING, H_M_KEPT_OUTSIDE, H_M_AIMED_AT, H_M_BOTH_SIDES, H_M_SIDE_OF, H_M_SHOT_THROWN, H_M_MESH_SHADED, H_M_MAP_TALK_TICK, H_M_GAUGE_FRAME_DRAW, H_M_ACTOR_SIGHTED, H_M_SPELL_LINE, H_M_SEGMENTS_CROSS,
+       H_M_SPELL_CAST, H_M_HER_WALK, H_M_FOOTING, H_M_KEPT_OUTSIDE, H_M_AIMED_AT, H_M_BOTH_SIDES, H_M_SIDE_OF, H_M_SHOT_THROWN, H_M_MESH_SHADED, H_M_MAP_TALK_TICK, H_M_GAUGE_FRAME_DRAW, H_M_ACTOR_SIGHTED, H_M_SPELL_LINE, H_M_SEGMENTS_CROSS,
     H_M_EVENT_DRAW, H_M_QUAD_ADD_WHOLE, H_M_PAUSE_BLUR, H_M_VIEW_MADE, H_M_CAMERA_TICK, H_M_PART_POSE, H_M_MESH_SHOW, H_M_MESH_PLAIN, H_M_MESH_SKINNED, H_M_MODEL_POSE, H_M_MODEL_PLACE, H_M_MODEL_SHOW, H_M_PARTS_SHOW, H_M_FRAME_MATRICES, H_M_FRAME_CLEARED, H_M_POSE_ACTOR,
     H_M_DROPS_DRAW, H_M_BOUND_RESET, H_M_BOUND_TEXTURE, H_M_ACTORS_DRAW, H_M_SHADOWS_DRAW, H_M_QUAD_SHADE, H_M_WATER_DRAW, H_M_SUN_DRAW, H_M_FLARE_DRAW, H_M_VIEW_KEPT, H_M_VIEW_SET, H_M_ON_SCREEN, H_M_PROJECTED, H_M_VIEW_SCALE,
     H_M_ACTOR_MODEL_DRAW, H_M_IN_SIGHT, H_M_SHEET_DRAW, H_M_PARTY_DRAW, H_M_OBJECTS_DRAW, H_M_FIELD_DRAW, H_M_WALKERS_DRAW_0, H_M_WALKERS_DRAW_1, H_M_LIGHT_SET, H_M_LIGHT_AGAIN, H_M_MAP_DRAW, H_M_MAP_DRAW_CLEAR, H_M_MAP_BLEND, H_M_MAP_STATES, H_M_MAP_MATERIAL, H_M_MESH_DRAW, H_M_SORT_PAIRS, H_M_FLAT_ACTORS_DRAW, H_M_MAP_PARTS,
@@ -748,6 +749,28 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 64 */
+    { 0x46fbc5u, 0x46fbb0u, 0x10 }, { 0x46fbe6u, 0x46fbb0u, 0x10 }, { 0x46fbf3u, 0x46fbb0u, 0x14 }, { 0x46fc17u, 0x46fbb0u, 0x10 },
+    { 0x46fc39u, 0x46fbb0u, 0x10 }, { 0x46fc52u, 0x46fbb0u, 0x10 }, { 0x46fc66u, 0x46fbb0u, 0x10 }, { 0x46fc73u, 0x46fbb0u, 0x14 },
+    { 0x46fc97u, 0x46fbb0u, 0x10 }, { 0x46fcb9u, 0x46fbb0u, 0x10 }, { 0x46fcd2u, 0x46fbb0u, 0x10 }, { 0x46fce6u, 0x46fbb0u, 0x10 },
+    { 0x46fcf7u, 0x46fbb0u, 0x14 }, { 0x46fd1bu, 0x46fbb0u, 0x10 }, { 0x46fd3cu, 0x46fbb0u, 0x10 }, { 0x46fd55u, 0x46fbb0u, 0x10 },
+    { 0x46fd69u, 0x46fbb0u, 0x10 }, { 0x46fd76u, 0x46fbb0u, 0x14 }, { 0x46fd9au, 0x46fbb0u, 0x10 }, { 0x46fdbcu, 0x46fbb0u, 0x10 },
+    { 0x46fdd5u, 0x46fbb0u, 0x10 }, { 0x46fde9u, 0x46fbb0u, 0x10 }, { 0x46fdf6u, 0x46fbb0u, 0x14 }, { 0x46fe1au, 0x46fbb0u, 0x10 },
+    { 0x46fe3cu, 0x46fbb0u, 0x10 }, { 0x46fe55u, 0x46fbb0u, 0x10 }, { 0x46fe73u, 0x46fbb0u, 0x10 }, { 0x46ff0cu, 0x46fbb0u, 0x10 },
+    { 0x46ff3cu, 0x46fbb0u, 0x10 }, { 0x46ff6bu, 0x46fbb0u, 0x10 }, { 0x46ff9bu, 0x46fbb0u, 0x10 }, { 0x46ffcau, 0x46fbb0u, 0x10 },
+    { 0x46fffau, 0x46fbb0u, 0x10 }, { 0x470029u, 0x46fbb0u, 0x10 }, { 0x47003cu, 0x46fbb0u, 0x10 }, { 0x470060u, 0x46fbb0u, 0x10 },
+    { 0x470081u, 0x46fbb0u, 0x10 }, { 0x47009au, 0x46fbb0u, 0x10 }, { 0x4700aeu, 0x46fbb0u, 0x10 }, { 0x4700bbu, 0x46fbb0u, 0x14 },
+    { 0x4700dfu, 0x46fbb0u, 0x10 }, { 0x470101u, 0x46fbb0u, 0x10 }, { 0x47011au, 0x46fbb0u, 0x10 }, { 0x47012eu, 0x46fbb0u, 0x10 },
+    { 0x47013bu, 0x46fbb0u, 0x14 }, { 0x47015fu, 0x46fbb0u, 0x10 }, { 0x470181u, 0x46fbb0u, 0x10 }, { 0x47019au, 0x46fbb0u, 0x10 },
+    { 0x4701b1u, 0x46fbb0u, 0x10 }, { 0x4701d5u, 0x46fbb0u, 0x10 }, { 0x4701f7u, 0x46fbb0u, 0x10 }, { 0x470210u, 0x46fbb0u, 0x10 },
+    { 0x470227u, 0x46fbb0u, 0x10 }, { 0x47024bu, 0x46fbb0u, 0x10 }, { 0x47026du, 0x46fbb0u, 0x10 }, { 0x470286u, 0x46fbb0u, 0x10 },
+    { 0x47029au, 0x46fbb0u, 0x10 }, { 0x4702a7u, 0x46fbb0u, 0x14 }, { 0x4702cbu, 0x46fbb0u, 0x10 }, { 0x4702edu, 0x46fbb0u, 0x10 },
+    { 0x470306u, 0x46fbb0u, 0x10 }, { 0x470335u, 0x46fbb0u, 0x10 }, { 0x470383u, 0x46fbb0u, 0x10 }, { 0x4703a6u, 0x46fbb0u, 0x2c },
+    { 0x4703b0u, 0x46fbb0u, 0x48 }, { 0x4703dau, 0x46fbb0u, 0x10 }, { 0x4703fbu, 0x46fbb0u, 0x10 }, { 0x470414u, 0x46fbb0u, 0x10 },
+    { 0x470425u, 0x46fbb0u, 0x10 }, { 0x470449u, 0x46fbb0u, 0x10 }, { 0x47046bu, 0x46fbb0u, 0x10 }, { 0x470484u, 0x46fbb0u, 0x10 },
+    { 0x470499u, 0x46fbb0u, 0x10 }, { 0x4704bdu, 0x46fbb0u, 0x10 }, { 0x4704deu, 0x46fbb0u, 0x10 }, { 0x4704f7u, 0x46fbb0u, 0x10 },
+    { 0x470508u, 0x46fbb0u, 0x10 }, { 0x47052cu, 0x46fbb0u, 0x10 }, { 0x47054eu, 0x46fbb0u, 0x10 }, { 0x470567u, 0x46fbb0u, 0x10 },
+    { 0x470578u, 0x46fbb0u, 0x10 }, { 0x470598u, 0x46fbb0u, 0x10 }, { 0x4705bau, 0x46fbb0u, 0x10 }, { 0x4705d3u, 0x46fbb0u, 0x10 },
     /* batch 63 (0x46ce40: below its aligned frame, gate_base) */
     { 0x46ceddu, 0x46ce40u, 0x290 }, { 0x46cf29u, 0x46ce40u, 0x290 }, { 0x46cf59u, 0x46ce40u, 0x290 }, { 0x46cf89u, 0x46ce40u, 0x290 },
     { 0x46cfb9u, 0x46ce40u, 0x290 }, { 0x46cfddu, 0x46ce40u, 0x290 }, { 0x46d001u, 0x46ce40u, 0x290 }, { 0x46d031u, 0x46ce40u, 0x290 },
@@ -1504,6 +1527,7 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x46fbb0u: r = (uint32_t)spell_cast((int32_t)a[0], (int32_t)a[1]); break;
     case 0x46ce40u: r = f->eax; her_walk(); break;
     case 0x46cdb0u: r = (uint32_t)footing(u2f(a[0]), u2f(a[1]), u2f(a[2]), u2f(a[3]), u2f(a[4]), u2f(a[5]), a[6]); break;
     case 0x46ca00u: r = (uint32_t)kept_outside((const float *)(uintptr_t)a[0], u2f(a[1]), u2f(a[2])); break;
@@ -2188,6 +2212,7 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_SPELL_CAST] = { "spell_cast", 0x46fbb0u, 0, pre_fs, post_gen, rep_gen },
     [H_M_HER_WALK] = { "her_walk", 0x46ce40u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_FOOTING] = { "footing", 0x46cdb0u, 0, pre_fs, post_gen, rep_gen },
     [H_M_KEPT_OUTSIDE] = { "kept_outside", 0x46ca00u, 0, pre_fs, post_gen, rep_gen },
