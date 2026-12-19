@@ -1,6 +1,7 @@
 /* ai.c — src/ai.h */
 #include "ai.h"
 #include "actor.h"
+#include "ground.h"
 #include "crt.h"
 #include "rng.h"
 #include "gate.h"
@@ -287,10 +288,10 @@ static void accel(uint8_t *e, float dx, float dz, float k, float d)
     E(0x3f8) = (float)((long double)dx * k / d + E(0x3f8));
     E(0x400) = (float)((long double)dz * k / d + E(0x400));
 }
-static void glide(uint8_t *e, float dx, float dz, float d)
+static void glide(uint8_t *e, float dx, float dz, float k, float d)
 {
-    E(0x3f8) = (float)((long double)dx * 0.005f / d + (long double)E(0x3f8) * 0.96f);
-    E(0x400) = (float)((long double)dz * 0.005f / d + (long double)E(0x400) * 0.96f);
+    E(0x3f8) = (float)((long double)dx * k / d + (long double)E(0x3f8) * 0.96f);
+    E(0x400) = (float)((long double)dz * k / d + (long double)E(0x400) * 0.96f);
 }
 /* a place r from the player, by slot and the camera's yaw; accelerates to it when over 1 away */
 static void circle(uint8_t *e, float r, float k)
@@ -307,12 +308,12 @@ static void circle(uint8_t *e, float r, float k)
     if (d > 1.0) accel(e, dx, dz, k, d);
 }
 /* its other compilation (0x426a50, 0x427600): the distance rounded before the root, the turn unconditional */
-static void circle_f(uint8_t *e)
+static void circle_f(uint8_t *e, float r)
 {
     follow(e, s_pl_pos[0], s_pl_pos[2]);
     long double a = slot_angle(e) - s_cam_yaw;
-    float dx = (float)(x87_fsin(a) * 8.0f + E(0xa60) - E(0x3ec));
-    long double dzl = x87_fcos(a) * 8.0f + E(0xa68) - E(0x3f4);
+    float dx = (float)(x87_fsin(a) * r + E(0xa60) - E(0x3ec));
+    long double dzl = x87_fcos(a) * r + E(0xa68) - E(0x3f4);
     float dz = (float)dzl;
     long double d2 = dzl * dz + (long double)dx * dx;
     float d = (float)d2;
@@ -385,7 +386,7 @@ void ai_426a50(uint8_t *e)
 {
     if (I(0xa18) == 0) {
         if (due(e, 160, 0x3f, 100)) { I(0xa18) = 1; clip(e, 6); return; }
-        circle_f(e);
+        circle_f(e, 8.0f);
         clip(e, 0);
         return;
     }
@@ -396,19 +397,18 @@ void ai_426a50(uint8_t *e)
     if (t == 60) rest(e);
 }
 
-/* FUN_00427600 */
-void ai_427600(uint8_t *e)
+static void walker(uint8_t *e, uint32_t se_site, uint32_t shot_site)
 {
     int32_t t;
     switch (I(0xa18)) {
     case 0:
         if (due(e, 160, 0x3f, 100)) { I(0xa18) = 1; clip(e, 6); return; }
-        circle_f(e);
+        circle_f(e, 8.0f);
         clip(e, 0);
         return;
     case 1:
-        if (++I(0xa1c) == 15) sound(0x4276a9, 327);
-        if (I(0xa1c) == 25) shoot(0x4276bf, e, 13);
+        if (++I(0xa1c) == 15) sound(se_site, 327);
+        if (I(0xa1c) == 25) shoot(shot_site, e, 13);
         t = I(0xa1c);
         if (t >= 15 && t < 32) push(e, E(0x41c), 0.08f);
         if (t == 60) { rest(e); clip(e, 6); }
@@ -421,6 +421,9 @@ void ai_427600(uint8_t *e)
         return;
     }
 }
+
+/* FUN_00427600 */
+void ai_427600(uint8_t *e) { walker(e, 0x4276a9, 0x4276bf); }
 
 /* FUN_00425da0 */
 void ai_425da0(uint8_t *e)
@@ -570,7 +573,7 @@ void ai_41cc80(uint8_t *e)
         z = x87_fcos(b) * 8.0f + E(0xa68);
     }
     float dx, dz, d;
-    if (to_point(e, x, z, &dx, &dz, &d)) glide(e, dx, dz, d);
+    if (to_point(e, x, z, &dx, &dz, &d)) glide(e, dx, dz, 0.005f, d);
     I(0x9bc) = 1;
     clip(e, 0);
     long double y = (long double)yr + bob;
@@ -596,6 +599,28 @@ void ai_41c470(uint8_t *e)
     if (t == I(0xa24) + (quick ? 50 : 80)) I(0xa1c) = 0;
 }
 
+/* out of the camera: r behind the player, w to its side -> dz unrounded, *dx */
+static long double sway_to(uint8_t *e, long double w, float r, float *dx)
+{
+    E(0xa60) = (float)((long double)s_pl_pos[0] - E(0xa60) + E(0xa60));
+    E(0xa68) = (float)((long double)s_pl_pos[2] - E(0xa68) + E(0xa68));
+    long double b = 1.5707964f - (long double)s_cam_yaw;
+    float c = -s_cam_yaw;
+    *dx = (float)(x87_fsin(b) * w + x87_fsin(c) * r + E(0xa60) - E(0x3ec));
+    return x87_fcos(b) * w + x87_fcos(c) * r + E(0xa68) - E(0x3f4);
+}
+static void sway(uint8_t *e, long double a, float k)
+{
+    float dx;
+    long double dzl = sway_to(e, x87_fsin(a) * 8.0f, 8.0f, &dx);
+    float dz = (float)dzl;
+    long double d2 = dzl * dz + (long double)dx * dx;
+    if (!(d2 > 0.0f)) return;
+    float d = (float)x87_fsqrt(d2);
+    turn_to_player(e, 0.1f);
+    glide(e, dx, dz, k, d);
+}
+
 /* FUN_0041ec20: a ghost (lead): circles the player, fades out between its shots (+0xa28; +0xab8 = 1 at the faintest) */
 void ai_41ec20(uint8_t *e)
 {
@@ -611,20 +636,7 @@ void ai_41ec20(uint8_t *e)
     if (m == w + 280) I(0xa28) = 0;
     long double a = ((long double)(I(0xa14) & 7) * 50.0f + m) * 0.015707964f, s3 = x87_fsin(a * 3.0f);
     float up = (float)(s3 + s3 + 2.5f);
-    long double r = x87_fsin(a) * 8.0f;
-    E(0xa60) = (float)((long double)s_pl_pos[0] - E(0xa60) + E(0xa60));
-    E(0xa68) = (float)((long double)s_pl_pos[2] - E(0xa68) + E(0xa68));
-    long double b = 1.5707964f - (long double)s_cam_yaw;
-    float c = -s_cam_yaw;
-    float dx = (float)(x87_fsin(b) * r + x87_fsin(c) * 8.0f + E(0xa60) - E(0x3ec));
-    long double dzl = x87_fcos(b) * r + x87_fcos(c) * 8.0f + E(0xa68) - E(0x3f4);
-    float dz = (float)dzl;
-    long double d2 = dzl * dz + (long double)dx * dx;
-    if (d2 > 0.0f) {
-        float d = (float)x87_fsqrt(d2);
-        turn_to_player(e, 0.1f);
-        glide(e, dx, dz, d);
-    }
+    sway(e, a, 0.005f);
     long double y = (long double)up + E(0x3dc);
     I(0x9bc) = 1;
     hover(e, y, y + 1.0f);
@@ -691,4 +703,353 @@ void ai_426450(uint8_t *e)
         if (t < 60) return;
     }
     I(0xa18) = d > 12.0f ? 2 : 1;
+}
+
+/* ---- batch 11 ---- */
+/* FUN_0041bce0: kind 28: wanders by its home, a shot each hop; stops at the water's edge, splashes */
+static int wet_stop(uint8_t *e, ground_hit *h)       /* water_y: retail reads its frame's old bytes where no water was met (UNDEF_READ) */
+{
+    if (!ground_at((float)((long double)E(0x3f8) + E(0x3ec)), (float)((long double)E(0x3f0) + 3.0f), (float)((long double)E(0x3f4) + E(0x400)), h)) return 0;
+    if ((long double)h->y + 1.0f > h->water_y) { E(0x3f8) = 0.0f; E(0x400) = 0.0f; }
+    return 1;
+}
+void ai_41bce0(uint8_t *e)
+{
+    ground_hit *h = (ground_hit *)(void *)g_gate.buf(0x41bce0u);
+    clip(e, 0);
+    if (I(0xa18) != 0) return;
+    clip(e, 0);
+    if (++I(0xa1c) == 1) {
+        long double a = (long double)rand01() * 6.2831855f;
+        E(0x41c) = (float)x87_fpatan(x87_fsin(a) * 8.0f + E(0x410) - E(0x3ec), x87_fcos(a) * 8.0f + E(0x418) - E(0x3f4));
+        I(0xa24) = crt_rand() & 0x3f;
+    }
+    int32_t t = I(0xa1c) - 30;
+    if (t >= 0) {
+        if (t >= 1 && t < 40) {
+            if (t == 8) shoot(0x41bd94, e, 16);
+            push(e, E(0x41c), 0.045f);
+        }
+        if (t == I(0xa24) + 80) I(0xa1c) = 0;
+    }
+    if (!wet_stop(e, h) || I(0xa1c) % 7 != 0) return;
+    uint32_t z = fb((long double)rand01() - 0.5f + E(0x3f4)), x = fb((long double)rand01() - 0.5f + E(0x3ec));
+    uint32_t g[7] = { 0, x, *(const uint32_t *)(const void *)&h->water_y, z, 17, 0x3f000000u, 1 };
+    gcn(0x41be9e, FX, 7, g);
+}
+
+/* FUN_0041bec0: kind 52: dashes about its home, one in three at the player */
+void ai_41bec0(uint8_t *e)
+{
+    ground_hit *h = (ground_hit *)(void *)g_gate.buf(0x41bec0u);
+    clip(e, 0);
+    if (I(0xa18) != 0) return;
+    if (++I(0xa1c) == 1) {
+        long double a = (long double)rand01() * 6.2831855f, sl = x87_fsin(a), cl = x87_fcos(a);
+        float s = (float)sl, c = (float)cl, x = (float)(sl * 8.0f + E(0x410)), z = (float)(cl * 8.0f + E(0x418));
+        long double xl = x;
+        if ((uint32_t)crt_rand() % 3u == 0) { xl = (long double)s * 3.0f + s_pl_pos[0]; z = (float)((long double)c * 3.0f + s_pl_pos[2]); }
+        E(0x41c) = (float)x87_fpatan(xl - E(0x3ec), (long double)z - E(0x3f4));
+        I(0xa24) = crt_rand() & 0x1f;
+    }
+    int32_t t = I(0xa1c);
+    I(0x9bc) = 1;
+    if (t >= 0) {
+        if (t >= 1 && t < 40) {
+            if (t == 20) shoot(0x41bfc5, e, 16);
+            clip(e, t < 8 ? 0 : t < 20 ? 6 : 8);
+            E(0x3f8) = (float)(x87_fsin(E(0x41c)) * 0.00441f + (long double)E(0x3f8) * 0.98f);
+            E(0x400) = (float)(x87_fcos(E(0x41c)) * 0.00441f + (long double)E(0x400) * 0.98f);
+        }
+        if (t == I(0xa24) + 40) I(0xa1c) = 0;
+    }
+    wet_stop(e, h);
+}
+
+/* FUN_00428680: kind 3 (other variants): leaps from place to place round the player, every 4th time a lunge */
+void ai_428680(uint8_t *e)
+{
+    int32_t t;
+    switch (I(0xa18)) {
+    case 2:
+        if (++I(0xa1c) == 15) { E(0x3fc) = 0.5f; sound(0x4286c8, 327); }
+        t = I(0xa1c);
+        if (t >= 15 && t < 24) {
+            long double left = 25.0f - (long double)t;
+            float vx = (float)(((long double)E(0xa60) - E(0x3ec)) / left);
+            E(0x3f8) = vx;
+            long double vz = ((long double)E(0xa68) - E(0x3f4)) / left;
+            E(0x400) = (float)vz;
+            long double v = vz * vz + (long double)vx * vx;
+            if (v > 0.0f) v = x87_fsqrt(v);
+            if (v > 1.0f) { E(0x3f8) = (float)(vx / v); E(0x400) = (float)(vz / v); }
+        } else {
+            E(0x3f8) = (float)((long double)E(0x3f8) * 0.95f);
+            E(0x400) = (float)((long double)E(0x400) * 0.95f);
+        }
+        if (t == 25) sound(0x428790, 320);
+        if (I(0xa1c) == 28) rest(e);
+        return;
+    case 1:
+        if (++I(0xa1c) == 15) { sound(0x4287ce, 327); E(0x3fc) = 0.5f; }
+        if (I(0xa1c) == 25) shoot(0x4287ee, e, 13);
+        t = I(0xa1c);
+        if (t >= 15 && t < 32) push(e, E(0x41c), 0.08f);
+        if (t == 60) { rest(e); clip(e, 6); }
+        return;
+    case 0: break;
+    default: return;
+    }
+    t = I(0xa1c) % 160;
+    clip(e, 0);
+    ++I(0xa1c);
+    turn_to_player(e, 0.1f);
+    if (t != 4) return;
+    I(0xa1c) = 0; I(0xa18) = 2;
+    int32_t n = ++I(0xa20);
+    if (n == 4) { I(0xa20) = 0; I(0xa18) = 1; clip(e, 6); return; }
+    float r = (float)(32.0f - (long double)((n & 3) << 3));
+    long double side = ((long double)(n & 1) - 0.5f) * 8.0f, c = -(long double)s_cam_yaw;
+    E(0xa60) = (float)(x87_fcos(c) * side + x87_fsin(c) * r + s_pl_pos[0]);
+    E(0xa68) = (float)(x87_fsin(c) * side + x87_fcos(c) * r + s_pl_pos[2]);
+}
+
+/* FUN_00428970: kinds 38 85: 0x427600's walker that lies in wait (state 10) until the player is within 5; 85: gone beyond 50 */
+void ai_428970(uint8_t *e)
+{
+    long double dx = (long double)s_pl_pos[0] - E(0x3ec), dz = (long double)s_pl_pos[2] - E(0x3f4), d2 = dz * dz + dx * dx;
+    float d = 0.01f, a;
+    if (d2 < 0.0f || d2 > 0.0f) { d = (float)x87_fsqrt(d2); a = (float)x87_fpatan(dx, dz); }
+    else a = (float)x87_fpatan(dx, 0.01f);
+    if (KIND == 85 && d > 50.0f) { I(0x424) = 0; return; }
+    if (I(0xa18) != 10) { walker(e, 0x428b4f, 0x428b65); return; }
+    I(0xab4) = 1;
+    if (I(0xa1c) == 0) clip(e, 7);
+    if (!(d >= 5.0f) && I(0xa1c) == 0) I(0xa1c) = 1;
+    if (I(0xa1c) <= 0) return;
+    if (++I(0xa1c) == 2) { clip(e, 8); sound(0x428a6c, 334); }
+    if (I(0xa1c) != 42) return;
+    E(0x41c) = a;
+    I(0xab4) = 0; I(0xa1c) = 0; I(0xa18) = 1;
+    clip(e, 6);
+}
+
+/* FUN_0041f380: kind 55: 0x41ec20's circler without a shot, half seen */
+void ai_41f380(uint8_t *e)
+{
+    if (I(0xa18) == 0) clip(e, 0);
+    else if (I(0xa18) == 1) { clip(e, 6); if (++I(0xa1c) == 50) rest(e); }
+    int32_t m = period(e, 1000, 0x3f);
+    if (m % 500 == I(0xa24) + 300) { I(0xa1c) = 0; I(0xa18) = 1; }
+    long double a = ((long double)(I(0xa14) & 7) * 125.0f + m) * 0.0062831854f;
+    float up = (float)((x87_fsin(a * 3.0f) + 1.0f) * 1.5f);
+    sway(e, a, 0.0015f);
+    I(0x9bc) = 1;
+    if (VARIANT == 1) E(0x3dc) = -2.0f;
+    long double y = (long double)up + E(0x3dc);
+    hover(e, y, y + 0.5f);
+    I(0x3d8) = 191;
+}
+
+/* FUN_0041c0c0: kinds 50 54: swings to and fro, backs off, then leaps at the player */
+void ai_41c0c0(uint8_t *e)
+{
+    ++I(0xa1c);
+    int32_t m = period(e, 400, 0x3f);
+    if (I(0xa18) == 0) {
+        if (m % 400 == I(0xa24) + 30) { I(0xa1c) = 0; I(0xa18) = 1; }
+        clip(e, 0);
+    } else {
+        if (++I(0xa1c) == 1) clip(e, 6);
+        if (I(0xa1c) == 40) clip(e, 8);
+        if (I(0xa1c) == 80) { I(0xa20) = 0; I(0xa18) = 0; }
+    }
+    int32_t t = I(0xa1c);
+    if (I(0xa18) != 1) {
+        long double a = ((long double)(I(0xa14) & 7) * 50.0f + m) * 0.015707964f;
+        float r = (float)(x87_fsin(a * 0.5f) * 4.0f + 6.5f), dx;
+        long double dz = sway_to(e, x87_fsin(a) * 18.0f, r, &dx), d2 = dz * dz + (long double)dx * dx;
+        if (d2 > 0.0f) {
+            long double d = x87_fsqrt(d2);
+            float vx = (float)((long double)dx * 0.005f / d + (long double)E(0x3f8) * 0.96f);
+            E(0x3f8) = vx;
+            long double vz = dz * 0.005f / d + (long double)E(0x400) * 0.96f;
+            E(0x400) = (float)vz;
+            E(0x41c) = (float)x87_fpatan(vx, vz);
+        }
+    } else if (t < 40) {
+        long double dx = (long double)s_pl_pos[0] - E(0x3ec), dz = (long double)s_pl_pos[2] - E(0x3f4), d2 = dz * dz + dx * dx;
+        if (d2 > 0.0f) {
+            long double d = x87_fsqrt(d2);
+            E(0x3f8) = (float)(E(0x3f8) - dx * 0.02f / d);
+            E(0x400) = (float)(E(0x400) - dz * 0.02f / d);
+        }
+        E(0x3f8) = (float)((long double)E(0x3f8) * 0.96f);
+        E(0x400) = (float)((long double)E(0x400) * 0.96f);
+    } else if (t == 40) {
+        long double a = (long double)rand01() * 6.2831855f, s = x87_fsin(a), c = x87_fcos(a);
+        float dx = (float)(s + s + s_pl_pos[0] - E(0x3ec));
+        long double dz = c + c + s_pl_pos[2] - E(0x3f4), d2 = dz * dz + (long double)dx * dx;
+        if (d2 > 0.0f) {
+            long double d = x87_fsqrt(d2);
+            E(0x3fc) = 1.0f;
+            float vx = (float)((long double)dx * 0.5f / d);
+            E(0x3f8) = vx;
+            long double vz = dz * 0.5f / d;
+            E(0x400) = (float)vz;
+            E(0x41c) = (float)x87_fpatan(vx, vz);
+            shoot(0x41c2e5, e, 16);
+        } else shoot(0x41c2fa, e, 16);
+    }
+    E(0x3fc) = (float)((long double)E(0x3fc) * 0.92f);
+    I(0x9bc) = 1;
+}
+
+/* towards a random point 8 from (x, z) */
+static void aim_near(uint8_t *e, float x, float z)
+{
+    long double a = (long double)rand01() * 6.2831855f;
+    E(0x41c) = (float)x87_fpatan(x87_fsin(a) * 8.0f + x - E(0x3ec), x87_fcos(a) * 8.0f + z - E(0x3f4));
+}
+
+/* FUN_00426800: kinds 21 87 88 89: weaves about, pounces; state 2 (held: +0xad0 / +0xad4) ends once none of five effects lives */
+typedef struct fx_rec { int32_t kind; uint8_t rest[0x110]; } fx_rec;
+RETAIL_STATIC(0x9cb0008, const fx_rec, s_fx, [512]);
+void ai_426800(uint8_t *e)
+{
+    int lives = 0;
+    for (int i = 0; i != 512; i++) { int32_t k = s_fx[i].kind; if (k == 2 || k == 3 || k == 4 || k == 22 || k == 25) lives = 1; }
+    int32_t st = I(0xa18), t;
+    I(0xad0) = 0; I(0xad4) = 0;
+    if (st == 2) {
+        I(0xad0) = 1; I(0xad4) = 1;
+        if (lives) return;
+        int hit = E(0xa78) < 0.0f || E(0xa78) > 0.0f;
+        rest(e);
+        if (hit) { E(0xa78) = 0.0f; I(0xa18) = 1; }
+    } else if (st == 1) {
+        t = ++I(0xa1c) - 20;
+        if (t < 0) return;
+        if (t == 1) { E(0x3fc) = 0.6f; clip(e, 6); }
+        else if (t == 5) shoot(0x4268e5, e, 16);
+        if (t >= 1 && t < 40) push(e, E(0x41c), 0.04f);
+        if (t >= 30 && !(E(0x3f0) > E(0x3dc))) rest(e);
+    } else if (st == 0) {
+        clip(e, 0);
+        if (++I(0xa1c) == 1) {
+            aim_near(e, s_pl_pos[0], s_pl_pos[2]);
+            I(0xa60) = I(0x41c);
+            I(0xa24) = (crt_rand() & 0x3f) + 30;
+        }
+        t = I(0xa1c);
+        long double yaw = x87_fsin((long double)t * 0.25f) * 0.2f + E(0xa60);
+        E(0x41c) = (float)yaw;
+        E(0x3f8) = (float)(x87_fsin(yaw) * 0.18f);
+        E(0x400) = (float)(x87_fcos(E(0x41c)) * 0.18f);
+        if (t < I(0xa24)) return;
+        I(0xa1c) = 0;
+        if ((crt_rand() & 7) == 0) { I(0xa18) = 1; clip(e, 6); }
+    }
+}
+
+/* FUN_00426c70: kind 53: circles at 12, draws back, rushes */
+void ai_426c70(uint8_t *e)
+{
+    if (I(0xa18) == 0) {
+        if (due(e, 160, 0x3f, 10)) { I(0xa18) = 1; clip(e, 6); return; }
+        circle_f(e, 12.0f);
+        clip(e, 0);
+        return;
+    }
+    if (I(0xa18) != 1) return;
+    if (++I(0xa1c) == 55) shoot(0x426ca7, e, 26);
+    if (I(0xa1c) < 45) { turn_to_player(e, 0.1f); clip(e, 6); } else clip(e, 8);
+    int32_t t = I(0xa1c);
+    if (t == 45) E(0x3fc) = 0.3f;
+    if (t < 45) {
+        E(0x3f8) = (float)(E(0x3f8) - x87_fsin(E(0x41c)) * 0.008f);
+        E(0x400) = (float)(E(0x400) - x87_fcos(E(0x41c)) * 0.008f);
+    } else if (t < 92) push(e, E(0x41c), 0.12f);
+    if (t == 120) rest(e);
+}
+
+/* FUN_00426ef0: kind 73: grows in over 20 ticks (+0xa7c up to 1, +0xa80 down to 1) */
+void ai_426ef0(uint8_t *e)
+{
+    I(0xab4) = 1; I(0xab8) = 1; I(0xabc) = 1;
+    int32_t t = ++I(0xa1c);
+    if (t < 0) return;
+    long double k = (long double)t * 0.05f;
+    if (k > 1.0f) k = 1.0f;
+    E(0xa7c) = (float)k;
+    E(0xa80) = (float)(2.0f - k);
+}
+
+/* FUN_0041e610: kind 51: hovers about its home, five shots */
+void ai_41e610(uint8_t *e)
+{
+    int32_t n = (I(0xa28) + 2 * I(0xa14)) & 0x7f;
+    I(0xa28)++;
+    long double h = x87_fsin((long double)n * 0.049087387f) * 0.2f + 2.5f;
+    hover(e, h + E(0x3dc), h + 1.0f + E(0x3dc));
+    if (I(0xa18) == 2) {
+        clip(e, I(0xa1c) < 40 ? 6 : 7);
+        ++I(0xa1c);
+        for (int32_t k = 40; k != 120; k += 16) if (I(0xa1c) == k) shoot(0x41e72d, e, 30);
+        if (I(0xa1c) == 200) rest(e);
+        return;
+    }
+    if (I(0xa18) != 0) return;
+    clip(e, 0);
+    if (++I(0xa1c) == 1) { aim_near(e, E(0x410), E(0x418)); I(0xa24) = crt_rand() & 0x7f; }
+    int32_t t = I(0xa1c);
+    if (t < 0) return;
+    push(e, E(0x41c), 0.01f);
+    if (t - 30 >= I(0xa24) + 30) { I(0xa1c) = 0; I(0xa18) = 2; }
+}
+
+/* FUN_0041df10: kind 19, the kind-20 hoppers' mother: hops, then by turns spawns up to three (below 10) or leaps on the player */
+void ai_41df10(uint8_t *e)
+{
+    I(0x3d8) = (int32_t)(int64_t)(x87_fsin((long double)I(0x394) * 0.1f) * 32.0f + 192.0f);
+    float dx = (float)((long double)s_pl_pos[0] - E(0x3ec)), dz = (float)((long double)s_pl_pos[2] - E(0x3f4));
+    int32_t kids = 0, t;
+    for (uint8_t *o = s_actors; o != s_actors + 128 * 0xb20; o += 0xb20) if (I32(o + 0x424) != 0 && I32(o + 0x420) == 20) kids++;
+    switch (I(0xa18)) {
+    case 2:
+        t = ++I(0xa1c);
+        if (t == 1) E(0x3fc) = 1.0f;
+        E(0x3f8) = (float)((long double)E(0x3f8) * 0.95f);
+        E(0x400) = (float)((long double)E(0x400) * 0.95f);
+        if (t < 20 && (long double)dz * dz + (long double)dx * dx > 0.0f) { E(0x3f8) = (float)((long double)dx * 0.05f); E(0x400) = (float)((long double)dz * 0.05f); }
+        if (t == 31) {
+            shoot(0x41e027, e, 17);
+            gc4(0x41e037, 0x446a90u, 30, 4, 4, 0x3f800000u);
+            sound(0x41e041, 365);
+            gc1(0x41e048, 0x458e40u, 32);
+        }
+        if (I(0xa1c) > 60) rest(e);
+        return;
+    case 1:
+        if (++I(0xa1c) == 10 && kids < 10)
+            for (int k = kids < 5 ? 3 : kids < 8 ? 2 : 1; k != 0; k--) {
+                uint8_t *o = (uint8_t *)(uintptr_t)gc4(0x41e0c6, 0x41de00u, (uint32_t)I(0x3ec), fb((long double)E(0x3f0) + 2.0f), (uint32_t)I(0x3f4), 20);
+                long double a = (long double)rand01() * 6.2831855f;
+                I32(o + 0xa90) = 2;
+                *(float *)(void *)(o + 0x41c) = (float)a;
+            }
+        if (I(0xa1c) == 90) rest(e);
+        return;
+    case 0: break;
+    default: return;
+    }
+    clip(e, 0);
+    if (++I(0xa1c) == 1) { aim_near(e, s_pl_pos[0], s_pl_pos[2]); I(0xa24) = crt_rand() & 0x3f; }
+    t = I(0xa1c) - 30;
+    if (t < 0) return;
+    if (ON_GROUND && (t == 2 || t == 18 || t == 34)) E(0x3fc) = 0.3f;
+    if (t >= 1 && t < 40) push(e, E(0x41c), 0.02f);
+    if (t < I(0xa24) + 30) return;
+    I(0xa1c) = 0;
+    if (ON_GROUND) I(0xa18) = ++I(0xa20) & 1 ? 1 : 2;
 }

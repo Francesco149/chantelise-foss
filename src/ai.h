@@ -19,3 +19,14 @@ void ai_425fb0(uint8_t *e);                        /* FUN_00425fb0: kinds 22..25
 void ai_426450(uint8_t *e);                        /* FUN_00426450: kinds 36 78: five shots near, a fan of three beyond 12 */
 void ai_426a50(uint8_t *e);                        /* FUN_00426a50: kind 2: circles the player, one lunging shot */
 void ai_427600(uint8_t *e);                        /* FUN_00427600: kind 3 (variant 0): the same with another shot, + states 2 / 3: down, up again (lead) */
+void ai_41bce0(uint8_t *e);                        /* FUN_0041bce0: kind 28: wanders by its home, a shot each hop; splashes at the water's edge */
+void ai_41bec0(uint8_t *e);                        /* FUN_0041bec0: kind 52: dashes about its home, one in three at the player */
+void ai_428680(uint8_t *e);                        /* FUN_00428680: kind 3 (the other variants): leaps round the player, every 4th time a lunge */
+void ai_428970(uint8_t *e);                        /* FUN_00428970: kinds 38 85: 0x427600's walker, lying in wait first (state 10) */
+void ai_41f380(uint8_t *e);                        /* FUN_0041f380: kind 55: circles like 0x41ec20, never shoots */
+void ai_41c0c0(uint8_t *e);                        /* FUN_0041c0c0: kinds 50 54: swings to and fro, backs off, leaps at the player */
+void ai_426800(uint8_t *e);                        /* FUN_00426800: kinds 21 87 88 89: weaves about, pounces; can be held (state 2) */
+void ai_426c70(uint8_t *e);                        /* FUN_00426c70: kind 53: circles at 12, draws back, rushes */
+void ai_426ef0(uint8_t *e);                        /* FUN_00426ef0: kind 73: grows in over 20 ticks */
+void ai_41e610(uint8_t *e);                        /* FUN_0041e610: kind 51: hovers about its home, five shots */
+void ai_41df10(uint8_t *e);                        /* FUN_0041df10: kind 19: hops; by turns spawns kind-20 hoppers or leaps */

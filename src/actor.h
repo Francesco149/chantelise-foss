@@ -28,3 +28,6 @@ int32_t bits_spawn(uint32_t own, uint32_t x, uint32_t y, uint32_t z, uint32_t ki
                                                     * from the 512 at 0x9cd2808 (floats raw); -> how many */
 void kill_401540(void);                            /* FUN_00401540: map kinds 43 10 26: every 15th kill 0x46ec70(243, 180) */
 void kill_4011a0(void);                            /* FUN_004011a0: map kind 6: every 2nd 0x46ec70(206, 180) */
+uint8_t *actor_slot(void);                         /* FUN_0041b8b0: a free record of the 128, reset; 0: none */
+double actor_hp_scale(void);                       /* FUN_0041b7e0: the map's hp factor, 1 .. 2.5 (returned in st0) */
+uint8_t *actor_spawn(uint32_t x, uint32_t y, uint32_t z, int32_t kind);   /* FUN_0041de00: a new actor there (floats raw), its home there; -> it, 0 */

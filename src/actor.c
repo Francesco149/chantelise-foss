@@ -824,3 +824,66 @@ void kill_4011a0(void)
     if (s_map_kind[1742 * s_map_no] != 6) return;
     if (++s_kills_2 == 2) { s_kills_2 = 0; gc2(0x4011e2, 0x46ec70u, 206, 180); }
 }
+
+/* ---- spawning (batch 11) ---- */
+RETAIL_STATIC(0x9b27278, int32_t, s_spawned, );      /* every record taken so far */
+RETAIL_STATIC(0x9b272b8, int32_t, s_dungeon, );      /* 1: hp by the floor below (lead: the survival dungeon) */
+RETAIL_STATIC(0x9b272bc, int32_t, s_dungeon_floor, );
+RETAIL_STATIC(0x9b272dc, int32_t, s_map_cur, );
+RETAIL_STATIC(0x9b272ac, int32_t, s_slot_cur, );
+#define MAP_TIER(m) (*(const int32_t *)(const void *)(uintptr_t)(0x9c5b01cu + 6968u * (uint32_t)(m)))
+#define SLOT_WEAK(s) (*(const uint8_t *)(uintptr_t)(0x9c3c368u + 17068u * (uint32_t)(s) + 0x37abu))
+
+/* FUN_0041b8b0 */
+uint8_t *actor_slot(void)
+{
+    static const uint16_t zero[] = { 0xb14, 0xb1c, 0xad8, 0x9c0, 0x9bc, 0x9c4, 0x41c, 0x3f8, 0x3fc, 0x400, 0x404, 0x408, 0x40c, 0x9e8, 0xae4, 0x9c8, 0x438,
+        0xad0, 0xad4, 0xa78, 0xa10, 0x1c, 0x20, 0x24, 0x430, 0x434, 0x43c, 0xa8c, 0xa84, 0xa98, 0xa6c, 0xa70, 0xa74, 0xaa4, 0xaa8, 0xa18, 0xa1c, 0xa20,
+        0xa24, 0xa28, 0xa2c, 0xa30, 0xaa0, 0xab4, 0xab8, 0xabc, 0x394, 0xac0, 0xac4, 0x28, 0x2c, 0x390, 0xa5c, 0xa90, 0xa9c, 0xa94 };
+    static const uint16_t none[] = { 0xadc, 0xae0, 0xa88, 0xacc, 0x14, 0x9cc };
+    int32_t i = 0;
+    while (i != 128 && I32(s_actor[i] + 0x424) != 0) i++;
+    if (i == 128) return 0;
+    uint8_t *e = s_actor[i];
+    s_spawned++;
+    for (int k = 0; k != 10; k++) { I32(e + 0xaec + 4 * k) = -1; I32(e + 0xa34 + 4 * k) = 0; }
+    for (unsigned k = 0; k != sizeof zero / sizeof *zero; k++) I32(e + zero[k]) = 0;
+    for (unsigned k = 0; k != sizeof none / sizeof *none; k++) I32(e + none[k]) = -1;
+    I32(e + 0xae8) = i;
+    E(0x3dc) = -1000.0f;
+    E(0xa7c) = 1.0f; E(0xa80) = 1.0f;
+    I32(e + 0x3d8) = 255;
+    for (int k = 0; k != 8; k++) { I32(e + 0x30 + 4 * k) = 0; I32(e + 0x50 + 4 * k) = 0; }
+    for (int k = 0; k != 100; k++) { I32(e + 0x70 + 4 * k) = 0; I32(e + 0x200 + 4 * k) = 0; }
+    I32(e + 0x18) = 1;
+    anim_set((anim_rec *)(void *)e, 0);
+    return e;
+}
+
+/* FUN_0041b7e0 */
+double actor_hp_scale(void)
+{
+    if (s_dungeon == 1) return (double)((long double)s_dungeon_floor * 0.062711865f + 1.3f);
+    int32_t t = MAP_TIER(s_map_cur);
+    return t >= 10 && t <= 17 ? 1.25 : t >= 18 && t <= 25 ? 1.5 : t >= 26 && t <= 33 ? 2.0 : t >= 34 && t <= 49 ? 2.5 : 1.0;
+}
+
+/* FUN_0041de00 */
+uint8_t *actor_spawn(uint32_t x, uint32_t y, uint32_t z, int32_t kind)
+{
+    uint8_t *e = actor_slot();
+    if (!e) return 0;
+    rand01();                                        /* drawn and dropped */
+    I32(e + 0x424) = 1; I32(e + 0xa10) = 0; I32(e + 0xaac) = 0;
+    I32(e + 0xa14) = crt_rand() & 0x3f;
+    I32(e + 0x420) = kind; I32(e + 0xa90) = 0;
+    I32(e + 0x3ec) = (int32_t)x; I32(e + 0x3f0) = (int32_t)y; I32(e + 0x3f4) = (int32_t)z;
+    I32(e + 0x410) = (int32_t)x; I32(e + 0x414) = (int32_t)y; I32(e + 0x418) = (int32_t)z;
+    long double hp = (long double)actor_hp_scale() * s_actor_kind[25 * kind + 2];
+    E(0x42c) = (float)hp;
+    if (SLOT_WEAK(s_slot_cur) != 0) E(0x42c) = (float)(hp * 0.1f);
+    I32(e + 0x428) = I32(e + 0x42c);
+    I32(e + 0x41c) = 0x40490fdb;                     /* pi */
+    I32(e + 0xa18) = 0; I32(e + 0xad8) = 1;
+    return e;
+}

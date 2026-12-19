@@ -869,7 +869,8 @@ VERIFY_HOOKS = {"rand": 1, "rand01": 1, "step": 600, "pace_acc": 1, "pace_mark":
                 "ask_reset": 1, "ask_open": 1, "ask_tick": 20, "menu_hand_move": 1, "menu_hand_tick": 60, "pause_hand_move": 1, "evt_flags_reset": 1, "dev_objects_reset": 1, "map_state_reset": 1, "lzw_decode": 1, "lzw_bits": 5000, "lzw_expand": 5000, "lz_decode": 50, "item_stacks": 1, "worldmap_door_input": 10, "worldmap_place_input": 60, "worldmap_is_open": 10, "player_map_effects": 600, "pause_rows_tick": 60, "equip_page_tick": 60, "shop_stock": 1, "evt_tick": 60, "actor_move": 3000, "actor_think": 3000, "actors_clips": 600, "actor_die": 10,
                 "evt_cmds": 1, "str_prefix": 5000, "drop_push": 1, "coin_kind": 3, "bits_spawn": 10, "kill_401540": 1, "kill_4011a0": 1, "scene_freeze": 1, "ground_at": 20,   # mesh_select: hot (36M calls in 3 scenarios), its one output is compared by ground_at
                 "model_clip": 60, "turn_to_player": 60, "ai_hopper": 120, "ai_41c5f0": 120, "ai_426f60": 120, "ai_427130": 120, "ai_427190": 120,
-                "wall_ray": 100, "wall_ray_tiled": 20, "ai_41c470": 120, "ai_41cc80": 120, "ai_41e840": 120, "ai_41ec20": 120, "ai_41f650": 120, "ai_425da0": 120, "ai_425fb0": 120, "ai_426450": 120, "ai_426a50": 120, "ai_427600": 120}
+                "wall_ray": 100, "wall_ray_tiled": 20, "ai_41c470": 120, "ai_41cc80": 120, "ai_41e840": 120, "ai_41ec20": 120, "ai_41f650": 120, "ai_425da0": 120, "ai_425fb0": 120, "ai_426450": 120, "ai_426a50": 120, "ai_427600": 120,
+                "effect_spawn": 20, "shots_spawn": 10, "shot_serial": 100, "actor_slot": 5, "actor_spawn": 2, "actor_hp_scale": 1, "ai_41bce0": 60, "ai_41bec0": 60, "ai_428680": 60, "ai_428970": 60, "ai_41f380": 60, "ai_41c0c0": 60, "ai_426800": 60, "ai_426c70": 60, "ai_426ef0": 60, "ai_41e610": 60, "ai_41df10": 60}
 HYBRID_HOOKS = ["rand", "rand01", "step", "pacer", "pace_acc", "pace_mark", "load_meter", "dbg_text_put", "scene", "audio", "loader_scene", "loader_event", "loader_map",
                 "fade_tick", "fade_done", "fade_close", "fade_open", "scene_busy", "scene_timers", "load_start", "field_tick", "bubble_tick",
                 "evt_447490", "tex_free8", "font_stats", "title_bgm",
@@ -883,7 +884,8 @@ HYBRID_HOOKS = ["rand", "rand01", "step", "pacer", "pace_acc", "pace_mark", "loa
                 "tex_free_worldmap", "tex_free_prologue", "tex_free_ending", "ask_reset", "ask_open", "ask_tick", "menu_hand_move", "menu_hand_tick", "pause_hand_move", "evt_flags_reset", "dev_objects_reset", "map_state_reset", "save_commit", "model_load", "frame_free", "mesh_free", "lzw_decode", "lzw_bits", "lzw_expand", "lz_decode", "item_stacks", "worldmap_door_input", "worldmap_place_input", "worldmap_is_open", "player_map_effects", "pause_rows_tick", "equip_page_tick", "shuffle", "shop_stock", "evt_tick", "actor_move", "actor_think", "actors_clips", "actor_die",
                 "evt_cmds", "evt_parse", "str_prefix", "drop_push", "coin_kind", "bits_spawn", "kill_401540", "kill_4011a0", "scene_freeze", "model_render_state", "model_projection", "ground_at", "mesh_select",
                 "model_clip", "turn_to_player", "ai_hopper", "ai_41c5f0", "ai_426f60", "ai_427130", "ai_427190",
-                "wall_ray", "wall_ray_tiled", "ai_41c470", "ai_41cc80", "ai_41e840", "ai_41ec20", "ai_41f650", "ai_425da0", "ai_425fb0", "ai_426450", "ai_426a50", "ai_427600"]
+                "wall_ray", "wall_ray_tiled", "ai_41c470", "ai_41cc80", "ai_41e840", "ai_41ec20", "ai_41f650", "ai_425da0", "ai_425fb0", "ai_426450", "ai_426a50", "ai_427600",
+                "effect_spawn", "shots_spawn", "shot_serial", "actor_slot", "actor_spawn", "actor_hp_scale", "ai_41bce0", "ai_41bec0", "ai_428680", "ai_428970", "ai_41f380", "ai_41c0c0", "ai_426800", "ai_426c70", "ai_426ef0", "ai_41e610", "ai_41df10"]
 
 
 def hook_results(logs):
