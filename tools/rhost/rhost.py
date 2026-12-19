@@ -870,6 +870,7 @@ VERIFY_HOOKS = {"rand": 1, "rand01": 1, "step": 600, "pace_acc": 1, "pace_mark":
                 "evt_cmds": 1, "str_prefix": 5000, "drop_push": 1, "coin_kind": 3, "bits_spawn": 10, "kill_401540": 1, "kill_4011a0": 1, "scene_freeze": 1, "ground_at": 20,   # mesh_select: hot (36M calls in 3 scenarios), its one output is compared by ground_at
                 "model_clip": 60, "turn_to_player": 60, "ai_hopper": 120, "ai_41c5f0": 120, "ai_426f60": 120, "ai_427130": 120, "ai_427190": 120,
                 "wall_ray": 100, "wall_ray_tiled": 20, "ai_41c470": 120, "ai_41cc80": 120, "ai_41e840": 120, "ai_41ec20": 120, "ai_41f650": 120, "ai_425da0": 120, "ai_425fb0": 120, "ai_426450": 120, "ai_426a50": 120, "ai_427600": 120,
+                "map_kind_0": 1, "map_kind_1": 1, "map_kind_2": 1, "map_kind_3": 1, "map_kind_4": 1, "map_kind_6": 1, "map_kind_7": 1, "map_kind_8": 1, "map_kind_10": 1, "map_kind_11": 1, "map_kind_12": 1, "map_kind_13": 1, "map_kind_14": 1, "map_kind_15": 1, "map_kind_18": 1, "map_kind_19": 1, "map_kind_20": 1, "map_kind_21": 1, "map_kind_22": 1, "map_kind_23": 1, "map_kind_33": 1, "map_kind_39": 1,
                 "loading_draw": 600, "player_rings_draw": 600, "item_box_draw": 600, "speech_draw": 600, "staff_draw": 60,
                 "actor_hurt": 5, "player_hurt": 1, "player_heal": 1, "player_grow": 1, "number_show": 5, "item_add": 1, "map_actors": 600, "paths_tick": 60, "path_start": 1, "loader_busy": 600, "load_scene_2": 1, "load_scene_7": 1, "title_draw": 60, "pair_9e88928_reset": 1, "player_overlay": 1, "item_notice": 1, "value_57cde8": 20, "scene_8_draw": 60, "camera_set": 600, "down_notice": 1,
                 "title_menu_tick": 60,
@@ -902,6 +903,7 @@ HYBRID_HOOKS = ["rand", "rand01", "step", "pacer", "pace_acc", "pace_mark", "loa
                 "evt_cmds", "evt_parse", "str_prefix", "drop_push", "coin_kind", "bits_spawn", "kill_401540", "kill_4011a0", "scene_freeze", "model_render_state", "model_projection", "ground_at", "mesh_select",
                 "model_clip", "turn_to_player", "ai_hopper", "ai_41c5f0", "ai_426f60", "ai_427130", "ai_427190",
                 "wall_ray", "wall_ray_tiled", "ai_41c470", "ai_41cc80", "ai_41e840", "ai_41ec20", "ai_41f650", "ai_425da0", "ai_425fb0", "ai_426450", "ai_426a50", "ai_427600",
+                "map_kind_0", "map_kind_1", "map_kind_2", "map_kind_3", "map_kind_4", "map_kind_6", "map_kind_7", "map_kind_8", "map_kind_10", "map_kind_11", "map_kind_12", "map_kind_13", "map_kind_14", "map_kind_15", "map_kind_18", "map_kind_19", "map_kind_20", "map_kind_21", "map_kind_22", "map_kind_23", "map_kind_33", "map_kind_39",
                 "loading_draw", "player_rings_draw", "item_box_draw", "speech_draw", "staff_draw", "shared_textures_load",
                 "actor_hurt", "player_hurt", "player_heal", "player_grow", "number_show", "item_add", "map_actors", "paths_tick", "path_start", "loader_busy", "load_scene_2", "load_scene_7", "title_draw", "pair_9e88928_reset", "player_overlay", "item_notice", "value_57cde8", "scene_8_draw", "camera_set", "down_notice",
                 "title_menu_tick", "frame_draw",
