@@ -394,8 +394,17 @@ def xvfb_cmd():
     raise RuntimeError("no free X display number in 300..999")
 
 
+NO_DISK_EVENTS = {"DBUS_SYSTEM_BUS_ADDRESS": "unix:path=/nonexistent"}   # read when the prefix's wineserver starts
+
+
 def wine_link(prefix):
     """drive_c/chf-rhost -> WINE_ROOT and WINE_ROOT/game -> GAME (the Windows layout, for identical paths)"""
+    # 2026-12-19: a USB disk came or went, wine's mount manager took the letter and the link c: was gone: no run started, running ones
+    # could not open a file any more. Put back before every run; NO_DISK_EVENTS keeps the mount manager from hearing of disks at all.
+    c = os.path.join(prefix, "dosdevices", "c:")
+    if os.path.isdir(os.path.dirname(c)) and not os.path.lexists(c):
+        print(f"[{c} was missing: restored. Runs that were active when it went are void]")
+        os.symlink("../drive_c", c)
     for link, target in ((os.path.join(prefix, "drive_c", "chf-rhost"), WINE_ROOT), (os.path.join(WINE_ROOT, "game"), GAME)):
         if os.path.islink(link) and os.readlink(link) == target:
             continue
@@ -436,7 +445,7 @@ def run_batch_wine(a, runs, tag, fetch):
     exe_l = wine_stage()
     batch, bdir = new_batch(os.path.join(WINE_ROOT, "runs"), tag)
     prefix = WINE_PREFIX_HL if a.headless else WINE_PREFIX
-    env = dict(os.environ, WINEPREFIX=prefix, WINEDEBUG="-all")
+    env = dict(os.environ, WINEPREFIX=prefix, WINEDEBUG="-all", **NO_DISK_EVENTS)
     # retail keeps absolute paths (the ini path, the CRT's _pgmptr): the same C:\chf-rhost\... on every host
     # (Windows: the real dir; wine: drive_c/chf-rhost -> WINE_ROOT, WINE_ROOT/game -> GAME), so they hash equal
     wine_link(prefix)
