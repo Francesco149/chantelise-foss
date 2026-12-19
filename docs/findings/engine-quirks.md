@@ -57,3 +57,7 @@ or `[chantelise]` (differs / Chantelise-only). Port notes, test counts and stubs
    those it kept are left over from earlier maps and count too. Recettear: not checked.
 21. `[chantelise]` Slow motion (`FUN_00440890`) drops two field ticks of three whole, effects included: nothing moves at a third of the speed, everything
    steps every third tick. Recettear: not checked.
+22. `[chantelise]` The crab (`FUN_00424c00`) draws two randoms for its sidestep and then always starts from "straight ahead": only her bearing decides. The
+   draws still advance the RNG. Recettear: not checked.
+23. `[chantelise]` The wyvern on the ground (`FUN_004217e0`) picks its next attack by distance, bearing and a random draw (1, 3, 4 or 5), then overwrites it
+   with 3 on every path: it always opens with the three fireballs; 1, 2 and 4 only follow from those. Recettear: not checked.

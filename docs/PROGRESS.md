@@ -526,3 +526,10 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
 - replace: `corpus --check --hybrid` 29/29 PASS (wine headless), one run over all six. shadow: 0 divergences on the short legs; the full corpus pass (39 rows, batches
   15 .. 25) is running. Replace only: `map_mesh_load`, `map_load`, `chars_used`, `floor_mask`, `collision_load`.
 - rhost: the redirect table held 256 VAs, batch 16 passed it ("more than 256 redirected VAs"): 2048. Quirks 19 .. 21.
+
+## 2026-12-19 (4) — standalone loop, batches 22 .. 25: the actors' tick, the bosses
+- Ported (12 retail fns; per-row list: `tools/rhost/README.md` "batch 22" .. "batch 25"): the tick over the 128 actors (`src/actorrun.c`: wake range, clips, held parts,
+  pushes, falls) and the AIs of the last kinds the corpus reaches (`src/ai.c`: crab, jelly, flying bosses, the pair 63 / 64 and its leader 62, the two-armed 69, the wyvern).
+- replace: `corpus --check --hybrid` 29/29 PASS (wine headless; one tree, 26 + 3 scenarios). shadow: 0 divergences on the legs that reach them (4,857 compares);
+  the full corpus pass is running. Quirks 22, 23.
+- Parked, no scenario reaches them: the AIs `0x426150` `0x4273a0` `0x425920` `0x41c900`.
