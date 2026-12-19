@@ -23,3 +23,15 @@ void map_kind_22(void);   /* FUN_00451780 */
 void map_kind_23(void);   /* FUN_0044e700 */
 void map_kind_33(void);   /* FUN_00453f10 */
 void map_kind_39(void);   /* FUN_004566d0 */
+void map_kind_26(void);   /* FUN_00452150 */
+void map_kind_27(void);   /* FUN_004525b0 */
+void map_kind_28(void);   /* FUN_00452980 */
+void map_kind_29(void);   /* FUN_00452e60 */
+void map_kind_30(void);   /* FUN_00453350 */
+void map_kind_31(void);   /* FUN_00453710 */
+void map_kind_34(void);   /* FUN_004542d0 */
+void map_kind_35(void);   /* FUN_004547f0 */
+void map_kind_36(void);   /* FUN_00454ba0 */
+void map_kind_37(void);   /* FUN_00455540 */
+void map_kind_38(void);   /* FUN_00455d40 */
+void map_kind_40(void);   /* FUN_00457940 */

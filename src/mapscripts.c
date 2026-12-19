@@ -323,3 +323,164 @@ void map_kind_39(void)
     if (AGAIN != 0) { W(0x9b27350u) = 0; PHASE = 3; CLOCK = 0; W(0x9b27358u) = 1; }
     saver(0x4567c7, 8.5f, -1.333f, -75.0f, 0.0f);
 }
+
+/* ---- batch 30: the kinds 26 .. 40 ---- */
+/* FUN_00452150 */
+void map_kind_26(void)
+{
+    CLOCK = 0; W(0x9dbe714u) = 0;
+    if (BACK) { at(-7e+01f, 0.0f, 8e+01f); look(1.5707964f, -1.5707964f); }
+    saver(0x452208, 41.0f, 0.0f, 88.0f, 0.0f);
+    if (!cleared()) {
+        way_out(-75.0f, 0.0f, 8e+01f, -1.5707964f);
+        light(0x452297, -75.0f, 0.0f, 8e+01f, 47, 0x100);
+    }
+    came_in(0x4522bd, 0.0f, 0.0f, -78.0f, 0);
+}
+/* FUN_004525b0 */
+void map_kind_27(void)
+{
+    CLOCK = 0;
+    if (BACK) { at(0.0f, 27.5f, 111.0f); look(3.1415927f, -3.1415927f); }
+    else at(0.0f, 2.4f, -107.0f);
+    saver(0x452674, -39.0f, 0.23f, -46.5f, 0.0f);
+    if (!cleared()) {
+        way_out(0.0f, 27.5f, 118.0f, 0.0f);
+        light(0x452700, 0.0f, 27.5f, 118.0f, 47, 0);
+    }
+    came_in(0x452729, 0.0f, 2.5f, -119.0f, 0);
+}
+/* FUN_00452980 */
+void map_kind_28(void)
+{
+    CLOCK = 0;
+    if (BACK) { at(0.0f, 28.0f, 105.0f); look(3.1415927f, -3.1415927f); }
+    W(0x9dbe6bcu) = 0;
+    saver(0x452a3d, 5.0f, 29.0f, 84.0f, 0.0f);
+    const uint32_t d = door(0x452a80, 0.0f, 132.0f, 161.0f, 4.3f, 4.5f, 4.5f, 13);
+    W(0x9dbe71cu) = d;
+    if (cleared()) { W(OBJECT(d) + 0x264) = 1; W(0x9dbe718u) = ~0u; }
+    else {
+        W(0x9b27418u) = 1;
+        W(0x9dbe718u) = door(0x452b94, 0.0f, 3e+01f, 122.0f, 4.0f, 4.0f, 4.0f, 12);
+    }
+    if (CLEARED == 0) way_out(0.0f, 79.0f, -9e+01f, 0.0f);
+    came_in(0x452b44, 0.0f, 29.0f, -174.0f, 0);
+}
+/* FUN_00452e60 */
+void map_kind_29(void)
+{
+    static const float P6[6][3] = {
+        { 1.412f, 0.307f, -1.391f }, { -66.28f, -26.7f, -1.391f }, { -52.847f, -31.226f, -95.737f },
+        { -2.032f, -19.961f, -125.224f }, { 1.412f, -21.669f, -1.391f }, { 68.664f, -22.412f, 27.927f } };
+    CLOCK = 0;
+    if (BACK) { at(66.5f, 83.5f, -9.0f); look(1.5707964f, 1.5707964f); }
+    else at(-47.0f, 35.0f, -115.0f);
+    for (int i = 0; i != 6; i++) {
+        const float s = i == 0 ? 3.0f : 5.0f;
+        door(0x453056, P6[i][0], P6[i][1], P6[i][2], s, s, s, 20);
+    }
+    saver(0x4530a6, 11.7f, 25.3f, 27.8f, 0.0f);
+    if (cleared()) return;
+    way_out(74.0f, 83.6f, -8.0f, 1.5707964f);
+    light(0x45313f, 74.0f, 83.6f, -8.0f, 47, 0x100);
+    came_in(0x45316a, -46.0f, 34.0f, -127.0f, 0);
+}
+/* FUN_00453350 */
+void map_kind_30(void)
+{
+    CLOCK = 0;
+    if (BACK) { at(0.0f, 0.3f, 46.0f); look(3.1415927f, -3.1415927f); }
+    else at(0.0f, 0.0f, -2.2e+02f);
+    saver(0x453414, -62.0f, 88.0f, 2.4e+02f, 0.0f);
+    if (!cleared()) {
+        way_out(-63.0f, 88.0f, 289.0f, 0.0f);
+        light(0x4534a3, -63.0f, 88.0f, 289.0f, 47, 0);
+    }
+    came_in(0x4534c9, 0.0f, 0.0f, -232.0f, 0);
+}
+/* FUN_00453710 */
+void map_kind_31(void)
+{
+    const int first = fresh(0x37d3);
+    CLOCK = 0; PHASE = 0; F(0x9b27378u) = 3.0f; F(0x9b27380u) = -1.0f;
+    W(0x52a0a8u) = 120; W(0x9dbe72cu) = 0; W(0x9dbe730u) = 0; W(0x9dbe684u) = 0;
+    if (first) { W(0x9dbe72cu) = 2; at(-69.2f, -20.5f, -8.4f); look(0.0f, 0.0f); }
+    else { at(0.0f, 0.6f, 20.5f); look(3.1415927f, -3.1415927f); }
+    saver(0x45382d, -23.0f, 0.0f, 28.6f, 0.0f);
+}
+/* FUN_004542d0 */
+void map_kind_34(void)
+{
+    PHASE = 0; CLOCK = 0; W(0x9dbe75cu) = 0;
+    zero(0x9dbe6bcu, 10);
+    if (BACK) { at(11.5f, -3.2f, 67.0f); look(3.1415927f, -3.1415927f); }
+    else at(0.0f, -15.0f, -398.0f);
+    saver(0x4543bb, -9.5f, -2.48f, -213.0f, 0.0f);
+    W(0x9b27418u) = 1;
+    F(0x9b27384u) = (float)((long double)F(0x9b27384u) - 0.05f);
+    if (cleared()) { W(0x9b27418u) = 0; F(0x9b27384u) = 0.0f; return; }
+    way_out(5.0f, 3e+01f, 0.0f, 0.0f);
+    came_in(0x454470, 4.2f, -18.6f, -424.0f, 0);
+}
+/* FUN_004547f0 */
+void map_kind_35(void)
+{
+    CLOCK = 0;
+    if (BACK) { at(0.0f, -8.7f, 158.0f); look(3.1415927f, -3.1415927f); }
+    else at(0.0f, 0.0f, -115.0f);
+    saver(0x4548b4, -9.9f, -22.3f, 24.0f, 0.0f);
+    W(0x9dbe6bcu) = 0;
+    if (!cleared()) {
+        way_out(0.0f, -8.7f, 162.0f, 0.0f);
+        light(0x45494a, 0.0f, -8.7f, 163.0f, 47, 0);
+    }
+    came_in(0x454973, 0.0f, -0.16f, -134.0f, 0);
+}
+/* FUN_00454ba0 */
+void map_kind_36(void)
+{
+    CLOCK = 0; PHASE = 0;
+    if (BACK) { at(0.0f, 28.0f, 105.0f); look(3.1415927f, -3.1415927f); }
+    else at(0.0f, -9.0f, -123.0f);
+    W(0x9dbe760u) = door(0x454c6b, 0.0f, 0.0f, 9e+01f, 4.8f, 4.5f, 4.6f, 18);
+    W(0x9dbe764u) = door(0x454c82, 0.0f, 0.0f, 9e+01f, 4.8f, 4.5f, 4.6f, 19);
+    saver(0x454cc7, 25.0f, 0.0f, -1.53f, 0.0f);
+    W(0x9dbe6bcu) = 0; W(0x9dbe6c0u) = 0;
+    if (cleared()) { W(OBJECT(W(0x9dbe760u)) + 0x264) = 1; W(OBJECT(W(0x9dbe764u)) + 0x264) = 1; }
+    else way_out(0.0f, 1e+01f, 9e+01f, 0.0f);
+    came_in(0x454d94, 0.0f, -14.8f, -135.0f, 0);
+}
+/* FUN_00455540 */
+void map_kind_37(void)
+{
+    zero(0x9dbe744u, 4);
+    PHASE = 0; CLOCK = 0; W(0x9dbe768u) = 0;
+    if (BACK) { at(-64.0f, 0.5f, 2e+02f); look(3.1415927f, 3.1415927f); }
+    else at_z(-115.0f);
+    zero(0x9dbe6bcu, 3);
+    saver(0x455630, 26.0f, 0.0f, -18.0f, 0.0f);
+    if (!cleared()) way_out(71.0f, 83.6f, -8.0f, 0.0f);
+}
+/* FUN_00455d40 */
+void map_kind_38(void)
+{
+    PHASE = 0; CLOCK = 0; F(0x9b27378u) = 2.0f; F(0x9b27380u) = 1.0f;
+    if (AGAIN != 0) { PHASE = 5; W(0x9b27350u) = 1; }
+    if (BACK) { at(0.0f, 0.3f, 46.0f); look(3.1415927f, -3.1415927f); }
+    else at_z(-52.0f);
+    saver(0x455e35, 37.0f, -5.0f, 29.0f, 0.0f);
+    W(0x9dbe760u) = door(0x455e78, 0.0f, 0.0f, 0.0f, 5.0f, 5.0f, 5.0f, 16);
+    W(0x9dbe764u) = door(0x455e90, 0.0f, 0.0f, 0.0f, 5.0f, 5.0f, 5.0f, 17);
+    W(spawn(0x455ea2, 0.0f, 0.0f, 0.0f, 62) + 0xa18) = 10;
+    W(spawn(0x455ebd, 1e+01f, 0.0f, 0.0f, 63) + 0xa18) = 10;
+    W(spawn(0x455ed6, -1e+01f, 0.0f, 0.0f, 64) + 0xa18) = 10;
+    W(spawn(0x455ee9, 0.0f, 0.0f, 0.0f, 65) + 0xa18) = 10;
+    if (!cleared()) way_out(0.0f, 0.0f, 5e+01f, 0.0f);
+}
+/* FUN_00457940 */
+void map_kind_40(void)
+{
+    CLOCK = 0;
+    at(112.0f, 0.0f, -5.0f); look(3.1415927f, -3.1415927f);
+}
