@@ -589,3 +589,5 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
 - Compared fewer than five times: `map_kind_18` `map_kind_1_reset` `map_kind_21` `map_kind_22` `map_kind_23` `map_kind_29` `map_kind_31` `map_kind_35` `map_kind_37` `map_kind_38` `map_kind_39` `map_kind_40` `path_start` `save_place` `speech_reset`.
 - What would reach the never-called ones: the practice mode's and the side dungeons' maps (the map kinds), the Familiar Forest (`exchange_draw`), practice mode (`leave_menu_draw`);
   `dbg_draw` is dead code (quirk 12).
+- Batch 46, `prologue_draw` `0x467be0` (`src/crawl.c`): shadow 0 divergences over the whole opening (`opening-crawl`, early and late part sampled apart), replaced corpus 33/33
+  PASS. Its other branch, the second scenario's crawl (`title-flow.md`), is reached by nothing we have: unverified.
