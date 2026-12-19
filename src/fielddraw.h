@@ -9,6 +9,7 @@ void light_set(void);                     /* FUN_00432f10: the sun from the came
 void light_again(void);                   /* FUN_00432ea0: back on after the passes that change it */
 void map_draw(void);                      /* FUN_004332f0: the map's solid materials (0x9e6f6cc: its collision triangles instead) */
 void map_draw_clear(void);                /* FUN_00433790: … the see-through ones */
+void water_draw(void);                    /* FUN_00432780: the moving picture on the two water kinds, then the see-through objects */
 void map_blend(int32_t kind);             /* FUN_00431340: the stage's colour op */
 void map_states(void);                    /* FUN_00431410: what map_material remembers, reset */
 void map_material(int32_t m);             /* FUN_00431480: cull, mip filter, addressing of one material */

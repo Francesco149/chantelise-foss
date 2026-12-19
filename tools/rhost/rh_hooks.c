@@ -81,6 +81,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "fielddraw.h"
 #include "fieldpass.h"
 #include "actordraw.h"
+#include "sundraw.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -129,7 +130,8 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
-       H_M_ACTOR_MODEL_DRAW, H_M_IN_SIGHT, H_M_SHEET_DRAW, H_M_PARTY_DRAW, H_M_OBJECTS_DRAW, H_M_FIELD_DRAW, H_M_WALKERS_DRAW_0, H_M_WALKERS_DRAW_1, H_M_LIGHT_SET, H_M_LIGHT_AGAIN, H_M_MAP_DRAW, H_M_MAP_DRAW_CLEAR, H_M_MAP_BLEND, H_M_MAP_STATES, H_M_MAP_MATERIAL, H_M_MESH_DRAW, H_M_SORT_PAIRS, H_M_FLAT_ACTORS_DRAW, H_M_MAP_PARTS,
+       H_M_WATER_DRAW, H_M_SUN_DRAW, H_M_FLARE_DRAW, H_M_VIEW_KEPT, H_M_VIEW_SET, H_M_ON_SCREEN, H_M_PROJECTED, H_M_VIEW_SCALE,
+    H_M_ACTOR_MODEL_DRAW, H_M_IN_SIGHT, H_M_SHEET_DRAW, H_M_PARTY_DRAW, H_M_OBJECTS_DRAW, H_M_FIELD_DRAW, H_M_WALKERS_DRAW_0, H_M_WALKERS_DRAW_1, H_M_LIGHT_SET, H_M_LIGHT_AGAIN, H_M_MAP_DRAW, H_M_MAP_DRAW_CLEAR, H_M_MAP_BLEND, H_M_MAP_STATES, H_M_MAP_MATERIAL, H_M_MESH_DRAW, H_M_SORT_PAIRS, H_M_FLAT_ACTORS_DRAW, H_M_MAP_PARTS,
     H_M_SHOP_TICK, H_M_SHOP_RESTOCK, H_M_SHOP_SAY, H_M_ITEM_ROOM, H_M_SHOP_DRAW, H_M_PROLOGUE_DRAW, H_M_TITLE_SCREEN_DRAW, H_M_MAP_LIST_DRAW, H_M_EQUIP_BOX_DRAW, H_M_MAP_TELLER_TICK, H_M_ITEM_PAGE_DRAW, H_M_EQUIP_PAGE_DRAW, H_M_MAGIC_PAGE_DRAW, H_M_OPTIONS_PAGE_DRAW, H_M_FISH_PAGE_DRAW,
        H_M_PAUSE_MENU_DRAW, H_M_GLYPH_GET, H_M_GLYPH_TGA, H_M_DBG_DRAW, H_M_MENU_PAGE_1,
        H_M_WINDOW_FRAME, H_M_EXCHANGE_DRAW, H_M_MAP_TELLER_DRAW,
@@ -733,6 +735,13 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 52 */
+    { 0x406a86u, 0x4069f0u, 0x128 }, { 0x406bffu, 0x4069f0u, 0x138 }, { 0x406c13u, 0x4069f0u, 0x138 }, { 0x406c18u, 0x4069f0u, 0x138 },
+    { 0x406c70u, 0x4069f0u, 0x138 }, { 0x406c78u, 0x4069f0u, 0x138 }, { 0x406ca3u, 0x406ca0u, 0x3c }, { 0x406d74u, 0x406ca0u, 0x3c },
+    { 0x406e28u, 0x406ca0u, 0x3c }, { 0x406fdcu, 0x406ca0u, 0x3c }, { 0x406fe4u, 0x406ca0u, 0x3c }, { 0x478cabu, 0x478c80u, 0x1c },
+    { 0x478d78u, 0x478d70u, 0xc }, { 0x478d8fu, 0x478d70u, 0xc }, { 0x478d3du, 0x478d00u, 0x34 },
+    { 0x4327afu, 0x432780u, 0x560 }, { 0x4327c8u, 0x432780u, 0x560 }, { 0x4327d4u, 0x432780u, 0x560 }, { 0x432df5u, 0x432780u, 0x560 },
+    { 0x432dfcu, 0x432780u, 0x564 },
     /* batch 51 */
     { 0x431bd4u, 0x431ad0u, 0xa8 }, { 0x431da6u, 0x431ad0u, 0xac }, { 0x431deeu, 0x431ad0u, 0xac }, { 0x431e08u, 0x431ad0u, 0xac },
     { 0x431e1cu, 0x431ad0u, 0xac }, { 0x431f50u, 0x431ad0u, 0xac }, { 0x431f98u, 0x431ad0u, 0xac }, { 0x431fb2u, 0x431ad0u, 0xac },
@@ -1382,6 +1391,14 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x432780u: r = f->eax; water_draw(); break;
+    case 0x406ca0u: r = f->eax; sun_draw(); break;
+    case 0x4069f0u: r = f->eax; flare_draw(); break;
+    case 0x478910u: r = f->eax; view_kept(); break;
+    case 0x478a70u: r = f->eax; view_set((const uint32_t *)(uintptr_t)a[0], (const uint32_t *)(uintptr_t)a[1]); break;
+    case 0x478c80u: r = (uint32_t)on_screen(a[0], a[1], a[2], a[3]); break;
+    case 0x478d70u: r = f->eax; projected(a[0], a[1], a[2]); break;
+    case 0x478d00u: r = f->eax; view_scale(a[0]); break;
     case 0x431ad0u: r = f->eax; actor_model_draw(a[0]); break;
     case 0x478b10u: r = (uint32_t)in_sight(u2f(a[0]), u2f(a[1]), u2f(a[2]), u2f(a[3])); break;
     case 0x4346d0u: r = f->eax; sheet_draw(a[0], (int32_t)a[1], (int32_t)a[2], a[3], a[4]); break;
@@ -2023,6 +2040,14 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_WATER_DRAW] = { "water_draw", 0x432780u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_SUN_DRAW] = { "sun_draw", 0x406ca0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_FLARE_DRAW] = { "flare_draw", 0x4069f0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_VIEW_KEPT] = { "view_kept", 0x478910u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_VIEW_SET] = { "view_set", 0x478a70u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_ON_SCREEN] = { "on_screen", 0x478c80u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_PROJECTED] = { "projected", 0x478d70u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_VIEW_SCALE] = { "view_scale", 0x478d00u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_ACTOR_MODEL_DRAW] = { "actor_model_draw", 0x431ad0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_IN_SIGHT] = { "in_sight", 0x478b10u, 0, pre_fs, post_gen, rep_gen },
     [H_M_SHEET_DRAW] = { "sheet_draw", 0x4346d0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },

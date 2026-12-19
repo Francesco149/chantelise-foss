@@ -365,3 +365,50 @@ void field_draw(void)
     projection(0x434675, 0x43fa0000u);               /* 500 */
     if (BARE == 0 || KIND == 40) gc0(0x4346b6, 0x4069f0u);
 }
+
+/* every material of one kind with the water's picture, bound once */
+static void water_drawn(float (*at)[16], uint32_t kind, int *bound)
+{
+    for (int32_t m = 0; m != MATERIALS; m++) {
+        if (B(kind + (uint32_t)m) == 0) continue;
+        if (!*bound) {
+            *bound = 1;
+            texture(W(0x9e0d838u + 16 * (uint32_t)(I(0x9dbe5bcu) / I(MAP + 0x1a24) % I(MAP + 0x1a20))));
+        }
+        parts_drawn(at, m);
+    }
+}
+
+/* FUN_00432780 */
+void water_draw(void)
+{
+    float at[20][16];
+    int bound = 0;
+    parts_placed(at, 0x4327af, 0x4327c8, 0x4327d4);
+    I(0x539d2cu) = 1;
+    I(0x9dbe5bcu)++;
+    state(7, 1); state(14, 0); state(19, 5); state(20, 6);
+    stage(1, 4); stage(4, 4); stage(5, 2); stage(6, 0); stage(3, 2); stage(2, 0);
+    state(19, 2);
+    if (I(MAP + 0x1a50) != 0) { state(20, 2); state(19, 2); } else { state(19, 5); state(20, 6); }
+    map_blend(I(MAP + 0x1a44));
+    const int32_t room = I(0x9c48ed0u);
+    uint32_t alpha = W(MAP + 0x1a48);
+    if (room >= 13 && room <= 15 && I(MAP + 0x1a4c) != -1) alpha = W(MAP + 0x1a4c);
+    state(60, alpha << 24 | 0xffffffu);
+    stage(4, 4); stage(5, 2); stage(6, 3); stage(17, 2); stage(16, 2);
+    if (I(0x9e6f6ccu) == 0) {
+        if (I(0x9b272e0u) != 0) map_blend(2);
+        water_drawn(at, 0x9e5574cu, &bound);
+        if (I(MAP + 0x1a5c) != 0) { state(20, 2); state(19, 2); } else { state(19, 5); state(20, 2); }
+        map_blend(I(MAP + 0x1a54));
+        state(60, (uint32_t)ftol((long double)I(MAP + 0x1a58) * F(0x9b27384u)) << 24 | 0xffffffu);
+        stage(4, 4); stage(5, 2); stage(6, 3);
+        water_drawn(at, 0x9e557b0u, &bound);
+        map_blend(I(MAP + 0x1a40));
+    }
+    gc1(0x432df5, 0x433a60u, 2);
+    gc1(0x432dfc, 0x433a60u, 3);
+    state(22, 1); state(60, ~0u);
+    stage(4, 4); stage(5, 2); stage(6, 3); stage(4, 2); stage(6, 1);
+}
