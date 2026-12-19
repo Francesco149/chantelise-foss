@@ -71,6 +71,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "dbgdraw.h"
 #include "glyph.h"
 #include "pausedraw.h"
+#include "pausepages.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -119,6 +120,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_MAGIC_PAGE_DRAW, H_M_OPTIONS_PAGE_DRAW, H_M_FISH_PAGE_DRAW,
        H_M_PAUSE_MENU_DRAW, H_M_GLYPH_GET, H_M_GLYPH_TGA, H_M_DBG_DRAW, H_M_MENU_PAGE_1,
        H_M_WINDOW_FRAME, H_M_EXCHANGE_DRAW, H_M_MAP_TELLER_DRAW,
        H_M_FADE_OVER_DRAW, H_M_COUNTER_DRAW, H_M_WORLDMAP_DRAW, H_M_MENU_PAGE_2, H_M_MENU_PAGE_3, H_M_SCREEN_RELEASE,
@@ -721,6 +723,15 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 41 */
+    { 0x46a9ffu, 0x46a9b0u, 0x40 }, { 0x46aabdu, 0x46a9b0u, 0x40 }, { 0x46aaeau, 0x46a9b0u, 0x40 }, { 0x46ab36u, 0x46a9b0u, 0x40 },
+    { 0x46abf7u, 0x46a9b0u, 0x30 }, { 0x46abfcu, 0x46a9b0u, 0x40 }, { 0x46ac60u, 0x46ac10u, 0x134 }, { 0x46aca0u, 0x46ac10u, 0x134 },
+    { 0x46acd1u, 0x46ac10u, 0x134 }, { 0x46acfau, 0x46ac10u, 0x140 }, { 0x46ad12u, 0x46ac10u, 0x154 }, { 0x46ad29u, 0x46ac10u, 0x160 },
+    { 0x46ad44u, 0x46ac10u, 0x134 }, { 0x46ad5bu, 0x46ac10u, 0x140 }, { 0x46ad7au, 0x46ac10u, 0x154 }, { 0x46ad91u, 0x46ac10u, 0x160 },
+    { 0x46adb3u, 0x46ac10u, 0x134 }, { 0x46adcau, 0x46ac10u, 0x140 }, { 0x46ae79u, 0x46ac10u, 0x12c }, { 0x46ae7eu, 0x46ac10u, 0x13c },
+    { 0x46af7bu, 0x46ae90u, 0x14c }, { 0x46afaau, 0x46ae90u, 0x14c }, { 0x46b0a0u, 0x46ae90u, 0x14c }, { 0x46b0a8u, 0x46ae90u, 0x14c },
+    { 0x46b132u, 0x46ae90u, 0x14c }, { 0x46b159u, 0x46ae90u, 0x14c }, { 0x46b19au, 0x46ae90u, 0x14c }, { 0x46b1b5u, 0x46ae90u, 0x160 },
+    { 0x46b1d8u, 0x46ae90u, 0x14c }, { 0x46b21bu, 0x46ae90u, 0x14c },
     /* batch 40 */
     { 0x46ba7bu, 0x46ba50u, 0x174 }, { 0x46bb50u, 0x46ba50u, 0x178 }, { 0x46bb58u, 0x46ba50u, 0x178 }, { 0x46bbd2u, 0x46ba50u, 0x178 },
     { 0x46bbdau, 0x46ba50u, 0x178 }, { 0x46bbf9u, 0x46ba50u, 0x178 }, { 0x46bc05u, 0x46ba50u, 0x178 }, { 0x46bc11u, 0x46ba50u, 0x178 },
@@ -1269,6 +1280,9 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x46a9b0u: r = f->eax; magic_page_draw(); break;
+    case 0x46ac10u: r = f->eax; options_page_draw(); break;
+    case 0x46ae90u: r = f->eax; fish_page_draw(); break;
     case 0x46ba50u: r = f->eax; pause_menu_draw(); break;
     case 0x466ee0u: r = glyph_get(a[0]); break;
     case 0x467330u: {                                /* 22 stack arguments, more than a frame keeps: from the stack */
@@ -1876,6 +1890,9 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAGIC_PAGE_DRAW] = { "magic_page_draw", 0x46a9b0u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
+    [H_M_OPTIONS_PAGE_DRAW] = { "options_page_draw", 0x46ac10u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
+    [H_M_FISH_PAGE_DRAW] = { "fish_page_draw", 0x46ae90u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
     [H_M_PAUSE_MENU_DRAW] = { "pause_menu_draw", 0x46ba50u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
     [H_M_GLYPH_GET] = { "glyph_get", 0x466ee0u, 0, pre_fs, post_gen, rep_gen },
     [H_M_GLYPH_TGA] = { "glyph_tga", 0x467330u, 0, pre_fs, post_gen, rep_gen },
