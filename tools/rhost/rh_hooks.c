@@ -65,6 +65,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "mapscripts.h"
 #include "smallbits.h"
 #include "quads.h"
+#include "text.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -113,6 +114,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_TEXT_DRAW, H_M_TEXT_SHOWN,
        H_M_QUAD_ADD, H_M_QUAD_ADD_MIRRORED, H_M_QUAD_ADD_PIXELS, H_M_QUAD_TURNED, H_M_TEXT_CENTRED, H_M_TEXT_REVEALED, H_M_WIDE_TEXTURE, H_M_SMALL_TEXTURE,
        H_M_QUAD_FLUSH, H_M_TEXT_AT, H_M_FONT_SIZE, H_M_TARGET_BACK, H_M_TARGET_TAKE, H_M_PAIR_LISTED, H_M_ARROW_DRAW,
        H_M_SPEECH_RESET, H_M_NUMBER_DIGITS, H_M_POPUP_ADD, H_M_PARTNER_HIT, H_M_MAP_KIND_1_OPEN, H_M_TABLE_9E0CF38_CLEAR, H_M_PAUSE_WASH,
@@ -176,10 +178,12 @@ static volatile double g_p_st0;
 static uint8_t *g_tcode, *g_tcode_lo, *g_common, *g_post, *g_post_fp;
 
 static void pre_fs(hframe *f);
+static void pre_font(hframe *f);
+static void pre_quad(hframe *f);
 #define FS_FULL_N 400u    /* a full-state row (~0.1 s+ a compare) compares at its own rate this often, then at most every FS_THIN-th call */
 #define FS_THIN 600u
 static uint32_t cmp_every(const hook_t *h)
-{ return h->pre == pre_fs && h->every < FS_THIN && (uint32_t)(h->compared - h->skipped) >= FS_FULL_N ? FS_THIN : h->every; }
+{ return (h->pre == pre_fs || h->pre == pre_font || h->pre == pre_quad) && h->every < FS_THIN && (uint32_t)(h->compared - h->skipped) >= FS_FULL_N ? FS_THIN : h->every; }
 
 static uint32_t __cdecl __attribute__((used)) hook_enter(void)
 {
@@ -709,6 +713,9 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 34 */
+    { 0x466d64u, 0x466d00u, 0x28 }, { 0x466de4u, 0x466d00u, 0x34 }, { 0x466e8du, 0x466d00u, 0x34 }, { 0x466e95u, 0x466d00u, 0x34 },
+    { 0x467760u, 0x4676e0u, 0x40 }, { 0x467857u, 0x4676e0u, 0x40 }, { 0x46785fu, 0x4676e0u, 0x40 },
     /* batch 33 */
     { 0x405906u, 0x4058d0u, 0x10 }, { 0x40596eu, 0x405910u, 0x10 }, { 0x4675ddu, 0x467550u, 0x14 }, { 0x46760cu, 0x467550u, 0x14 },
     { 0x467664u, 0x467550u, 0xc }, { 0x4676c5u, 0x467550u, 0xc }, { 0x40a7deu, 0x40a750u, 0x10c },
@@ -1204,6 +1211,8 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x466d00u: r = f->eax; f->r_st0 = text_draw(a[0], a[1], a[2], a[3], a[4]); break;
+    case 0x4676e0u: r = f->eax; f->r_st0 = text_shown(a[0], a[1], a[2], a[3], a[4], (int32_t)a[5]); break;
     case 0x405980u: r = f->eax; quad_add((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], a[2], a[3]); break;
     case 0x4058d0u: r = f->eax; quad_add_mirrored((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], a[2], a[3]); break;
     case 0x405910u: r = f->eax; quad_add_pixels((const float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], a[2], a[3]); break;
@@ -1405,14 +1414,32 @@ static void post_gen(hframe *f)
     if (f->aux[0] && host_effects(f)) { char why[64]; rh_fs_post(NULL, NULL, why, sizeof why); f->aux[0] = 0; }
     if (!f->aux[0]) { f->h->skipped++; return; }
     uint32_t r = f->r_eax;
+    const double st = f->r_st0;
     char why[256];
     int d = rh_fs_post(run_gen, f, why, sizeof why);
+    const double pst = f->r_st0;
+    f->r_st0 = st;
     if (d < 0) { f->h->skipped++; return; }
     if (d) diverged(f->h, "%s", why);
     else if (!f->h->noeax && f->r_eax != r) diverged(f->h, "eax retail %08x port %08x", r, f->r_eax);
+    else if (f->h->fret && memcmp(&pst, &st, 8)) diverged(f->h, "st0 retail %.17g port %.17g", st, pst);
     f->r_eax = r;
 }
 static void rep_gen(hframe *f) { run_gen(f); }
+/* 0x405fc0 (the other text routine, through D3DX's font) makes a GDI font a call and draws with GDI objects D3DX keeps. A full-state shadow
+ * rolls memory back, not those: a second run left the CRT heap and the end state different, also with the font calls themselves replayed
+ * (2026-12-19, both font scenarios). So a call in which retail made a font is never run twice: skipped, and counted as skipped. The replaced
+ * runs of the font scenarios cover that path (end state = pure). The stub jumps straight on: nothing extra below ESP. */
+volatile uint32_t g_fonts_made __attribute__((used));
+void *g_font_real __attribute__((used));
+static void __attribute__((naked)) font_stub(void) { __asm__("incl _g_fonts_made\n\tjmp *_g_font_real"); }
+static void font_count_install(void) { g_font_real = iat_lookup("CreateFontA"); iat_override("CreateFontA", (void *)font_stub); }
+static void pre_font(hframe *f) { pre_fs(f); f->aux[8] = g_fonts_made; }
+static void post_font(hframe *f)
+{
+    if (f->aux[0] && g_fonts_made != f->aux[8]) { char why[64]; rh_fs_post(NULL, NULL, why, sizeof why); f->aux[0] = 0; }
+    post_gen(f);
+}
 /* FUN_00405980 / FUN_004058d0 scale the caller's rectangle in place, on retail's STACK: saved, put back for the port's run, compared here
  * (2026-12-19: the first shadow scaled it twice and reported every call) */
 static void pre_quad(hframe *f) { pre_fs(f); memcpy(&f->aux[4], (const void *)(uintptr_t)f->a[0], 16);   /* aux 0 .. 3: pre_fs */ }
@@ -1773,16 +1800,18 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_TEXT_DRAW] = { "text_draw", 0x466d00u, 0, pre_font, post_font, rep_gen, .noeax = 1, .fret = 1 },
+    [H_M_TEXT_SHOWN] = { "text_shown", 0x4676e0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .fret = 1 },
     [H_M_QUAD_ADD] = { "quad_add", 0x405980u, 0, pre_quad, post_quad, rep_gen, .noeax = 1 },
     [H_M_QUAD_ADD_MIRRORED] = { "quad_add_mirrored", 0x4058d0u, 0, pre_quad, post_quad, rep_gen, .noeax = 1 },
     [H_M_QUAD_ADD_PIXELS] = { "quad_add_pixels", 0x405910u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_QUAD_TURNED] = { "quad_turned", 0x407160u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_TEXT_CENTRED] = { "text_centred", 0x467550u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_TEXT_CENTRED] = { "text_centred", 0x467550u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
     [H_M_TEXT_REVEALED] = { "text_revealed", 0x40a750u, 0, pre_fs, post_gen, rep_gen },
     [H_M_WIDE_TEXTURE] = { "wide_texture", 0x464f40u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_SMALL_TEXTURE] = { "small_texture", 0x464f90u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_QUAD_FLUSH] = { "quad_flush", 0x405e00u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_TEXT_AT] = { "text_at", 0x4060d0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_TEXT_AT] = { "text_at", 0x4060d0u, 0, pre_font, post_font, rep_gen },
     [H_M_FONT_SIZE] = { "font_size", 0x4063d0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_TARGET_BACK] = { "target_back", 0x406880u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_TARGET_TAKE] = { "target_take", 0x4068d0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
@@ -1799,10 +1828,10 @@ static hook_t H[H_N] = {
     [H_M_WORLDMAP_SHUFFLE] = { "worldmap_shuffle", 0x477430u, 0, pre_fs, post_gen, rep_gen },
     [H_M_WORLDMAP_MUSIC] = { "worldmap_music", 0x477510u, 0, pre_fs, post_gen, rep_gen },
     [H_M_SLOT_336C_CLEAR] = { "slot_336c_clear", 0x479060u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_BANNER_DRAW] = { "banner_draw", 0x479a40u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_BANNER_DRAW] = { "banner_draw", 0x479a40u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
     [H_M_VALUE_5319D4] = { "value_5319d4", 0x47c640u, 0, pre_fs, post_gen, rep_gen },
     [H_M_DRAW_STATES] = { "draw_states", 0x47d2e0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_LEAVE_MENU_DRAW] = { "leave_menu_draw", 0x47e040u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_LEAVE_MENU_DRAW] = { "leave_menu_draw", 0x47e040u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
     [H_M_SAVE_PLACE] = { "save_place", 0x446bd0u, 0, pre_fs, post_gen, rep_gen },
     [H_M_MAP_KIND_1_RESET] = { "map_kind_1_reset", 0x44b4a0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_MAP_KIND_9] = { "map_kind_9", 0x44ad00u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
@@ -1987,6 +2016,7 @@ static void bind_port(void)
     g_gate.call = b_gate_call; g_gate.callf = b_gate_callf; g_gate.buf = b_gate_buf; g_sys.CreateThread = b_create_thread;
     g_sys.MessageBoxA = b_msgbox; g_sys.wsprintfA = b_wsprintf; g_sys.PostMessageA = b_post;
     g_sys.CreateCompatibleDC = b_ccdc; g_sys.CreateFontA = b_font; g_sys.SelectObject = b_selobj; g_sys.DeleteObject = b_delobj;
+    font_count_install();
 }
 
 void rh_hooks_install(void)

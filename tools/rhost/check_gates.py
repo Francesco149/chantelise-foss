@@ -17,6 +17,8 @@ BY_HAND = {0x45e3d1: 0x220, 0x45e406: 0x214, 0x45e499: 0x214,
            0x45f35f: 0x164, 0x45f47c: 0x144,
            0x43ae2c: 0x10, 0x43ae51: 0x10, 0x43ae7c: 0x10, 0x43aeb1: 0x10,
            0x4610f6: 0x208}   # 0x45efa0: two wsprintfA (0x1c bytes) still pushed; after COM calls spdelta cannot size
+# callees that return in st0: through a plain gate the value stays on the x87 stack (2026-12-19: four text calls, caught before a commit)
+IN_ST0 = {0x466d00, 0x4676e0, 0x46c890, 0x41b7e0, 0x45d550}
 HELPERS = {"shoot": 3, "sound": 1, "effect": 7, "effect_n": 7}   # ai.c's: (site, ..) with a fixed argument count
 
 
@@ -32,6 +34,16 @@ def port_args():
         if os.path.basename(f) == "ai.c":
             for m in re.finditer(r"\b(%s)\(\s*(0x4[0-9a-f]{5})u?\s*," % "|".join(HELPERS), s):
                 out[int(m[2], 16)] = HELPERS[m[1]]
+    return out
+
+
+def st0_left():
+    """gate calls that would leave a callee's st0 behind: they need callf / gcf"""
+    out = []
+    for f in sorted(glob.glob(os.path.join(ROOT, "src", "*.c"))):
+        for m in re.finditer(r"(?<!\w)(?:gct?[0-9n]|g_gate\.call)\(\s*(0x4[0-9a-f]{5})u?\s*,\s*0x(4[0-9a-f]{5})u?", open(f).read()):
+            if int(m[2], 16) in IN_ST0:
+                out.append(f"{os.path.basename(f)}: {m[1]} -> 0x{m[2]}")
     return out
 
 
@@ -71,6 +83,8 @@ def main():
     if not only:
         for site in sorted(set(args) - {r[0] for r in rows}):
             print(f"MISSING  0x{site:x}: called by the port, not in G_SITES"); bad += 1
+        for what in st0_left():
+            print(f"ST0  {what} returns in st0: use callf"); bad += 1
     print(f"check_gates: {len(rows)} rows, {len(rows) - unread} judged, {unread} not judged, {bad} bad")
     return 1 if bad else 0
 
