@@ -55,6 +55,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "mapstart.h"
 #include "mapobj.h"
 #include "mapload.h"
+#include "fieldstep.h"
 #include "effects.h"
 
 typedef struct hframe hframe;
@@ -101,6 +102,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_FIELD_STEP,
        H_M_TRI_SET, H_M_TRIS_BUILD, H_M_COLLISION_LOAD,
        H_M_MAP_LOAD, H_M_MESHES_RESET, H_M_CHARS_USED, H_M_FLOOR_MASK, H_M_OBJECT_PLACE,
        H_M_OBJECTS_TICK, H_M_MAP_MARKERS, H_M_RECORDS_9CE2834_RESET, H_M_TIMER_57CE0C_RESET,
@@ -674,6 +676,22 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 20 */
+    { 0x4408b7u, 0x440890u, 0x174 }, { 0x4408d0u, 0x440890u, 0x174 }, { 0x4408e9u, 0x440890u, 0x174 }, { 0x44090cu, 0x440890u, 0x174 },
+    { 0x440941u, 0x440890u, 0x174 }, { 0x44094bu, 0x440890u, 0x178 }, { 0x44096au, 0x440890u, 0x174 }, { 0x440974u, 0x440890u, 0x178 },
+    { 0x440a09u, 0x440890u, 0x174 }, { 0x440a41u, 0x440890u, 0x174 }, { 0x440a75u, 0x440890u, 0x174 }, { 0x440a7au, 0x440890u, 0x174 },
+    { 0x440a87u, 0x440890u, 0x174 }, { 0x440a97u, 0x440890u, 0x178 }, { 0x440a9fu, 0x440890u, 0x178 }, { 0x440accu, 0x440890u, 0x174 },
+    { 0x440adbu, 0x440890u, 0x174 }, { 0x440ae3u, 0x440890u, 0x174 }, { 0x440b24u, 0x440890u, 0x174 }, { 0x440be8u, 0x440890u, 0x174 },
+    { 0x440c22u, 0x440890u, 0x174 }, { 0x440c27u, 0x440890u, 0x174 }, { 0x440c34u, 0x440890u, 0x174 }, { 0x440c44u, 0x440890u, 0x178 },
+    { 0x440c4cu, 0x440890u, 0x178 }, { 0x440c6bu, 0x440890u, 0x174 }, { 0x440c7au, 0x440890u, 0x174 }, { 0x440c82u, 0x440890u, 0x174 },
+    { 0x440cf5u, 0x440890u, 0x174 }, { 0x440d08u, 0x440890u, 0x174 }, { 0x440d34u, 0x440890u, 0x174 }, { 0x440d49u, 0x440890u, 0x174 },
+    { 0x440d54u, 0x440890u, 0x174 }, { 0x440d5cu, 0x440890u, 0x174 }, { 0x440d8bu, 0x440890u, 0x174 }, { 0x440de7u, 0x440890u, 0x174 },
+    { 0x440decu, 0x440890u, 0x174 }, { 0x440df1u, 0x440890u, 0x174 }, { 0x440dfeu, 0x440890u, 0x174 }, { 0x440e03u, 0x440890u, 0x174 },
+    { 0x440e08u, 0x440890u, 0x174 }, { 0x440e0du, 0x440890u, 0x174 }, { 0x44100au, 0x440890u, 0x174 }, { 0x4411b8u, 0x440890u, 0x174 },
+    { 0x44125du, 0x440890u, 0x174 }, { 0x441289u, 0x440890u, 0x174 }, { 0x441292u, 0x440890u, 0x174 }, { 0x4412fbu, 0x440890u, 0x174 },
+    { 0x441300u, 0x440890u, 0x174 }, { 0x441315u, 0x440890u, 0x174 }, { 0x441326u, 0x440890u, 0x180 }, { 0x441341u, 0x440890u, 0x174 },
+    { 0x441352u, 0x440890u, 0x184 }, { 0x44136du, 0x440890u, 0x174 }, { 0x44137eu, 0x440890u, 0x184 }, { 0x441399u, 0x440890u, 0x174 },
+    { 0x4413aau, 0x440890u, 0x184 },
     /* batch 19 */
     { 0x45e72cu, 0x45e6d0u, 0x3e4 }, { 0x45e759u, 0x45e6d0u, 0x3e8 }, { 0x45e80au, 0x45e6d0u, 0x3e8 }, { 0x45e938u, 0x45e6d0u, 0x3e8 },
     { 0x45e97au, 0x45e6d0u, 0x3e8 }, { 0x45e991u, 0x45e6d0u, 0x3e8 }, { 0x45e9a3u, 0x45e6d0u, 0x3e8 }, { 0x45e9bau, 0x45e6d0u, 0x3e8 },
@@ -795,7 +813,7 @@ static char *b_gate_buf(uint32_t fn)
     if (fn == 0x4664c0u || fn == 0x45fc30u || fn == 0x460690u || fn == 0x4612c0u || fn == 0x41b0c0u || fn == 0x430070u || fn == 0x4678c0u || fn == 0x4064a0u || fn == 0x45ada0u) return (char *)(uintptr_t)(gc_ctx((int)fn, "buf") - 0x100u);   /* sub esp,100h first */
     /* batch 4: each function's locals (the lowest one the port uses) */
     uint32_t d = fn == 0x45e2e0u || fn == 0x45e1b0u || fn == 0x460750u || fn == 0x45e6d0u ? 0x200u : fn == 0x47b5e0u ? 0x104u : fn == 0x458f20u ? 0x100u : fn == 0x40b5f0u ? 0x2cu
-               : fn == 0x46e070u ? 0x10u : fn == 0x479100u ? 0x190u : fn == 0x45c6e0u ? 0x400u : fn == 0x42c860u ? 0x68u : fn == 0x4426c0u || fn == 0x443b50u || fn == 0x4295a0u || fn == 0x42e380u ? 0x100u : fn == 0x41bce0u || fn == 0x41bec0u ? 0x40u : fn == 0x47c1e0u ? (uint32_t)-4 : 0;   /* 0x47c1e0: its argument slot */
+               : fn == 0x46e070u ? 0x10u : fn == 0x479100u ? 0x190u : fn == 0x45c6e0u ? 0x400u : fn == 0x42c860u ? 0x68u : fn == 0x4426c0u || fn == 0x443b50u || fn == 0x4295a0u || fn == 0x42e380u || fn == 0x440890u ? 0x100u : fn == 0x41bce0u || fn == 0x41bec0u ? 0x40u : fn == 0x47c1e0u ? (uint32_t)-4 : 0;   /* 0x47c1e0: its argument slot */
     if (d) return (char *)(uintptr_t)(gc_ctx((int)fn, "buf") - d);
     rh_fatal("gate: no buffer for %08x", fn);
     return 0;
@@ -971,6 +989,7 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x440890u: r = f->eax; field_step(); break;
     case 0x42e900u: r = f->eax; tri_set((void *)(uintptr_t)a[0], (int32_t)a[1], (int32_t)a[2], (int32_t)a[3]); break;
     case 0x42e380u: r = f->eax; tris_build((int32_t)a[0], (int32_t)a[1]); break;
     case 0x45e6d0u: r = (uint32_t)collision_load((const char *)(uintptr_t)a[0], (int32_t)a[1]); break;
@@ -1399,6 +1418,7 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_FIELD_STEP] = { "field_step", 0x440890u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_TRI_SET] = { "tri_set", 0x42e900u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_TRIS_BUILD] = { "tris_build", 0x42e380u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_COLLISION_LOAD] = { "collision_load", 0x45e6d0u, 0, NULL, NULL, rep_gen },
