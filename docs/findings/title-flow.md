@@ -39,6 +39,10 @@ scenario); the prologue sets 1 again at its end. The first `rand()` draw is on t
 
 ## Prologue (`FUN_004678c0`, scene 10)
 
+Two crawls, chosen by `0x9b2741c`: **1** = the main story's opening (every new game: the title sets it when the chosen slot is empty; clock to 8,360; scenario
+`opening-crawl` at natural speed); **2** = the opening of a second scenario (clock to 5,760), which starts on map kind 42 (`0x44c000`) instead of 1 (`0x4494b0`). The
+title asks which one (`0x5325e4` 土の遺跡編 / `0x5325d8` 追憶の森編, `0x9e9f228` + 1). **Open: what makes it ask** (a new game in an empty slot of the cleared save does not).
+
 Counter `0x9e6f6e8` +1 per tick, **+10 while 0x20 is held, +40 while 0x40 is held** (held mask, not an
 edge); voice/sfx cues at fixed counts; > 8360 and fade done ⇒ scene 1 (`0x45fae0`). New-game path only
 (`0x9b2741c == 1`); the other branch ends at 5760. The scenario holds 0x40: 233 ticks instead of 8360.
