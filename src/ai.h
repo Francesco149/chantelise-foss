@@ -38,3 +38,6 @@ double turn_towards(float a, float want, float step);   /* FUN_0046c890: a, one 
 void golem_brood(void);                            /* FUN_00429d00: kind-11 hoppers until 8 actors live */
 void ai_424c00(uint8_t *e);                        /* FUN_00424c00: kind 34: the crab */
 void ai_41d2e0(uint8_t *e);                        /* FUN_0041d2e0: kinds 46 83 84: three flying bosses (leads) */
+void ai_421040(uint8_t *e);                        /* FUN_00421040: the jelly (lead): two arms sweep; down once both are gone */
+void ai_4278c0(uint8_t *e);                        /* FUN_004278c0: eats pickups and attacks by their kind, else slashes */
+void ai_422db0(uint8_t *e);                        /* FUN_00422db0: kinds 62 63: a pair, with a joint attack */

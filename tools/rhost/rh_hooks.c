@@ -104,6 +104,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_AI_421040, H_M_AI_4278C0, H_M_AI_422DB0,
        H_M_AI_424C00, H_M_AI_41D2E0,
        H_M_ACTORS_RUN, H_M_CLIPS_FADE, H_M_AI_422B00, H_M_NOTICE,
        H_M_SCENE_LIFT, H_M_SCENE_ARRIVAL, H_M_SCENE_MAP, H_M_ACTORS_ANIMATE, H_M_MAP_TICK, H_M_FALL_CHECK, H_M_MAP_DONE, H_M_PICKUP_TAKE,
@@ -681,6 +682,22 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 24 */
+    { 0x421156u, 0x421040u, 0x114 }, { 0x4212b6u, 0x421040u, 0x114 }, { 0x42130du, 0x421040u, 0x114 }, { 0x421317u, 0x421040u, 0x120 },
+    { 0x4213b1u, 0x421040u, 0x114 }, { 0x4213fcu, 0x421040u, 0x114 }, { 0x421439u, 0x421040u, 0x114 }, { 0x4215cbu, 0x421040u, 0x114 },
+    { 0x4215d9u, 0x421040u, 0x120 }, { 0x421608u, 0x421040u, 0x114 }, { 0x421616u, 0x421040u, 0x120 }, { 0x421669u, 0x421040u, 0x114 },
+    { 0x42167bu, 0x421040u, 0x114 },
+    { 0x4279c5u, 0x4278c0u, 0x130 }, { 0x427b6bu, 0x4278c0u, 0x130 }, { 0x427ce3u, 0x4278c0u, 0x130 }, { 0x427d06u, 0x4278c0u, 0x134 },
+    { 0x427d2au, 0x4278c0u, 0x150 }, { 0x427db8u, 0x4278c0u, 0x130 }, { 0x427e2bu, 0x4278c0u, 0x130 }, { 0x427ebeu, 0x4278c0u, 0x130 },
+    { 0x427f49u, 0x4278c0u, 0x130 }, { 0x427f53u, 0x4278c0u, 0x13c }, { 0x428097u, 0x4278c0u, 0x130 }, { 0x4280a0u, 0x4278c0u, 0x134 },
+    { 0x4280b6u, 0x4278c0u, 0x130 }, { 0x4280bfu, 0x4278c0u, 0x134 }, { 0x4281ceu, 0x4278c0u, 0x130 }, { 0x4281e4u, 0x4278c0u, 0x130 },
+    { 0x42832au, 0x4278c0u, 0x130 }, { 0x428338u, 0x4278c0u, 0x140 }, { 0x4285ceu, 0x4278c0u, 0x124 }, { 0x4285dcu, 0x4278c0u, 0x134 },
+    { 0x4285f7u, 0x4278c0u, 0x124 }, { 0x428605u, 0x4278c0u, 0x134 }, { 0x428620u, 0x4278c0u, 0x124 }, { 0x42862eu, 0x4278c0u, 0x134 },
+    { 0x422fbau, 0x422db0u, 0x18 }, { 0x4230cbu, 0x422db0u, 0x18 }, { 0x4230f5u, 0x422db0u, 0x18 }, { 0x423117u, 0x422db0u, 0x18 },
+    { 0x423121u, 0x422db0u, 0x1c }, { 0x423136u, 0x422db0u, 0x18 }, { 0x423146u, 0x422db0u, 0x1c }, { 0x42315au, 0x422db0u, 0x18 },
+    { 0x423253u, 0x422db0u, 0x18 }, { 0x42327au, 0x422db0u, 0x18 }, { 0x423284u, 0x422db0u, 0x24 }, { 0x4232b2u, 0x422db0u, 0x18 },
+    { 0x4232c1u, 0x422db0u, 0x18 }, { 0x4232cau, 0x422db0u, 0x1c }, { 0x4233b3u, 0x422db0u, 0x18 }, { 0x4233c9u, 0x422db0u, 0x18 },
+    { 0x423444u, 0x422db0u, 0x18 }, { 0x4234c5u, 0x422db0u, 0x18 }, { 0x42358du, 0x422db0u, 0x18 },
     /* batch 23 */
     { 0x425133u, 0x424c00u, 0x12c }, { 0x425251u, 0x424c00u, 0x12c }, { 0x42525bu, 0x424c00u, 0x13c }, { 0x4252eau, 0x424c00u, 0x12c },
     { 0x4253a5u, 0x424c00u, 0x12c }, { 0x4253d4u, 0x424c00u, 0x12c }, { 0x42540fu, 0x424c00u, 0x12c }, { 0x425421u, 0x424c00u, 0x12c },
@@ -859,7 +876,7 @@ static char *b_gate_buf(uint32_t fn)
     if (fn == 0x4664c0u || fn == 0x45fc30u || fn == 0x460690u || fn == 0x4612c0u || fn == 0x41b0c0u || fn == 0x430070u || fn == 0x4678c0u || fn == 0x4064a0u || fn == 0x45ada0u) return (char *)(uintptr_t)(gc_ctx((int)fn, "buf") - 0x100u);   /* sub esp,100h first */
     /* batch 4: each function's locals (the lowest one the port uses) */
     uint32_t d = fn == 0x45e2e0u || fn == 0x45e1b0u || fn == 0x460750u || fn == 0x45e6d0u ? 0x200u : fn == 0x47b5e0u ? 0x104u : fn == 0x458f20u ? 0x100u : fn == 0x40b5f0u ? 0x2cu
-               : fn == 0x46e070u ? 0x10u : fn == 0x479100u ? 0x190u : fn == 0x45c6e0u ? 0x400u : fn == 0x42c860u ? 0x68u : fn == 0x4426c0u || fn == 0x443b50u || fn == 0x4295a0u || fn == 0x424c00u || fn == 0x42e380u || fn == 0x440890u ? 0x100u : fn == 0x41bce0u || fn == 0x41bec0u ? 0x40u : fn == 0x47c1e0u ? (uint32_t)-4 : 0;   /* 0x47c1e0: its argument slot */
+               : fn == 0x46e070u ? 0x10u : fn == 0x479100u ? 0x190u : fn == 0x45c6e0u ? 0x400u : fn == 0x42c860u ? 0x68u : fn == 0x4426c0u || fn == 0x443b50u || fn == 0x4295a0u || fn == 0x424c00u || fn == 0x421040u || fn == 0x4278c0u || fn == 0x42e380u || fn == 0x440890u ? 0x100u : fn == 0x41bce0u || fn == 0x41bec0u ? 0x40u : fn == 0x47c1e0u ? (uint32_t)-4 : 0;   /* 0x47c1e0: its argument slot */
     if (d) return (char *)(uintptr_t)(gc_ctx((int)fn, "buf") - d);
     rh_fatal("gate: no buffer for %08x", fn);
     return 0;
@@ -1035,6 +1052,9 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x421040u: r = f->eax; ai_421040((uint8_t *)(uintptr_t)a[0]); break;
+    case 0x4278c0u: r = f->eax; ai_4278c0((uint8_t *)(uintptr_t)a[0]); break;
+    case 0x422db0u: r = f->eax; ai_422db0((uint8_t *)(uintptr_t)a[0]); break;
     case 0x424c00u: r = f->eax; ai_424c00((uint8_t *)(uintptr_t)a[0]); break;
     case 0x41d2e0u: r = f->eax; ai_41d2e0((uint8_t *)(uintptr_t)a[0]); break;
     case 0x42d220u: r = f->eax; actors_run(); break;
@@ -1478,6 +1498,9 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_AI_421040] = { "ai_421040", 0x421040u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_AI_4278C0] = { "ai_4278c0", 0x4278c0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_AI_422DB0] = { "ai_422db0", 0x422db0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_AI_424C00] = { "ai_424c00", 0x424c00u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_AI_41D2E0] = { "ai_41d2e0", 0x41d2e0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_ACTORS_RUN] = { "actors_run", 0x42d220u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
