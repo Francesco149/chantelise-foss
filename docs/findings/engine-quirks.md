@@ -47,3 +47,7 @@ or `[chantelise]` (differs / Chantelise-only). Port notes, test counts and stubs
    `FUN_0042ebd0` copies x, y, z, d there. Recettear: not checked.
 16. `[chantelise]` The second wall ray `FUN_0042f5d0` (camera, markers) returns the nearest hit's distance but leaves in `0x5e1440` the normal of the
    **last** triangle crossed in mesh order, not the nearest one's. Recettear (lead `0x432e50`): not checked.
+17. `[chantelise]` The golem's script (`0x4df934`, 12 steps of ticks + action; `FUN_004295a0`) has an action 0 and an action 1 for a punch, but both set arm 0:
+   only action 2 (random) ever uses the other arm. Recettear: not checked.
+18. `[chantelise]` `FUN_00402ed0` (mesh from an .x file) returns success when the bone table's allocation fails; with `0x539d34` > 0 it opens each texture, reads
+   40 bytes and drops them (code-read). `FUN_00402820` leaves the model pointing at a tree it deletes when the bounds pass fails (code-read). Recettear: not checked.

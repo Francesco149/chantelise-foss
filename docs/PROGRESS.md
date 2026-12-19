@@ -507,3 +507,14 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
 - **Pending:** the shadow on the other legs (those last four AIs are compared thinly until then); no re-survey yet.
 - Tools: `check_gates.py` (gate offsets against the disassembly, in seconds), `tools/job stop`, a stopped corpus takes its wine runs along, `corpus -j N` is
   honoured, two `rhost.py` can stage one new binary at once (they raced on a shared temporary name).
+
+## 2026-12-19 (2) — standalone loop, batches 11 .. 15: effects, shots, spawning, 15 more AIs, the model loader
+- Ported (44 retail fns; per-row lists: `tools/rhost/README.md`). 11: the effect spawner (147 kinds), the enemy shots (48 patterns), actor spawning, eleven AIs.
+  12: the bosses that run on the stage clock, the golem. 13 .. 15: a model from its .x file to the finished frame tree (shaders, objects, animations, bounds,
+  meshes, skinning, textures): what is left of it in retail code is D3DX, d3dxof's thunk and the CRT. Quirks 17, 18.
+- Evidence (wine headless): `replace: corpus --check --hybrid 29/29 PASS` (effect_spawn 1,454,115 calls, shots_spawn 93,741, turn_towards 2,507,824, frame_find
+  1,155,972,965, xobj_parse 67,635, mesh_load 4,254, texture_load 7,742). `rhost shadow`: 0 divergences on the short legs; **the full pass is running** (batches
+  10 .. 14 in one run).
+- Checked before any run, in seconds: every float literal of a draft against the constants of the retail functions (caught one literal a rounding step off), the
+  effect kinds' random draws against a walk of retail's branches (119 kinds, same sequence), gate offsets (`check_gates.py`).
+- A function reached only from ported code shows 0 calls in a replace run (its hook sits on retail's call sites): `mesh_init`, `frame_init`, `golem_brood`, ..
