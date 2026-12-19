@@ -85,6 +85,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "shadows.h"
 #include "actorpass.h"
 #include "effectpass.h"
+#include "posing.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -133,7 +134,8 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
-       H_M_DROPS_DRAW, H_M_BOUND_RESET, H_M_BOUND_TEXTURE, H_M_ACTORS_DRAW, H_M_SHADOWS_DRAW, H_M_QUAD_SHADE, H_M_WATER_DRAW, H_M_SUN_DRAW, H_M_FLARE_DRAW, H_M_VIEW_KEPT, H_M_VIEW_SET, H_M_ON_SCREEN, H_M_PROJECTED, H_M_VIEW_SCALE,
+       H_M_MODEL_POSE, H_M_MODEL_PLACE, H_M_MODEL_SHOW, H_M_PARTS_SHOW, H_M_FRAME_MATRICES, H_M_FRAME_CLEARED, H_M_POSE_ACTOR,
+    H_M_DROPS_DRAW, H_M_BOUND_RESET, H_M_BOUND_TEXTURE, H_M_ACTORS_DRAW, H_M_SHADOWS_DRAW, H_M_QUAD_SHADE, H_M_WATER_DRAW, H_M_SUN_DRAW, H_M_FLARE_DRAW, H_M_VIEW_KEPT, H_M_VIEW_SET, H_M_ON_SCREEN, H_M_PROJECTED, H_M_VIEW_SCALE,
     H_M_ACTOR_MODEL_DRAW, H_M_IN_SIGHT, H_M_SHEET_DRAW, H_M_PARTY_DRAW, H_M_OBJECTS_DRAW, H_M_FIELD_DRAW, H_M_WALKERS_DRAW_0, H_M_WALKERS_DRAW_1, H_M_LIGHT_SET, H_M_LIGHT_AGAIN, H_M_MAP_DRAW, H_M_MAP_DRAW_CLEAR, H_M_MAP_BLEND, H_M_MAP_STATES, H_M_MAP_MATERIAL, H_M_MESH_DRAW, H_M_SORT_PAIRS, H_M_FLAT_ACTORS_DRAW, H_M_MAP_PARTS,
     H_M_SHOP_TICK, H_M_SHOP_RESTOCK, H_M_SHOP_SAY, H_M_ITEM_ROOM, H_M_SHOP_DRAW, H_M_PROLOGUE_DRAW, H_M_TITLE_SCREEN_DRAW, H_M_MAP_LIST_DRAW, H_M_EQUIP_BOX_DRAW, H_M_MAP_TELLER_TICK, H_M_ITEM_PAGE_DRAW, H_M_EQUIP_PAGE_DRAW, H_M_MAGIC_PAGE_DRAW, H_M_OPTIONS_PAGE_DRAW, H_M_FISH_PAGE_DRAW,
        H_M_PAUSE_MENU_DRAW, H_M_GLYPH_GET, H_M_GLYPH_TGA, H_M_DBG_DRAW, H_M_MENU_PAGE_1,
@@ -738,6 +740,11 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 56 */
+    { 0x40461au, 0x404570u, 0x124 }, { 0x404644u, 0x404570u, 0x120 }, { 0x40538cu, 0x4052a0u, 0x14c }, { 0x4053a7u, 0x4052a0u, 0x14c },
+    { 0x4053cdu, 0x4052a0u, 0x150 }, { 0x4053e3u, 0x4052a0u, 0x150 }, { 0x405410u, 0x4052a0u, 0x150 }, { 0x405426u, 0x4052a0u, 0x150 },
+    { 0x4054c9u, 0x4052a0u, 0x150 }, { 0x40551cu, 0x4054f0u, 0x4 }, { 0x40523bu, 0x4051f0u, 0x10 }, { 0x405267u, 0x4051f0u, 0x10 },
+    { 0x40469fu, 0x404680u, 0x10 }, { 0x4046aau, 0x404680u, 0x10 }, { 0x4046bcu, 0x404680u, 0x10 }, { 0x404701u, 0x4046e0u, 0x4 },
     /* batch 55 */
     { 0x40f906u, 0x40f850u, 0x2e4 }, { 0x40f922u, 0x40f850u, 0x2e4 }, { 0x40f939u, 0x40f850u, 0x2e4 }, { 0x40f956u, 0x40f850u, 0x2e4 },
     { 0x40f96du, 0x40f850u, 0x2e4 }, { 0x40fa35u, 0x40f850u, 0x2e4 }, { 0x40fa51u, 0x40f850u, 0x2e4 }, { 0x40fa68u, 0x40f850u, 0x2e4 },
@@ -1445,6 +1452,13 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x404570u: r = (uint32_t)model_pose(f->ecx, a[0], a[1], a[2]); break;
+    case 0x4052a0u: r = (uint32_t)model_place(f->ecx, (int32_t)a[0]); break;
+    case 0x4054f0u: r = (uint32_t)model_show(f->ecx); break;
+    case 0x4051f0u: r = (uint32_t)parts_show(f->ecx, a[0], a[1]); break;
+    case 0x404680u: r = (uint32_t)frame_matrices(f->ecx, a[0]); break;
+    case 0x4046e0u: r = (uint32_t)frame_cleared(f->ecx); break;
+    case 0x405290u: r = f->eax; pose_actor(a[0]); break;
     case 0x40f850u: r = f->eax; drops_draw(); break;
     case 0x410ed0u: r = f->eax; bound_reset(); break;
     case 0x410ee0u: r = f->eax; bound_texture(a[0]); break;
@@ -2100,6 +2114,13 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MODEL_POSE] = { "model_pose", 0x404570u, 12, pre_fs, post_gen, rep_gen },
+    [H_M_MODEL_PLACE] = { "model_place", 0x4052a0u, 4, pre_fs, post_gen, rep_gen },
+    [H_M_MODEL_SHOW] = { "model_show", 0x4054f0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_PARTS_SHOW] = { "parts_show", 0x4051f0u, 8, pre_fs, post_gen, rep_gen },
+    [H_M_FRAME_MATRICES] = { "frame_matrices", 0x404680u, 4, pre_fs, post_gen, rep_gen },
+    [H_M_FRAME_CLEARED] = { "frame_cleared", 0x4046e0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_POSE_ACTOR] = { "pose_actor", 0x405290u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_DROPS_DRAW] = { "drops_draw", 0x40f850u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_BOUND_RESET] = { "bound_reset", 0x410ed0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_BOUND_TEXTURE] = { "bound_texture", 0x410ee0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
