@@ -545,7 +545,11 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
 
 ## 2026-12-19 (6) — standalone loop, batches 30 .. 38: the last map scripts, the quad batch, text, screens
 - Ported (68 retail fns; `tools/rhost/README.md` "batch 30" .. "batch 38"). Every map kind's start script is ours now.
-- replace: `corpus --check --hybrid` 29/29 PASS (wine headless), one run over all nine. shadow: 0 divergences so far; the full pass is running.
+- replace: `corpus --check --hybrid` 29/29 PASS (wine headless), one run over all nine. shadow: 0 divergences so far; the full pass over batches 30 .. 35 is running.
+- **Not verified by any run: batches 36 .. 38** (`window_frame` `exchange_draw` `map_teller_draw` `menu_page_1` `dbg_draw`): the full shadow pass (29/29) never calls them, and
+  neither does a replaced run. Only the static checks (constants, call sites, stack offsets) stand behind them; the commit messages' evidence line does not
+  apply. Needed: a scenario that opens the pause menu's pages, the exchange and the map teller.
+- `worldmap_draw` after the fix: 1,226 compares over the corpus, 0 divergences.
 - Port bug found by the shadow alone: `worldmap_draw` read the plates' places with the 136-byte stride of the table beside it (they are 8 apart). The headless
   replaced runs passed: what is drawn does not reach the compared state there. A drawing fn needs its shadow (or `--fb-hash`) before it counts.
 - Two hook rows were wrong, not the port: `text_at` and `worldmap_music` return a value retail's callers read, their rows said "ignored". The shadow was silent by
