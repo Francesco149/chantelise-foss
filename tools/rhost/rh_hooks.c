@@ -98,6 +98,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_X_MODEL_SHADERS, H_X_MODEL_OPEN, H_X_TREE_INIT, H_X_FRAME_INIT, H_X_FRAME_BIND_BONES, H_X_MODEL_DROP_TREE, H_X_TREE_BOUNDS,
        H_TURN_TO, H_BROOD, H_AI_428D60, H_AI_429410, H_AI_4290D0, H_AI_4295A0,
        H_EFFECT, H_SHOTS, H_SHOT_SERIAL, H_ACTOR_SLOT, H_ACTOR_SPAWN, H_HP_SCALE, H_AI_41BCE0, H_AI_41BEC0, H_AI_428680, H_AI_428970, H_AI_41F380, H_AI_41C0C0, H_AI_426800, H_AI_426C70, H_AI_426EF0, H_AI_41E610, H_AI_41DF10, H_CMD0, H_CMD_LAST = H_CMD0 + 28, H_N };
 static hook_t H[H_N];
@@ -664,6 +665,13 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 13 */
+    { 0x4042b2u, 0x4040a0u, 0xf8 }, { 0x402855u, 0x402820u, 0x20 }, { 0x402878u, 0x402820u, 0x24 }, { 0x40287eu, 0x402820u, 0x24 },
+    { 0x40288eu, 0x402820u, 0x24 }, { 0x4028fcu, 0x402820u, 0x24 }, { 0x4029a3u, 0x402820u, 0x24 }, { 0x4029d7u, 0x402820u, 0x24 },
+    { 0x402a13u, 0x402820u, 0x24 }, { 0x402a1au, 0x402820u, 0x28 }, { 0x402a60u, 0x402820u, 0x24 }, { 0x402a6du, 0x402820u, 0x24 },
+    { 0x402a90u, 0x402820u, 0x24 }, { 0x402adau, 0x402820u, 0x24 }, { 0x402b3bu, 0x402820u, 0x20 }, { 0x402b41u, 0x402820u, 0x20 },
+    { 0x402b9au, 0x402b60u, 0x14 }, { 0x402bd1u, 0x402b60u, 0x10 }, { 0x405630u, 0x405620u, 0x8 }, { 0x405636u, 0x405620u, 0x8 },
+    { 0x402640u, 0x402580u, 0x60 }, { 0x402721u, 0x402580u, 0x60 },
     /* batch 12 (0x428e90 runs inside 0x429410: its entry = that entry - 0xc) */
     { 0x428df5u, 0x428d60u, 0xc }, { 0x428ecau, 0x429410u, 0x14 }, { 0x428ed7u, 0x429410u, 0x14 }, { 0x428eedu, 0x429410u, 0x18 },
     { 0x428ef7u, 0x429410u, 0x28 }, { 0x428f11u, 0x429410u, 0x14 }, { 0x428f2au, 0x429410u, 0x14 }, { 0x428f34u, 0x429410u, 0x24 },
@@ -891,6 +899,13 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x4040a0u: r = (uint32_t)model_shaders(f->ecx); break;
+    case 0x402820u: r = (uint32_t)model_open(f->ecx, a[0]); break;
+    case 0x402750u: r = tree_init(f->ecx); break;
+    case 0x401820u: r = frame_init(f->ecx); break;
+    case 0x402b60u: r = (uint32_t)frame_bind_bones(f->ecx, a[0]); break;
+    case 0x405620u: r = model_drop_tree(f->ecx); break;
+    case 0x402580u: r = (uint32_t)tree_bounds(f->ecx); break;
     case 0x429d00u: golem_brood(); r = f->eax; break;
     case 0x428d60u: ai_428d60((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x429410u: ai_429410((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
@@ -1259,6 +1274,13 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_X_MODEL_SHADERS] = { "model_shaders", 0x4040a0u, 0, NULL, NULL, rep_gen },
+    [H_X_MODEL_OPEN] = { "model_open", 0x402820u, 4, NULL, NULL, rep_gen },
+    [H_X_TREE_INIT] = { "tree_init", 0x402750u, 0, pre_fs, post_gen, rep_gen },
+    [H_X_FRAME_INIT] = { "frame_init", 0x401820u, 0, pre_fs, post_gen, rep_gen },
+    [H_X_FRAME_BIND_BONES] = { "frame_bind_bones", 0x402b60u, 4, pre_fs, post_gen, rep_gen },
+    [H_X_MODEL_DROP_TREE] = { "model_drop_tree", 0x405620u, 0, NULL, NULL, rep_gen },
+    [H_X_TREE_BOUNDS] = { "tree_bounds", 0x402580u, 0, pre_fs, post_gen, rep_gen },
     [H_TURN_TO] = { "turn_towards", 0x46c890u, 0, pre_none, post_turn_to, rep_turn_to, .fret = 1 },
     [H_BROOD] = { "golem_brood", 0x429d00u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_428D60] = { "ai_428d60", 0x428d60u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },

@@ -14,3 +14,10 @@ int32_t model_load(uint32_t model, const char *path, uint32_t a, uint32_t b);   
                                                * path -> model +4, its directory -> 0x539c28 (the textures' prefix); -> 0, < 0 failed */
 uint32_t model_render_state(uint32_t model, uint32_t dev);   /* FUN_00404480 (ecx; pops 4): the render states + vertex shader constant 1 every model is drawn with; -> 0 */
 void model_projection(uint32_t model);        /* FUN_004043f0 (ecx): a vertex-shader model (+0x204): the projection: SetTransform, and transposed -> constants 2..5 */
+int32_t model_shaders(uint32_t model);        /* FUN_004040a0 (ecx): the 4 vertex shaders of its kind (+0x2ec) -> +0x214 */
+int32_t model_open(uint32_t model, uint32_t dev);   /* FUN_00402820 (ecx; pops 4): the .x file model +4 -> a frame tree at +0x204; < 0: failed */
+uint32_t tree_init(uint32_t tree);            /* FUN_00402750 (ecx) */
+uint32_t frame_init(uint32_t frame);          /* FUN_00401820 (ecx): three identity matrices, the rest 0 */
+int32_t frame_bind_bones(uint32_t frame, uint32_t tree);   /* FUN_00402b60 (ecx; pops 4): each skinned mesh's bone -> that frame's +0xc4 matrix */
+uint32_t model_drop_tree(uint32_t model);     /* FUN_00405620 (ecx) */
+int32_t tree_bounds(uint32_t tree);           /* FUN_00402580 (ecx): the vertices' mean -> +0xc, the radius -> +0x18 */
