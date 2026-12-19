@@ -66,6 +66,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "smallbits.h"
 #include "quads.h"
 #include "text.h"
+#include "screens.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -114,6 +115,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_FADE_OVER_DRAW, H_M_COUNTER_DRAW, H_M_WORLDMAP_DRAW, H_M_MENU_PAGE_2, H_M_MENU_PAGE_3, H_M_SCREEN_RELEASE,
        H_M_TEXT_DRAW, H_M_TEXT_SHOWN,
        H_M_QUAD_ADD, H_M_QUAD_ADD_MIRRORED, H_M_QUAD_ADD_PIXELS, H_M_QUAD_TURNED, H_M_TEXT_CENTRED, H_M_TEXT_REVEALED, H_M_WIDE_TEXTURE, H_M_SMALL_TEXTURE,
        H_M_QUAD_FLUSH, H_M_TEXT_AT, H_M_FONT_SIZE, H_M_TARGET_BACK, H_M_TARGET_TAKE, H_M_PAIR_LISTED, H_M_ARROW_DRAW,
@@ -713,6 +715,18 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 35 */
+    { 0x459940u, 0x459790u, 0x28 }, { 0x459948u, 0x459790u, 0x28 }, { 0x458422u, 0x458320u, 0x12c }, { 0x458440u, 0x458320u, 0x13c },
+    { 0x4584bcu, 0x458320u, 0x12c }, { 0x4584d9u, 0x458320u, 0x12c }, { 0x4786b2u, 0x478690u, 0x30 }, { 0x47872bu, 0x478690u, 0x30 },
+    { 0x478733u, 0x478690u, 0x30 }, { 0x4787bbu, 0x478690u, 0x30 }, { 0x4787c3u, 0x478690u, 0x30 }, { 0x4788b2u, 0x478690u, 0x38 },
+    { 0x4788cdu, 0x478690u, 0x30 }, { 0x4788d2u, 0x478690u, 0x30 }, { 0x468e4bu, 0x468e10u, 0xc }, { 0x468ea2u, 0x468e10u, 0xc },
+    { 0x468ef4u, 0x468e10u, 0xc }, { 0x468f1au, 0x468e10u, 0xc }, { 0x468f6fu, 0x468e10u, 0xc }, { 0x468b4au, 0x468b30u, 0x8 },
+    { 0x468b94u, 0x468b30u, 0x8 }, { 0x468c02u, 0x468b30u, 0x8 }, { 0x468c3bu, 0x468b30u, 0x8 }, { 0x468cadu, 0x468b30u, 0x8 },
+    { 0x468cd4u, 0x468b30u, 0x8 }, { 0x468d29u, 0x468b30u, 0x8 }, { 0x468d4eu, 0x468b30u, 0x8 }, { 0x468da4u, 0x468b30u, 0x8 },
+    { 0x4616f1u, 0x4616f0u, 0x4 }, { 0x4616f6u, 0x4616f0u, 0x4 }, { 0x4616fdu, 0x4616f0u, 0x4 }, { 0x461704u, 0x4616f0u, 0x8 },
+    { 0x46170bu, 0x4616f0u, 0xc }, { 0x461712u, 0x4616f0u, 0x10 }, { 0x461719u, 0x4616f0u, 0x14 }, { 0x461720u, 0x4616f0u, 0x18 },
+    { 0x461727u, 0x4616f0u, 0x1c }, { 0x46172eu, 0x4616f0u, 0x20 }, { 0x461735u, 0x4616f0u, 0x24 }, { 0x46173cu, 0x4616f0u, 0x28 },
+    { 0x461743u, 0x4616f0u, 0x2c }, { 0x46174au, 0x4616f0u, 0x30 }, { 0x461751u, 0x4616f0u, 0x34 },
     /* batch 34 */
     { 0x466d64u, 0x466d00u, 0x28 }, { 0x466de4u, 0x466d00u, 0x34 }, { 0x466e8du, 0x466d00u, 0x34 }, { 0x466e95u, 0x466d00u, 0x34 },
     { 0x467760u, 0x4676e0u, 0x40 }, { 0x467857u, 0x4676e0u, 0x40 }, { 0x46785fu, 0x4676e0u, 0x40 },
@@ -1211,6 +1225,12 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x459790u: r = f->eax; fade_over_draw(); break;
+    case 0x458320u: r = f->eax; counter_draw(); break;
+    case 0x478690u: r = f->eax; worldmap_draw(a[0]); break;
+    case 0x468e10u: r = f->eax; menu_page_2(); break;
+    case 0x468b30u: r = f->eax; menu_page_3(); break;
+    case 0x4616f0u: r = f->eax; screen_release(); break;
     case 0x466d00u: r = f->eax; f->r_st0 = text_draw(a[0], a[1], a[2], a[3], a[4]); break;
     case 0x4676e0u: r = f->eax; f->r_st0 = text_shown(a[0], a[1], a[2], a[3], a[4], (int32_t)a[5]); break;
     case 0x405980u: r = f->eax; quad_add((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], a[2], a[3]); break;
@@ -1800,6 +1820,12 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_FADE_OVER_DRAW] = { "fade_over_draw", 0x459790u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_COUNTER_DRAW] = { "counter_draw", 0x458320u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_WORLDMAP_DRAW] = { "worldmap_draw", 0x478690u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MENU_PAGE_2] = { "menu_page_2", 0x468e10u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MENU_PAGE_3] = { "menu_page_3", 0x468b30u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_SCREEN_RELEASE] = { "screen_release", 0x4616f0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_TEXT_DRAW] = { "text_draw", 0x466d00u, 0, pre_font, post_font, rep_gen, .noeax = 1, .fret = 1 },
     [H_M_TEXT_SHOWN] = { "text_shown", 0x4676e0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .fret = 1 },
     [H_M_QUAD_ADD] = { "quad_add", 0x405980u, 0, pre_quad, post_quad, rep_gen, .noeax = 1 },

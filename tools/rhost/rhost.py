@@ -870,6 +870,7 @@ VERIFY_HOOKS = {"rand": 1, "rand01": 1, "step": 600, "pace_acc": 1, "pace_mark":
                 "evt_cmds": 1, "str_prefix": 5000, "drop_push": 1, "coin_kind": 3, "bits_spawn": 10, "kill_401540": 1, "kill_4011a0": 1, "scene_freeze": 1, "ground_at": 20,   # mesh_select: hot (36M calls in 3 scenarios), its one output is compared by ground_at
                 "model_clip": 60, "turn_to_player": 60, "ai_hopper": 120, "ai_41c5f0": 120, "ai_426f60": 120, "ai_427130": 120, "ai_427190": 120,
                 "wall_ray": 100, "wall_ray_tiled": 20, "ai_41c470": 120, "ai_41cc80": 120, "ai_41e840": 120, "ai_41ec20": 120, "ai_41f650": 120, "ai_425da0": 120, "ai_425fb0": 120, "ai_426450": 120, "ai_426a50": 120, "ai_427600": 120,
+                "fade_over_draw": 60, "counter_draw": 600, "worldmap_draw": 60, "menu_page_2": 20, "menu_page_3": 20,
                 "text_draw": 60, "text_shown": 20,
                 "quad_add": 600, "quad_add_mirrored": 60, "quad_add_pixels": 1, "quad_turned": 60, "text_centred": 60, "text_revealed": 20,
                 "quad_flush": 600, "text_at": 60, "pair_listed": 5, "arrow_draw": 60, "speech_reset": 1, "number_digits": 5, "popup_add": 1, "partner_hit": 1, "map_kind_1_open": 20, "table_9e0cf38_clear": 1, "worldmap_shuffle": 1, "worldmap_music": 1, "slot_336c_clear": 1, "banner_draw": 60, "value_5319d4": 1, "draw_states": 600, "leave_menu_draw": 60,
@@ -908,6 +909,7 @@ HYBRID_HOOKS = ["rand", "rand01", "step", "pacer", "pace_acc", "pace_mark", "loa
                 "evt_cmds", "evt_parse", "str_prefix", "drop_push", "coin_kind", "bits_spawn", "kill_401540", "kill_4011a0", "scene_freeze", "model_render_state", "model_projection", "ground_at", "mesh_select",
                 "model_clip", "turn_to_player", "ai_hopper", "ai_41c5f0", "ai_426f60", "ai_427130", "ai_427190",
                 "wall_ray", "wall_ray_tiled", "ai_41c470", "ai_41cc80", "ai_41e840", "ai_41ec20", "ai_41f650", "ai_425da0", "ai_425fb0", "ai_426450", "ai_426a50", "ai_427600",
+                "fade_over_draw", "counter_draw", "worldmap_draw", "menu_page_2", "menu_page_3", "screen_release",
                 "text_draw", "text_shown",
                 "quad_add", "quad_add_mirrored", "quad_add_pixels", "quad_turned", "text_centred", "text_revealed", "wide_texture", "small_texture",
                 "quad_flush", "text_at", "font_size", "target_back", "target_take", "pair_listed", "arrow_draw", "speech_reset", "number_digits", "popup_add", "partner_hit", "map_kind_1_open", "table_9e0cf38_clear", "pause_wash", "screen_textures", "worldmap_shuffle", "worldmap_music", "slot_336c_clear", "banner_draw", "value_5319d4", "draw_states", "leave_menu_draw",
