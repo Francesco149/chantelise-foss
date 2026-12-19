@@ -56,6 +56,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "mapobj.h"
 #include "mapload.h"
 #include "fieldstep.h"
+#include "fieldsys.h"
 #include "effects.h"
 
 typedef struct hframe hframe;
@@ -102,6 +103,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_SCENE_LIFT, H_M_SCENE_ARRIVAL, H_M_SCENE_MAP, H_M_ACTORS_ANIMATE, H_M_MAP_TICK, H_M_FALL_CHECK, H_M_MAP_DONE, H_M_PICKUP_TAKE,
        H_M_FIELD_STEP,
        H_M_TRI_SET, H_M_TRIS_BUILD, H_M_COLLISION_LOAD,
        H_M_MAP_LOAD, H_M_MESHES_RESET, H_M_CHARS_USED, H_M_FLOOR_MASK, H_M_OBJECT_PLACE,
@@ -676,6 +678,28 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 21 */
+    { 0x446e6cu, 0x446e40u, 0x8 }, { 0x446e8cu, 0x446e40u, 0x8 }, { 0x446ea7u, 0x446e40u, 0xc }, { 0x447007u, 0x446ff0u, 0xc },
+    { 0x447119u, 0x446ff0u, 0x10 }, { 0x4471aau, 0x446ff0u, 0x10 }, { 0x447367u, 0x446ff0u, 0xc }, { 0x447389u, 0x446ff0u, 0xc },
+    { 0x4556c3u, 0x4556b0u, 0x8 }, { 0x4556dau, 0x4556b0u, 0x8 }, { 0x4556f0u, 0x4556b0u, 0xc }, { 0x455714u, 0x4556b0u, 0x8 },
+    { 0x455754u, 0x4556b0u, 0x8 }, { 0x455781u, 0x4556b0u, 0x18 }, { 0x447c4eu, 0x447bd0u, 0x8 }, { 0x447cadu, 0x447bd0u, 0x8 },
+    { 0x447d04u, 0x447bd0u, 0x8 }, { 0x447d4eu, 0x447bd0u, 0x8 }, { 0x46e7c6u, 0x46e770u, 0x4 }, { 0x46e7ccu, 0x46e770u, 0x8 },
+    { 0x46e7f4u, 0x46e770u, 0x4 }, { 0x46e818u, 0x46e770u, 0x18 }, { 0x46e83cu, 0x46e770u, 0x34 }, { 0x46e853u, 0x46e770u, 0x4 },
+    { 0x46e859u, 0x46e770u, 0x8 }, { 0x46e86fu, 0x46e770u, 0x4 }, { 0x46e879u, 0x46e770u, 0xc }, { 0x46e89du, 0x46e770u, 0x10 },
+    { 0x46e8c1u, 0x46e770u, 0x2c }, { 0x46e8d8u, 0x46e770u, 0x4 }, { 0x46e8deu, 0x46e770u, 0x8 }, { 0x46e91eu, 0x46e770u, 0x4 },
+    { 0x46e927u, 0x46e770u, 0x4 }, { 0x46e92du, 0x46e770u, 0x8 }, { 0x46e942u, 0x46e770u, 0x4 }, { 0x46e9afu, 0x46e770u, 0x4 },
+    { 0x46e9b9u, 0x46e770u, 0x18 }, { 0x4406dbu, 0x4406b0u, -4 }, { 0x4406e0u, 0x4406b0u, -4 }, { 0x4406e5u, 0x4406b0u, -4 },
+    { 0x4406eau, 0x4406b0u, -4 }, { 0x4406efu, 0x4406b0u, -4 }, { 0x4406f9u, 0x4406b0u, -4 }, { 0x4406feu, 0x4406b0u, -4 },
+    { 0x440703u, 0x4406b0u, -4 }, { 0x440708u, 0x4406b0u, -4 }, { 0x44072bu, 0x4406b0u, -4 }, { 0x440730u, 0x4406b0u, -4 },
+    { 0x440735u, 0x4406b0u, -4 }, { 0x44073au, 0x4406b0u, -4 }, { 0x44073fu, 0x4406b0u, -4 }, { 0x440744u, 0x4406b0u, -4 },
+    { 0x440749u, 0x4406b0u, -4 }, { 0x44074eu, 0x4406b0u, -4 }, { 0x440753u, 0x4406b0u, -4 }, { 0x440758u, 0x4406b0u, -4 },
+    { 0x44075du, 0x4406b0u, -4 }, { 0x440762u, 0x4406b0u, -4 }, { 0x440767u, 0x4406b0u, -4 }, { 0x44076cu, 0x4406b0u, -4 },
+    { 0x440771u, 0x4406b0u, -4 }, { 0x440776u, 0x4406b0u, -4 }, { 0x44077bu, 0x4406b0u, -4 }, { 0x440780u, 0x4406b0u, -4 },
+    { 0x440785u, 0x4406b0u, -4 }, { 0x44078au, 0x4406b0u, -4 }, { 0x44078fu, 0x4406b0u, -4 }, { 0x440794u, 0x4406b0u, -4 },
+    { 0x440799u, 0x4406b0u, -4 }, { 0x44079eu, 0x4406b0u, -4 }, { 0x4407a3u, 0x4406b0u, -4 }, { 0x4407a8u, 0x4406b0u, -4 },
+    { 0x4407adu, 0x4406b0u, -4 }, { 0x4407b2u, 0x4406b0u, -4 }, { 0x4407b7u, 0x4406b0u, -4 }, { 0x4407bcu, 0x4406b0u, -4 },
+    { 0x44070du, 0x4406b0u, -4 }, { 0x440712u, 0x4406b0u, -4 }, { 0x440717u, 0x4406b0u, -4 }, { 0x44071cu, 0x4406b0u, -4 },
+    { 0x440721u, 0x4406b0u, -4 }, { 0x440726u, 0x4406b0u, -4 },
     /* batch 20 */
     { 0x4408b7u, 0x440890u, 0x174 }, { 0x4408d0u, 0x440890u, 0x174 }, { 0x4408e9u, 0x440890u, 0x174 }, { 0x44090cu, 0x440890u, 0x174 },
     { 0x440941u, 0x440890u, 0x174 }, { 0x44094bu, 0x440890u, 0x178 }, { 0x44096au, 0x440890u, 0x174 }, { 0x440974u, 0x440890u, 0x178 },
@@ -989,6 +1013,14 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x446e40u: r = f->eax; scene_lift(); break;
+    case 0x4556b0u: r = f->eax; scene_arrival(); break;
+    case 0x446ff0u: r = f->eax; scene_map(); break;
+    case 0x41bb80u: r = f->eax; actors_animate(); break;
+    case 0x4406b0u: r = f->eax; map_tick(); break;
+    case 0x447bd0u: r = f->eax; fall_check(); break;
+    case 0x446c10u: r = f->eax; map_done(); break;
+    case 0x46e770u: r = f->eax; pickup_take((int32_t)a[0]); break;
     case 0x440890u: r = f->eax; field_step(); break;
     case 0x42e900u: r = f->eax; tri_set((void *)(uintptr_t)a[0], (int32_t)a[1], (int32_t)a[2], (int32_t)a[3]); break;
     case 0x42e380u: r = f->eax; tris_build((int32_t)a[0], (int32_t)a[1]); break;
@@ -1418,6 +1450,14 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_SCENE_LIFT] = { "scene_lift", 0x446e40u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_SCENE_ARRIVAL] = { "scene_arrival", 0x4556b0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_SCENE_MAP] = { "scene_map", 0x446ff0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_ACTORS_ANIMATE] = { "actors_animate", 0x41bb80u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAP_TICK] = { "map_tick", 0x4406b0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_FALL_CHECK] = { "fall_check", 0x447bd0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAP_DONE] = { "map_done", 0x446c10u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_PICKUP_TAKE] = { "pickup_take", 0x46e770u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_FIELD_STEP] = { "field_step", 0x440890u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_TRI_SET] = { "tri_set", 0x42e900u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_TRIS_BUILD] = { "tris_build", 0x42e380u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
