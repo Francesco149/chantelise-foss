@@ -603,3 +603,6 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
   replaced corpus 34/34 PASS.
   Found on the way: retail's `_CIfmod` keeps its last result (`0x9e9ff40`, `0x9e9ff48`) and sets `errno` (`0x9e9feb0`) to EDOM when a track's only key is at tick 0. The first showed in 1 of 173 compares, the second only in the replaced run's sem series
   (frame 2400; the end state agreed). A thinned shadow and an equal end state are not enough for a function that calls the CRT.
+- Batches 60 .. 62, event pictures, shader-skinned meshes, small field functions (13 fns): shadow, 0 divergences, compares: `event_draw` 265, `quad_add_whole` 121, `mesh_shaded` 51, `map_talk_tick` 365, `gauge_frame_draw` 51,
+  `actor_sighted` 19, `spell_line` 88, `segments_cross` 15, `kept_outside` 481, `aimed_at` 49, `both_sides` 50, `side_of` 40, `shot_thrown` 2; replaced corpus 34/34 PASS.
+  Skinned meshes always take the shader path here (`mesh_shaded`): `mesh_skinned` is called by no scenario.
