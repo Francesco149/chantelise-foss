@@ -518,3 +518,11 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
 - Checked before any run, in seconds: every float literal of a draft against the constants of the retail functions (caught one literal a rounding step off), the
   effect kinds' random draws against a walk of retail's branches (119 kinds, same sequence), gate offsets (`check_gates.py`).
 - A function reached only from ported code shows 0 calls in a replace run (its hook sits on retail's call sites): `mesh_init`, `frame_init`, `golem_brood`, ..
+
+## 2026-12-19 (3) — standalone loop, batches 16 .. 21: a map from its files to its tick
+- Ported (28 retail fns; per-row list: `tools/rhost/README.md` "batch 16" .. "batch 21"): starting a map and the resets (`src/mapstart.c`), its files, floor mask and
+  objects (`src/mapload.c`, `src/mapobj.c`), map meshes (`src/xfile.c`), the collision build (`src/ground.c`), the field's tick (`src/fieldstep.c`) and eight of the
+  parts it calls (`src/fieldsys.c`; the per-map-kind jump table checked entry by entry against the exe's).
+- replace: `corpus --check --hybrid` 29/29 PASS (wine headless), one run over all six. shadow: 0 divergences on the short legs; the full corpus pass (39 rows, batches
+  15 .. 25) is running. Replace only: `map_mesh_load`, `map_load`, `chars_used`, `floor_mask`, `collision_load`.
+- rhost: the redirect table held 256 VAs, batch 16 passed it ("more than 256 redirected VAs"): 2048. Quirks 19 .. 21.

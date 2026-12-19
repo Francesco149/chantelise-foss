@@ -121,9 +121,12 @@ mesh structs), AIs by coverage `0x41e840` `0x426a50` `0x41cc80` `0x425fb0` `0x41
 `0x4040a0` `0x402820` and the shared `0x4426c0` (shots), `0x443b50` (effects).
 
 **Standalone loop batches 10 .. 15** (2026-12-19): 56 fns (wall rays, 25 AIs, the golem, effects, shots, spawning, the whole model loader); hybrid 29/29, shadow
-0 divergences so far (the full pass is pending) → `PROGRESS.md`. Before a corpus gate: `python3 tools/rhost/check_gates.py`. No re-survey yet. Batches 16 .. 18 (map
-start, map load, map objects, markers) are drafted in `$CHF_EPHE/drafts/2026-12-19/` (`apply_b1N.py`), short legs passed, full gate pending. Drafted and parked: AIs
+0 divergences so far (the full pass is pending) → `PROGRESS.md`. Before a corpus gate: `python3 tools/rhost/check_gates.py`. No re-survey yet. Drafted and parked: AIs
 no scenario reaches (`0x426150` `0x4273a0`, `b16/parked/`); not drafted for the same reason: `0x425920` `0x41c900`.
+
+**Standalone loop batches 16 .. 21** (2026-12-19 (3)): 28 fns (a map's start, files, objects, collision build; the field's tick and its small parts); hybrid 29/29, shadow
+0 divergences on the short legs, the full pass is running → `PROGRESS.md`. Batches 22 .. 26 (the actors' tick, ten boss AIs, the title menu, the frame's drawing) are
+drafted in `$CHF_EPHE/drafts/2026-12-19/` (`apply_b2N.py`), short legs passed, full gate running.
 
 ★ **Next: the standalone port loop** (plan "Then the loop"): port down `$CHF_EPHE/standalone/worklist.tsv` (whole corpus 2026-12-08:
 1,148 retail fns reached, 666 game code; frontier 7 before batch 1: `0x47b790` `0x459170` `0x45a180` `start` + 3 loader thread entries; batch 1 took 5 of them),

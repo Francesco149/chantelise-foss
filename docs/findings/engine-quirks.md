@@ -51,3 +51,9 @@ or `[chantelise]` (differs / Chantelise-only). Port notes, test counts and stubs
    only action 2 (random) ever uses the other arm. Recettear: not checked.
 18. `[chantelise]` `FUN_00402ed0` (mesh from an .x file) returns success when the bone table's allocation fails; with `0x539d34` > 0 it opens each texture, reads
    40 bytes and drops them (code-read). `FUN_00402820` leaves the model pointing at a tree it deletes when the bounds pass fails (code-read). Recettear: not checked.
+19. `[chantelise]` The floor mask `FUN_004604f0` puts byte 24 of the BMP header (the height's bits 16..23) at bit 18, not 16: wrong only for a picture over
+   65,535 rows, which the game has none of (code-read). Recettear: not checked.
+20. `[chantelise]` The collision build `FUN_0042e380` skips degenerate faces but then takes a mesh's bounds over as many triangles as it **read**: the ones past
+   those it kept are left over from earlier maps and count too. Recettear: not checked.
+21. `[chantelise]` Slow motion (`FUN_00440890`) drops two field ticks of three whole, effects included: nothing moves at a third of the speed, everything
+   steps every third tick. Recettear: not checked.
