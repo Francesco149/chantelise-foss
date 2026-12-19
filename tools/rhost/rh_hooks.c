@@ -70,6 +70,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "shops.h"
 #include "dbgdraw.h"
 #include "glyph.h"
+#include "pausedraw.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -118,7 +119,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
-       H_M_GLYPH_GET, H_M_GLYPH_TGA, H_M_DBG_DRAW, H_M_MENU_PAGE_1,
+       H_M_PAUSE_MENU_DRAW, H_M_GLYPH_GET, H_M_GLYPH_TGA, H_M_DBG_DRAW, H_M_MENU_PAGE_1,
        H_M_WINDOW_FRAME, H_M_EXCHANGE_DRAW, H_M_MAP_TELLER_DRAW,
        H_M_FADE_OVER_DRAW, H_M_COUNTER_DRAW, H_M_WORLDMAP_DRAW, H_M_MENU_PAGE_2, H_M_MENU_PAGE_3, H_M_SCREEN_RELEASE,
        H_M_TEXT_DRAW, H_M_TEXT_SHOWN,
@@ -720,6 +721,19 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 40 */
+    { 0x46ba7bu, 0x46ba50u, 0x174 }, { 0x46bb50u, 0x46ba50u, 0x178 }, { 0x46bb58u, 0x46ba50u, 0x178 }, { 0x46bbd2u, 0x46ba50u, 0x178 },
+    { 0x46bbdau, 0x46ba50u, 0x178 }, { 0x46bbf9u, 0x46ba50u, 0x178 }, { 0x46bc05u, 0x46ba50u, 0x178 }, { 0x46bc11u, 0x46ba50u, 0x178 },
+    { 0x46bc16u, 0x46ba50u, 0x178 }, { 0x46bc1du, 0x46ba50u, 0x178 }, { 0x46bce4u, 0x46ba50u, 0x178 }, { 0x46bcecu, 0x46ba50u, 0x178 },
+    { 0x46bd48u, 0x46ba50u, 0x178 }, { 0x46bda5u, 0x46ba50u, 0x178 }, { 0x46bde0u, 0x46ba50u, 0x178 }, { 0x46be53u, 0x46ba50u, 0x178 },
+    { 0x46be69u, 0x46ba50u, 0x178 }, { 0x46bef1u, 0x46ba50u, 0x178 }, { 0x46bef9u, 0x46ba50u, 0x178 }, { 0x46c104u, 0x46ba50u, 0x178 },
+    { 0x46c143u, 0x46ba50u, 0x178 }, { 0x46c183u, 0x46ba50u, 0x174 }, { 0x46c1d5u, 0x46ba50u, 0x174 }, { 0x46c213u, 0x46ba50u, 0x174 },
+    { 0x46c297u, 0x46ba50u, 0x174 }, { 0x46c2cdu, 0x46ba50u, 0x188 }, { 0x46c2ebu, 0x46ba50u, 0x198 }, { 0x46c330u, 0x46ba50u, 0x174 },
+    { 0x46c34eu, 0x46ba50u, 0x174 }, { 0x46c381u, 0x46ba50u, 0x174 }, { 0x46c3cau, 0x46ba50u, 0x174 }, { 0x46c406u, 0x46ba50u, 0x174 },
+    { 0x46c425u, 0x46ba50u, 0x188 }, { 0x46c44eu, 0x46ba50u, 0x174 }, { 0x46c45du, 0x46ba50u, 0x17c }, { 0x46c47eu, 0x46ba50u, 0x184 },
+    { 0x46c4b8u, 0x46ba50u, 0x174 }, { 0x46c4e0u, 0x46ba50u, 0x174 }, { 0x46c50bu, 0x46ba50u, 0x188 }, { 0x46c5cbu, 0x46ba50u, 0x174 },
+    { 0x46c5d3u, 0x46ba50u, 0x174 }, { 0x46c630u, 0x46ba50u, 0x174 }, { 0x46c64du, 0x46ba50u, 0x174 }, { 0x46c6e9u, 0x46ba50u, 0x174 },
+    { 0x46c6f1u, 0x46ba50u, 0x174 }, { 0x46c76bu, 0x46ba50u, 0x174 }, { 0x46c789u, 0x46ba50u, 0x174 },
     /* batch 39 */
     { 0x46703du, 0x466ee0u, 0x188 }, { 0x4671c0u, 0x466ee0u, 0x188 }, { 0x4673a0u, 0x467330u, 0x28 }, { 0x467536u, 0x467330u, 0x28 },
     { 0x46753cu, 0x467330u, 0x28 },
@@ -1255,6 +1269,7 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x46ba50u: r = f->eax; pause_menu_draw(); break;
     case 0x466ee0u: r = glyph_get(a[0]); break;
     case 0x467330u: {                                /* 22 stack arguments, more than a frame keeps: from the stack */
         const uint32_t *q = (const uint32_t *)(uintptr_t)(f->esp + 4);
@@ -1861,6 +1876,7 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_PAUSE_MENU_DRAW] = { "pause_menu_draw", 0x46ba50u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
     [H_M_GLYPH_GET] = { "glyph_get", 0x466ee0u, 0, pre_fs, post_gen, rep_gen },
     [H_M_GLYPH_TGA] = { "glyph_tga", 0x467330u, 0, pre_fs, post_gen, rep_gen },
     [H_M_DBG_DRAW] = { "dbg_draw", 0x457d60u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
