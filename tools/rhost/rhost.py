@@ -661,13 +661,17 @@ class admit_local:
             pass
         os.makedirs(WINE_ROOT, exist_ok=True)
         self.f = open(os.path.join(WINE_ROOT, "admit.lock"), "w")
-        t0 = time.time()
+        t0, said = time.time(), False
         while True:
             fcntl.flock(self.f, fcntl.LOCK_EX)
             n, gb = local_rhost_procs(), mem_avail_gb()
             if n < LOCAL_MAX_PROCS and gb >= LOCAL_MEM_FLOOR_GB:
                 return self
             fcntl.flock(self.f, fcntl.LOCK_UN)
+            if not said:                     # 2026-12-19: a silent wait behind two corpus runs looked like a hang
+                said = True
+                print(f"[{self.what}: waiting for a slot, up to {self.wait:.0f} s — {n} rhost processes (cap {LOCAL_MAX_PROCS}), {gb:.1f} GB available "
+                      f"(floor {LOCAL_MEM_FLOOR_GB:g})]", file=sys.stderr, flush=True)
             if time.time() - t0 >= self.wait:
                 self.f.close()
                 raise SystemExit(f"{self.what}: not admitted — {n} rhost processes on this box (cap {LOCAL_MAX_PROCS}), {gb:.1f} GB "
