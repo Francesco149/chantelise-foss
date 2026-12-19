@@ -596,3 +596,6 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
 - Batches 49 .. 51, the field frame's drawing (`src/fielddraw.c`, `src/fieldpass.c`, `src/actordraw.c`; 19 fns): shadow, 0 divergences, compares: `field_draw` 32, `map_draw` 451, `map_draw_clear` 451, `light_set` 513,
   `map_material` 2509, `mesh_draw` 425, `sort_pairs` 132, `flat_actors_draw` 451, `sheet_draw` 658, `party_draw` 32, `objects_draw` 777, `actor_model_draw` 34, `in_sight` 3224;
   replaced corpus 34/34 PASS. Unverified: the debug view of the collision triangles (`0x9e6f6cc`), the only caller of `map_parts`.
+- Batches 52 .. 56, the rest of the field's passes and model posing (21 fns): shadow, 0 divergences, compares: `water_draw` 840, `sun_draw` 995, `flare_draw` 995, `on_screen` 1008, `shadows_draw` 1011, `actors_draw` 97,
+  `drops_draw` 97, `bound_texture` 382, `model_pose` 149, `model_place` 149, `model_show` 149, `parts_show` 614, `frame_matrices` 480; replaced corpus 34/34 PASS. `view_scale` was not compared on its own.
+  `actors_draw`: retail leaves the white material's alphas and power unset (stack); the port passes 0, and nothing compares the device's copy. Open: whether a real device shows a difference.
