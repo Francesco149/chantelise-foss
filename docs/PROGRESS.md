@@ -609,3 +609,5 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
 - Batches 63 .. 65, her step, the spells and their shots (5 fns): shadow, 0 divergences, compares: `her_walk` 840, `footing` 409, `spell_cast` 10, `shot_spawn` 640 (every call in three legs; not broken down by kind);
   replaced corpus 34/34 PASS. `lasting_start` (the four spells that stay with her) is called by no leg tried: unverified.
   Retail slip kept in `her_walk`: the second ledge check takes the angle of (x, x) instead of (x, z).
+- Batches 66 .. 68, the first map's lessons, the plains, the first ruin's rooms (5 fns): shadow, 0 divergences, compares: `meadow_tick` 668, `meadow_stock` 806, `plains_tick` 825, `ruin_hall_tick` 406, `ruin_gate_tick` 331; replaced corpus 34/34 PASS.
+  A first draft had one condition inverted (when the ending starts); 420 thinned compares missed it and the replaced leg split at frame 3600. For a script that acts once, the replaced run is the test; `"--extra=--hook-after N"` then aims the shadow at the spot.
