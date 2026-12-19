@@ -36,3 +36,5 @@ void ai_4290d0(uint8_t *e);                        /* FUN_004290d0: kind 56: a p
 void ai_4295a0(uint8_t *e);                        /* FUN_004295a0: kind 4: the golem */
 double turn_towards(float a, float want, float step);   /* FUN_0046c890: a, one step towards want the short way, in -pi .. pi (st0) */
 void golem_brood(void);                            /* FUN_00429d00: kind-11 hoppers until 8 actors live */
+void ai_424c00(uint8_t *e);                        /* FUN_00424c00: kind 34: the crab */
+void ai_41d2e0(uint8_t *e);                        /* FUN_0041d2e0: kinds 46 83 84: three flying bosses (leads) */

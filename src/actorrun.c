@@ -257,25 +257,30 @@ void clips_fade(uint8_t *p, int32_t a, int32_t b, int32_t c, int32_t d)
     F(e + 0x28) = next == 0 ? 1.0f : 0.0f;
 }
 
+/* one spark on a ring that faces the camera; by kind: 111, 95, else 92 (inlined in each AI) */
+void actor_sparks(uint32_t site, uint32_t e, int32_t cold, int32_t dark)
+{
+    const uint32_t row = ROW(KIND(e));
+    const int32_t kind = KIND(e);
+    long double r = (long double)rand01() * 3.1415927f;
+    float c = (float)(x87_fcos(r) * F(row + 0x24)), a = (float)(1.5707964f - L(0x9e6dd7cu)), b = (float)(3.1415927f - L(0x9e6dd7cu));
+    long double sb = x87_fsin(b), cb = x87_fcos(b);
+    float x = (float)(x87_fsin(a) * c + (sb + sb) + F(X(e)));
+    float y = (float)(x87_fsin(r) * F(row + 0x24) * 0.75f + L(row + 0x24) * 2.8f + F(X(e) + 4));
+    float z = (float)(x87_fcos(a) * c + (cb + cb) + F(X(e) + 8));
+    if (kind == cold) effect(site, bits(x), bits(y), bits(z), 111, bits(L(row + 0x24) * 0.125f));
+    else if (kind == dark) effect(site, bits(x), bits((long double)y - L(row + 0x24) * 0.8f), bits(z), 95, bits(L(row + 0x24) * 0.25f));
+    else effect(site, bits(x), bits(y), bits(z), 92, bits(L(row + 0x24) * 0.125f));
+}
+
 /* FUN_00422b00 */
 void ai_422b00(uint8_t *p)
 {
-    const uint32_t e = (uint32_t)(uintptr_t)p, row = ROW(KIND(e));
+    const uint32_t e = (uint32_t)(uintptr_t)p;
     long double dx = L(0x9c48d90u) - F(X(e)), dz = L(0x9c48d98u) - F(X(e) + 8), q = dx * dx + dz * dz;
     float far = q > 0.0f || q < 0.0f ? (float)x87_fsqrt(q) : 0.01f;
     W(e + 0xabc) = 1;
-    if (*(uint8_t *)(uintptr_t)(e + 0x394) & 1) {
-        const int32_t kind = KIND(e);
-        long double r = (long double)rand01() * 3.1415927f;
-        float c = (float)(x87_fcos(r) * F(row + 0x24)), a = (float)(1.5707964f - L(0x9e6dd7cu)), b = (float)(3.1415927f - L(0x9e6dd7cu));
-        long double sb = x87_fsin(b), cb = x87_fcos(b);
-        float x = (float)(x87_fsin(a) * c + (sb + sb) + F(X(e)));
-        float y = (float)(x87_fsin(r) * F(row + 0x24) * 0.75f + L(row + 0x24) * 2.8f + F(X(e) + 4));
-        float z = (float)(x87_fcos(a) * c + (cb + cb) + F(X(e) + 8));
-        if (kind == 42) effect(0x422c8b, bits(x), bits(y), bits(z), 111, bits(L(row + 0x24) * 0.125f));
-        else if (kind == 43) effect(0x422c8b, bits(x), bits((long double)y - L(row + 0x24) * 0.8f), bits(z), 95, bits(L(row + 0x24) * 0.25f));
-        else effect(0x422c8b, bits(x), bits(y), bits(z), 92, bits(L(row + 0x24) * 0.125f));
-    }
+    if (*(uint8_t *)(uintptr_t)(e + 0x394) & 1) actor_sparks(0x422c8b, e, 42, 43);
     W(e + 0x9c8) = 1; W(e + 0x9c0) = 1;
     if (W(e + 0xa18) != 0) return;
     W(e + 0xad0) = 1;

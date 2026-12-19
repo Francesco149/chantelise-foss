@@ -1,6 +1,7 @@
 /* ai.c — src/ai.h */
 #include "ai.h"
 #include "actor.h"
+#include "actorrun.h"
 #include "ground.h"
 #include "crt.h"
 #include "rng.h"
@@ -1358,4 +1359,347 @@ void ai_4295a0(uint8_t *e)
     char *b = g_gate.buf(0x4295a0u);
     gc3(0x429cc3, 0x4c238fu, A(b), S_ALGO, (uint32_t)I(0xa18));
     gc3(0x429cd1, 0x457d20u, 30, 10, A(b));
+}
+
+/* ---- batch 23: the flying bosses' and the crab's ---- */
+#define S_KANI 0x4dfe70u                             /* "KANI:%4d " */
+RETAIL_STATIC(0x4df8e4, const uint32_t, s_holes, [4][2]);   /* the crab's four holes: x, z (float bits) */
+RETAIL_STATIC(0x9dbe6bc, int32_t, s_hole_used, [4]);
+RETAIL_STATIC(0x5dfcc8, int32_t, s_crab_out, );      /* ticks risen above the ground */
+static int nil(long double v) { return !(v > 0.0f || v < 0.0f); }
+
+/* shoots from one of its joints (+0x6c4, 12 bytes each) */
+static void shoot_at(uint32_t site, uint8_t *e, int joint, uint32_t pattern)
+{
+    int32_t was[3];
+    for (int i = 0; i != 3; i++) { was[i] = I(0x3ec + 4 * i); I(0x3ec + 4 * i) = I(0x6c4 + 12 * joint + 4 * i); }
+    shoot(site, e, pattern);
+    for (int i = 0; i != 3; i++) I(0x3ec + 4 * i) = was[i];
+}
+static void yaw_wrap(uint8_t *e)                     /* the loops compare the unrounded sum */
+{
+    long double v = E(0x41c);
+    while (!(v >= -3.1415927f)) { v = (long double)E(0x41c) + 6.2831855f; E(0x41c) = (float)v; }
+    v = E(0x41c);
+    while (v > 3.1415927f) { v = (long double)E(0x41c) - 6.2831855f; E(0x41c) = (float)v; }
+}
+static long double wrapped(long double w)
+{
+    while (!(w >= -3.1415927f)) w += 6.2831855f;
+    while (w > 3.1415927f) w -= 6.2831855f;
+    return w;
+}
+static void crab_hole(uint32_t site, uint8_t *e, uint32_t kind, uint32_t size)
+{
+    const uint32_t *h = s_holes[I(0xa28)], a[7] = { 0, h[0], 0xc0000000u, h[1], kind, size, 1 };
+    gcn(site, FX, 7, a);
+}
+
+/* FUN_00424c00: kind 34 */
+void ai_424c00(uint8_t *e)
+{
+    long double dx = (long double)s_pl_pos[0] - E(0x3ec), dz = (long double)s_pl_pos[2] - E(0x3f4), d2 = dz * dz + dx * dx;
+    float dist = 0.01f;
+    if (nil(d2)) dz = 0.01f; else dist = (float)x87_fsqrt(d2);
+    long double w = x87_fpatan(dx, dz);
+    I(0x9bc) = 0;
+    yaw_wrap(e);
+    w = wrapped(w);
+    float want = (float)w;
+    long double dl = w - E(0x41c);
+    float off = (float)dl;                           /* how far she is off its front */
+    if (!(dl >= -3.1415927f)) off = (float)((long double)off + 6.2831855f);
+    if (off > 3.1415927f) off = (float)((long double)off - 6.2831855f);
+    for (dl = off; !(dl >= -3.1415927f);) { dl = (long double)off + 6.2831855f; off = (float)dl; }
+    for (dl = off; dl > 3.1415927f;) { dl = (long double)off - 6.2831855f; off = (float)dl; }
+    const int front = off > -0.94247788f && !(off >= 0.94247788f), near = !(dist >= 15.0f) && front;
+    int32_t t;
+
+    if (I(0xa18) == 10) {                            /* its entrance */
+        model_clip(e, s_stage_t >= 400 ? 12 : 0);
+        I(0xa1c)++;
+        if (s_stage_t >= 500) rest(e);
+        return;
+    }
+    if (I(0x438) > 0) I(0x438)--;
+    E(0x3f8) = (float)((long double)E(0x3f8) * 0.9f);
+    I(0x9c8) = 0; I(0xa5c) = 0; I(0x9c4) = 0;
+    E(0x400) = (float)((long double)E(0x400) * 0.9f);
+    if (!(E(0x3f0) >= -10.0f)) {                     /* fell off: up again from a hole 20 away at least */
+        const int32_t st = I(0xa18);
+        E(0x3f0) = -10.0f;
+        if (st != 6) {
+            I(0xa18) = 6; I(0xa1c) = 0; I(0xa20) = 0; I(0xa24) = 0;
+            for (int i = 0; i != 4; i++) {
+                float hx, hz;
+                __builtin_memcpy(&hx, &s_holes[i][0], 4); __builtin_memcpy(&hz, &s_holes[i][1], 4);
+                long double x = (long double)hx - E(0x3ec), z = (long double)hz - E(0x3f4);
+                if (!(nil(x) && nil(z)) && x87_fsqrt(z * z + x * x) >= 20.0f) continue;
+                I(0xa28) = i;
+                I(0x3ec) = (int32_t)s_holes[i][0]; I(0x3f4) = (int32_t)s_holes[i][1];
+                s_hole_used[i] = 1;
+            }
+        }
+    }
+    int go = 0;
+    switch (I(0xa18)) {
+    case 0: {                                        /* walks: ahead, or sideways towards her */
+        if (++I(0xa1c) == 1) {
+            I(0xa24) = (int32_t)((uint32_t)crt_rand() % 3u);
+            if (crt_rand() & 1) I(0xa24) = 0;
+            I(0xa24) = 0;                            /* the draws are lost (retail) */
+            if (off > 0.15707964f) I(0xa24) = 2;
+            if (!(off >= -0.15707964f)) I(0xa24) = 1;
+        }
+        t = I(0xa1c);
+        if (t == 60 && near) go = 2;
+        if (t >= 120) go = 1;
+        else if (I(0xa24) >= 0 && I(0xa24) <= 2) {
+            const int32_t way = I(0xa24);
+            model_clip(e, way + 1);
+            long double a = E(0x41c);
+            if (way == 1) a -= 1.5707964f; else if (way == 2) a += 1.5707964f;
+            E(0x3f8) = (float)(x87_fsin(a) * 0.02f + E(0x3f8));
+            E(0x400) = (float)(x87_fcos(a) * 0.02f + E(0x400));
+        }
+        break;
+    }
+    case 9: go = 1; break;
+    case 1: case 2:                                  /* one claw */
+        model_clip(e, I(0xa18) == 1 ? 4 : 5);
+        if (++I(0xa1c) == 20) sound(0x4256f9, 535);
+        t = I(0xa1c);
+        if (t >= 25 && t < 40) shoot_at(0x42577f, e, I(0xa18) == 2 ? 7 : 6, 17);
+        if (I(0xa1c) != 110) break;
+        I(0xa1c) = 0;
+        I(0xa18) = (crt_rand() & 1) && near ? (I(0xa18) == 1 ? 2 : 1) : 0;
+        break;
+    case 3:                                          /* both claws, turning to her */
+        model_clip(e, 6);
+        if (++I(0xa1c) == 35) {
+            sound(0x425133, 373);
+            yaw_wrap(e);
+            long double d = wrapped(want) - E(0x41c);
+            I(0xa6c) = I(0x41c);
+            E(0xa70) = (float)d;
+            if (!(d >= -3.1415927f)) E(0xa70) = (float)(d + 6.2831855f);
+            if (E(0xa70) > 3.1415927f) E(0xa70) = (float)((long double)E(0xa70) - 6.2831855f);
+        }
+        if (I(0xa1c) == 75) { gc4(0x425251, SHAKE, 10, 4, 4, 0x3f800000u); sound(0x42525b, 365); }
+        t = I(0xa1c);
+        if (t >= 35 && t < 65) E(0x41c) = (float)(x87_fsin((long double)(t - 35) * 0.05235988f) * E(0xa70) + E(0xa6c));
+        if (t >= 75 && t < 80) for (int i = 0; i != 2; i++) shoot_at(0x4252ea, e, 6 + i, 17);
+        if (I(0xa1c) == 95) rest(e);
+        break;
+    case 4: case 5:                                  /* bubbles in a fan; a jet from its mouth (leads) */
+        model_clip(e, 12);
+        I(0xa1c)++;
+        for (int32_t k = 0; k != 80; k++) {
+            if (I(0xa1c) != k + 20) continue;
+            if (I(0xa18) == 5) { shoot_at(0x4253a5, e, 5, 37); if (k == 0) sound(0x4253d4, 545); continue; }
+            const int32_t yaw = I(0x41c);
+            E(0x41c) = (float)(((long double)rand01() - 0.5f) * 0.31415927f + E(0x41c));
+            if (k > 30) { shoot(0x42540f, e, 36); if ((k & 3) == 0) sound(0x425421, 330); }
+            I(0x41c) = yaw;
+        }
+        if (I(0xa1c) == (I(0xa18) == 5 ? 200 : 160)) rest(e);
+        break;
+    case 6: {                                        /* out of the hole */
+        const int32_t step = I(0xa20);
+        I(0xab8) = 1; I(0x9c4) = 1;
+        t = ++I(0xa1c);
+        if (step == 1) {
+            I(0xab8) = 0;
+            if (++I(0xa24) >= 60) model_clip(e, 9);
+            if (I(0xa1c) == 180) { I(0xa1c) = 0; I(0xa20) = 2; }
+            break;
+        }
+        if (step != 0) {
+            model_clip(e, 11);
+            if (I(0xa1c) == 120) { I(0xab8) = 0; rest(e); }
+            break;
+        }
+        if (t >= 30 && t < 140) crab_hole(0x4254d0, e, 78, 0x3f800000u);
+        if (I(0xa1c) == 30) {
+            crab_hole(0x425506, e, 85, 0x40000000u);
+            sound(0x425510, 545);
+            gc4(0x425520, SHAKE, 30, 4, 4, 0x3f800000u);
+            I(0x3f8) = 0; E(0x3fc) = 2.51f; I(0x400) = 0;
+            s_crab_out = 0;
+        }
+        if (I(0xa1c) > 30 && E(0x3f0) > -1.29f) { s_crab_out++; model_clip(e, 8); }
+        if (I(0xa1c) < 30) model_clip(e, 9);
+        t = I(0xa1c);
+        if (t < 30) break;
+        long double x = E(0x3ec), z = E(0x3f4);      /* towards the middle */
+        if (!(nil(x) && nil(z))) {
+            long double r = x87_fsqrt(z * z + x * x);
+            E(0x3f8) = (float)(x * -0.3f / r);
+            E(0x400) = (float)(z * -0.3f / r);
+        }
+        if (t < 40 || E(0x3f0) > -1.29f) break;
+        I(0xa20) = 1; I(0xa1c) = 0; I(0xa24) = 0;
+        gc4(0x425636, SHAKE, 30, 4, 4, 0x3f800000u);
+        sound(0x425640, 365);
+        break;
+    }
+    default: break;
+    }
+    if (go != 0) {                                   /* the next attack */
+        I(0xa1c) = 0;
+        if (near || go == 2) I(0xa18) = crt_rand() & 1 ? 1 : 2;
+        else if ((crt_rand() & 1) && (off > 0.94247788f || !(off >= -0.94247788f))) I(0xa18) = 3;
+        else I(0xa18) = (crt_rand() & 1) && front ? 4 : 5;
+    }
+    const int32_t s = I(0x2c);
+    if (I(0x30 + 4 * s) == 1 && (I(0x50 + 4 * s) == 0x425c0000 || I(0x50 + 4 * s) == 0x42e60000)) sound(0x4258b7, 552);   /* its steps */
+    char *b = g_gate.buf(0x424c00u);
+    gc3(0x4258d0, 0x4c238fu, A(b), S_KANI, (uint32_t)s_crab_out);
+    gc3(0x4258de, 0x457d20u, 30, 11, A(b));
+}
+
+/* FUN_0041d2e0: kinds 46 83 84 */
+static float turn(void) { return (float)((long double)rand01() * 6.2831855f); }
+static void ring_shot(uint32_t site, uint8_t *e, const float *cx, const float *cz, int wide)
+{
+    const int32_t x = I(0x3ec), y = I(0x3f0), z = I(0x3f4);
+    float a = turn();
+    long double r = (long double)rand01() * 8.0f;
+    if (wide) r += 4.0f;
+    I(0x3f0) = I(0x3dc);
+    E(0x3ec) = (float)(x87_fsin(a) * r + *cx);
+    E(0x3f4) = (float)(x87_fcos(a) * r + *cz);
+    shoot(site, e, 70);
+    I(0x3ec) = x; I(0x3f0) = y; I(0x3f4) = z;
+}
+static void slam_dust(uint32_t site, uint8_t *e, uint32_t kind) { effect(site, E(0x3ec), E(0x3f0), E(0x3f4), kind, (long double)s_kind_f[25 * KIND + 9] * 0.425f); }
+static void here_n(uint32_t site, uint8_t *e, float dy, uint32_t kind, float size, uint32_t n) { effect_n(site, E(0x3ec), (long double)E(0x3f0) - dy, E(0x3f4), kind, size, n); }
+static void till(uint8_t *e, int32_t t) { if (I(0xa1c) == t) rest(e); }
+void ai_41d2e0(uint8_t *e)
+{
+    long double dx = (long double)s_pl_pos[0] - E(0x3ec), dz = (long double)s_pl_pos[2] - E(0x3f4);
+    if (nil(dz * dz + dx * dx)) dz = 0.01f;
+    const float want = (float)x87_fpatan(dx, dz);
+    const int32_t kind = KIND;
+    int32_t t;
+    I(0x9c8) = 1;
+    if (e[0x394] & 1) actor_sparks(0x41d465, A(e), 83, 84);
+    switch (I(0xa18)) {
+    case 10: {                                       /* swoops in */
+        t = ++I(0xa1c);
+        long double a = (long double)t * 0.03f;
+        if (a > 1.5707964f) a = 1.5707964f;
+        E(0x3f0) = (float)((1.0f - x87_fsin(a)) * 20.0f + 2.5f);
+        E(0x3f4) = (float)(x87_fcos(a) * 10.0f);
+        if (t == 180) rest(e);
+        break;
+    }
+    case 1:                                          /* by kind: two from rings, ten from its wings, one */
+        clip(e, 6);
+        I(0xa1c)++;
+        if (kind == 84) {
+            for (t = 20; t != 80; t += 30) if (I(0xa1c) == t) ring_shot(0x41d59e, e, &s_pl_pos[0], &s_pl_pos[2], 0);
+            till(e, 90);
+        } else if (kind == 83) {
+            for (int32_t i = 0; i != 10; i++) {
+                if (I(0xa1c) != 30 + 2 * i) continue;
+                if (i % 2 == 0) sound(0x41d60d, 663);
+                const int32_t x = I(0x3ec), y = I(0x3f0), z = I(0x3f4);
+                float a = turn();
+                long double r = rand01(), s = x87_fsin(a);
+                r = r + r + 4.0f;
+                E(0x3ec) = (float)(x87_fcos(E(0x41c)) * s * r + E(0x3ec));
+                E(0x3f4) = (float)(x87_fsin(E(0x41c)) * s * r + E(0x3f4));
+                E(0x3f0) = (float)(x87_fcos(a) * r * 0.8f + E(0x414) + 4.8f);
+                shoot(0x41d6ae, e, 71);
+                I(0x3ec) = x; I(0x3f0) = y; I(0x3f4) = z;
+            }
+            till(e, 60);
+        } else {
+            if (I(0xa1c) == 43) shoot(0x41d72a, e, 40);
+            till(e, 60);
+        }
+        break;
+    case 2:
+        if (kind == 83) {                            /* a storm of 100 */
+            I(0xa1c)++;
+            for (int32_t i = 0; i != 100; i++) {
+                if (I(0xa1c) != i / 4 + 30) continue;
+                if (i % 16 == 0) sound(0x41d78e, 663);
+                const int32_t x = I(0x3ec), y = I(0x3f0), z = I(0x3f4);
+                const float yaw = E(0x41c);
+                float a = turn();
+                long double r = rand01(), s = x87_fsin(a);
+                r += r;
+                E(0x3ec) = (float)(E(0x3ec) - x87_fcos(yaw) * s * r * 4.0f);
+                E(0x3f4) = (float)(x87_fsin(yaw) * s * r * 4.0f + E(0x3f4));
+                E(0x3f0) = (float)(x87_fcos(a) * r * 4.0f + E(0x3f0) + 6.0f);
+                E(0x41c) = (float)(x87_fsin(-(long double)a) * 0.62831855f + yaw);
+                shoot(0x41d856, e, 71);
+                E(0x41c) = yaw;
+                I(0x3ec) = x; I(0x3f0) = y; I(0x3f4) = z;
+            }
+            E(0x41c) = (float)turn_towards(E(0x41c), want, 0.15707964f);
+            till(e, 150);
+            break;
+        }
+        if (kind == 84) {                            /* a stamp; eight from a ring about its home */
+            t = ++I(0xa1c);
+            if (t == 8) E(0x3fc) = 1.5f;
+            else if (t > 30 && t < 60) slam_dust(0x41d918, e, 95);
+            if (I(0xa1c) == 63) { gc4(0x41d934, SHAKE, 30, 4, 4, 0x3f800000u); sound(0x41d93e, 365); gc1(0x41d945, FREEZE, 32); }
+            if (I(0xa1c) == 1) for (int i = 0; i != 8; i++) ring_shot(0x41d9d6, e, &E(0x410), &E(0x418), 1);
+            till(e, 80);
+            break;
+        }
+        clip(e, 6);
+        t = ++I(0xa1c);
+        if (t == 1) E(0x3fc) = 1.5f;
+        else if (t > 30 && t < 60) slam_dust(0x41da7b, e, 92);
+        if (I(0xa1c) == 55) {
+            shoot(0x41da94, e, 17);
+            gc4(0x41daa4, SHAKE, 30, 4, 4, 0x3f800000u); sound(0x41daae, 365); gc1(0x41dab5, FREEZE, 32);
+            here_n(0x41dad8, e, 0.0f, 15, 1.0f, 1);
+            here_n(0x41daff, e, 0.0f, 54, 0.8f, 64);
+            here_n(0x41db22, e, 0.0f, 42, 0.4f, 1);
+            here_n(0x41db51, e, 2.0f, 75, 1.0f, 1);
+        }
+        till(e, 80);
+        break;
+    case 0: {                                        /* three times three shots, then state 2 */
+        const int32_t round = I(0xa28);
+        t = ++I(0xa1c);
+        if (round == 3) {
+            if (t == 180) { I(0xa24) = 0; I(0xa28) = 0; I(0xa1c) = 0; I(0xa18) = 2; I(0x3f8) = 0; I(0x400) = 0; }
+        } else if (t == (I(0xa24) == 3 ? 160 : 20)) {
+            if (++I(0xa24) == 3) I(0xa28) = round + 1;
+            else if (I(0xa24) == 4) I(0xa24) = 0;
+            I(0xa1c) = 0; I(0xa18) = 1;
+        }
+        clip(e, 0);
+        break;
+    }
+    default: break;
+    }
+    if (I(0xa18) == 10) return;
+    if (I(0xa18) == 2) { I(0x9c8) = 0; return; }
+    /* a figure of eight about its home, across the camera's view */
+    const int32_t at = I(0xa20) % 400;
+    I(0xa20)++;
+    long double a = ((long double)(I(0xa14) & 7) * 50.0f + (long double)(2 * at)) * 0.015707964f;
+    long double up = x87_fsin(a * 3.0f);
+    float h = (float)(up + up + 1.5f);
+    long double r = x87_fsin(a) * 8.0f, b = 1.5707964f - (long double)s_cam_yaw;
+    float bf = (float)b;
+    I(0xa60) = I(0x410); I(0xa68) = I(0x418);
+    float gx = (float)(x87_fsin(b) * r + E(0x410) - E(0x3ec)), gz = (float)(x87_fcos(bf) * r + E(0x418) - E(0x3f4));
+    long double d2 = (long double)gz * gz + (long double)gx * gx;
+    if (d2 > 0.0f) {
+        float d = (float)x87_fsqrt(d2);
+        turn_to_player(e, 0.1f);
+        glide(e, gx, gz, 0.005f, d);
+    }
+    I(0x9bc) = 1;
+    long double top = (long double)h + E(0x3dc);
+    hover(e, top, top + 1.0f);
 }
