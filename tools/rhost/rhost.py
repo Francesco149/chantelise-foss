@@ -883,7 +883,7 @@ VERIFY_HOOKS = {"rand": 1, "rand01": 1, "step": 600, "pace_acc": 1, "pace_mark":
                 "evt_cmds": 1, "str_prefix": 5000, "drop_push": 1, "coin_kind": 3, "bits_spawn": 10, "kill_401540": 1, "kill_4011a0": 1, "scene_freeze": 1, "ground_at": 20,   # mesh_select: hot (36M calls in 3 scenarios), its one output is compared by ground_at
                 "model_clip": 60, "turn_to_player": 60, "ai_hopper": 120, "ai_41c5f0": 120, "ai_426f60": 120, "ai_427130": 120, "ai_427190": 120,
                 "wall_ray": 100, "wall_ray_tiled": 20, "ai_41c470": 120, "ai_41cc80": 120, "ai_41e840": 120, "ai_41ec20": 120, "ai_41f650": 120, "ai_425da0": 120, "ai_425fb0": 120, "ai_426450": 120, "ai_426a50": 120, "ai_427600": 120,
-                "equip_box_draw": 60, "map_teller_tick": 5, "item_page_draw": 20, "equip_page_draw": 20, "magic_page_draw": 20, "options_page_draw": 20, "fish_page_draw": 20, "pause_menu_draw": 20, "glyph_get": 60, "dbg_draw": 60, "menu_page_1": 5,
+                "map_list_draw": 20, "equip_box_draw": 60, "map_teller_tick": 5, "item_page_draw": 20, "equip_page_draw": 20, "magic_page_draw": 20, "options_page_draw": 20, "fish_page_draw": 20, "pause_menu_draw": 20, "glyph_get": 60, "dbg_draw": 60, "menu_page_1": 5,
                 "window_frame": 60, "exchange_draw": 60, "map_teller_draw": 60,
                 "fade_over_draw": 60, "counter_draw": 600, "worldmap_draw": 60, "menu_page_2": 20, "menu_page_3": 20,
                 "text_draw": 60, "text_shown": 20,
@@ -924,7 +924,7 @@ HYBRID_HOOKS = ["rand", "rand01", "step", "pacer", "pace_acc", "pace_mark", "loa
                 "evt_cmds", "evt_parse", "str_prefix", "drop_push", "coin_kind", "bits_spawn", "kill_401540", "kill_4011a0", "scene_freeze", "model_render_state", "model_projection", "ground_at", "mesh_select",
                 "model_clip", "turn_to_player", "ai_hopper", "ai_41c5f0", "ai_426f60", "ai_427130", "ai_427190",
                 "wall_ray", "wall_ray_tiled", "ai_41c470", "ai_41cc80", "ai_41e840", "ai_41ec20", "ai_41f650", "ai_425da0", "ai_425fb0", "ai_426450", "ai_426a50", "ai_427600",
-                "equip_box_draw", "map_teller_tick", "item_page_draw", "equip_page_draw", "magic_page_draw", "options_page_draw", "fish_page_draw", "pause_menu_draw", "glyph_get", "glyph_tga", "dbg_draw", "menu_page_1",
+                "map_list_draw", "equip_box_draw", "map_teller_tick", "item_page_draw", "equip_page_draw", "magic_page_draw", "options_page_draw", "fish_page_draw", "pause_menu_draw", "glyph_get", "glyph_tga", "dbg_draw", "menu_page_1",
                 "window_frame", "exchange_draw", "map_teller_draw",
                 "fade_over_draw", "counter_draw", "worldmap_draw", "menu_page_2", "menu_page_3", "screen_release",
                 "text_draw", "text_shown",
