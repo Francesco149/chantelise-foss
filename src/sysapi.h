@@ -18,6 +18,7 @@ typedef struct sysapi {
     uint32_t (*CreateFontA)(int32_t height, int32_t weight, uint32_t charset, uint32_t quality, uint32_t pitch, const char *face);
     uint32_t (*SelectObject)(uint32_t dc, uint32_t obj);
     uint32_t (*DeleteObject)(uint32_t obj);
+    int (*PostMessageA)(uint32_t hwnd, uint32_t msg, uint32_t w, uint32_t l);
 } sysapi_t;
 
 extern sysapi_t g_sys;
