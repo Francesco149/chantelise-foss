@@ -60,6 +60,9 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "actorrun.h"
 #include "titlemenu.h"
 #include "framedraw.h"
+#include "fieldhp.h"
+#include "actorspawn.h"
+#include "fieldbits.h"
 #include "effects.h"
 
 typedef struct hframe hframe;
@@ -106,6 +109,9 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_ACTOR_HURT, H_M_PLAYER_HURT, H_M_PLAYER_HEAL, H_M_PLAYER_GROW, H_M_NUMBER_SHOW, H_M_ITEM_ADD, H_M_MAP_ACTORS,
+       H_M_PATHS_TICK, H_M_PATH_START, H_M_LOADER_BUSY, H_M_LOAD_SCENE_2, H_M_LOAD_SCENE_7, H_M_TITLE_DRAW, H_M_PAIR_9E88928_RESET,
+       H_M_PLAYER_OVERLAY, H_M_ITEM_NOTICE, H_M_VALUE_57CDE8, H_M_SCENE_8_DRAW, H_M_CAMERA_SET, H_M_DOWN_NOTICE,
        H_M_TITLE_MENU_TICK, H_M_FRAME_DRAW,
        H_M_AI_423FF0, H_M_AI_423800, H_M_AI_4217E0,
        H_M_AI_421040, H_M_AI_4278C0, H_M_AI_422DB0,
@@ -686,6 +692,15 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 27 */
+    { 0x42a276u, 0x42a210u, 0x88 }, { 0x42a2b4u, 0x42a210u, 0x88 }, { 0x42a309u, 0x42a210u, 0x88 }, { 0x42a342u, 0x42a210u, 0x88 },
+    { 0x42a369u, 0x42a210u, 0x88 }, { 0x42a392u, 0x42a210u, 0x88 }, { 0x42a6afu, 0x42a210u, 0x88 }, { 0x42a6fau, 0x42a210u, 0x88 },
+    { 0x42a712u, 0x42a210u, 0x88 }, { 0x46fa29u, 0x46f950u, 0xc }, { 0x46fa80u, 0x46f950u, 0x14 }, { 0x46faaeu, 0x46f950u, 0x18 },
+    { 0x46fad2u, 0x46f950u, 0x34 }, { 0x46e55bu, 0x46e510u, 0x4 },
+    { 0x429f22u, 0x429e80u, 0x20 }, { 0x42a01bu, 0x429e80u, 0x20 }, { 0x42a15cu, 0x429e80u, 0x20 },
+    { 0x45f9c2u, 0x45f9c0u, 0x0 }, { 0x45fef2u, 0x45fef0u, 0x0 }, { 0x45abf0u, 0x45abf0u, 0x0 }, { 0x478905u, 0x4788e0u, 0xc },
+    { 0x4413d2u, 0x4413c0u, 0x0 }, { 0x441410u, 0x4413c0u, 0x0 }, { 0x441430u, 0x4413c0u, 0x0 }, { 0x4012c8u, 0x401290u, 0x0 },
+    { 0x45abf5u, 0x45abf0u, -4 },
     /* batch 26 */
     { 0x47c674u, 0x47c650u, 0x14 }, { 0x47c686u, 0x47c650u, 0x14 }, { 0x47c68bu, 0x47c650u, 0x14 }, { 0x47c69fu, 0x47c650u, 0x14 },
     { 0x47c712u, 0x47c650u, 0x14 }, { 0x47c781u, 0x47c650u, 0x14 }, { 0x47c7a0u, 0x47c650u, 0x14 }, { 0x47c7a5u, 0x47c650u, 0x14 },
@@ -1109,6 +1124,26 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x42a210u: r = f->eax; actor_hurt((uint8_t *)(uintptr_t)a[0], (int32_t)a[1], (int32_t)a[2], (int32_t)a[3]); break;
+    case 0x46f950u: r = f->eax; player_hurt((int32_t)a[0]); break;
+    case 0x46e510u: r = f->eax; player_heal((int32_t)a[0], (int32_t)a[1]); break;
+    case 0x46e5b0u: r = (uint32_t)player_grow((int32_t)a[0]); break;
+    case 0x446a20u: r = f->eax; number_show(a[0], a[1], a[2], (int32_t)a[3], (int32_t)a[4]); break;
+    case 0x46e700u: r = (uint32_t)item_add((int32_t)a[0]); break;
+    case 0x429e80u: r = f->eax; map_actors(); break;
+    case 0x4249a0u: r = f->eax; paths_tick(); break;
+    case 0x424940u: r = f->eax; path_start(a[0]); break;
+    case 0x45b260u: r = (uint32_t)loader_busy(); break;
+    case 0x45f9c0u: r = (uint32_t)load_scene_2(); break;
+    case 0x45fef0u: r = (uint32_t)load_scene_7(); break;
+    case 0x45abf0u: r = (uint32_t)title_draw(); break;
+    case 0x476d50u: r = f->eax; pair_9e88928_reset(); break;
+    case 0x40adc0u: r = f->eax; player_overlay((int32_t)a[0]); break;
+    case 0x40b080u: r = f->eax; item_notice((int32_t)a[0]); break;
+    case 0x407760u: r = f->eax; value_57cde8(a[0]); break;
+    case 0x4788e0u: r = f->eax; scene_8_draw(); break;
+    case 0x4413c0u: r = f->eax; camera_set(); break;
+    case 0x401290u: r = f->eax; down_notice(); break;
     case 0x47c650u: r = f->eax; title_menu_tick(); break;
     case 0x45a180u: r = f->eax; frame_draw(); break;
     case 0x423ff0u: r = f->eax; ai_423ff0((uint8_t *)(uintptr_t)a[0]); break;
@@ -1562,6 +1597,26 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_ACTOR_HURT] = { "actor_hurt", 0x42a210u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_PLAYER_HURT] = { "player_hurt", 0x46f950u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_PLAYER_HEAL] = { "player_heal", 0x46e510u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_PLAYER_GROW] = { "player_grow", 0x46e5b0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_NUMBER_SHOW] = { "number_show", 0x446a20u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_ITEM_ADD] = { "item_add", 0x46e700u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_MAP_ACTORS] = { "map_actors", 0x429e80u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_PATHS_TICK] = { "paths_tick", 0x4249a0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_PATH_START] = { "path_start", 0x424940u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_LOADER_BUSY] = { "loader_busy", 0x45b260u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_LOAD_SCENE_2] = { "load_scene_2", 0x45f9c0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_LOAD_SCENE_7] = { "load_scene_7", 0x45fef0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_TITLE_DRAW] = { "title_draw", 0x45abf0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_PAIR_9E88928_RESET] = { "pair_9e88928_reset", 0x476d50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_PLAYER_OVERLAY] = { "player_overlay", 0x40adc0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_ITEM_NOTICE] = { "item_notice", 0x40b080u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_VALUE_57CDE8] = { "value_57cde8", 0x407760u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_SCENE_8_DRAW] = { "scene_8_draw", 0x4788e0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_CAMERA_SET] = { "camera_set", 0x4413c0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_DOWN_NOTICE] = { "down_notice", 0x401290u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_TITLE_MENU_TICK] = { "title_menu_tick", 0x47c650u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_FRAME_DRAW] = { "frame_draw", 0x45a180u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_AI_423FF0] = { "ai_423ff0", 0x423ff0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
