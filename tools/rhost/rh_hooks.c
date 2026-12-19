@@ -74,6 +74,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "pausepages.h"
 #include "teller.h"
 #include "maplists.h"
+#include "titledraw.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -122,7 +123,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
-       H_M_MAP_LIST_DRAW, H_M_EQUIP_BOX_DRAW, H_M_MAP_TELLER_TICK, H_M_ITEM_PAGE_DRAW, H_M_EQUIP_PAGE_DRAW, H_M_MAGIC_PAGE_DRAW, H_M_OPTIONS_PAGE_DRAW, H_M_FISH_PAGE_DRAW,
+       H_M_TITLE_SCREEN_DRAW, H_M_MAP_LIST_DRAW, H_M_EQUIP_BOX_DRAW, H_M_MAP_TELLER_TICK, H_M_ITEM_PAGE_DRAW, H_M_EQUIP_PAGE_DRAW, H_M_MAGIC_PAGE_DRAW, H_M_OPTIONS_PAGE_DRAW, H_M_FISH_PAGE_DRAW,
        H_M_PAUSE_MENU_DRAW, H_M_GLYPH_GET, H_M_GLYPH_TGA, H_M_DBG_DRAW, H_M_MENU_PAGE_1,
        H_M_WINDOW_FRAME, H_M_EXCHANGE_DRAW, H_M_MAP_TELLER_DRAW,
        H_M_FADE_OVER_DRAW, H_M_COUNTER_DRAW, H_M_WORLDMAP_DRAW, H_M_MENU_PAGE_2, H_M_MENU_PAGE_3, H_M_SCREEN_RELEASE,
@@ -725,6 +726,16 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 45 */
+    { 0x47d3eau, 0x47d3e0u, 0x150 }, { 0x47d40eu, 0x47d3e0u, 0x150 }, { 0x47d46au, 0x47d3e0u, 0x150 }, { 0x47d472u, 0x47d3e0u, 0x150 },
+    { 0x47d4ffu, 0x47d3e0u, 0x150 }, { 0x47d507u, 0x47d3e0u, 0x150 }, { 0x47d5c8u, 0x47d3e0u, 0x150 }, { 0x47d5d0u, 0x47d3e0u, 0x150 },
+    { 0x47d63cu, 0x47d3e0u, 0x150 }, { 0x47d766u, 0x47d3e0u, 0x150 }, { 0x47d7adu, 0x47d3e0u, 0x150 }, { 0x47d7d5u, 0x47d3e0u, 0x15c },
+    { 0x47d806u, 0x47d3e0u, 0x150 }, { 0x47d81cu, 0x47d3e0u, 0x15c }, { 0x47d84du, 0x47d3e0u, 0x150 }, { 0x47d863u, 0x47d3e0u, 0x15c },
+    { 0x47d89bu, 0x47d3e0u, 0x150 }, { 0x47d8b1u, 0x47d3e0u, 0x15c }, { 0x47d8e6u, 0x47d3e0u, 0x150 }, { 0x47d8fcu, 0x47d3e0u, 0x15c },
+    { 0x47d9a8u, 0x47d3e0u, 0x150 }, { 0x47d9ceu, 0x47d3e0u, 0x150 }, { 0x47da83u, 0x47d3e0u, 0x150 }, { 0x47daa9u, 0x47d3e0u, 0x150 },
+    { 0x47db23u, 0x47d3e0u, 0x150 }, { 0x47dba9u, 0x47d3e0u, 0x150 }, { 0x47dc0bu, 0x47d3e0u, 0x150 }, { 0x47dcf5u, 0x47d3e0u, 0x150 },
+    { 0x47dddeu, 0x47d3e0u, 0x150 }, { 0x47dde6u, 0x47d3e0u, 0x150 }, { 0x47de12u, 0x47d3e0u, 0x150 }, { 0x47de4cu, 0x47d3e0u, 0x150 },
+    { 0x47de68u, 0x47d3e0u, 0x164 }, { 0x47de72u, 0x47d3e0u, 0x150 }, { 0x47de77u, 0x47d3e0u, 0x150 }, { 0x47de7cu, 0x47d3e0u, 0x150 },
     /* batch 44 */
     { 0x477b8cu, 0x477b60u, 0x254 }, { 0x477ce2u, 0x477b60u, 0x254 }, { 0x477ceau, 0x477b60u, 0x254 }, { 0x477db3u, 0x477b60u, 0x254 },
     { 0x477dbbu, 0x477b60u, 0x254 }, { 0x477dc0u, 0x477b60u, 0x254 }, { 0x477eb7u, 0x477b60u, 0x254 }, { 0x477f82u, 0x477b60u, 0x254 },
@@ -1309,6 +1320,7 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x47d3e0u: r = f->eax; title_screen_draw(); break;
     case 0x477b60u: r = f->eax; map_list_draw(); break;
     case 0x4072a0u: r = f->eax; equip_box_draw((int32_t)a[0], (int32_t)a[1], (int32_t)a[2]); break;
     case 0x477800u: r = f->eax; map_teller_tick(); break;
@@ -1924,6 +1936,7 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_TITLE_SCREEN_DRAW] = { "title_screen_draw", 0x47d3e0u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
     [H_M_MAP_LIST_DRAW] = { "map_list_draw", 0x477b60u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
     [H_M_EQUIP_BOX_DRAW] = { "equip_box_draw", 0x4072a0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_MAP_TELLER_TICK] = { "map_teller_tick", 0x477800u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
