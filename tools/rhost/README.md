@@ -150,6 +150,7 @@ feed `corpus --verify` / `--hybrid`.
 | batch 34 | `text_draw` `0x466d00`, `text_shown` `0x4676e0` (`src/text.c`), width in st0: gates use `callf` | `run_gen` / `post_gen`, st0 compared | shadow + replace |
 | batch 35 | `fade_over_draw` `0x459790`, `counter_draw`, `worldmap_draw`, `menu_page_2`, `menu_page_3`, `screen_release` (`src/screens.c`) | `run_gen` / `post_gen` | shadow + replace; `screen_release` replace only |
 | batch 36 .. 38 | `window_frame` `0x46b690`, `exchange_draw` `0x430af0`, `map_teller_draw` `0x430e30` (`src/shops.c`), `menu_page_1` `0x468fd0` (`src/screens.c`), `dbg_draw` `0x457d60` (`src/dbgdraw.c`) | `run_gen` / `post_gen`; the two screens: `post_font` | shadow (`pause-pages`, `map-teller`) + replace; **unverified: `exchange_draw` (needs the Familiar Forest), `dbg_draw` (dead code, quirk 12)** |
+| batch 39 .. 41 | `glyph_get` `0x466ee0`, `glyph_tga` `0x467330` (22 stack arguments: read from the stack) (`src/glyph.c`), `pause_menu_draw` `0x46ba50` (`src/pausedraw.c`), `magic_page_draw` `0x46a9b0`, `options_page_draw` `0x46ac10`, `fish_page_draw` `0x46ae90` (`src/pausepages.c`) | `run_gen` / `post_gen`; the pictures: `post_font` | shadow + replace; `glyph_tga` unverified (only after a failed texture lock) |
 
 Before a corpus gate: `python3 tools/rhost/check_gates.py` (seconds: every `G_SITES` offset against `spdelta`; a site the port calls and the table lacks).
 `corpus -j N` runs N at once (default up to 6); `tools/job stop ID` ends one with its wine runs.

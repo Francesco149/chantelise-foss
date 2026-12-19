@@ -560,3 +560,10 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
 - Shadowing the D3DX font path is unsound (GDI state is not rolled back; replaying the font calls did not cure it): such calls are skipped.
   **`text_at` is therefore never compared by a shadow** (it always makes a font): its evidence is the replaced font scenarios (end state = pure, widths included).
 - Plain gates to `0x466d00` / `0x4676e0` would have left their st0 on the x87 stack (four calls, caught before a run counted): `check_gates.py` refuses them.
+
+## 2026-12-19 (7) — standalone loop, batches 39 .. 41: the glyph cache, the pause menu and its pages
+- Ported (6 retail fns; `tools/rhost/README.md` "batch 39 .. 41").
+- replace: `corpus --check --hybrid` 30/30 PASS (wine headless), one run over the three; the glyph cache also alone (ported callers reach it through a gate, so a
+  full replaced run still runs retail's copy). shadow, 0 divergences, compares so far: `glyph_get` 3232, `glyph_tga` **never compared**, `pause_menu_draw` 563, `magic_page_draw` 180, `options_page_draw` 262, `fish_page_draw` 241.
+- The shadow passes over batches 20 .. 35 lost legs at 16:34 (wine dropped the prefix's `c:` link on a disk event; fixed in `rhost.py`). One thinner pass over all 31
+  scenarios with the 152 hooks of batches 15 .. 41 replaces what was left of them; it is running.

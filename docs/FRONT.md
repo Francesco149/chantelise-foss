@@ -129,7 +129,7 @@ no scenario reaches (`0x426150` `0x4273a0`, `b16/parked/`); not drafted for the 
 (the actors' tick, the boss AIs); hybrid 29/29, shadow 0 divergences, the full pass is running. **Batches 26 .. 29** (2026-12-19 (5)): 50 fns (the title menu,
 the frame's drawing, hits / drops / spawns, the overlays, 22 map start scripts); hybrid 29/29, shadow 0 divergences on the short legs, the full pass is running. **Batches 30 .. 38**
 (2026-12-19 (6)): 68 fns (the last map scripts, the quad batch, text, small screens); hybrid 29/29, the shadow pass over 30 .. 35 is running; **unverified: `exchange_draw`** (needs a
-Familiar Forest leg) and `dbg_draw` (dead code). Batches 39 .. 41 (glyph cache, pause menu and its pages) are in the full gate. Next: the item pages' drawers
+Familiar Forest leg) and `dbg_draw` (dead code). **Batches 39 .. 41** (2026-12-19 (7)): 6 fns (glyph cache, pause menu and its pages); replaced 30/30. Next: the item pages' drawers
 `0x46b230` `0x469da0`, then the big ones
 (`0x471280` player tick, `0x43b020`, `0x40d2e0` particles, `0x4079f0`); a re-survey is due.
 
