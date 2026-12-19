@@ -593,3 +593,6 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
   PASS. Its other branch, the second scenario's crawl (`title-flow.md`), is reached by nothing we have: unverified.
 - Batches 47, 48, the shop (`src/shopdraw.c`, `src/shoptick.c`): new scenario `shop` (a whole visit to Aira's: refused, too dear, sold twice, bought, talked, left). shadow, 0 divergences, compares: `shop_draw` 401, `shop_tick` 402,
   `shop_restock` 3, `shop_say` 11, `item_room` 4; replaced corpus 34/34 PASS. The field's shop (kinds 1, 2: goods sold there, things made of them) is reached by no scenario: unverified.
+- Batches 49 .. 51, the field frame's drawing (`src/fielddraw.c`, `src/fieldpass.c`, `src/actordraw.c`; 19 fns): shadow, 0 divergences, compares: `field_draw` 32, `map_draw` 451, `map_draw_clear` 451, `light_set` 513,
+  `map_material` 2509, `mesh_draw` 425, `sort_pairs` 132, `flat_actors_draw` 451, `sheet_draw` 658, `party_draw` 32, `objects_draw` 777, `actor_model_draw` 34, `in_sight` 3224;
+  replaced corpus 34/34 PASS. Unverified: the debug view of the collision triangles (`0x9e6f6cc`), the only caller of `map_parts`.
