@@ -710,7 +710,7 @@ def parse_samples(text):
 
 def wine_env():
     """live sessions run without an X display, in the headless prefix (rhost.py wine_prefix: why it is separate)"""
-    return {k: v for k, v in dict(os.environ, WINEPREFIX=RH.wine_prefix(True), WINEDEBUG="-all").items()
+    return {k: v for k, v in dict(os.environ, WINEPREFIX=RH.wine_prefix(True), WINEDEBUG="-all", **RH.NO_DISK_EVENTS).items()
             if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
 
 
