@@ -179,6 +179,7 @@ feed `corpus --verify` / `--hybrid`.
 | batch 94 | `map_tick_9` `0x44ad80`, `foes_kept` `0x44ae80`, `map_tick_32` `0x44b150`, `map_tick_42` `0x44c000`, `map_tick_43` `0x44c750`, `keeper_tick` `0x44d540`, `lord_gone` `0x44d7d0`, `map_tick_48` `0x44d990`, `wraiths_kept` `0x451fc0`, `dungeon_choice` `0x476d60`, `dungeon_menu_reset` `0x476d70`, `list_menu_reset` `0x4308a0`, `keeper_stock` `0x479500` (`src/lastmaps.c`; the ticks `.jsite`) | `run_gen` / `post_gen` | `--probe`; callees that start threads, free textures or change the map stubbed on both sides |
 | batch 95 | `ai_41faa0` `0x41faa0`, `lord_struck` `0x41fa20`, `stone_taken` `0x4015f0`, `found_note` `0x429e10`, `found_is` `0x429e40`, `kind_38_over` `0x446ba0` (`src/ailord.c`) | `run_gen` / `post_gen` | `--probe` |
 
+After one: `python3 tools/rhost/streams.py PURE_RUN PORT_RUN` (the drawing: every device call, retail against port; state hashes do not see it).
 Before a corpus gate: `python3 tools/rhost/check_gates.py` (seconds: every `G_SITES` offset against `spdelta`; a site the port calls and the table lacks).
 `corpus -j N` runs N at once (default up to 6); `tools/job stop ID` ends one with its wine runs.
 
