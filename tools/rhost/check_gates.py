@@ -16,7 +16,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 BY_HAND = {0x45e3d1: 0x220, 0x45e406: 0x214, 0x45e499: 0x214,
            0x45f35f: 0x164, 0x45f47c: 0x144,
            0x43ae2c: 0x10, 0x43ae51: 0x10, 0x43ae7c: 0x10, 0x43aeb1: 0x10,
-           0x4610f6: 0x208}   # 0x45efa0: two wsprintfA (0x1c bytes) still pushed; after COM calls spdelta cannot size
+           0x4610f6: 0x208,
+           0x4c35cd: 0x108, 0x4c361c: 0x108, 0x4c362e: 0x108, 0x4c36ef: 0x10}   # qsort: the comparator, through a pointer, is cdecl (spdelta --pops SITE=0);   # 0x45efa0: two wsprintfA (0x1c bytes) still pushed; after COM calls spdelta cannot size
 # callees that return in st0: through a plain gate the value stays on the x87 stack (2026-12-19: four text calls, caught before a commit)
 IN_ST0 = {0x466d00, 0x4676e0, 0x46c890, 0x41b7e0, 0x45d550}
 HELPERS = {"shoot": 3, "sound": 1, "effect": 7, "effect_n": 7}   # ai.c's: (site, ..) with a fixed argument count
