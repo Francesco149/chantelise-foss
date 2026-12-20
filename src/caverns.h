@@ -10,3 +10,6 @@ void crates_tick(void);                   /* FUN_00454980: map kind 35: every cr
 void worm_hall_tick(void);                /* FUN_0044f600: map kind 12: things (kind 40) that come up near her every three seconds, not counted; four stones to break last */
 void ambush_tick(void);                   /* FUN_0044fbe0: map kind 13: two doors; beaten once, she walks to the middle and the big one drops in */
 void cloister_tick(void);                 /* FUN_00454480: map kind 34: seven places; then wait a second */
+void spirit_room_tick(void);              /* FUN_00451970: map kind 22: the last chest broken lets a spirit (kind 54) out */
+void terraces_tick(void);                 /* FUN_00452bb0: map kind 28: the secret is to reach the middle and never drop below 25 */
+void ascent_tick(void);                   /* FUN_00457990: map kind 40: no play: the camera circles, three talks, then the next map */

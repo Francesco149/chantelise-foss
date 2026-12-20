@@ -412,3 +412,120 @@ void cloister_tick(void)
     }
     outside_by(0x9dbe75cu, &k_out, -422.0f);
 }
+
+/* FUN_00451970 */
+void spirit_room_tick(void)
+{
+    static const way k_way = { 0x451b67, 0x451b6d, 0x451b75, 0x451bc1, 0x451bc9 };
+    const uint32_t s = SLOT;
+    if (++TICKS >= 60) {
+        int32_t spirits, chests = 0;
+        if (but(54, &spirits) == 0) {
+            opened(s, 120, 1);
+            const uint32_t a = DOOR(0x9dbe718u);
+            if (CLEARED != 0 && I(a + 0x264) == 0) {
+                I(a + 0x264) = 1;
+                gc4(0x451a65, 0x446a90u, 60, 4, 4, 0x3f800000u);
+                gc1(0x451a6f, 0x47b710u, 0x171);
+                I(0x9b27418u) = 1;
+            }
+        }
+        for (uint32_t o = 0x9ce37b0u; o != 0x9cf3ca0u; o += 668) chests += I(o) == 14 && I(o + 0x1dc) == 0;
+        if (chests == 0) {
+            if (MARK(0) == 0) { MARK(0) = 1; gc4(0x451ac2, 0x41de00u, 0, 0, 0, 54); }
+            else if (spirits == 0) gc0(0x451ad0, 0x446dd0u);
+        }
+    }
+    if (HER_X > -4.0f && HER_X < 4.0f && HER_Z > 58.0f && HER_Z < 68.0f) {
+        if (CLEARED == 0) return;
+        if (PRACTICE != 0) { on(&k_way, s); return; }
+        gc3(0x451bc1, 0x458c70u, MAP + 1, 0, B(s + 0x37ca) == 0);   /* the first time with the event */
+        gc0(0x451bc9, 0x46ea50u);
+        FROM_BACK = 0;
+        REACHED(s) = 1;
+        return;
+    }
+    if (!(HER_Z < -68.0f)) return;
+    if (PRACTICE != 0) { HER_Z = -68.0f; return; }
+    FROM_BACK = 1;
+    gc3(0x451c3b, 0x458c70u, MAP - 1, 0, 0);
+    gc0(0x451c43, 0x46ea50u);
+}
+
+/* FUN_00452bb0 */
+void terraces_tick(void)
+{
+    static const way k_way = { 0x452d9b, 0x452da1, 0x452da9, 0x452dd7, 0x452ddf };
+    const uint32_t s = SLOT;
+    if (++TICKS >= 60) {
+        int32_t none;
+        if (but(-1, &none) + none == 0) {
+            opened(s, 380, 2);
+            if (CLEARED != 0 && I(0x9dbe718u) != -1) {
+                const uint32_t a = DOOR(0x9dbe718u), b = DOOR(0x9dbe71cu);
+                if (I(a + 0x264) == 0) {
+                    I(a + 0x264) = 1; I(b + 0x264) = 1;
+                    gc4(0x452cb4, 0x446a90u, 30, 4, 4, 0x3f800000u);
+                    gc1(0x452cbe, 0x47b710u, 0x171);
+                    I(0x9b27418u) = 0;
+                }
+            }
+        }
+        if (FROM_BACK == 0) {
+            if (HER_Y < 25.0f) MARK(0) = 1;
+            const long double dx = -(long double)HER_X, dz = 84.0f - (long double)HER_Z;
+            long double d = dz * dz + dx * dx;
+            if (d > 0.0f) d = x87_fsqrt(d);
+            if (d < 12.0f && MARK(0) == 0) gc0(0x452d33, 0x446dd0u);
+        }
+    }
+    if (HER_Z > 139.0f && HER_Y > 28.0f) {
+        if (CLEARED == 0) HER_Z = 139.0f; else on(&k_way, s);
+        return;
+    }
+    back(0x452e43, 0x452e4b, -170.0f);
+}
+
+static void talk(uint32_t site, uint32_t n) { gc3(site, 0x447400u, 5, n, 0); }
+/* FUN_00457990 */
+void ascent_tick(void)
+{
+    const uint32_t s = SLOT;
+    I(0x9b273a4u) = 0;
+    if (++TICKS < 0) return;
+    I(0x9b272e4u) = 1;
+    if (TICKS > 360) {                               /* half a turn round the place she stands on, and down */
+        long double a = 0.0f;
+        float drop = 0.0f;
+        if (TICKS > 480) {
+            a = (long double)(480 - TICKS) * 0.1f;
+            if (a < -3.1415927410125732f) a = -3.1415927410125732f;
+            drop = (float)(a * 4.0f);
+        }
+        const long double sl = x87_fsin(a), c = x87_fcos(a);
+        const float sf = (float)sl;
+        F(0x9b27584u) = 7.0f;
+        HER_X = 12.0f;
+        F(0x9b27598u) = (float)(sl * 10.0f);
+        F(0x9b2759cu) = (float)(2.0f - (long double)drop * 0.3f);
+        F(0x9b275a0u) = (float)(c * 10.0f + drop);
+        F(0x9b27580u) = (float)((long double)sf * -15.0f);
+        F(0x9b27588u) = (float)(drop - c * 15.0f);
+    } else {
+        F(0x9b27598u) = 100.0f; F(0x9b2759cu) = 2.0f; F(0x9b275a0u) = 10.0f;
+        F(0x9b27580u) = 100.0f; F(0x9b27584u) = 7.0f; F(0x9b27588u) = -15.0f;
+    }
+    if (TICKS == 240) talk(0x457af1, 6);
+    if (TICKS == 480) talk(0x457b0d, 7);
+    if (TICKS == 540) talk(0x457b29, 8);
+    if (TICKS == 570) {
+        FROM_BACK = 0;
+        const uint32_t map = gc1(0x457b4f, 0x468770u, 37);
+        gc3(0x457b58, 0x458c70u, map, 0, 0);
+        gc0(0x457b60, 0x46ea50u);
+        B(s + 0x37de) = 1;
+    }
+    if (TICKS == 241) gc2(0x457b7e, 0x458680u, 1, 120);
+    if (TICKS == 361) gc1(0x457b99, 0x47b710u, 0x16d);
+    if (TICKS > 241 && gc0(0x457baf, 0x458830u) != 0) gc2(0x457bbc, 0x458790u, 1, 120);
+}
