@@ -645,3 +645,4 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
 - rhost: a probe costs two compare passes over the state instead of eight copies; a function that returns in st0 can be probed.
 - Batch 104: the CRT's files, from `fopen` down to `ReadFile`, and `time`, 27 fns: 5,357 probes over a made-up system, 0 divergences; 69 planted bugs, 69 caught. Replaced 34/34 PASS, drawing streams equal (4646 samples / 34 scenarios).
 - Batch 105: what the CRT sets up before `WinMain` (code page tables, arguments, environment, handles, exit list, time zone), 22 fns: 1,343 probes over a made-up system, 0 divergences; 64 planted bugs, 64 caught. Not probed: the roads into `__amsg_exit`. Replaced 34/34 PASS, drawing streams equal (4646 samples / 34 scenarios).
+- Survey after batch 105: 299 retail functions reached (83,115 bytes; was 432), game code 0, frontier 38: the CRT's last 20 (2.5 KB) and D3DX, png, zlib (80 KB).

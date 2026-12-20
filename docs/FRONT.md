@@ -143,14 +143,14 @@ CRT CPU detection must answer `rh_pin.c` `CPUID_REF` (the standalone patches no 
 Backlog (coverage, not blocking): side content legs (hidden chests skipped: Winged Boots (Ch2) → Miracle Charm, Showdown / Last
 Battle chests; Survival Dungeon; Familiar Forest; fishing).
 
-## Resume here (2026-12-20, session cut by the usage limit)
+## Resume here (2026-12-20, evening)
+Landed: batches 100 .. 105 (the CRT but for its last corner), each with a full replaced gate 34/34 and equal drawing streams. Nothing half done.
 Working files: `/tmp/chf-b10/` (copy: `$CHF_EPHE/drafts/2026-12-20/`; the scripts name `/tmp/chf-b10`: copy it back there if it is gone). Helpers: `source queue.sh` in bash (`state`, `rc`, `bad`, `start`).
-1. **Survey** of the whole corpus on tree99: detached job, label `svfull` (`rc svfull`; log in `$CHF_EPHE/jobs/$(cat svfull.id)/log`) → record its numbers here and in `PROGRESS.md`.
-2. **Batch 100, the CRT heap: verified, not committed.** 722 probes, 0 divergences, 26/26 planted bugs, short replaced run PASS. Left, once the survey is done: `bash st100.sh` (full gate, ~40 min), then from the repo
-   `CHF_AI_COAUTHOR='<model> <noreply@anthropic.com>' python3 /tmp/chf-b10/land2.py /tmp/chf-b10/land100.json` (refuses unless gate, probes and drawing streams are clean).
-3. **Batch 101, the CRT's pure functions (25 fns): probes clean, not committed.** 2377 probes, 0 divergences; short replaced run PASS.
-   Planted bugs: 22 of 28 caught. Not caught, so probes to add (or the bug is none): `isspace` mask 72, `ismbblead` mask 8, `splitpath` 254 for 255, `qsort` `b - 2`, `loctotime` `tm[4]` and `(y - 2) >> 2`. Then `bash go101.sh` again; a landing config (model: `land100.json`); one full gate on tree101 can cover 100 and 101.
-4. Then `docs/plans/libraries.md`: numbers in and out (with `ceil` / `floor`), stdio, start-up; D3DX, png, zlib.
+A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`, a made-up system in `fakeos.c`), `apply_bNNN.py`, `mutNNN.py`, `goNNN.sh` (probes, planted bugs, short replaced run), `stNNN.sh` (full gate, ~40 min), `landNNN.json` (`land2.py`). Model: 105.
+1. The CRT's rest: list in `docs/plans/libraries.md` step 4.
+2. Survey after 105 (`$CHF_EPHE/standalone/worklist.tsv`, kept as `worklist-batch105.tsv`): **299 retail functions reached (83,115 bytes), game code 0**, 38 on the frontier.
+   Gate callees no scenario reaches: `0x4303e0` `0x4661a0` and the CRT's `__amsg_exit`, `__sptype`, `tolower`, `wctomb`, `mbtowc`, `_chsize`, `__mbsnbicoll`, `__wtomb_environ`, `0x4c6f85`.
+3. D3DX: textures first (read, convert, filter, mips), then png / zlib, fonts, the X file reader, meshes and skins (~84 KB).
 
 ## Open questions
 - Is `locdatas.bin` a second index (localisation overlay?) — read by which fn?
