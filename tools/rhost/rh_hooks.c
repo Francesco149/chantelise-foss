@@ -123,6 +123,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "inputpoll.h"
 #include "skinforms.h"
 #include "hostbits.h"
+#include "crt_heap.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -171,6 +172,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_CRT_MALLOC, H_M_CRT_FREE, H_M_CRT_CALLOC, H_M_CRT_REALLOC, H_M_CRT_MSIZE, H_M_CRT_NEW, H_M_CRT_DELETE, H_M_CRT_NH_MALLOC, H_M_CRT_HEAP_ALLOC, H_M_CRT_HEAP_INIT, H_M_CRT_SBH_HEAP_INIT, H_M_CRT_SBH_FIND_BLOCK, H_M_CRT_SBH_FREE_BLOCK, H_M_CRT_SBH_ALLOC_BLOCK, H_M_CRT_SBH_ALLOC_NEW_REGION, H_M_CRT_SBH_ALLOC_NEW_GROUP, H_M_CRT_SBH_RESIZE_BLOCK,
        H_M_TEXT_DRAWN, H_M_MOVIE_BEGIN, H_M_WMA_BEGIN, H_M_ABOUT_BOX, H_M_GLYPH_FILES,
        H_M_SKIN_BLENDED, H_M_SKIN_SHADER, H_M_SKIN_INDEXED, H_M_SKIN_SOFTWARE, H_M_DRAW_INDEXED, H_M_DRAW_SOFTWARE, H_M_RESET_457C20, H_M_GAME_WINDOW, H_M_MOVIE_FREE, H_M_FONT_FREE,
        H_M_INPUT_POLL, H_M_KEY_FILE, H_M_FONT_NAME, H_M_FONT_GONE, H_M_EXE_FOLDER, H_M_LOADER_SHOP, H_M_LOADER_EXCHANGE, H_M_LOADER_DUNGEON, H_M_LOADER_START_SHOP, H_M_LOADER_START_EXCHANGE, H_M_LOADER_START_DUNGEON,
@@ -414,14 +416,23 @@ static uint32_t gc_ctx(int kind, const char *what)
 static uint32_t gate_to(uint32_t va) { void *h = rh_redirect_target(va); return h ? A(h) : va; }
 static long g_gate_calls;
 /* call fn with ESP = sp − 4·n at the call (args copied there, ECX = ecx): the callee's entry ESP is sp − 4·n − 4 */
+/* A port function called by library code that itself runs on a hook stack (D3DX, through a COM call of the port's: its malloc) was entered there
+ * and its handler's frames lie right below: what it calls goes under them, not under the entry */
+static uint32_t below_me(uint32_t sp, uint32_t here)
+{
+    const int mine = (here <= HOOK_TOP && here > HOOK_TOP - 0x100000u && sp <= HOOK_TOP && sp > here - 256) ||
+                     (here <= WHOOK_TOP && here > WHOOK_TOP - 0x100000u && sp <= WHOOK_TOP && sp > here - 256);
+    return mine ? (here - 512) & ~15u : sp;
+}
 static uint32_t __attribute__((noinline)) gate_call(uint32_t fn, uint32_t sp, uint32_t ecx, const uint32_t *a, int n)
 {
     g_gate_calls++;
     rh_sa_gate(fn);
-    uint32_t top = sp - 4u * (uint32_t)n;
-    for (int i = 0; i < n; i++) G32(top + 4u * (uint32_t)i) = a[i];
     uint32_t here, old = g_hook_top, wold = g_whook_top, r;
     __asm__ volatile("mov %%esp, %0" : "=r"(here));
+    sp = below_me(sp, here);
+    uint32_t top = sp - 4u * (uint32_t)n;
+    for (int i = 0; i < n; i++) G32(top + 4u * (uint32_t)i) = a[i];
     if (here <= HOOK_TOP && here > HOOK_TOP - 0x100000u) g_hook_top = (here - 512) & ~15u;
     else if (here <= WHOOK_TOP && here > WHOOK_TOP - 0x100000u) g_whook_top = (here - 512) & ~15u;
     __asm__ volatile(
@@ -789,6 +800,16 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 100 */
+    { 0x4c22b7u, 0x4c22adu, 0x0 }, { 0x4c2156u, 0x4c2140u, 0x4 }, { 0x4c2167u, 0x4c2140u, 0x4 }, { 0x4c456fu, 0x4c453fu, 0xc },
+    { 0x4c4584u, 0x4c453fu, 0xc }, { 0x4c459au, 0x4c453fu, 0xc }, { 0x4c7ddcu, 0x4c7dccu, 0x10 }, { 0x4c7df0u, 0x4c7dccu, 0x10 },
+    { 0x4c7e35u, 0x4c7dccu, 0x10 }, { 0x4c7e55u, 0x4c7dccu, 0x1c }, { 0x4c7e7bu, 0x4c7dccu, 0x10 }, { 0x4c7e9bu, 0x4c7dccu, 0x1c },
+    { 0x4c7ebcu, 0x4c7dccu, 0x10 }, { 0x4c7ed2u, 0x4c7dccu, 0x10 }, { 0x4c7f0du, 0x4c7eecu, 0x4 }, { 0x4c2138u, 0x4c2132u, 0x0 },
+    { 0x4c20f0u, 0x4c20ecu, 0x0 }, { 0x4c22cau, 0x4c22bfu, 0x0 }, { 0x4c22deu, 0x4c22bfu, 0x0 }, { 0x4c22f9u, 0x4c22ebu, 0x4 },
+    { 0x4c2319u, 0x4c22ebu, 0x4 }, { 0x4c5c2cu, 0x4c5c1bu, 0x0 }, { 0x4c5c3bu, 0x4c5c1bu, 0x0 }, { 0x4c5c4au, 0x4c5c1bu, 0x0 },
+    { 0x4c5c64u, 0x4c5c57u, 0x0 }, { 0x4c5f17u, 0x4c5cc0u, 0x24 }, { 0x4c5f72u, 0x4c5cc0u, 0x24 }, { 0x4c5f84u, 0x4c5cc0u, 0x24 },
+    { 0x4c60b7u, 0x4c5febu, 0x24 }, { 0x4c60c6u, 0x4c5febu, 0x24 }, { 0x4c631cu, 0x4c62f4u, 0x8 }, { 0x4c6350u, 0x4c62f4u, 0x8 },
+    { 0x4c636au, 0x4c62f4u, 0x8 }, { 0x4c6381u, 0x4c62f4u, 0x8 }, { 0x4c63f6u, 0x4c63a5u, 0x14 },
     /* batch 99 */
     { 0x40600cu, 0x405fc0u, 0x28 }, { 0x406025u, 0x405fc0u, 0x28 }, { 0x406045u, 0x405fc0u, 0x28 }, { 0x406059u, 0x405fc0u, 0x28 },
     { 0x406061u, 0x405fc0u, 0x28 }, { 0x40b3b6u, 0x40b3b0u, 0x408 }, { 0x40b3d8u, 0x40b3b0u, 0x408 }, { 0x40b442u, 0x40b3b0u, 0x40c },
@@ -2228,6 +2249,23 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x4c22adu: r = (uint32_t)(uintptr_t)crt_malloc(a[0]); break;
+    case 0x4c2140u: r = f->eax; crt_free((void *)(uintptr_t)a[0]); break;
+    case 0x4c453fu: r = (uint32_t)(uintptr_t)crt_calloc(a[0], a[1]); break;
+    case 0x4c7dccu: r = (uint32_t)(uintptr_t)crt_realloc((void *)(uintptr_t)a[0], a[1]); break;
+    case 0x4c7eecu: r = crt_msize((void *)(uintptr_t)a[0]); break;
+    case 0x4c2132u: r = (uint32_t)(uintptr_t)crt_new(a[0]); break;
+    case 0x4c20ecu: r = f->eax; crt_delete((void *)(uintptr_t)a[0]); break;
+    case 0x4c22bfu: r = (uint32_t)(uintptr_t)crt_nh_malloc(a[0], a[1]); break;
+    case 0x4c22ebu: r = (uint32_t)(uintptr_t)crt_heap_alloc(a[0]); break;
+    case 0x4c5c1bu: r = crt_heap_init((int32_t)a[0]); break;
+    case 0x4c5c57u: r = crt_sbh_heap_init(); break;
+    case 0x4c5c95u: r = (uint32_t)(uintptr_t)crt_sbh_find_block((void *)(uintptr_t)a[0]); break;
+    case 0x4c5cc0u: r = f->eax; crt_sbh_free_block((uint8_t *)(uintptr_t)a[0], (uint8_t *)(uintptr_t)a[1]); break;
+    case 0x4c5febu: r = (uint32_t)(uintptr_t)crt_sbh_alloc_block((int32_t)a[0]); break;
+    case 0x4c62f4u: r = (uint32_t)(uintptr_t)crt_sbh_alloc_new_region(); break;
+    case 0x4c63a5u: r = (uint32_t)crt_sbh_alloc_new_group((uint8_t *)(uintptr_t)a[0]); break;
+    case 0x4c64a0u: r = (uint32_t)crt_sbh_resize_block((uint8_t *)(uintptr_t)a[0], (uint8_t *)(uintptr_t)a[1], (int32_t)a[2]); break;
     case 0x405fc0u: r = text_drawn(f->ecx, a[0], a[1], a[2], a[3], a[4]); break;
     case 0x40b3b0u: r = movie_begin(a[0]); break;
     case 0x40b6d0u: r = wma_begin(a[0]); break;
@@ -3150,6 +3188,23 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_CRT_MALLOC] = { "crt_malloc", 0x4c22adu, 0, pre_fs, post_gen, rep_gen },
+    [H_M_CRT_FREE] = { "crt_free", 0x4c2140u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_CRT_CALLOC] = { "crt_calloc", 0x4c453fu, 0, pre_fs, post_gen, rep_gen },
+    [H_M_CRT_REALLOC] = { "crt_realloc", 0x4c7dccu, 0, pre_fs, post_gen, rep_gen },
+    [H_M_CRT_MSIZE] = { "crt_msize", 0x4c7eecu, 0, pre_fs, post_gen, rep_gen },
+    [H_M_CRT_NEW] = { "crt_new", 0x4c2132u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_CRT_DELETE] = { "crt_delete", 0x4c20ecu, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_CRT_NH_MALLOC] = { "crt_nh_malloc", 0x4c22bfu, 0, pre_fs, post_gen, rep_gen },
+    [H_M_CRT_HEAP_ALLOC] = { "crt_heap_alloc", 0x4c22ebu, 0, pre_fs, post_gen, rep_gen },
+    [H_M_CRT_HEAP_INIT] = { "crt_heap_init", 0x4c5c1bu, 0, pre_fs, post_gen, rep_gen },
+    [H_M_CRT_SBH_HEAP_INIT] = { "crt_sbh_heap_init", 0x4c5c57u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_CRT_SBH_FIND_BLOCK] = { "crt_sbh_find_block", 0x4c5c95u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_CRT_SBH_FREE_BLOCK] = { "crt_sbh_free_block", 0x4c5cc0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_CRT_SBH_ALLOC_BLOCK] = { "crt_sbh_alloc_block", 0x4c5febu, 0, pre_fs, post_gen, rep_gen },
+    [H_M_CRT_SBH_ALLOC_NEW_REGION] = { "crt_sbh_alloc_new_region", 0x4c62f4u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_CRT_SBH_ALLOC_NEW_GROUP] = { "crt_sbh_alloc_new_group", 0x4c63a5u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_CRT_SBH_RESIZE_BLOCK] = { "crt_sbh_resize_block", 0x4c64a0u, 0, pre_fs, post_gen, rep_gen },
     [H_M_TEXT_DRAWN] = { "text_drawn", 0x405fc0u, 20, pre_fs, post_gen, rep_gen },
     [H_M_MOVIE_BEGIN] = { "movie_begin", 0x40b3b0u, 0, pre_fs, post_gen, rep_gen },
     [H_M_WMA_BEGIN] = { "wma_begin", 0x40b6d0u, 0, pre_fs, post_gen, rep_gen },
