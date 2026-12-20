@@ -148,7 +148,7 @@ Working files: `/tmp/chf-b10/` (copy: `$CHF_EPHE/drafts/2026-12-20/`; the script
 1. **Survey** of the whole corpus on tree99: detached job, label `svfull` (`rc svfull`; log in `$CHF_EPHE/jobs/$(cat svfull.id)/log`) → record its numbers here and in `PROGRESS.md`.
 2. **Batch 100, the CRT heap: verified, not committed.** 722 probes, 0 divergences, 26/26 planted bugs, short replaced run PASS. Left, once the survey is done: `bash st100.sh` (full gate, ~40 min), then from the repo
    `CHF_AI_COAUTHOR='<model> <noreply@anthropic.com>' python3 /tmp/chf-b10/land2.py /tmp/chf-b10/land100.json` (refuses unless gate, probes and drawing streams are clean).
-3. **Batch 101, the CRT's pure functions (25 fns): half verified, not committed.** Probes: half x 1189, 0 divergences; short replaced run PASS; half y was still running when the session ended (`state pr101y`; `grep -ah ^probe-result $(cat pr101y.dir)/*/rhost.log`).
+3. **Batch 101, the CRT's pure functions (25 fns): probes clean, not committed.** 2377 probes, 0 divergences; short replaced run PASS.
    Planted bugs: 22 of 28 caught. Not caught, so probes to add (or the bug is none): `isspace` mask 72, `ismbblead` mask 8, `splitpath` 254 for 255, `qsort` `b - 2`, `loctotime` `tm[4]` and `(y - 2) >> 2`. Then `bash go101.sh` again; a landing config (model: `land100.json`); one full gate on tree101 can cover 100 and 101.
 4. Then `docs/plans/libraries.md`: numbers in and out (with `ceil` / `floor`), stdio, start-up; D3DX, png, zlib.
 
