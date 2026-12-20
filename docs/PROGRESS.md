@@ -620,3 +620,4 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
 - Batches 80 .. 83 (4 fns): shadow, 0 divergences, compares: `shot_hits` 968, `effect_quads_fill` 1 (no input: one compare is all of it), `effects_tick` 1246, `shots_tick` 1129; replaced corpus 34/34 PASS.
   Retail slip kept in `shot_hits`: the struck crab's push divides x by the blow's length and multiplies z by it.
   And in `shots_tick`: the boulder is pushed off a wall away in x, towards it in z.
+- Batch 84, what is drawn over the field: `hud_draw` 1244 compares, 0 divergences; replaced corpus 34/34 PASS; the device hash of a replaced run equals a shadowed one of the same build at all 129 samples of three legs (between builds it differs from frame 0: compare within one build). Not reached by those legs: the practice round's banner and clock, the fishing gauge.
