@@ -555,6 +555,7 @@ static uint32_t __cdecl logrand(void)
 static uint32_t __cdecl hook_clock(void) { return g_vclock; }
 
 static uint16_t g_mask;
+uint32_t g_va_input = VA_INPUT;                            /* the poll, or the port's (rh_hooks.c) */
 static void __cdecl hook_input(void)
 {
     if (rh_play_preamble_active()) {                 /* the title drive (--preamble): scripted, recorded */
@@ -566,7 +567,7 @@ static void __cdecl hook_input(void)
         return;
     }
     if (O.record) {                                  /* human play: real devices */
-        ((void (__cdecl *)(void))VA_INPUT)();
+        ((void (__cdecl *)(void))(uintptr_t)g_va_input)();
         g_mask = G16(DAT_MASK);
         rh_trace_record(g_frame, g_mask);
         return;

@@ -25,6 +25,7 @@
  * and other hooks' stubs honoured). Hooks entered from gated code switch to just below the port's live frames. */
 #include "rhost.h"
 #include "sysapi.h"
+extern uint32_t g_va_input;  /* rhost.c: the input poll a recording calls */
 extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "crt.h"
 #include "rng.h"
@@ -119,6 +120,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "lastmaps.h"
 #include "ailord.h"
 #include "lastmenus.h"
+#include "inputpoll.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -167,6 +169,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_INPUT_POLL, H_M_KEY_FILE, H_M_FONT_NAME, H_M_FONT_GONE, H_M_EXE_FOLDER, H_M_LOADER_SHOP, H_M_LOADER_EXCHANGE, H_M_LOADER_DUNGEON, H_M_LOADER_START_SHOP, H_M_LOADER_START_EXCHANGE, H_M_LOADER_START_DUNGEON,
        H_M_LINE_THROWN, H_M_EXCHANGE_TICK, H_M_DUNGEON_TICK, H_M_OVER_START, H_M_OVER_TICK, H_M_SCENE_LEFT, H_M_ENDING_TICK, H_M_SHOP_ASSETS, H_M_RESULT_ASSETS, H_M_OVER_ASSETS, H_M_OVER_ASSETS_FREE, H_M_TITLE_ASSETS_FREE, H_M_SHOP_STARTED, H_M_DUNGEON_DRAWN, H_M_NEVER,
        H_M_AI_41FAA0, H_M_LORD_STRUCK, H_M_STONE_TAKEN, H_M_FOUND_NOTE, H_M_FOUND_IS, H_M_KIND_38_OVER,
        H_M_MAP_TICK_9, H_M_FOES_KEPT, H_M_MAP_TICK_32, H_M_MAP_TICK_42, H_M_MAP_TICK_43, H_M_KEEPER_TICK, H_M_LORD_GONE, H_M_MAP_TICK_48, H_M_WRAITHS_KEPT, H_M_DUNGEON_CHOICE, H_M_DUNGEON_MENU_RESET, H_M_LIST_MENU_RESET, H_M_KEEPER_STOCK,
@@ -782,6 +785,18 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 97 */
+    { 0x460015u, 0x460000u, 0x218 }, { 0x460030u, 0x460000u, 0x218 }, { 0x460042u, 0x460000u, 0x220 }, { 0x460051u, 0x460000u, 0x224 },
+    { 0x460061u, 0x460000u, 0x228 }, { 0x460067u, 0x460000u, 0x238 }, { 0x4600e9u, 0x460000u, 0x220 }, { 0x46012eu, 0x460000u, 0x220 },
+    { 0x460186u, 0x460000u, 0x220 }, { 0x4601a4u, 0x460000u, 0x220 }, { 0x4601c2u, 0x460000u, 0x220 }, { 0x4601e0u, 0x460000u, 0x220 },
+    { 0x46020du, 0x460000u, 0x220 }, { 0x460238u, 0x460000u, 0x220 }, { 0x46028cu, 0x460000u, 0x220 }, { 0x4602ddu, 0x460000u, 0x220 },
+    { 0x4602fbu, 0x460000u, 0x220 }, { 0x460319u, 0x460000u, 0x220 }, { 0x46035fu, 0x460000u, 0x220 }, { 0x460394u, 0x460000u, 0x220 },
+    { 0x4603bfu, 0x460000u, 0x220 }, { 0x460413u, 0x460000u, 0x220 }, { 0x46045eu, 0x460000u, 0x220 }, { 0x46047cu, 0x460000u, 0x220 },
+    { 0x46049au, 0x460000u, 0x220 }, { 0x4604d4u, 0x460000u, 0x220 }, { 0x406289u, 0x406230u, 0x4 }, { 0x4062eau, 0x406230u, 0x4 },
+    { 0x4649f1u, 0x4649e0u, 0x4 }, { 0x458a10u, 0x458a10u, 0x0 }, { 0x458a45u, 0x458a10u, 0x0 }, { 0x458a60u, 0x458a60u, 0x0 },
+    { 0x458a65u, 0x458a60u, 0x0 }, { 0x458a9au, 0x458a60u, 0x0 }, { 0x458ab2u, 0x458ab0u, 0x0 }, { 0x458abau, 0x458ab0u, 0x0 },
+    { 0x458abfu, 0x458ab0u, 0x0 }, { 0x458afcu, 0x458ab0u, 0x0 },
+    { 0x405ee5u, 0x405ee0u, -4 },                                  /* the tail jmp: at entry + 4 */
     /* batch 96 */
     { 0x46f0a7u, 0x46f060u, 0x60 }, { 0x46f0b1u, 0x46f060u, 0x7c }, { 0x46f115u, 0x46f060u, 0x60 }, { 0x46f1d7u, 0x46f060u, 0x60 },
     { 0x46f1e1u, 0x46f060u, 0x6c }, { 0x46f449u, 0x46f060u, 0x60 }, { 0x46f494u, 0x46f060u, 0x68 }, { 0x46f4ddu, 0x46f060u, 0x60 },
@@ -2188,6 +2203,17 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x465850u: r = f->eax; input_poll(); break;
+    case 0x460000u: r = f->eax; key_file(a[0], (int32_t)a[1]); break;
+    case 0x406230u: r = f->eax; font_name(); break;
+    case 0x405ee0u: r = f->eax; font_gone(); break;
+    case 0x4649e0u: r = exe_folder(); break;
+    case 0x458a10u: r = loader_shop(); break;
+    case 0x458a60u: r = loader_exchange(); break;
+    case 0x458ab0u: r = loader_dungeon(); break;
+    case 0x458b80u: r = loader_start_shop((int32_t)a[0]); break;
+    case 0x458bc0u: r = loader_start_exchange((int32_t)a[0]); break;
+    case 0x458c00u: r = loader_start_dungeon((int32_t)a[0]); break;
     case 0x46f060u: r = f->eax; line_thrown((int32_t)a[0]); break;
     case 0x430900u: r = (uint32_t)exchange_tick(); break;
     case 0x477180u: r = (uint32_t)dungeon_tick(); break;
@@ -3084,6 +3110,17 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_INPUT_POLL] = { "input_poll", 0x465850u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_KEY_FILE] = { "key_file", 0x460000u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_FONT_NAME] = { "font_name", 0x406230u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_FONT_GONE] = { "font_gone", 0x405ee0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_EXE_FOLDER] = { "exe_folder", 0x4649e0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_LOADER_SHOP] = { "loader_shop", 0x458a10u, 0, pre_fs, post_gen, rep_gen, .entry = 1 },
+    [H_M_LOADER_EXCHANGE] = { "loader_exchange", 0x458a60u, 0, pre_fs, post_gen, rep_gen, .entry = 1 },
+    [H_M_LOADER_DUNGEON] = { "loader_dungeon", 0x458ab0u, 0, pre_fs, post_gen, rep_gen, .entry = 1 },
+    [H_M_LOADER_START_SHOP] = { "loader_start_shop", 0x458b80u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_LOADER_START_EXCHANGE] = { "loader_start_exchange", 0x458bc0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_LOADER_START_DUNGEON] = { "loader_start_dungeon", 0x458c00u, 0, pre_fs, post_gen, rep_gen },
     [H_M_LINE_THROWN] = { "line_thrown", 0x46f060u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_EXCHANGE_TICK] = { "exchange_tick", 0x430900u, 0, pre_fs, post_gen, rep_gen },
     [H_M_DUNGEON_TICK] = { "dungeon_tick", 0x477180u, 0, pre_fs, post_gen, rep_gen },
@@ -3584,6 +3621,7 @@ void rh_hooks_install(void)
     if (!O.hooks) return;
     bind_port();
     build_common();
+    static struct { uint32_t va, stub; } late[H_N]; int n_late = 0;
     char *b = strdup(O.hooks);
     for (char *t = strtok(b, ","); t; t = strtok(NULL, ",")) {
         char *c = strchr(t, ':'); if (!c) rh_fatal("bad --hook item '%s' (want mode:name[@N])", t);
@@ -3606,7 +3644,7 @@ void rh_hooks_install(void)
                 rh_sa_thunk(h->va, stub, h->name);
                 continue;
             }
-            int n = redirect_calls(h->va, stub);
+            int n = h->va == VA_INPUT ? 0 : redirect_calls(h->va, stub);   /* that call is hook_input's: the script's masks */
             if (h->jsite) {   /* the tail jmp: E9 rel32 to va */
                 uint8_t *j = (uint8_t *)(uintptr_t)h->jsite;
                 if (j[0] != 0xE9 || h->jsite + 5 + *(int32_t *)(j + 1) != h->va) rh_fatal("hook %s: no jmp %08x at %08x", name, h->va, h->jsite);
@@ -3614,10 +3652,10 @@ void rh_hooks_install(void)
                 n++;
             }
             if (h->va == VA_TICK) { g_va_tick = A(stub); n++; }   /* rhost's own tick calls the pacer (rh_call_tick) */
+            if (h->va == VA_INPUT) { g_va_input = A(stub); n++; }   /* only a recording polls the devices (rhost.c hook_input) */
             if (O.survey && m == 2) rh_sa_thunk(h->va, stub, h->name);   /* the survey: the standalone's entry thunks too */
             else if (h->entry && m == 2) {   /* reached through a pointer: a jmp at the entry (replace runs none of the body) */
-                uint8_t *j = (uint8_t *)(uintptr_t)h->va;
-                j[0] = 0xE9; *(int32_t *)(j + 1) = (int32_t)(A(stub) - (h->va + 5));
+                late[n_late].va = h->va; late[n_late++].stub = A(stub);   /* after the loop: its first 5 bytes may be another row's only call site (0x458a60) */
                 n++;
             }
             else if (h->entry && m == 1 && h->steal) { entry_detour(h, stub); n++; }
@@ -3629,6 +3667,7 @@ void rh_hooks_install(void)
         }
         if (!found) rh_fatal("unknown hook '%s'", name);
     }
+    for (int i = 0; i < n_late; i++) { uint8_t *j = (uint8_t *)(uintptr_t)late[i].va; j[0] = 0xE9; *(int32_t *)(j + 1) = (int32_t)(late[i].stub - (late[i].va + 5)); }
     free(b);
     if (O.standalone || O.survey) rh_sa_thunks_done();
 }
@@ -3700,7 +3739,7 @@ void rh_probe_boundary(void)
             if (!*p || *p == '\n') break;
             const uint32_t at = strtoul(p, &p, 16);
             if (*p++ != '=') rh_fatal("--probe: bad line %s", line);
-            if (at < 0x4d1000u) {                    /* retail's code: a callee stubbed for both sides */
+            if (at < 0x4de000u) {                    /* retail's code, its imports: a callee stubbed for both sides */
                 DWORD old;
                 if (n_text == 160 || !VirtualProtect((void *)(uintptr_t)at, 4, PAGE_EXECUTE_READWRITE, &old)) rh_fatal("--probe: cannot stub %08x", at);
                 text[n_text].at = at; text[n_text++].was = G32(at);
