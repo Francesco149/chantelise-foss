@@ -18,7 +18,8 @@ static uint32_t s_font(int32_t h, int32_t w, uint32_t cs, uint32_t q, uint32_t p
 { return (uint32_t)(uintptr_t)CreateFontA(h, 0, 0, 0, w, 0, 0, 0, cs, 0, 0, q, p, face); }
 static uint32_t s_selobj(uint32_t dc, uint32_t o) { return (uint32_t)(uintptr_t)SelectObject((HDC)(uintptr_t)dc, (HGDIOBJ)(uintptr_t)o); }
 static uint32_t s_delobj(uint32_t o) { return (uint32_t)DeleteObject((HGDIOBJ)(uintptr_t)o); }
-sysapi_t g_sys = { s_tgt, s_qpc, s_qpf, s_sleep, s_close, s_thread, s_msgbox, s_wsprintf, s_ccdc, s_font, s_selobj, s_delobj, s_post };
+static int s_ini(const char *sec, const char *k, int32_t d, const char *f) { return (int)GetPrivateProfileIntA(sec, k, d, f); }
+sysapi_t g_sys = { s_tgt, s_qpc, s_qpf, s_sleep, s_close, s_thread, s_msgbox, s_wsprintf, s_ccdc, s_font, s_selobj, s_delobj, s_post, s_ini };
 #else
 sysapi_t g_sys;
 #endif
