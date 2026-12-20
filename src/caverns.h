@@ -15,3 +15,7 @@ void terraces_tick(void);                 /* FUN_00452bb0: map kind 28: the secr
 void ascent_tick(void);                   /* FUN_00457990: map kind 40: no play: the camera circles, three talks, then the next map */
 void ledge_path_tick(void);               /* FUN_004512f0: map kind 21: a path with edges; eight places at one height, then what they call up */
 void stone_lord_tick(void);               /* FUN_0044e7c0: map kind 23: the second ruin's lord: its entrance, the fight, the practice round */
+void lord_beaten(void);                   /* FUN_00446dd0: once a map: its way on is marked, and a lasting thing is let go */
+void lord_room_set(void);                 /* FUN_0043f260 */
+void lord_brood(void);                    /* FUN_0044de20: while a lord lives, up to five others about it, fifty in all */
+void golem_tick(void);                    /* FUN_00447600: map kind 8: the first ruin's lord: its entrance, the fight, the practice round */

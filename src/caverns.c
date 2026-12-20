@@ -1,5 +1,6 @@
 /* caverns.c — src/caverns.h. Names: leads. */
 #include "caverns.h"
+#include "crt.h"
 #include "gate.h"
 #include "pacer.h"
 #include "rng.h"
@@ -645,4 +646,161 @@ void stone_lord_tick(void)
         gc3(0x44eb22, 0x4c238fu, (uint32_t)(uintptr_t)b, 0x529eecu, (uint32_t)MARK(i));   /* "KAIROU:%d " */
         dbg_text_put(30, i + 10, b);
     }
+}
+
+/* FUN_00446dd0 */
+void lord_beaten(void)
+{
+    const uint32_t kind = KIND;
+    if (B(0x9b272e8u + kind) != 0) return;
+    B(0x9b272e8u + kind) = 1;
+    const uint32_t o = 668u * W(0x9dbe608u);
+    if (I(0x9ce398cu + o) != 3) return;
+    I(0x9ce3728u + o + 0x264) = 0;
+    I(0x9b273f8u) = 120;
+    I(0x9b27400u) = 0;
+}
+/* FUN_0043f260 */
+void lord_room_set(void) { I(0x9dbe5b0u) = 1; }
+
+/* FUN_0044de20 */
+void lord_brood(void)
+{
+    int32_t others = 0, lords = 0, big = 0;
+    for (uint32_t e = 0x580150u; e != 0x5d9150u; e += 2848) {
+        const int32_t state = I(e + 4);
+        if (state == 1 && I(e) == 29) { lords++; continue; }
+        if (state == 0) continue;
+        if (I(e) == 22) big++;
+        others++;
+    }
+    if (lords <= 0) return;
+    int32_t want = 5 - others;
+    if (want < 0) want = 0;
+    for (; want != 0; want--) {
+        if (I(0x9dbe68cu) >= 50) continue;
+        const uint32_t row = I(0x9b272b8u) == 1;
+        const float way = (float)((long double)rand01() * 6.2831854820251465f);
+        uint32_t pick = (uint32_t)crt_rand() % 5;
+        if (big > 0 && I(0x529ec4u + 4 * (pick + 5 * row)) == 22) pick = 0;
+        const uint32_t z = bits(x87_fcos(way) * 20.0f), kind = W(0x529ec4u + 4 * (pick + 5 * row));
+        const uint32_t x = bits(x87_fsin(way) * -20.0f);
+        const uint32_t e = gc4(0x44def8, 0x41de00u, x, 0, z, kind);
+        if (e == 0) continue;
+        I(e + 0xa90) = crt_rand() & 1;
+        I(0x9dbe68cu)++;
+        if (I(e + 0x420) == 22) big++;
+    }
+}
+
+#define ACTOR(i) (0x57fd30u + 2848u * (uint32_t)(i))
+static void puff(uint32_t site, uint32_t x, uint32_t y, uint32_t z, uint32_t kind, uint32_t size)
+{
+    const uint32_t a[7] = { 0, x, y, z, kind, size, 1 };
+    gcn(site, 0x443b50u, 7, a);
+}
+static void rumble(uint32_t site)                    /* dust somewhere over the room */
+{
+    const uint32_t z = bits(((long double)rand01() - 0.5f) * 20.0f);
+    const uint32_t x = bits(((long double)rand01() - 0.5f) * 20.0f);
+    puff(site, x, 0x3f000000u, z, 43, 0x3f000000u);
+}
+/* a falling lord bursts, every 16 frames */
+static void bursts(uint32_t sound, uint32_t big, uint32_t small)
+{
+    gc1(sound, 0x47b710u, 0x148);
+    const uint32_t x = bits(((long double)rand01() - 0.5f) * 15.0f);
+    const uint32_t y = bits((long double)rand01() * 20.0f);
+    const uint32_t z = bits(((long double)rand01() - 0.5f) * 15.0f);
+    puff(big, x, y, z, 15, 0x3ecccccdu);
+    puff(small, x, y, z, 3, 0x3e4ccccdu);
+}
+static int32_t lords_down(void)                      /* practice: the lords that lie */
+{
+    int32_t done = 0;
+    for (uint32_t o = 0x9ce37b0u; o != 0x9cf3ca0u; o += 668) done += I(o) == 8 && I(o + 0x1dc) == 2;
+    return done;
+}
+
+static void golem_wakes(uint32_t s)
+{
+    if (PRACTICE == 0 && B(s + 0x37c0) == 0) {       /* the first time: a prayer */
+        if (TICKS == 236) gc3(0x4476b2, 0x447400u, 1, 7, 0);
+        if (TICKS == 420) gc1(0x4476cb, 0x47b710u, 0x214);
+        if (TICKS == 920) gc1(0x4476e4, 0x47b710u, 0x216);
+        if (TICKS == 1120) gc1(0x4476fd, 0x47b710u, 0x215);
+        if (TICKS == 1180) gc1(0x447716, 0x47b710u, 0x213);
+        if (TICKS == 420) {
+            gc1(0x44772f, 0x407750u, 0x3ecccccdu);
+            gc4(0x447744, 0x407070u, 0x43b90000u, 0x42b80000u, 0, 0x529138u);
+            gc1(0x44774e, 0x407760u, 0x40f00000u);
+        }
+        if (TICKS == 970) gc1(0x447763, 0x407140u, 1);
+        if (TICKS < 230) I(0x9b273a4u) = 4;
+        else if (TICKS < 1270) I(0x9b273a4u) = 0;
+        else { B(s + 0x37c0) = 1; I(0x9b273a4u) = -1; }
+    } else I(0x9b273a4u) = TICKS < 660 ? 4 : TICKS < 1270 ? 0 : -1;
+    if (TICKS == 1030) { gc1(0x4477da, 0x47b710u, 0x212); gc2(0x4477e5, 0x407670u, 300, 1); }
+    if (TICKS == 980) { gc1(0x4477fe, 0x47b710u, 0x171); gc4(0x44780e, 0x446a90u, 90, 4, 4, 0x3f800000u); }
+    if (TICKS >= 980 && TICKS < 1030) rumble(0x447861);
+    if (TICKS >= 970 && TICKS < 1270) {
+        I(0x9b272e4u) = 1;
+        if (TICKS < 1030) F(0x9b2759cu) = (float)((long double)F(0x9b2759cu) + 0.05000000074505806f);
+    } else I(0x9b272e4u) = 0;
+    if (TICKS != 970) return;
+    for (uint32_t i = 0; i != 3; i++) {              /* the body and its two arms */
+        const uint32_t e = gc4(0x4478b7, 0x41de00u, 0, 0xc1400000u, 0, i + 4);
+        if (i != 0) W(e + 0x9cc) = W(0x9dbe618u);
+        I(e + 0xa18) = 10;
+    }
+}
+static void golem_falls(uint32_t e)
+{
+    I(0x9c48f4cu) = 10;
+    if (ROUND == 0) I(0x9b273a4u) = 0;
+    for (int32_t t = 360; t != 485; t += 25) if (I(e + 0xaa0) == t) gc1(0x44794a, 0x47b710u, 0x171);
+    if (I(e + 0xaa0) == 1) { gc1(0x44796b, 0x47b710u, 0x171); gc1(0x447975, 0x47b710u, 0x148); }
+    if (I(e + 0xaa0) >= 360 && I(e + 0xaa0) < 560) rumble(0x4479ca);
+    if (I(e + 0xaa0) >= 60 && I(e + 0xaa0) < 460 && (I(e + 0xaa0) & 15) == 0) bursts(0x4479f5, 0x447a4d, 0x447a60);
+    if (ROUND == 1) gc1(0x447a85, 0x44d7d0u, W(e + 0xaa0) - 160);
+    if (I(e + 0xaa0) != 60) return;
+    gc0(0x447a96, 0x43f260u);
+    F(e + 0x3ec) = 0.0f; F(e + 0x3f0) = 0.0f; F(e + 0x3f4) = 0.0f;
+    I(0x9c48ee0u) = -1;
+    for (uint32_t o = 0x580150u; o != 0x5d9150u; o += 2848) {
+        if (I(o) == 6 || I(o) == 5 || I(o) == 4) continue;
+        if (I(o + 4) == 1) { I(o + 4) = 2; I(o + 0x680) = 0; }
+    }
+}
+/* FUN_00447600 */
+void golem_tick(void)
+{
+    const uint32_t s = SLOT;
+    TICKS++;
+    if (ENDED == 1) {
+        if (ROUND == 1 && TICKS > 240) {
+            I(0x9b272bcu)++;
+            const uint32_t next = gc0(0x44766f, 0x477510u);
+            gc3(0x447675, 0x458c70u, next, 0, 0);
+            gc0(0x44767d, 0x46ea50u);
+            FROM_BACK = 0;
+        }
+    } else golem_wakes(s);
+    char b[256];
+    gc3(0x4478eb, 0x4c238fu, (uint32_t)(uintptr_t)b, 0x529130u, W(0x9b27398u));            /* "SC:%4d" */
+    dbg_text_put(0, 7, b);
+    const uint32_t e = ACTOR(W(0x9dbe618u));
+    if (I(e + 0x424) == 2) golem_falls(e);
+    if (HER_Z < -85.0f) HER_Z = -85.0f;
+    if (ENDED != 0) return;
+    if (ROUND == 1) {
+        if (TICKS <= 60) return;
+        gc0(0x447b33, 0x44d540u);
+        if (lords_down() == 1) { ENDED = 1; TICKS = 0; }
+        return;
+    }
+    if (TICKS < 970) return;
+    int32_t arms = 0;
+    for (uint32_t o = 0x580150u; o != 0x5d9150u; o += 2848) arms += (I(o) == 5 || I(o) == 6) && I(o + 0x5fc) >= 160;
+    if (arms == 2) gc0(0x447bb8, 0x446dd0u);
 }
