@@ -10,11 +10,23 @@ the statically linked part, `0x47f000` .. `0x4d0bb7`. Map: which library functio
 | libpng, zlib 1.1.3 | (in the above) | upstream source of the same version only where every call shadows equal; else port |
 
 Order: each step leaves fewer gates from `src/` into the libraries.
-1. CRT, pure: strings, numbers in and out, memory, time arithmetic. No system call: `--probe` with made-up arguments, exhaustively where the domain allows.
-2. CRT, heap: malloc / free / new / delete over the small-block heap. rhost fixes the heap's place, not its policy: the port must hand out the same addresses.
-3. CRT, stdio: fopen .. fclose, fread, fseek, fgets, sprintf / sscanf over it.
-4. CRT, start: `start` `0x4c2ec9` .. `WinMain`, the initializer tables, exit.
+1. (batches 101, 102) CRT, pure: strings, numbers in and out, memory, time arithmetic. No system call: `--probe` with made-up arguments, exhaustively where the domain allows.
+2. (batch 100) CRT, heap: malloc / free / new / delete over the small-block heap. rhost fixes the heap's place, not its policy: the port must hand out the same addresses.
+3. (batches 103, 104) CRT, stdio: fopen .. fclose, fread, fseek, fgets, sprintf / sscanf over it.
+4. CRT, start: what is set up before `WinMain` (batch 105). Left: `start` `0x4c2ec9`, `_cinit`, `_doexit` / `__amsg_exit`, `setlocale`, `__crtGetStringTypeA` `0x4ce08d`,
+   `__crtLCMapStringA` `0x4ce32d`, `tolower`, `_chsize`, `wctomb` / `mbtowc`; and what is no C function: `_ftol`, `_alloca_probe`, `_setjmp3` / `longjmp`, `__EH_prolog`,
+   `__NLG_Notify`, the vector constructor iterators (their callers are C: the port needs them only where retail code still calls them).
 5. D3DX: textures (read, convert, filter, mips), then png / zlib below them, fonts, the X file reader, the mesh and skin functions.
 6. `corpus --check --standalone`, `prove_no_retail_code`.
 
 Gate per batch as before: probes or shadow with planted bugs (each switched on alone), replaced corpus 34/34, drawing streams equal.
+
+## Probing library code (learnt in batches 100 .. 105)
+- **A shadowed function's gates lead to retail**: a probe of `sprintf` alone compares retail's `_output` with itself. Probe each function directly (cores over a made-up
+  `FILE`); planted bugs show it (19 of 67 caught, then 66).
+- A function that has gates of its own is reached through a gate, never by a C call (`gate: site outside its function`).
+- The system: compile it. A few C functions built to a flat blob, put over retail's import slots by the probe line, every argument into a hash (files, handles, clocks, code pages).
+  Do not trim the blob: the zeros at its end can be a `ret 4`'s.
+- A probe must not make the heap commit new pages (skipped, and the run's end state is off): stand in for `_malloc`.
+- Planted bugs caught by a few probes only need every probe of their function, not a sample; one that changes nothing is replaced by one that does.
+- Cost: ~0.1 s a probe beside a full gate (two compare passes over 207 MB).
