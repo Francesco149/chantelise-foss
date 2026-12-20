@@ -694,6 +694,7 @@ static void tick_hash_log(void)
 /* everything due at the boundary before tick g_frame+1 */
 static void boundary(void)
 {
+    if (O.probe) rh_probe_boundary();
     tick_hash_log();
     if (g_frame == 0 && O.has_seed) G32(DAT_RNG) = O.seed;
     g_vclock += 17;
@@ -724,8 +725,8 @@ static void boundary(void)
         rh_hash_t h; rh_state_hash(&h);
         char fbs[64] = "";
         if (O.fb_hash && !O.headless) snprintf(fbs, sizeof fbs, " fb=%016llx", (unsigned long long)rh_fb_chain());
-        rh_log("hash f%u full=%016llx sem=%016llx masked=%u dev=%016llx%s\n", g_frame, (unsigned long long)h.full, (unsigned long long)h.semantic, h.masked,
-               (unsigned long long)rh_state_dev_hash(), fbs);
+        rh_log("hash f%u full=%016llx sem=%016llx masked=%u dev=%016llx%s stream=%016llx\n", g_frame, (unsigned long long)h.full, (unsigned long long)h.semantic, h.masked,
+               (unsigned long long)rh_state_dev_hash(), fbs, (unsigned long long)rh_dev_stream_hash());
     }
     if (O.has_cap && g_frame == O.cap_from && g_arm) {
         unsigned pc = g_present_count();
@@ -933,6 +934,7 @@ static void parse(int argc, char **argv)
         else if (!strcmp(a, "--standalone")) O.standalone = 1;
         else if (!strcmp(a, "--standalone-survey")) O.survey = 1;
         else if (!strcmp(a, "--funcs")) O.funcs = ARG();
+        else if (!strcmp(a, "--probe")) O.probe = ARG();
         else if (!strcmp(a, "--hook-after")) O.hook_after = strtoul(ARG(), 0, 0);
         else if (!strcmp(a, "--survey-cap")) O.survey_cap = strtoul(ARG(), 0, 0);
         else if (!strcmp(a, "--watch-write")) {   /* up to 4 dword VAs: log every write (x86 debug registers) */

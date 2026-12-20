@@ -282,3 +282,27 @@ int rh_fs_post(void (*port)(void *), void *u, char *why, size_t whyn)
 }
 #undef FS_COPY_OUT
 #undef FS_COPY_IN
+
+/* --probe: the whole state put aside and back (rh_hooks.c rh_probe_boundary), with what lies dead below the game's stack pointer */
+extern uint32_t g_gesp;
+#define PROBE_DEAD 0x10000u
+static uint8_t *g_pb; static size_t g_pb_cap; static uint32_t g_pb_r[MAXR][2]; static int g_pb_n; static void *g_pb_meta;
+static uint8_t g_pb_dead[PROBE_DEAD];
+void rh_probe_save(void)
+{
+    size_t tot = 0, o = 0;
+    g_pb_n = state_ranges(g_pb_r);
+    for (int i = 0; i < g_pb_n; i++) tot += g_pb_r[i][1] - g_pb_r[i][0];
+    if (tot > g_pb_cap) { free(g_pb); g_pb_cap = tot + (16u << 20); g_pb = malloc(g_pb_cap); }
+    if (!g_pb) rh_fatal("probe: no memory for the state");
+    for (int i = 0; i < g_pb_n; i++) { size_t l = g_pb_r[i][1] - g_pb_r[i][0]; memcpy(g_pb + o, (void *)(uintptr_t)g_pb_r[i][0], l); o += l; }
+    memcpy(g_pb_dead, (void *)(uintptr_t)(g_gesp - PROBE_DEAD), PROBE_DEAD);
+    g_pb_meta = rh_heap_meta_save();
+}
+void rh_probe_restore(void)
+{
+    size_t o = 0;
+    for (int i = 0; i < g_pb_n; i++) { size_t l = g_pb_r[i][1] - g_pb_r[i][0]; memcpy((void *)(uintptr_t)g_pb_r[i][0], g_pb + o, l); o += l; }
+    memcpy((void *)(uintptr_t)(g_gesp - PROBE_DEAD), g_pb_dead, PROBE_DEAD);
+    rh_heap_meta_restore(g_pb_meta); rh_heap_meta_free(g_pb_meta);
+}

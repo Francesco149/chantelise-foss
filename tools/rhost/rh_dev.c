@@ -403,8 +403,34 @@ static HRESULT WINAPI IDirect3DDevice8_x_UpdateTexture(IDirect3DDevice8 *This, I
         if (s->lv[i]->size == d->lv[i]->size && s->lv[i]->fmt == d->lv[i]->fmt) memcpy(d->lv[i]->bits, s->lv[i]->bits, s->lv[i]->size);
     return D3D_OK;
 }
-static HRESULT WINAPI IDirect3DDevice8_x_SetRenderTarget(IDirect3DDevice8 *This, IDirect3DSurface8 *rt, IDirect3DSurface8 *zs)
+/* what the device was told, in order: a hash over the whole run. Pure and replaced runs of one scenario must agree at every sample; only then
+ * has a drawing function's work been compared (rh_state_dev_hash sees the state after the last call, not what was drawn). */
+static uint64_t g_stream = 1469598103934665603ull;
+uint64_t rh_dev_stream_hash(void) { return g_stream; }
+static void mix(uint32_t tag, const void *p, uint32_t n)
 {
+    uint64_t h = (g_stream ^ tag) * 1099511628211ull;
+    const uint32_t *w = p;
+    if (p) for (uint32_t i = 0; i < n / 4; i++) { h ^= w[i]; h *= 1099511628211ull; }
+    g_stream = h;
+}
+static uint32_t corners(uint32_t type, uint32_t n) { return type == 1 ? n : type == 2 ? 2 * n : type == 3 ? n + 1 : type == 4 ? 3 * n : n + 2; }
+static HRESULT WINAPI IDirect3DDevice8_x_DrawPrimitiveUP(IDirect3DDevice8 *This, D3DPRIMITIVETYPE type, UINT n, const void *v, UINT stride)
+{ (void)This; mix(20, &type, 4); mix(20, &n, 4); mix(20, v, corners((uint32_t)type, n) * stride); return D3D_OK; }
+static HRESULT WINAPI IDirect3DDevice8_x_DrawIndexedPrimitiveUP(IDirect3DDevice8 *This, D3DPRIMITIVETYPE type, UINT least, UINT nv, UINT n, const void *ix, D3DFORMAT fmt, const void *v, UINT stride)
+{
+    (void)This; mix(21, &type, 4); mix(21, &least, 4); mix(21, &n, 4);
+    mix(21, ix, corners((uint32_t)type, n) * (fmt == D3DFMT_INDEX16 ? 2 : 4)); mix(21, (const uint8_t *)v + least * stride, nv * stride);
+    return D3D_OK;
+}
+static HRESULT WINAPI IDirect3DDevice8_x_DrawPrimitive(IDirect3DDevice8 *This, D3DPRIMITIVETYPE type, UINT from, UINT n)
+{ (void)This; mix(22, &type, 4); mix(22, &from, 4); mix(22, &n, 4); return D3D_OK; }
+static HRESULT WINAPI IDirect3DDevice8_x_DrawIndexedPrimitive(IDirect3DDevice8 *This, D3DPRIMITIVETYPE type, UINT least, UINT nv, UINT from, UINT n)
+{ (void)This; const UINT a[5] = { (UINT)type, least, nv, from, n }; mix(23, a, 20); return D3D_OK; }
+static HRESULT WINAPI IDirect3DDevice8_x_Clear(IDirect3DDevice8 *This, DWORD n, const D3DRECT *r, DWORD flags, D3DCOLOR c, float z, DWORD s)
+{ (void)This; mix(24, r, r ? n * 16 : 0); mix(24, &flags, 4); mix(24, &c, 4); mix(24, &z, 4); mix(24, &s, 4); return D3D_OK; }
+static HRESULT WINAPI IDirect3DDevice8_x_SetRenderTarget(IDirect3DDevice8 *This, IDirect3DSurface8 *rt, IDirect3DSurface8 *zs)
+{ mix(1, &rt, 4); mix(1, &zs, 4);
     dev_t *d = (dev_t *)This;
     if (rt) { d->rt = (surf_t *)rt; d->vp = (D3DVIEWPORT8){ 0, 0, d->rt->w, d->rt->h, 0.0f, 1.0f }; }
     d->zs = (surf_t *)zs;
@@ -420,11 +446,11 @@ static HRESULT WINAPI IDirect3DDevice8_x_GetDepthStencilSurface(IDirect3DDevice8
 }
 static const D3DMATRIX IDENT = { { { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 } } };
 static HRESULT WINAPI IDirect3DDevice8_x_SetTransform(IDirect3DDevice8 *This, D3DTRANSFORMSTATETYPE st, const D3DMATRIX *m)
-{ if ((uint32_t)st < N_XF) ((dev_t *)This)->xf[st] = *m; return D3D_OK; }
+{ mix(2, &st, 4); mix(2, m, 64); if ((uint32_t)st < N_XF) ((dev_t *)This)->xf[st] = *m; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_GetTransform(IDirect3DDevice8 *This, D3DTRANSFORMSTATETYPE st, D3DMATRIX *m)
 { *m = (uint32_t)st < N_XF ? ((dev_t *)This)->xf[st] : IDENT; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_MultiplyTransform(IDirect3DDevice8 *This, D3DTRANSFORMSTATETYPE st, const D3DMATRIX *m)
-{
+{ mix(3, &st, 4); mix(3, m, 64);
     if ((uint32_t)st >= N_XF) return D3D_OK;
     D3DMATRIX *a = &((dev_t *)This)->xf[st], r;
     for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) {
@@ -433,16 +459,16 @@ static HRESULT WINAPI IDirect3DDevice8_x_MultiplyTransform(IDirect3DDevice8 *Thi
     }
     *a = r; return D3D_OK;
 }
-static HRESULT WINAPI IDirect3DDevice8_x_SetViewport(IDirect3DDevice8 *This, const D3DVIEWPORT8 *vp) { ((dev_t *)This)->vp = *vp; return D3D_OK; }
+static HRESULT WINAPI IDirect3DDevice8_x_SetViewport(IDirect3DDevice8 *This, const D3DVIEWPORT8 *vp) { mix(4, vp, sizeof *vp); ((dev_t *)This)->vp = *vp; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_GetViewport(IDirect3DDevice8 *This, D3DVIEWPORT8 *vp) { *vp = ((dev_t *)This)->vp; return D3D_OK; }
-static HRESULT WINAPI IDirect3DDevice8_x_SetMaterial(IDirect3DDevice8 *This, const D3DMATERIAL8 *m) { ((dev_t *)This)->mat = *m; return D3D_OK; }
+static HRESULT WINAPI IDirect3DDevice8_x_SetMaterial(IDirect3DDevice8 *This, const D3DMATERIAL8 *m) { mix(5, m, sizeof *m); ((dev_t *)This)->mat = *m; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_GetMaterial(IDirect3DDevice8 *This, D3DMATERIAL8 *m) { *m = ((dev_t *)This)->mat; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_SetLight(IDirect3DDevice8 *This, DWORD i, const D3DLIGHT8 *l)
-{ dev_t *d = (dev_t *)This; if (i < N_LIGHT) { d->light[i] = *l; d->light_set[i] = 1; } return D3D_OK; }
+{ mix(6, &i, 4); mix(6, l, sizeof *l); dev_t *d = (dev_t *)This; if (i < N_LIGHT) { d->light[i] = *l; d->light_set[i] = 1; } return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_GetLight(IDirect3DDevice8 *This, DWORD i, D3DLIGHT8 *l)
 { dev_t *d = (dev_t *)This; if (i >= N_LIGHT || !d->light_set[i]) return D3DERR_INVALIDCALL; *l = d->light[i]; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_LightEnable(IDirect3DDevice8 *This, DWORD i, WINBOOL on)
-{ dev_t *d = (dev_t *)This; if (i < N_LIGHT) { d->light_on[i] = on != 0; d->light_set[i] = 1; } return D3D_OK; }
+{ mix(7, &i, 4); mix(7, &on, 4); dev_t *d = (dev_t *)This; if (i < N_LIGHT) { d->light_on[i] = on != 0; d->light_set[i] = 1; } return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_GetLightEnable(IDirect3DDevice8 *This, DWORD i, WINBOOL *on)
 { dev_t *d = (dev_t *)This; if (i >= N_LIGHT || !d->light_set[i]) return D3DERR_INVALIDCALL; *on = d->light_on[i]; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_SetClipPlane(IDirect3DDevice8 *This, DWORD i, const float *p)
@@ -450,7 +476,7 @@ static HRESULT WINAPI IDirect3DDevice8_x_SetClipPlane(IDirect3DDevice8 *This, DW
 static HRESULT WINAPI IDirect3DDevice8_x_GetClipPlane(IDirect3DDevice8 *This, DWORD i, float *p)
 { if (i >= 8) return D3DERR_INVALIDCALL; memcpy(p, ((dev_t *)This)->plane[i], 16); return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_SetRenderState(IDirect3DDevice8 *This, D3DRENDERSTATETYPE s, DWORD v)
-{ if ((uint32_t)s < 256) ((dev_t *)This)->rs[s] = v; return D3D_OK; }
+{ mix(8, &s, 4); mix(8, &v, 4); if ((uint32_t)s < 256) ((dev_t *)This)->rs[s] = v; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_GetRenderState(IDirect3DDevice8 *This, D3DRENDERSTATETYPE s, DWORD *v)
 { *v = (uint32_t)s < 256 ? ((dev_t *)This)->rs[s] : 0; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_EndStateBlock(IDirect3DDevice8 *This, DWORD *tok) { *tok = ++((dev_t *)This)->next_block; return D3D_OK; }
@@ -466,11 +492,11 @@ static HRESULT WINAPI IDirect3DDevice8_x_GetTexture(IDirect3DDevice8 *This, DWOR
     return D3D_OK;
 }
 static HRESULT WINAPI IDirect3DDevice8_x_SetTexture(IDirect3DDevice8 *This, DWORD st, IDirect3DBaseTexture8 *t)
-{ if (st < 8) ((dev_t *)This)->texb[st] = t; return D3D_OK; }
+{ mix(9, &st, 4); mix(9, &t, 4); if (st < 8) ((dev_t *)This)->texb[st] = t; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_GetTextureStageState(IDirect3DDevice8 *This, DWORD st, D3DTEXTURESTAGESTATETYPE ty, DWORD *v)
 { *v = (st < 8 && (uint32_t)ty < 33) ? ((dev_t *)This)->tss[st][ty] : 0; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_SetTextureStageState(IDirect3DDevice8 *This, DWORD st, D3DTEXTURESTAGESTATETYPE ty, DWORD v)
-{ if (st < 8 && (uint32_t)ty < 33) ((dev_t *)This)->tss[st][ty] = v; return D3D_OK; }
+{ mix(10, &st, 4); mix(10, &ty, 4); mix(10, &v, 4); if (st < 8 && (uint32_t)ty < 33) ((dev_t *)This)->tss[st][ty] = v; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_ValidateDevice(IDirect3DDevice8 *This, DWORD *passes) { (void)This; if (passes) *passes = 1; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_GetInfo(IDirect3DDevice8 *This, DWORD id, void *p, DWORD n) { (void)This; (void)id; if (p) memset(p, 0, n); return S_FALSE; }
 static HRESULT WINAPI IDirect3DDevice8_x_GetPaletteEntries(IDirect3DDevice8 *This, UINT n, PALETTEENTRY *e) { (void)This; (void)n; memset(e, 0, 256 * sizeof *e); return D3D_OK; }
@@ -478,13 +504,13 @@ static HRESULT WINAPI IDirect3DDevice8_x_SetCurrentTexturePalette(IDirect3DDevic
 static HRESULT WINAPI IDirect3DDevice8_x_GetCurrentTexturePalette(IDirect3DDevice8 *This, UINT *n) { *n = ((dev_t *)This)->palette; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_CreateVertexShader(IDirect3DDevice8 *This, const DWORD *decl, const DWORD *code, DWORD *h, DWORD usage)
 { dev_t *d = (dev_t *)This; (void)decl; (void)code; (void)usage; d->next_shader += 2; *h = 1u + d->next_shader; return D3D_OK; }   /* Windows d3d8: (index << 1) | 1 = 3, 5, 7.. (measured; wine: 0xf0000000 + n) */
-static HRESULT WINAPI IDirect3DDevice8_x_SetVertexShader(IDirect3DDevice8 *This, DWORD h) { ((dev_t *)This)->vs = h; return D3D_OK; }
+static HRESULT WINAPI IDirect3DDevice8_x_SetVertexShader(IDirect3DDevice8 *This, DWORD h) { mix(11, &h, 4); ((dev_t *)This)->vs = h; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_GetVertexShader(IDirect3DDevice8 *This, DWORD *h) { *h = ((dev_t *)This)->vs; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_GetVertexShaderConstant(IDirect3DDevice8 *This, DWORD r, void *p, DWORD n) { (void)This; (void)r; memset(p, 0, n * 16); return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_GetVertexShaderDeclaration(IDirect3DDevice8 *This, DWORD h, void *p, DWORD *n) { (void)This; (void)h; (void)p; if (n) *n = 0; return D3DERR_INVALIDCALL; }
 static HRESULT WINAPI IDirect3DDevice8_x_GetVertexShaderFunction(IDirect3DDevice8 *This, DWORD h, void *p, DWORD *n) { (void)This; (void)h; (void)p; if (n) *n = 0; return D3DERR_INVALIDCALL; }
 static HRESULT WINAPI IDirect3DDevice8_x_SetStreamSource(IDirect3DDevice8 *This, UINT n, IDirect3DVertexBuffer8 *vb, UINT stride)
-{ dev_t *d = (dev_t *)This; if (n < 16) { d->stream[n] = (buf_t *)vb; d->stride[n] = stride; } return D3D_OK; }
+{ mix(12, &n, 4); mix(12, &vb, 4); mix(12, &stride, 4); dev_t *d = (dev_t *)This; if (n < 16) { d->stream[n] = (buf_t *)vb; d->stride[n] = stride; } return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_GetStreamSource(IDirect3DDevice8 *This, UINT n, IDirect3DVertexBuffer8 **vb, UINT *stride)
 {
     dev_t *d = (dev_t *)This;
@@ -494,7 +520,7 @@ static HRESULT WINAPI IDirect3DDevice8_x_GetStreamSource(IDirect3DDevice8 *This,
     return D3D_OK;
 }
 static HRESULT WINAPI IDirect3DDevice8_x_SetIndices(IDirect3DDevice8 *This, IDirect3DIndexBuffer8 *ib, UINT base)
-{ dev_t *d = (dev_t *)This; d->indices = (buf_t *)ib; d->base_vertex = base; return D3D_OK; }
+{ mix(13, &ib, 4); mix(13, &base, 4); dev_t *d = (dev_t *)This; d->indices = (buf_t *)ib; d->base_vertex = base; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_GetIndices(IDirect3DDevice8 *This, IDirect3DIndexBuffer8 **ib, UINT *base)
 {
     dev_t *d = (dev_t *)This;

@@ -114,6 +114,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "soundstart.h"
 #include "statics.h"
 #include "d3dxmath.h"
+#include "airare.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -162,6 +163,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_AI_41C900, H_M_AI_41EF40, H_M_AI_425920, H_M_AI_426150, H_M_AI_4273A0,
        H_M_MAT_MUL, H_M_MAT_MUL_TRANSPOSE, H_M_MAT_TRANSPOSE, H_M_MAT_INVERSE, H_M_MAT_SCALING, H_M_MAT_TRANSLATION, H_M_MAT_ROTATION_X, H_M_MAT_ROTATION_Y, H_M_MAT_ROTATION_Z, H_M_MAT_ROTATION_AXIS, H_M_MAT_ROTATION_QUAT, H_M_MAT_SHADOW, H_M_MAT_LOOK_AT, H_M_MAT_PERSPECTIVE, H_M_QUAT_SLERP, H_M_PLANE_NORMALIZE, H_M_PLANE_FROM_POINT, H_M_VEC_NORMALIZE, H_M_VEC_TRANSFORM, H_M_VEC_TRANSFORM_COORD,
        H_M_WIN_MAIN, H_M_WINDOW_MAKE, H_M_WINDOW_PROC, H_M_WINDOWS_NOTE, H_M_WINDOWS_BACK, H_M_WINDOW_NOTED, H_M_WINDOW_PUT_BACK, H_M_DEVICE_MAKE, H_M_CAMERA_RESET, H_M_MODEL_SLOT_INIT, H_M_MODEL_SLOTS_INIT, H_M_INPUT_MAKE, H_M_PAD_FOUND, H_M_PAD_AXIS_FOUND, H_M_INPUT_DROP, H_M_ALL_DROP, H_M_SETTING_SAVE, H_M_SETTINGS_SAVE, H_M_RESTART, H_M_SOUND_MAKE, H_M_SOUND_UNLOAD, H_M_SOUND_DROP, H_M_STATICS_INIT,
        H_M_FISH_LINE, H_M_ITEM_LINE, H_M_CLIPS_LOAD, H_M_TABLES_LOAD, H_M_RNG_SEED, H_M_SAMPLES_RESET, H_M_TITLE_BITS_RESET, H_M_QUADS_RESET, H_M_WORLD_RESET, H_M_SETTINGS_LOAD, H_M_SLOTS_RESET, H_M_STORAGE_SIZE, H_M_STORAGE_OPEN, H_M_FONT_FILES_LOAD,
@@ -772,6 +774,11 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 90 */
+    { 0x41c944u, 0x41c900u, 0x8 }, { 0x41c9f1u, 0x41c900u, 0x8 }, { 0x41cac0u, 0x41c900u, 0xc }, { 0x41f03cu, 0x41ef40u, 0x5c },
+    { 0x41f060u, 0x41ef40u, 0x5c }, { 0x425a3bu, 0x425920u, 0x1c }, { 0x425ad9u, 0x425920u, 0x1c }, { 0x425b2bu, 0x425920u, 0x1c },
+    { 0x425b5bu, 0x425920u, 0x24 }, { 0x425b70u, 0x425920u, 0x1c }, { 0x425c73u, 0x425920u, 0x1c }, { 0x426302u, 0x426150u, 0x14 },
+    { 0x426320u, 0x426150u, 0x20 }, { 0x427402u, 0x4273a0u, 0x14 }, { 0x427417u, 0x4273a0u, 0x14 },
     /* batch 89 */
     { 0x4806d5u, 0x4806e0u, 0 }, { 0x48099eu, 0x4809a9u, 0 }, { 0x48091eu, 0x480929u, 0 }, { 0x480be7u, 0x480bf2u, 0 },
     { 0x480f87u, 0x480fb3u, 0 }, { 0x481017u, 0x481043u, 0 }, { 0x4810a7u, 0x4810c1u, 0 }, { 0x481143u, 0x48115du, 0 },
@@ -2105,6 +2112,11 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x41c900u: r = f->eax; ai_41c900((uint8_t *)(uintptr_t)a[0]); break;
+    case 0x41ef40u: r = f->eax; ai_41ef40((uint8_t *)(uintptr_t)a[0]); break;
+    case 0x425920u: r = f->eax; ai_425920((uint8_t *)(uintptr_t)a[0]); break;
+    case 0x426150u: r = f->eax; ai_426150((uint8_t *)(uintptr_t)a[0]); break;
+    case 0x4273a0u: r = f->eax; ai_4273a0((uint8_t *)(uintptr_t)a[0]); break;
     case 0x4806e0u: r = (uint32_t)(uintptr_t)mat_mul((float *)(uintptr_t)a[0], (float *)(uintptr_t)a[1], (float *)(uintptr_t)a[2]); break;
     case 0x4809a9u: r = (uint32_t)(uintptr_t)mat_mul_transpose((float *)(uintptr_t)a[0], (float *)(uintptr_t)a[1], (float *)(uintptr_t)a[2]); break;
     case 0x480929u: r = (uint32_t)(uintptr_t)mat_transpose((float *)(uintptr_t)a[0], (float *)(uintptr_t)a[1]); break;
@@ -2956,6 +2968,11 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_AI_41C900] = { "ai_41c900", 0x41c900u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_AI_41EF40] = { "ai_41ef40", 0x41ef40u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_AI_425920] = { "ai_425920", 0x425920u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_AI_426150] = { "ai_426150", 0x426150u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_AI_4273A0] = { "ai_4273a0", 0x4273a0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_MAT_MUL] = { "mat_mul", 0x4806e0u, 12, pre_math, post_math, rep_gen },
     [H_M_MAT_MUL_TRANSPOSE] = { "mat_mul_transpose", 0x4809a9u, 12, pre_math, post_math, rep_gen },
     [H_M_MAT_TRANSPOSE] = { "mat_transpose", 0x480929u, 8, pre_math, post_math, rep_gen },
@@ -3485,4 +3502,52 @@ void rh_hooks_report(void)
                     rh_log("hook-row %s %08x calls=%ld compared=%ld\n", h->name, H[k].va, H[k].calls, H[k].compared - H[k].skipped);
     }
     if (g_gate_calls) rh_log("hook-note gates calls=%ld\n", g_gate_calls);
+}
+
+/* ---- --probe FILE: code no scenario reaches. A line "FRAME VA ARG,ARG,.. VA=DWORD VA=DWORD .." (hex) = at that frame's boundary: write those
+ * dwords, call retail's function with the arguments, put the state back as it was, call the port's, compare everything (the full-state
+ * shadow's compare); then undo it all. The run's own end state must still equal the pure one: a probe leaves nothing. ---- */
+extern uint32_t g_gesp;
+void rh_probe_boundary(void)
+{
+    static FILE *f; static char line[2048]; static int held, done; static long n_ok, n_bad, n_skip;
+    if (done) return;
+    if (!f && !(f = fopen(O.probe, "r"))) rh_fatal("--probe: cannot read %s", O.probe);
+    for (;;) {
+        if (!held && !fgets(line, sizeof line, f)) {
+            done = 1; fclose(f);
+            rh_log("probe-result compared=%ld diverge=%ld skipped=%ld\n", n_ok + n_bad, n_bad, n_skip);
+            return;
+        }
+        char *p = line;
+        const uint32_t frame = strtoul(p, &p, 10);
+        held = frame > g_frame;
+        if (held) return;
+        if (frame < g_frame) continue;
+        const uint32_t va = strtoul(p, &p, 16);
+        hframe fr; memset(&fr, 0, sizeof fr);
+        for (int i = 0; i < H_N; i++) if (H[i].va == va) fr.h = &H[i];
+        if (!fr.h || !fr.h->post) rh_fatal("--probe: %08x has no shadow row", va);
+        int n = 0;
+        while (*p == ' ') p++;
+        while (*p && *p != ' ' && *p != '\n') { fr.a[n++] = strtoul(p, &p, 16); if (*p == ',') p++; }
+        char why[64]; snprintf(why, sizeof why, "%.60s", line);
+        rh_probe_save();
+        for (;;) {
+            while (*p == ' ') p++;
+            if (!*p || *p == '\n') break;
+            const uint32_t at = strtoul(p, &p, 16);
+            if (*p++ != '=') rh_fatal("--probe: bad line %s", line);
+            G32(at) = strtoul(p, &p, 16);
+        }
+        const long sk = fr.h->skipped, dv = fr.h->diverge;
+        fr.esp = g_gesp - 4u * (uint32_t)n - 4u;
+        pre_fs(&fr);
+        fr.r_eax = gate_call(va, g_gesp, 0, fr.a, n);
+        post_gen(&fr);
+        if (fr.h->skipped != sk) n_skip++;
+        else if (fr.h->diverge != dv) { n_bad++; rh_log("probe DIVERGE %s: %s\n", fr.h->name, line); }
+        else n_ok++;
+        rh_probe_restore();
+    }
 }

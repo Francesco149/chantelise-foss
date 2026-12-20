@@ -81,6 +81,7 @@ typedef struct {
     int standalone;             /* --standalone: data sections only, .text INT3 + the replace hooks' entry thunks (rh_sa.c) */
     int survey;                 /* --standalone-survey: every unhooked --funcs entry traps, counted (rh_sa.c) */
     const char *funcs;          /* --funcs FILE: IDA's entries ("va size" lines) */
+    const char *probe;          /* --probe FILE: functions called by hand on a live state, retail against port (rh_hooks.c) */
     uint32_t hook_after;        /* --hook-after F: shadows only count calls before frame F (reach a late divergence / hang fast) */
     uint32_t survey_cap;        /* --survey-cap N: hits counted per entry before it is left off (1000) */
 } rh_opts_t;
@@ -226,6 +227,10 @@ void rh_pin_report(char *buf, size_t n);
 
 /* rh_hooks.c */
 void rh_hooks_install(void);
+void rh_probe_boundary(void);
+void rh_probe_save(void);
+void rh_probe_restore(void);
+uint64_t rh_dev_stream_hash(void);                  /* --headless: every state and draw call the device got, with vertices and matrices */
 void rh_hooks_report(void);
 
 /* rh_sa.c — the standalone + its survey */
