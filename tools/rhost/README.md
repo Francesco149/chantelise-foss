@@ -168,6 +168,7 @@ feed `corpus --verify` / `--hybrid`.
 | batch 79 | `town_tick` `0x447eb0` (`src/town.c`, `.jsite`) | `run_gen` / `post_gen` | shadow + replace |
 | batch 80 .. 83 | `shot_hits` `0x438480` (`src/hits.c`; a frame aligned to 8: `gate_base`), `effect_quads_fill` `0x40b8a0` (`src/effectquads.c`), `effects_tick` `0x40d2e0` (`src/effecttick.c`), `shots_tick` `0x43b020` (`src/shottick.c`) | `run_gen` / `post_gen` | shadow + replace |
 | batch 84 | `hud_draw` `0x4079f0` (`src/huddraw.c`) | `run_gen` / `post_gen` | shadow + replace |
+| batch 85 | `her_tick` `0x471280` (`src/hertick.c`) | `run_gen` / `post_gen` | shadow + replace |
 
 Before a corpus gate: `python3 tools/rhost/check_gates.py` (seconds: every `G_SITES` offset against `spdelta`; a site the port calls and the table lacks).
 `corpus -j N` runs N at once (default up to 6); `tools/job stop ID` ends one with its wine runs.
