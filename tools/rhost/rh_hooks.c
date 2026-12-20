@@ -117,6 +117,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "airare.h"
 #include "helperfly.h"
 #include "lastmaps.h"
+#include "ailord.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -165,6 +166,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_AI_41FAA0, H_M_LORD_STRUCK, H_M_STONE_TAKEN, H_M_FOUND_NOTE, H_M_FOUND_IS, H_M_KIND_38_OVER,
        H_M_MAP_TICK_9, H_M_FOES_KEPT, H_M_MAP_TICK_32, H_M_MAP_TICK_42, H_M_MAP_TICK_43, H_M_KEEPER_TICK, H_M_LORD_GONE, H_M_MAP_TICK_48, H_M_WRAITHS_KEPT, H_M_DUNGEON_CHOICE, H_M_DUNGEON_MENU_RESET, H_M_LIST_MENU_RESET, H_M_KEEPER_STOCK,
        H_M_HELPER_3, H_M_HELPER_1, H_M_HELPER_0, H_M_HELPER_2, H_M_CAST_VOICE, H_M_FISH_PUT,
        H_M_AI_41C900, H_M_AI_41EF40, H_M_AI_425920, H_M_AI_426150, H_M_AI_4273A0,
@@ -778,6 +780,21 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 95 */
+    { 0x41fba5u, 0x41faa0u, 0x20 }, { 0x41fbc8u, 0x41faa0u, 0x2c }, { 0x41fbebu, 0x41faa0u, 0x48 }, { 0x41fbfeu, 0x41faa0u, 0x20 },
+    { 0x41fc08u, 0x41faa0u, 0x30 }, { 0x41fc0fu, 0x41faa0u, 0x34 }, { 0x41fc83u, 0x41faa0u, 0x20 }, { 0x41fc8au, 0x41faa0u, 0x24 },
+    { 0x41fcc2u, 0x41faa0u, 0x20 }, { 0x41fdd3u, 0x41faa0u, 0x20 }, { 0x41fe95u, 0x41faa0u, 0x20 }, { 0x41fef9u, 0x41faa0u, 0x20 },
+    { 0x41ff03u, 0x41faa0u, 0x2c }, { 0x41ff2au, 0x41faa0u, 0x20 }, { 0x41ff34u, 0x41faa0u, 0x2c }, { 0x41ff5du, 0x41faa0u, 0x20 },
+    { 0x41ff67u, 0x41faa0u, 0x2c }, { 0x41ff97u, 0x41faa0u, 0x20 }, { 0x41ffa1u, 0x41faa0u, 0x2c }, { 0x41ffc7u, 0x41faa0u, 0x20 },
+    { 0x420041u, 0x41faa0u, 0x20 }, { 0x420055u, 0x41faa0u, 0x20 }, { 0x420067u, 0x41faa0u, 0x20 }, { 0x42019fu, 0x41faa0u, 0x20 },
+    { 0x4202a5u, 0x41faa0u, 0x20 }, { 0x4202d6u, 0x41faa0u, 0x20 }, { 0x4202ebu, 0x41faa0u, 0x20 }, { 0x420313u, 0x41faa0u, 0x20 },
+    { 0x420329u, 0x41faa0u, 0x20 }, { 0x42033eu, 0x41faa0u, 0x20 }, { 0x420353u, 0x41faa0u, 0x20 }, { 0x420377u, 0x41faa0u, 0x20 },
+    { 0x42038du, 0x41faa0u, 0x20 }, { 0x4203a3u, 0x41faa0u, 0x20 }, { 0x4203b8u, 0x41faa0u, 0x20 }, { 0x4203cdu, 0x41faa0u, 0x20 },
+    { 0x4203e6u, 0x41faa0u, 0x20 }, { 0x4203f0u, 0x41faa0u, 0x2c }, { 0x420438u, 0x41faa0u, 0x20 }, { 0x420480u, 0x41faa0u, 0x20 },
+    { 0x420490u, 0x41faa0u, 0x3c }, { 0x420497u, 0x41faa0u, 0x4c }, { 0x420553u, 0x41faa0u, 0x20 }, { 0x42064fu, 0x41faa0u, 0x20 },
+    { 0x420736u, 0x41faa0u, 0x20 }, { 0x4207d7u, 0x41faa0u, 0x20 }, { 0x420863u, 0x41faa0u, 0x20 }, { 0x420975u, 0x41faa0u, 0x20 },
+    { 0x420a92u, 0x41faa0u, 0x20 }, { 0x420cd0u, 0x41faa0u, 0x1c }, { 0x420d8au, 0x41faa0u, 0x1c }, { 0x401628u, 0x4015f0u, 0x0 },
+    { 0x446bbeu, 0x446ba0u, -4 },                                  /* the tail jmp: at entry + 4 */
     /* batch 94 */
     { 0x44ad99u, 0x44ad80u, 0x100 }, { 0x44adebu, 0x44ad80u, 0x108 }, { 0x44adf1u, 0x44ad80u, 0x100 }, { 0x44adf9u, 0x44ad80u, 0x100 },
     { 0x44ae2du, 0x44ad80u, 0x100 }, { 0x44ae3bu, 0x44ad80u, 0x10c }, { 0x44ae6cu, 0x44ad80u, 0x100 }, { 0x44af1eu, 0x44ae80u, 0x14 },
@@ -2149,6 +2166,12 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x41faa0u: r = f->eax; ai_41faa0((uint8_t *)(uintptr_t)a[0]); break;
+    case 0x41fa20u: r = f->eax; lord_struck((uint8_t *)(uintptr_t)a[0]); break;
+    case 0x4015f0u: r = f->eax; stone_taken(); break;
+    case 0x429e10u: r = (uint32_t)found_note(a[0], a[1]); break;
+    case 0x429e40u: r = (uint32_t)found_is(a[0], a[1]); break;
+    case 0x446ba0u: r = f->eax; kind_38_over(); break;
     case 0x44ad80u: r = f->eax; map_tick_9(); break;
     case 0x44ae80u: r = f->eax; foes_kept((int32_t)a[0], a[1], a[2]); break;
     case 0x44b150u: r = f->eax; map_tick_32(); break;
@@ -3024,6 +3047,12 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_AI_41FAA0] = { "ai_41faa0", 0x41faa0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_LORD_STRUCK] = { "lord_struck", 0x41fa20u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_STONE_TAKEN] = { "stone_taken", 0x4015f0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_FOUND_NOTE] = { "found_note", 0x429e10u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_FOUND_IS] = { "found_is", 0x429e40u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_KIND_38_OVER] = { "kind_38_over", 0x446ba0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_MAP_TICK_9] = { "map_tick_9", 0x44ad80u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x440708u },
     [H_M_FOES_KEPT] = { "foes_kept", 0x44ae80u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_MAP_TICK_32] = { "map_tick_32", 0x44b150u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x44078fu },
