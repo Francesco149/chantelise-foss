@@ -159,3 +159,81 @@ void nest_bridge_tick(void)
     }
     outside(&k_out, -73.0f);
 }
+
+static void back(uint32_t s1, uint32_t s2, float edge)
+{
+    if (!(HER_Z < edge)) return;
+    if (PRACTICE != 0) { HER_Z = edge; return; }
+    gc3(s1, 0x458c70u, MAP - 1, 0, 0);
+    gc0(s2, 0x46ea50u);
+    FROM_BACK = 1;
+}
+
+/* FUN_004505f0 */
+void far_shore_tick(void)
+{
+    static const way k_way = { 0x450753, 0x450759, 0x450761, 0x450790, 0x450798 };
+    static const out k_out = { 0x450814, 0x45081d, 0x45082c, 0x450834, 0x45085f };
+    const uint32_t s = SLOT;
+    TICKS++;
+    named(0x45063e);
+    if (TICKS >= 60) {
+        beaten(s);
+        if (FROM_BACK == 0 && I(0x9c48ec4u) == 0) {
+            const long double dx = 48.0f - (long double)HER_X, dz = 287.0f - (long double)HER_Z;
+            if (x87_fsqrt(dz * dz + dx * dx) < 15.0f) gc0(0x450702, 0x446dd0u);
+        }
+    }
+    if (HER_Z > 310.0f) {
+        if (CLEARED == 0) HER_Z = 310.0f; else on(&k_way, s);
+        return;
+    }
+    if (HER_X > 47.0f && HER_X < 70.0f) outside(&k_out, -108.0f);
+}
+
+/* FUN_00453180 */
+void garden_tick(void)
+{
+    static const way k_way = { 0x453282, 0x453288, 0x453290, 0x4532c6, 0x4532ce };
+    const uint32_t s = SLOT;
+    if (++TICKS >= 60) {
+        int32_t plants = 0, others = 0;
+        for (uint32_t e = 0x580150u; e != 0x5d9150u; e += 2848) {
+            if (I(e + 4) == 0) continue;
+            if (I(e) == 25) plants++; else others++;
+        }
+        if (plants == 0) gc0(0x4531df, 0x446dd0u);
+        if (others == 0) {
+            if (CLEARED == 0) { CLEARED = 1; I(0x9b27404u) = 120; I(0x9b27408u) = 0; }
+            if (PRACTICE == 0) BEATEN(s) = 1;
+        }
+    }
+    if (HER_X > 72.0f) {
+        if (CLEARED == 0) HER_X = 72.0f; else on(&k_way, s);
+        return;
+    }
+    back(0x453338, 0x453340, -125.0f);
+}
+
+/* FUN_00454980 */
+void crates_tick(void)
+{
+    static const way k_way = { 0x454ac4, 0x454aca, 0x454ad2, 0x454b08, 0x454b10 };
+    const uint32_t s = SLOT;
+    if (++TICKS >= 60) {
+        int32_t crates = 0, one = 0;
+        beaten(s);
+        for (uint32_t o = 0x9ce37b0u; o != 0x9cf3ca0u; o += 668) {
+            if (I(o + 0x1dc) != 0) continue;
+            if (I(o) == 21) crates++;
+            if (I(o) == 4) one++;
+        }
+        if (MARK(0) == 0) { if (crates == 0 && one == 1) MARK(0) = 1; }
+        else if (one == 0) gc0(0x454a6f, 0x446dd0u);
+    }
+    if (HER_Z > 161.0f) {
+        if (CLEARED == 0) HER_Z = 161.0f; else on(&k_way, s);
+        return;
+    }
+    back(0x454b7a, 0x454b82, -132.0f);
+}
