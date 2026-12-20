@@ -13,3 +13,5 @@ void cloister_tick(void);                 /* FUN_00454480: map kind 34: seven pl
 void spirit_room_tick(void);              /* FUN_00451970: map kind 22: the last chest broken lets a spirit (kind 54) out */
 void terraces_tick(void);                 /* FUN_00452bb0: map kind 28: the secret is to reach the middle and never drop below 25 */
 void ascent_tick(void);                   /* FUN_00457990: map kind 40: no play: the camera circles, three talks, then the next map */
+void ledge_path_tick(void);               /* FUN_004512f0: map kind 21: a path with edges; eight places at one height, then what they call up */
+void stone_lord_tick(void);               /* FUN_0044e7c0: map kind 23: the second ruin's lord: its entrance, the fight, the practice round */

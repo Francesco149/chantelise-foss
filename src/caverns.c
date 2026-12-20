@@ -529,3 +529,120 @@ void ascent_tick(void)
     if (TICKS == 361) gc1(0x457b99, 0x47b710u, 0x16d);
     if (TICKS > 241 && gc0(0x457baf, 0x458830u) != 0) gc2(0x457bbc, 0x458790u, 1, 120);
 }
+
+static void held_x(long double lo, long double hi)
+{
+    if (HER_X > hi) HER_X = (float)hi;
+    if (HER_X < lo) HER_X = (float)lo;
+}
+/* FUN_004512f0 */
+void ledge_path_tick(void)
+{
+    static const way k_way = { 0x4516a2, 0x4516a8, 0x4516b0, 0x4516e6, 0x4516ee };
+    const uint32_t s = SLOT;
+    if (++TICKS >= 60) {
+        for (uint32_t i = 0; i != 8; i++) {
+            const uint32_t p = 0x52a048u + 12 * i;   /* x z */
+            const long double dx = (long double)F(p) - HER_X, dz = (long double)F(p + 4) - HER_Z;
+            long double d = dz * dz + dx * dx;
+            if (d > 0.0f) d = x87_fsqrt(d);
+            if (d < 4.0f && HER_Y > 2.799999952316284f && HER_Y < 4.199999809265137f) MARK(i) = 1;
+        }
+        const int32_t n = marks(8);
+        if (n == 8 && MARK(9) == 0) { MARK(9) = 1; gc4(0x4513e9, 0x41de00u, 0xc2800000u, 0x402ccccdu, 0x43160000u, 81); }
+        int32_t called;
+        if (but(81, &called) + called == 0) opened(s, 120, 1);
+        if (n == 8 && called == 0) gc0(0x451471, 0x446dd0u);
+    }
+    if (HER_X < 0.0f) {                              /* between the edges, by how far along she is */
+        const float z = HER_Z;
+        if (z < 121.0f && z > 93.0f) {
+            const long double t = ((long double)z - 93.0f) * 0.0357142873108387f * 3.3000030517578125f;
+            held_x(-63.599998474121094f - t, -56.099998474121094f - t);
+        } else if (z <= 93.0f && z > 63.0f) {
+            const long double t = ((long double)z - 63.0f) * 0.03333333507180214f;
+            held_x(-55.0f - t * 8.599998474121094f, -48.599998474121094f - t * 7.5f);
+        } else if (z <= 63.0f && z > 35.0f) held_x(-55.0f, ((long double)z - 35.0f) * 0.0357142873108387f * 1.4000015258789062f - 50.0f);
+    }
+    if (HER_Z > 174.0f) { if (HER_X > -59.0f) HER_X = -59.0f; else if (HER_X < -66.0f) HER_X = -66.0f; }
+    if (HER_Z > 201.0f) {
+        if (CLEARED == 0) HER_Z = 201.0f; else on(&k_way, s);
+        return;
+    }
+    back(0x451759, 0x451761, -108.0f);
+}
+
+#define ENDED I(0x9b27394u)
+#define ROUND I(0x9b272b8u)                          /* 1: practice against lords */
+static void entrance(void)
+{
+    const int32_t t = TICKS;
+    I(0x9b272e4u) = 0;
+    if (t < 290) I(0x9b273a4u) = 0;
+    if (t >= 276) return;
+    I(0x9b272e4u) = 1;
+    W(0x9e6dd7cu) = 0x4016cbe4u;
+    if (t == 2) { gc2(0x44e8ed, 0x407670u, 300, 1); gc1(0x44e8f4, 0x458e40u, 32); }
+    if (TICKS <= 0) return;
+    const long double z = (long double)TICKS * 0.1f - 50.0f;
+    const int32_t down = TICKS > 200 ? 200 : TICKS;
+    F(0x9e6dd7cu) = 0.0f;
+    F(0x9b27598u) = 0.0f; F(0x9b275a0u) = 0.0f;
+    F(0x9b27580u) = 0.0f; F(0x9b27584u) = 5.0f; F(0x9b27588u) = z > -30.0f ? -30.0f : (float)z;
+    F(0x9b2759cu) = (float)(45.0f - (long double)down * 0.20000000298023224f);
+}
+/* it falls: to the middle, the rest goes with it */
+static void falling(void)
+{
+    I(0x9c48f4cu) = 10;
+    if (ROUND == 0) I(0x9b273a4u) = 0;
+    else if (ROUND == 1) gc1(0x44e9f1, 0x44d7d0u, W(0x5807d0u));
+    if (I(0x5807d0u) != 60) return;
+    gc0(0x44ea08, 0x43f260u);
+    F(0x58011cu) = 0.0f; I(0x580120u) = 0; F(0x580124u) = 0.0f;
+    W(0x58014cu) = 0xc0490fdbu;
+    I(0x9c48ee0u) = -1;
+    gc0(0x44ea3b, 0x40d250u);
+    for (uint32_t e = 0x57fd30u; e != 0x5d8d30u; e += 2848) if (I(e + 0x424) == 1) { I(e + 0x424) = 2; I(e + 0xaa0) = 0; }
+}
+/* FUN_0044e7c0 */
+void stone_lord_tick(void)
+{
+    const uint32_t s = SLOT;
+    I(0x9b273a4u) = -1;
+    TICKS++;
+    if (ENDED == 1) {
+        if (ROUND != 1 || TICKS <= 240) return;
+        I(0x9b272bcu)++;
+        const uint32_t next = gc0(0x44e835, 0x477510u);
+        gc3(0x44e83b, 0x458c70u, next, 0, 0);
+        gc0(0x44e843, 0x46ea50u);
+        FROM_BACK = 0;
+    } else {
+        if (TICKS > 260) gc0(0x44e85b, 0x44de20u);
+        if (PRACTICE == 0) {
+            if (TICKS == 1 && B(s + 0x37ca) == 0) { B(s + 0x37ca) = 1; gc3(0x44e889, 0x447400u, 3, 6, 1); }
+            if (TICKS == 160) gc1(0x44e8a4, 0x47b710u, 0x23c);
+        }
+        entrance();
+        if (TICKS == 2) I(gc4(0x44e9a5, 0x41de00u, 0, 0, 0, 35) + 0xa18) = 10;
+        if (TICKS > 2 && I(0x580154u) == 2) falling();
+    }
+    if (ENDED != 0) return;
+    if (ROUND == 1) {
+        if (TICKS <= 60) return;
+        gc0(0x44ea84, 0x44d540u);
+        int32_t done = 0;
+        for (uint32_t o = 0x9ce37b0u; o != 0x9cf3ca0u; o += 668) done += I(o) == 8 && I(o + 0x1dc) == 2;
+        if (done == 1) { ENDED = 1; TICKS = 0; }
+        return;
+    }
+    for (int32_t i = 2; i != 4; i++)                 /* three times the same turn of things */
+        if (MARK(i + 2) == 1 && MARK(i) == 1 && MARK(i - 2) == 0) { MARK(i + 2) = 0; MARK(i) = 0; MARK(i - 2) = 0; MARK(6)++; }
+    if (MARK(6) >= 3) gc0(0x44eb09, 0x446dd0u);
+    for (int32_t i = 0; i != 7; i++) {
+        char b[256];
+        gc3(0x44eb22, 0x4c238fu, (uint32_t)(uintptr_t)b, 0x529eecu, (uint32_t)MARK(i));   /* "KAIROU:%d " */
+        dbg_text_put(30, i + 10, b);
+    }
+}
