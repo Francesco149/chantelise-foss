@@ -229,6 +229,7 @@ void rh_pin_report(char *buf, size_t n);
 void rh_hooks_install(void);
 void rh_probe_boundary(void);
 void rh_probe_save(void);
+void rh_probe_poke(uint32_t va);                    /* a dword the probe is about to write */
 void rh_probe_restore(void);
 uint64_t rh_dev_stream_hash(void);                  /* --headless: every state and draw call the device got, with vertices and matrices */
 void rh_hooks_report(void);

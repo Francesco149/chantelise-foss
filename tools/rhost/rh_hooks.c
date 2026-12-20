@@ -3912,6 +3912,7 @@ void rh_probe_boundary(void)
                 if (n_text == 1024 || !VirtualProtect((void *)(uintptr_t)at, 4, PAGE_EXECUTE_READWRITE, &old)) rh_fatal("--probe: cannot stub %08x", at);
                 text[n_text].at = at; text[n_text++].was = G32(at);
             }
+            else rh_probe_poke(at);
             G32(at) = strtoul(p, &p, 16);
         }
         const long sk = fr.h->skipped, dv = fr.h->diverge;

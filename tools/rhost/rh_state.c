@@ -15,6 +15,7 @@
  * Dump (.rhs)   : "RHS2" frame x87cw nranges {lo,hi}* bytes* extpage-bitmap(128K)
  *                 nvol vol* ["FREE" nfree {lo,hi}*] — read by tools/rhost/rhs.py. */
 #include "rhost.h"
+#include <emmintrin.h>
 
 #define MAXR 4096
 static uint32_t g_vol[8192]; static int g_nvol, g_vol_sorted;
@@ -224,9 +225,103 @@ static uint8_t *g_pre, *g_ret; static size_t g_cap;
 static uint32_t g_fs_r[MAXR][2]; static int g_fs_n, g_fs_live; static void *g_fs_meta; static uint16_t g_fs_cw; static int g_fs_inport;
 #define FS_COPY_OUT(buf) { size_t o = 0; for (int i = 0; i < g_fs_n; i++) { size_t l = g_fs_r[i][1] - g_fs_r[i][0]; memcpy((buf) + o, (void *)(uintptr_t)g_fs_r[i][0], l); o += l; } }
 #define FS_COPY_IN(buf)  { size_t o = 0; for (int i = 0; i < g_fs_n; i++) { size_t l = g_fs_r[i][1] - g_fs_r[i][0]; memcpy((void *)(uintptr_t)g_fs_r[i][0], (buf) + o, l); o += l; } }
+/* --probe's own way through the same compare (a full one costs eight passes over the state): the state at the frame's boundary is copied once
+ * (g_pb: rh_probe_save), each probe is undone, so what a run wrote = the blocks that differ from that copy. Same verdict, two compare passes. */
+#define PB_BLK 4096u
+static uint8_t *g_pb; static size_t g_pb_cap, g_pb_tot; static uint32_t g_pb_r[MAXR][2]; static int g_pb_n; static void *g_pb_meta;
+static int g_pb_on;                                  /* between rh_probe_save and rh_probe_restore */
+typedef struct { uint32_t *at, n, cap; uint8_t *b; } pb_set;   /* blocks (offsets into g_pb, ascending), with their contents */
+static pb_set g_pb_pre, g_pb_ret;
+static void pb_add(pb_set *s, uint32_t o, const uint8_t *from, uint32_t l)
+{
+    if (s->n == s->cap) {
+        s->cap = s->cap ? 2 * s->cap : 256;
+        s->at = realloc(s->at, s->cap * sizeof *s->at); s->b = realloc(s->b, (size_t)s->cap * PB_BLK);
+        if (!s->at || !s->b) rh_fatal("probe: no memory for %u blocks", s->cap);
+    }
+    s->at[s->n] = o; memcpy(s->b + (size_t)s->n++ * PB_BLK, from, l);
+}
+static __attribute__((target("sse2"))) int pb_same(const uint8_t *a, const uint8_t *b, uint32_t l)
+{
+    uint32_t i = 0;
+    for (; i + 64 <= l; i += 64) {
+        const __m128i *p = (const __m128i *)(a + i), *q = (const __m128i *)(b + i);
+        __m128i x = _mm_and_si128(_mm_and_si128(_mm_cmpeq_epi8(_mm_loadu_si128(p), _mm_loadu_si128(q)), _mm_cmpeq_epi8(_mm_loadu_si128(p + 1), _mm_loadu_si128(q + 1))),
+                                  _mm_and_si128(_mm_cmpeq_epi8(_mm_loadu_si128(p + 2), _mm_loadu_si128(q + 2)), _mm_cmpeq_epi8(_mm_loadu_si128(p + 3), _mm_loadu_si128(q + 3))));
+        if (_mm_movemask_epi8(x) != 0xffff) return 0;
+    }
+    for (; i < l; i++) if (a[i] != b[i]) return 0;
+    return 1;
+}
+/* every block: LIVE = its place in the state, O = its offset in the copy, L = its length */
+#define PB_EACH(LIVE, O, L, ...) { uint32_t ro_ = 0; for (int i_ = 0; i_ < g_pb_n; i_++) { const uint32_t rl_ = g_pb_r[i_][1] - g_pb_r[i_][0]; \
+    for (uint32_t k_ = 0; k_ < rl_; k_ += PB_BLK) { uint8_t *LIVE = (uint8_t *)(uintptr_t)(g_pb_r[i_][0] + k_); const uint32_t O = ro_ + k_, L = rl_ - k_ < PB_BLK ? rl_ - k_ : PB_BLK; __VA_ARGS__ } ro_ += rl_; } }
+static const uint8_t *pb_find(const pb_set *s, uint32_t o)     /* a block's contents in the set, else 0 */
+{
+    uint32_t lo = 0, hi = s->n;
+    while (lo < hi) { const uint32_t m = (lo + hi) / 2; if (s->at[m] < o) lo = m + 1; else hi = m; }
+    return lo < s->n && s->at[lo] == o ? s->b + (size_t)lo * PB_BLK : 0;
+}
+static uint32_t g_pb_poked[4096], g_pb_npoked;       /* offsets of the blocks the probe's line writes */
+static int g_pb_known;                               /* after a whole compare: g_pb_ret's and g_pb_live's blocks are all that may differ from the copy */
+static uint32_t *g_pb_live, g_pb_nlive, g_pb_clive;
+static uint32_t pb_off(uint32_t va)                  /* the offset of va's block, ~0: not state */
+{
+    uint32_t ro = 0;
+    for (int i = 0; i < g_pb_n; i++) { if (va >= g_pb_r[i][0] && va < g_pb_r[i][1]) return ro + (va - g_pb_r[i][0]) / PB_BLK * PB_BLK; ro += g_pb_r[i][1] - g_pb_r[i][0]; }
+    return ~0u;
+}
+static uint8_t *pb_place(uint32_t o, uint32_t *l)    /* the block at offset o */
+{
+    uint32_t ro = 0;
+    for (int i = 0; i < g_pb_n; i++) { const uint32_t rl = g_pb_r[i][1] - g_pb_r[i][0]; if (o < ro + rl) { *l = rl - (o - ro) < PB_BLK ? rl - (o - ro) : PB_BLK; return (uint8_t *)(uintptr_t)(g_pb_r[i][0] + (o - ro)); } ro += rl; }
+    rh_fatal("probe: no block at %08x", o); return 0;
+}
+void rh_probe_poke(uint32_t va)
+{
+    const uint32_t o = pb_off(va); uint32_t k = g_pb_npoked;
+    if (o == ~0u) return;
+    while (k && g_pb_poked[k - 1] > o) k--;          /* ascending, each once */
+    if (k && g_pb_poked[k - 1] == o) return;
+    if (g_pb_npoked == 4096) rh_fatal("probe: more than 4096 blocks poked");
+    memmove(g_pb_poked + k + 1, g_pb_poked + k, (g_pb_npoked - k) * 4); g_pb_poked[k] = o; g_pb_npoked++;
+}
+static int pb_pre(void)                              /* what the probe's line poked */
+{
+    static uint32_t r2[MAXR][2];
+    g_pb_pre.n = g_pb_ret.n = 0;
+    if (state_ranges(r2) != g_pb_n || memcmp(r2, g_pb_r, (size_t)g_pb_n * 8)) rh_fatal("probe: the state's ranges moved before the call");
+    for (uint32_t k = 0; k < g_pb_npoked; k++) { uint32_t l; const uint8_t *live = pb_place(g_pb_poked[k], &l); pb_add(&g_pb_pre, g_pb_poked[k], live, l); }
+    return 1;
+}
+static void pb_to_pre(void)                          /* keep retail's outcome, put the state before the call back */
+{
+    PB_EACH(live, o, l, { const uint8_t *pre = pb_find(&g_pb_pre, o); if (!pre) pre = g_pb + o;
+        if (!pb_same(live, pre, l)) { pb_add(&g_pb_ret, o, live, l); memcpy(live, pre, l); } })
+}
+static long pb_diff(uint32_t *first, uint32_t *fv_r, uint32_t *fv_p)
+{
+    long diff = 0;
+    g_pb_nlive = 0;
+    PB_EACH(live, o, l, { const uint8_t *ret = pb_find(&g_pb_ret, o); if (!ret && !(ret = pb_find(&g_pb_pre, o))) ret = g_pb + o;
+        const int same = pb_same(live, ret, l);
+        if (!same || ret != g_pb + o) {              /* not the copy's: to be undone */
+            if (g_pb_nlive == g_pb_clive && !(g_pb_live = realloc(g_pb_live, (g_pb_clive = g_pb_clive ? 2 * g_pb_clive : 256) * 4))) rh_fatal("probe: no memory");
+            g_pb_live[g_pb_nlive++] = o; }
+        if (!same) { const uint32_t *a = (const uint32_t *)ret, *b = (const uint32_t *)live;
+            for (uint32_t k = 0; k < l / 4; k++) if (a[k] != b[k] && !diff++) { *first = (uint32_t)(uintptr_t)(b + k); *fv_r = a[k]; *fv_p = b[k]; } } })
+    g_pb_known = 1;
+    return diff;
+}
 int rh_fs_pre(void)
 {
     if (g_fs_live || g_fs_inport) return 0;
+    if (g_pb_on) {
+        __asm__ volatile("fnstcw %0" : "=m"(g_fs_cw));
+        g_fs_n = g_pb_n; memcpy(g_fs_r, g_pb_r, (size_t)g_pb_n * 8);
+        g_fs_meta = rh_heap_meta_save();
+        return g_fs_live = pb_pre();
+    }
     g_fs_n = state_ranges(g_fs_r);
     size_t tot = 0;
     for (int i = 0; i < g_fs_n; i++) tot += g_fs_r[i][1] - g_fs_r[i][0];
@@ -249,10 +344,11 @@ int rh_fs_post(void (*port)(void *), void *u, char *why, size_t whyn)
         rh_heap_meta_free(g_fs_meta);
         return -1;
     }
-    FS_COPY_OUT(g_ret);
+    if (!g_pb_on) FS_COPY_OUT(g_ret);
     uint16_t cw_ret; __asm__ volatile("fnstcw %0" : "=m"(cw_ret));
     void *meta_ret = rh_heap_meta_save();
-    FS_COPY_IN(g_pre);
+    if (g_pb_on) pb_to_pre();
+    else FS_COPY_IN(g_pre);
     rh_heap_meta_restore(g_fs_meta);
     __asm__ volatile("fldcw %0" : : "m"(g_fs_cw));
     g_fs_inport = 1;
@@ -261,7 +357,8 @@ int rh_fs_post(void (*port)(void *), void *u, char *why, size_t whyn)
     uint16_t cw_port; __asm__ volatile("fnstcw %0" : "=m"(cw_port));
     long diff = 0; uint32_t first = 0, fv_r = 0, fv_p = 0;
     size_t o = 0;
-    for (int i = 0; i < g_fs_n; i++) {
+    if (g_pb_on) diff = pb_diff(&first, &fv_r, &fv_p);
+    else for (int i = 0; i < g_fs_n; i++) {
         size_t l = g_fs_r[i][1] - g_fs_r[i][0];
         const uint32_t *a = (const uint32_t *)(g_ret + o), *b = (const uint32_t *)(uintptr_t)g_fs_r[i][0];
         if (memcmp(a, b, l))
@@ -270,7 +367,7 @@ int rh_fs_post(void (*port)(void *), void *u, char *why, size_t whyn)
         o += l;
     }
     if (diff) {
-        FS_COPY_IN(g_ret);
+        if (!g_pb_on) FS_COPY_IN(g_ret);             /* a probe is undone whole anyway */
         snprintf(why, whyn, "%ld dwords differ; first %08x retail=%08x port=%08x", diff, first, fv_r, fv_p);
     } else if (cw_port != cw_ret) {
         diff = 1; snprintf(why, whyn, "x87 control word retail=%04x port=%04x", cw_ret, cw_port);
@@ -286,23 +383,28 @@ int rh_fs_post(void (*port)(void *), void *u, char *why, size_t whyn)
 /* --probe: the whole state put aside and back (rh_hooks.c rh_probe_boundary), with what lies dead below the game's stack pointer */
 extern uint32_t g_gesp;
 #define PROBE_DEAD 0x10000u
-static uint8_t *g_pb; static size_t g_pb_cap; static uint32_t g_pb_r[MAXR][2]; static int g_pb_n; static void *g_pb_meta;
 static uint8_t g_pb_dead[PROBE_DEAD];
 void rh_probe_save(void)
 {
     size_t tot = 0, o = 0;
-    g_pb_n = state_ranges(g_pb_r);
+    static uint32_t r2[MAXR][2], frame = ~0u;
+    const int n2 = state_ranges(r2);
+    g_pb_on = 1; g_pb_npoked = 0; g_pb_known = 0;
+    if (frame == g_frame && n2 == g_pb_n && !memcmp(r2, g_pb_r, (size_t)n2 * 8)) { g_pb_meta = rh_heap_meta_save(); return; }   /* the last probe was undone: the copy stands */
+    frame = g_frame; g_pb_n = n2; memcpy(g_pb_r, r2, (size_t)n2 * 8);
     for (int i = 0; i < g_pb_n; i++) tot += g_pb_r[i][1] - g_pb_r[i][0];
     if (tot > g_pb_cap) { free(g_pb); g_pb_cap = tot + (16u << 20); g_pb = malloc(g_pb_cap); }
     if (!g_pb) rh_fatal("probe: no memory for the state");
+    g_pb_tot = tot; rh_log("probe-state frame=%u bytes=%u\n", g_frame, (unsigned)g_pb_tot);
     for (int i = 0; i < g_pb_n; i++) { size_t l = g_pb_r[i][1] - g_pb_r[i][0]; memcpy(g_pb + o, (void *)(uintptr_t)g_pb_r[i][0], l); o += l; }
     memcpy(g_pb_dead, (void *)(uintptr_t)(g_gesp - PROBE_DEAD), PROBE_DEAD);
     g_pb_meta = rh_heap_meta_save();
 }
 void rh_probe_restore(void)
 {
-    size_t o = 0;
-    for (int i = 0; i < g_pb_n; i++) { size_t l = g_pb_r[i][1] - g_pb_r[i][0]; memcpy((void *)(uintptr_t)g_pb_r[i][0], g_pb + o, l); o += l; }
+    if (g_pb_known) for (uint32_t k = 0; k < g_pb_nlive; k++) { uint32_t l; uint8_t *live = pb_place(g_pb_live[k], &l); memcpy(live, g_pb + g_pb_live[k], l); }
+    else PB_EACH(live, o, l, { if (!pb_same(live, g_pb + o, l)) memcpy(live, g_pb + o, l); })   /* a skipped one */
+    g_pb_on = 0;
     memcpy((void *)(uintptr_t)(g_gesp - PROBE_DEAD), g_pb_dead, PROBE_DEAD);
     rh_heap_meta_restore(g_pb_meta); rh_heap_meta_free(g_pb_meta);
 }
