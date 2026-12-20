@@ -104,6 +104,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "hits.h"
 #include "effectquads.h"
 #include "effecttick.h"
+#include "shottick.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -152,7 +153,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
-       H_M_EFFECTS_TICK, H_M_EFFECT_QUADS_FILL, H_M_SHOT_HITS, H_M_TOWN_TICK, H_M_LESSON_NEXT, H_M_LESSON_TALKED, H_M_LESSON_CLEARED, H_M_LESSON_0, H_M_LESSON_1, H_M_LESSON_2, H_M_LESSON_3, H_M_LESSON_4, H_M_LESSON_5, H_M_LESSON_6, H_M_LYING_TAKEN, H_M_PAIR_CLIP, H_M_LIGHT_HIT, H_M_THROWN_TICK, H_M_MARKS_STOOD, H_M_NAME_SHOW, H_M_BUBBLE_AT, H_M_BUBBLE_READ, H_M_FIELD_9DBE614, H_M_SUMMON_COUNT, H_M_CLEAR_9E6F6E8, H_M_HIDDEN_4, H_M_HIDDEN_23, H_M_HIDDEN_14_15, H_M_HIDDEN_12, H_M_HIDDEN_44, H_M_CLIP_TO, H_M_JELLY_ARM, H_M_JELLY_STRUCK, H_M_WYVERN_STRUCK, H_M_CRAB_STRUCK, H_M_HELD_BY, H_M_STILL_STRUCK, H_M_CHEST_HOLDS, H_M_LYING_PUT, H_M_FOUND_BEFORE, H_M_FOUND_HIDDEN, H_M_WARP_ARM, H_M_SHADE_FELL, H_M_SHOP_OPEN, H_M_CHEST_OPENED, H_M_SHOWDOWN_TICK, H_M_PALACE_GATE_TICK, H_M_SHADES_TICK, H_M_LAST_STAIR_TICK, H_M_CRAB_TICK, H_M_STORM_BROOD, H_M_TEMPEST_TICK, H_M_WYVERN_TICK, H_M_GOLEM_TICK, H_M_LORD_BROOD, H_M_LORD_BEATEN, H_M_LORD_ROOM_SET, H_M_LEDGE_PATH_TICK, H_M_STONE_LORD_TICK, H_M_SPIRIT_ROOM_TICK, H_M_TERRACES_TICK, H_M_ASCENT_TICK, H_M_WORM_HALL_TICK, H_M_AMBUSH_TICK, H_M_CLOISTER_TICK, H_M_FAR_SHORE_TICK, H_M_GARDEN_TICK, H_M_CRATES_TICK, H_M_NEST_HALL_TICK, H_M_NINE_MARKS_TICK, H_M_NEST_BRIDGE_TICK, H_M_RUIN_HALL_TICK, H_M_RUIN_GATE_TICK, H_M_PLAINS_TICK, H_M_MEADOW_TICK, H_M_MEADOW_STOCK, H_M_SHOT_SPAWN, H_M_LASTING_START, H_M_SPELL_CAST, H_M_HER_WALK, H_M_FOOTING, H_M_KEPT_OUTSIDE, H_M_AIMED_AT, H_M_BOTH_SIDES, H_M_SIDE_OF, H_M_SHOT_THROWN, H_M_MESH_SHADED, H_M_MAP_TALK_TICK, H_M_GAUGE_FRAME_DRAW, H_M_ACTOR_SIGHTED, H_M_SPELL_LINE, H_M_SEGMENTS_CROSS,
+       H_M_SHOTS_TICK, H_M_EFFECTS_TICK, H_M_EFFECT_QUADS_FILL, H_M_SHOT_HITS, H_M_TOWN_TICK, H_M_LESSON_NEXT, H_M_LESSON_TALKED, H_M_LESSON_CLEARED, H_M_LESSON_0, H_M_LESSON_1, H_M_LESSON_2, H_M_LESSON_3, H_M_LESSON_4, H_M_LESSON_5, H_M_LESSON_6, H_M_LYING_TAKEN, H_M_PAIR_CLIP, H_M_LIGHT_HIT, H_M_THROWN_TICK, H_M_MARKS_STOOD, H_M_NAME_SHOW, H_M_BUBBLE_AT, H_M_BUBBLE_READ, H_M_FIELD_9DBE614, H_M_SUMMON_COUNT, H_M_CLEAR_9E6F6E8, H_M_HIDDEN_4, H_M_HIDDEN_23, H_M_HIDDEN_14_15, H_M_HIDDEN_12, H_M_HIDDEN_44, H_M_CLIP_TO, H_M_JELLY_ARM, H_M_JELLY_STRUCK, H_M_WYVERN_STRUCK, H_M_CRAB_STRUCK, H_M_HELD_BY, H_M_STILL_STRUCK, H_M_CHEST_HOLDS, H_M_LYING_PUT, H_M_FOUND_BEFORE, H_M_FOUND_HIDDEN, H_M_WARP_ARM, H_M_SHADE_FELL, H_M_SHOP_OPEN, H_M_CHEST_OPENED, H_M_SHOWDOWN_TICK, H_M_PALACE_GATE_TICK, H_M_SHADES_TICK, H_M_LAST_STAIR_TICK, H_M_CRAB_TICK, H_M_STORM_BROOD, H_M_TEMPEST_TICK, H_M_WYVERN_TICK, H_M_GOLEM_TICK, H_M_LORD_BROOD, H_M_LORD_BEATEN, H_M_LORD_ROOM_SET, H_M_LEDGE_PATH_TICK, H_M_STONE_LORD_TICK, H_M_SPIRIT_ROOM_TICK, H_M_TERRACES_TICK, H_M_ASCENT_TICK, H_M_WORM_HALL_TICK, H_M_AMBUSH_TICK, H_M_CLOISTER_TICK, H_M_FAR_SHORE_TICK, H_M_GARDEN_TICK, H_M_CRATES_TICK, H_M_NEST_HALL_TICK, H_M_NINE_MARKS_TICK, H_M_NEST_BRIDGE_TICK, H_M_RUIN_HALL_TICK, H_M_RUIN_GATE_TICK, H_M_PLAINS_TICK, H_M_MEADOW_TICK, H_M_MEADOW_STOCK, H_M_SHOT_SPAWN, H_M_LASTING_START, H_M_SPELL_CAST, H_M_HER_WALK, H_M_FOOTING, H_M_KEPT_OUTSIDE, H_M_AIMED_AT, H_M_BOTH_SIDES, H_M_SIDE_OF, H_M_SHOT_THROWN, H_M_MESH_SHADED, H_M_MAP_TALK_TICK, H_M_GAUGE_FRAME_DRAW, H_M_ACTOR_SIGHTED, H_M_SPELL_LINE, H_M_SEGMENTS_CROSS,
     H_M_EVENT_DRAW, H_M_QUAD_ADD_WHOLE, H_M_PAUSE_BLUR, H_M_VIEW_MADE, H_M_CAMERA_TICK, H_M_PART_POSE, H_M_MESH_SHOW, H_M_MESH_PLAIN, H_M_MESH_SKINNED, H_M_MODEL_POSE, H_M_MODEL_PLACE, H_M_MODEL_SHOW, H_M_PARTS_SHOW, H_M_FRAME_MATRICES, H_M_FRAME_CLEARED, H_M_POSE_ACTOR,
     H_M_DROPS_DRAW, H_M_BOUND_RESET, H_M_BOUND_TEXTURE, H_M_ACTORS_DRAW, H_M_SHADOWS_DRAW, H_M_QUAD_SHADE, H_M_WATER_DRAW, H_M_SUN_DRAW, H_M_FLARE_DRAW, H_M_VIEW_KEPT, H_M_VIEW_SET, H_M_ON_SCREEN, H_M_PROJECTED, H_M_VIEW_SCALE,
     H_M_ACTOR_MODEL_DRAW, H_M_IN_SIGHT, H_M_SHEET_DRAW, H_M_PARTY_DRAW, H_M_OBJECTS_DRAW, H_M_FIELD_DRAW, H_M_WALKERS_DRAW_0, H_M_WALKERS_DRAW_1, H_M_LIGHT_SET, H_M_LIGHT_AGAIN, H_M_MAP_DRAW, H_M_MAP_DRAW_CLEAR, H_M_MAP_BLEND, H_M_MAP_STATES, H_M_MAP_MATERIAL, H_M_MESH_DRAW, H_M_SORT_PAIRS, H_M_FLAT_ACTORS_DRAW, H_M_MAP_PARTS,
@@ -759,6 +760,46 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 83 */
+    { 0x43b148u, 0x43b020u, 0x334 }, { 0x43b272u, 0x43b020u, 0x334 }, { 0x43b3bcu, 0x43b020u, 0x334 }, { 0x43b3d8u, 0x43b020u, 0x334 },
+    { 0x43b526u, 0x43b020u, 0x334 }, { 0x43b5dbu, 0x43b020u, 0x334 }, { 0x43b6d2u, 0x43b020u, 0x334 }, { 0x43b711u, 0x43b020u, 0x334 },
+    { 0x43b79bu, 0x43b020u, 0x334 }, { 0x43b7ffu, 0x43b020u, 0x334 }, { 0x43b8dfu, 0x43b020u, 0x334 }, { 0x43b93au, 0x43b020u, 0x334 },
+    { 0x43b97du, 0x43b020u, 0x334 }, { 0x43b9b9u, 0x43b020u, 0x334 }, { 0x43b9f5u, 0x43b020u, 0x334 }, { 0x43ba22u, 0x43b020u, 0x334 },
+    { 0x43ba74u, 0x43b020u, 0x334 }, { 0x43ba8bu, 0x43b020u, 0x334 }, { 0x43baa4u, 0x43b020u, 0x334 }, { 0x43bacau, 0x43b020u, 0x334 },
+    { 0x43bc0cu, 0x43b020u, 0x334 }, { 0x43bc31u, 0x43b020u, 0x334 }, { 0x43bc7bu, 0x43b020u, 0x334 }, { 0x43bc96u, 0x43b020u, 0x334 },
+    { 0x43bcfbu, 0x43b020u, 0x334 }, { 0x43bd75u, 0x43b020u, 0x334 }, { 0x43bda2u, 0x43b020u, 0x334 }, { 0x43bdeeu, 0x43b020u, 0x334 },
+    { 0x43beffu, 0x43b020u, 0x334 }, { 0x43bfb4u, 0x43b020u, 0x334 }, { 0x43c048u, 0x43b020u, 0x334 }, { 0x43c0b1u, 0x43b020u, 0x334 },
+    { 0x43c148u, 0x43b020u, 0x334 }, { 0x43c1b8u, 0x43b020u, 0x334 }, { 0x43c1d4u, 0x43b020u, 0x334 }, { 0x43c251u, 0x43b020u, 0x334 },
+    { 0x43c2b7u, 0x43b020u, 0x334 }, { 0x43c2d3u, 0x43b020u, 0x334 }, { 0x43c2efu, 0x43b020u, 0x334 }, { 0x43c332u, 0x43b020u, 0x334 },
+    { 0x43c339u, 0x43b020u, 0x338 }, { 0x43c349u, 0x43b020u, 0x33c }, { 0x43c365u, 0x43b020u, 0x34c }, { 0x43c38eu, 0x43b020u, 0x334 },
+    { 0x43c3b6u, 0x43b020u, 0x334 }, { 0x43c3deu, 0x43b020u, 0x334 }, { 0x43c3ffu, 0x43b020u, 0x350 }, { 0x43c42cu, 0x43b020u, 0x334 },
+    { 0x43c459u, 0x43b020u, 0x334 }, { 0x43c476u, 0x43b020u, 0x334 }, { 0x43c504u, 0x43b020u, 0x334 }, { 0x43c520u, 0x43b020u, 0x334 },
+    { 0x43c53cu, 0x43b020u, 0x334 }, { 0x43c57fu, 0x43b020u, 0x334 }, { 0x43c592u, 0x43b020u, 0x334 }, { 0x43c5abu, 0x43b020u, 0x334 },
+    { 0x43c5b2u, 0x43b020u, 0x338 }, { 0x43c5c2u, 0x43b020u, 0x33c }, { 0x43c5eau, 0x43b020u, 0x334 }, { 0x43c607u, 0x43b020u, 0x350 },
+    { 0x43c630u, 0x43b020u, 0x334 }, { 0x43c659u, 0x43b020u, 0x334 }, { 0x43c746u, 0x43b020u, 0x334 }, { 0x43c7b5u, 0x43b020u, 0x334 },
+    { 0x43c7ecu, 0x43b020u, 0x334 }, { 0x43c863u, 0x43b020u, 0x334 }, { 0x43c9a1u, 0x43b020u, 0x334 }, { 0x43c9bcu, 0x43b020u, 0x334 },
+    { 0x43ca04u, 0x43b020u, 0x334 }, { 0x43ca4au, 0x43b020u, 0x334 }, { 0x43cabcu, 0x43b020u, 0x334 }, { 0x43cad1u, 0x43b020u, 0x334 },
+    { 0x43cb42u, 0x43b020u, 0x334 }, { 0x43cb5eu, 0x43b020u, 0x334 }, { 0x43cc41u, 0x43b020u, 0x334 }, { 0x43cc92u, 0x43b020u, 0x334 },
+    { 0x43cde4u, 0x43b020u, 0x334 }, { 0x43ce4bu, 0x43b020u, 0x334 }, { 0x43ced8u, 0x43b020u, 0x334 }, { 0x43cf20u, 0x43b020u, 0x334 },
+    { 0x43cf76u, 0x43b020u, 0x334 }, { 0x43cf8eu, 0x43b020u, 0x334 }, { 0x43cff7u, 0x43b020u, 0x334 }, { 0x43d094u, 0x43b020u, 0x334 },
+    { 0x43d0ccu, 0x43b020u, 0x334 }, { 0x43d0ddu, 0x43b020u, 0x334 }, { 0x43d107u, 0x43b020u, 0x334 }, { 0x43d14cu, 0x43b020u, 0x334 },
+    { 0x43d1cau, 0x43b020u, 0x334 }, { 0x43d2aau, 0x43b020u, 0x334 }, { 0x43d2e8u, 0x43b020u, 0x334 }, { 0x43d49du, 0x43b020u, 0x334 },
+    { 0x43d4cbu, 0x43b020u, 0x334 }, { 0x43d509u, 0x43b020u, 0x334 }, { 0x43d556u, 0x43b020u, 0x334 }, { 0x43d59du, 0x43b020u, 0x334 },
+    { 0x43d5dcu, 0x43b020u, 0x334 }, { 0x43d61bu, 0x43b020u, 0x334 }, { 0x43d645u, 0x43b020u, 0x334 }, { 0x43d661u, 0x43b020u, 0x350 },
+    { 0x43d67du, 0x43b020u, 0x36c }, { 0x43d690u, 0x43b020u, 0x334 }, { 0x43d69au, 0x43b020u, 0x344 }, { 0x43d6bcu, 0x43b020u, 0x334 },
+    { 0x43d759u, 0x43b020u, 0x334 }, { 0x43d7cbu, 0x43b020u, 0x334 }, { 0x43d7e6u, 0x43b020u, 0x350 }, { 0x43d80fu, 0x43b020u, 0x334 },
+    { 0x43d832u, 0x43b020u, 0x334 }, { 0x43d865u, 0x43b020u, 0x334 }, { 0x43d898u, 0x43b020u, 0x334 }, { 0x43d8cbu, 0x43b020u, 0x334 },
+    { 0x43d8d5u, 0x43b020u, 0x350 }, { 0x43d8e5u, 0x43b020u, 0x354 }, { 0x43d99du, 0x43b020u, 0x334 }, { 0x43d9d8u, 0x43b020u, 0x334 },
+    { 0x43da0bu, 0x43b020u, 0x334 }, { 0x43da4fu, 0x43b020u, 0x334 }, { 0x43daacu, 0x43b020u, 0x334 }, { 0x43db49u, 0x43b020u, 0x334 },
+    { 0x43dc08u, 0x43b020u, 0x334 }, { 0x43dc30u, 0x43b020u, 0x334 }, { 0x43dc3eu, 0x43b020u, 0x334 }, { 0x43dc52u, 0x43b020u, 0x334 },
+    { 0x43dc68u, 0x43b020u, 0x334 }, { 0x43dd75u, 0x43b020u, 0x334 }, { 0x43ddebu, 0x43b020u, 0x334 }, { 0x43ddf1u, 0x43b020u, 0x350 },
+    { 0x43e157u, 0x43b020u, 0x334 }, { 0x43e166u, 0x43b020u, 0x334 }, { 0x43e1a0u, 0x43b020u, 0x334 }, { 0x43e1c8u, 0x43b020u, 0x334 },
+    { 0x43e23cu, 0x43b020u, 0x334 }, { 0x43e266u, 0x43b020u, 0x334 }, { 0x43e297u, 0x43b020u, 0x334 }, { 0x43e2e2u, 0x43b020u, 0x334 },
+    { 0x43e2e9u, 0x43b020u, 0x338 }, { 0x43e2f9u, 0x43b020u, 0x33c }, { 0x43e317u, 0x43b020u, 0x34c }, { 0x43e341u, 0x43b020u, 0x334 },
+    { 0x43e36bu, 0x43b020u, 0x334 }, { 0x43e38du, 0x43b020u, 0x350 }, { 0x43e3bbu, 0x43b020u, 0x334 }, { 0x43e3e9u, 0x43b020u, 0x334 },
+    { 0x43e406u, 0x43b020u, 0x334 }, { 0x43e500u, 0x43b020u, 0x334 }, { 0x43e50bu, 0x43b020u, 0x334 }, { 0x43e5c9u, 0x43b020u, 0x334 },
+    { 0x43e69du, 0x43b020u, 0x334 }, { 0x43e6edu, 0x43b020u, 0x334 }, { 0x43e73eu, 0x43b020u, 0x338 }, { 0x43e753u, 0x43b020u, 0x354 },
+    { 0x43e75bu, 0x43b020u, 0x334 },
     /* batch 82 */
     { 0x40d3fau, 0x40d2e0u, 0x37c }, { 0x40d4f8u, 0x40d2e0u, 0x37c }, { 0x40d53fu, 0x40d2e0u, 0x37c }, { 0x40d6c6u, 0x40d2e0u, 0x37c },
     { 0x40d6d0u, 0x40d2e0u, 0x398 }, { 0x40d6edu, 0x40d2e0u, 0x37c }, { 0x40d802u, 0x40d2e0u, 0x37c }, { 0x40dc96u, 0x40d2e0u, 0x37c },
@@ -1728,6 +1769,7 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x43b020u: r = f->eax; shots_tick(); break;
     case 0x40d2e0u: r = f->eax; effects_tick(); break;
     case 0x40b8a0u: r = f->eax; effect_quads_fill(); break;
     case 0x438480u: r = (uint32_t)shot_hits(a[0]); break;
@@ -2491,6 +2533,7 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_SHOTS_TICK] = { "shots_tick", 0x43b020u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_EFFECTS_TICK] = { "effects_tick", 0x40d2e0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_EFFECT_QUADS_FILL] = { "effect_quads_fill", 0x40b8a0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_SHOT_HITS] = { "shot_hits", 0x438480u, 0, pre_fs, post_gen, rep_gen },
