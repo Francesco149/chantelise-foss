@@ -1102,3 +1102,334 @@ void wyvern_tick(void)
         break;
     }
 }
+
+#define DOORWAY(i) (0x9ce3728u + 668u * W(i))
+static void door_opens(uint32_t door, uint32_t shake, uint32_t sound)
+{
+    I(door + 0x264) = 1;
+    gc4(shake, 0x446a90u, 120, 4, 4, 0x3f800000u);
+    gc1(sound, 0x47b710u, 0x171);
+}
+static void palace_scene(uint32_t s)
+{
+    const uint32_t one = DOORWAY(0x9dbe760u), two = DOORWAY(0x9dbe764u);
+    I(0x9b273a4u) = 0;
+    if (TICKS == 1) ENDED = 1;
+    if (TICKS < 190) {
+        I(0x9b272e4u) = 1;
+        look(0.0f, 5.0f, -32.0f, 2.0f, 8.0f, 10.0f);
+    } else if (TICKS < 230) {
+        I(0x9b272e4u) = 1;
+        look(10.0f, 5.0f, 0.0f, -30.0f, 8.0f, 0.0f);
+    }
+    if (TICKS == 220) gc3(0x454f8e, 0x447400u, 9, 1, 0);
+    if (TICKS == 160) gc2(0x454fa7, 0x458680u, 0, 30);
+    if (TICKS == 190) {
+        gc3(0x454fcc, 0x46e4a0u, 0xc10ccccdu, 0xbf19999au, 0x3fc90fdbu);
+        W(0x9c48d94u) = 0xbfb5a1cbu;
+        I(W(0x9dbe740u) + 0x9c0) = 1;
+        F(W(0x9dbe740u) + 0x3ec) = 0.0f; F(W(0x9dbe740u) + 0x3f0) = 0.0f; F(W(0x9dbe740u) + 0x3f4) = -5.0f;
+        W(W(0x9dbe740u) + 0x41c) = 0xbfc90fdbu;
+        gc2(0x455020, 0x458790u, 0, 30);
+    }
+    if (TICKS == 230) {
+        F(W(0x9dbe740u) + 0x3ec) = 0.0f; W(W(0x9dbe740u) + 0x3f0) = 0xbfa51eb8u; F(W(0x9dbe740u) + 0x3f4) = 7.5f;
+        W(W(0x9dbe740u) + 0x41c) = 0xbf71463bu;
+        F(0x9c48ee4u) = 0.0f;
+    }
+    if (TICKS == 289) gc0(0x455089, 0x458e20u);
+    if (TICKS == 240) gc1(0x45509e, 0x458e40u, 50);
+    if (TICKS >= 230 && TICKS < 290) {               /* past both of them, drawing back */
+        const int32_t t = TICKS - 230;
+        I(0x9b272e4u) = 1;
+        look(0.0f, 3.0f, -(float)t, 0.0f, 3.0f, (float)(80.0f - (long double)t));
+    }
+    if (TICKS >= 290) {
+        I(0x9b272e4u) = 1;
+        look(10.0f, 12.0f, 80.0f, -10.0f, 5.0f, -10.0f);
+    }
+    if (TICKS == 240) { gc1(0x455169, 0x47b710u, 0x17d); puff(0x455182, 0, 0xbfa51eb8u, 0x40f00000u, 97, 0x3f800000u); }
+    if (TICKS == 320) { gc1(0x45519d, 0x47b710u, 0x156); puff(0x4551ae, 0, 0, 0, 96, 0x3f800000u); }
+    if (TICKS >= 510) {
+        if (I(one + 0x264) == 0) door_opens(one, 0x4551dd, 0x4551e7);
+        if (I(two + 0x264) == 0) I(two + 0x264) = 1;
+    }
+    if (TICKS == 690) B(s + 0x37dd) = 1;
+    F(0x9e6dd7cu) = (float)-x87_fpatan((long double)F(0x9b27598u) - F(0x9b27580u), (long double)F(0x9b275a0u) - F(0x9b27588u));
+}
+static void palace_on(uint32_t s)
+{
+    if (PRACTICE != 0) {
+        if (ROUND == 1) warp_next(0x4552be, 0x4552c4, 0x4552cc);
+        else if (I(0x9b273ecu) == 0) I(0x9b273ecu) = 1;
+        return;
+    }
+    gc3(0x45530d, 0x458c70u, B(s + 0x37de) == 1 ? MAP + 1 : MAP + 4, 0, 0);
+    gc0(0x455315, 0x46ea50u);
+    FROM_BACK = 0;
+    REACHED(s) = 1;
+}
+/* FUN_00454db0 */
+void palace_gate_tick(void)
+{
+    const uint32_t s = SLOT;
+    if (++TICKS > 60) {
+        if (MARK(0) == 1) { if (HER_Z < -67.0f) gc0(0x454e0a, 0x446dd0u); }
+        else if (CLEARED != 0 && HER_Z > 68.0f) MARK(0) = 1;
+    }
+    if (HER_Z < -72.0f) {                            /* no higher than this above the floor */
+        const long double top = (long double)F(0x9c48c10u) + 5.0f;
+        if (HER_Y > top) HER_Y = (float)top;
+    }
+    I(0x9b273a4u) = -1;
+    I(0x9b272e4u) = 0;
+    if (PRACTICE == 0 && B(s + 0x37dc) == 1 && B(s + 0x37dd) == 0) palace_scene(s);
+    if (TICKS < 30) return;
+    const uint32_t one = DOORWAY(0x9dbe760u), two = DOORWAY(0x9dbe764u);
+    if (I(one + 0x264) == 1) { if (HER_Z > 85.0f) palace_on(s); }
+    else if (HER_Z > 84.0f) HER_Z = 84.0f;
+    int32_t left = 0;
+    for (uint32_t e = 0x580154u; e != 0x5d9154u; e += 2848) left += I(e) != 0;
+    if (left == 0) {
+        if (CLEARED == 0) {
+            if (PRACTICE != 0) { I(0x9b27404u) = 240; I(0x9b27408u) = 0; CLEARED = 2; }
+            else if (B(s + 0x37dc) == 0 && HER_Z > 80.0f) {
+                gc3(0x4553bd, 0x447400u, 5, 5, 0);
+                B(s + 0x37dc) = 1;
+                const uint32_t e = gc4(0x4553d5, 0x41de00u, 0, 0, 0xc2000000u, 60);
+                W(0x9dbe740u) = e;
+                W(e + 0x41c) = 0xbdcccccdu;
+                I(W(0x9dbe740u) + 0xaa4) = -1;
+                TICKS = 0;
+                ENDED = 0;
+            }
+        }
+        if (PRACTICE == 0) BEATEN(s) = 1;
+    }
+    if (CLEARED != 0) {
+        if (I(one + 0x264) == 0) door_opens(one, 0x455473, 0x45547d);
+        if (I(two + 0x264) == 0) I(two + 0x264) = 1;
+    }
+    if (!(HER_Z < -133.0f)) return;
+    if (PRACTICE != 0) { HER_Z = -133.0f; return; }
+    gc3(0x4554ca, 0x458c70u, MAP - 1, 0, 0);
+    gc0(0x4554d2, 0x46ea50u);
+    FROM_BACK = 1;
+}
+
+/* the fight opens: the view comes down the room */
+static void drop_in(uint32_t freeze, uint32_t name)
+{
+    I(0x9b273a4u) = 0;
+    I(0x9b272e4u) = 1;
+    if (TICKS > 0) {
+        const long double z = (long double)TICKS * 0.5f - 50.0f;
+        F(0x9e6dd7cu) = 0.0f;
+        look(0.0f, 8.0f, 0.0f, 0.0f, 5.0f, z > -30.0f ? -30.0f : (float)z);
+    }
+    if (TICKS == 1) { gc2(name, 0x407670u, 300, 1); gc1(freeze, 0x458e40u, 32); }
+}
+static void shades_fight(void)
+{
+    int32_t least = 1000000;
+    for (uint32_t p = 0x9dbe744u; p != 0x9dbe754u; p += 4) {
+        const uint32_t e = W(p);
+        if (e != 0 && (long double)least > F(e + 0x428)) least = (int32_t)F(e + 0x428);
+    }
+    for (uint32_t p = 0x9dbe744u; p != 0x9dbe754u; p += 4) if (W(p) != 0) F(W(p) + 0x428) = (float)least;
+    if (I(0x9dbe768u) == 0) {
+        const uint32_t e = W(0x9dbe744u);
+        if ((long double)F(e + 0x42c) * 0.5f > F(e + 0x428)) { I(0x9b273fcu) = 120; I(0x9b27400u) = 0; }
+    }
+    if (TICKS <= 60) return;
+    int32_t lying = 0;                               /* things of the first four kinds */
+    for (uint32_t i = 0; i != W(0x57fd08u); i++) lying += W(0x9cd2830u + 128 * i) <= 3;
+    if (lying < 30) {
+        const int32_t every = TICKS < 1800 ? 240 : TICKS < 2400 ? 180 : TICKS < 3000 ? 120 : 60;
+        if (TICKS % every == every - 1) {
+            puff(0x455bc4, W(0x9c48c1cu), bits((long double)F(0x9c48c20u) + 1.5f), W(0x9c48c24u), 110, 0x3f800000u);
+            puff(0x455bf3, W(0x9c48c1cu), bits((long double)F(0x9c48c20u) + 1.5f), W(0x9c48c24u), 110, 0x3f800000u);
+        }
+    }
+    if (TICKS <= 60) return;
+    int32_t left = 0;
+    for (uint32_t e = 0x580154u; e != 0x5d9154u; e += 2848) left += I(e) != 0;
+    if (left == 0) step(4);
+}
+static void shades_end(uint32_t s)
+{
+    I(0x9b273a4u) = 0;
+    if (PRACTICE == 0) {
+        if (TICKS == 60) gc3(0x455c58, 0x447400u, 5, 11, 0);
+        if (TICKS == 80 && I(0x9b277c8u) == 0) gc3(0x455c7c, 0x447400u, 5, 12, 0);
+    }
+    if (TICKS != 100) return;
+    if (PRACTICE != 0) {
+        if (ROUND == 1) warp_next(0x455cb2, 0x455cb8, 0x455cc0);
+        else if (I(0x9b273ecu) == 0) I(0x9b273ecu) = 1;
+        return;
+    }
+    gc3(0x455ce6, 0x458c70u, MAP + 1, 0, 0);
+    gc0(0x455cee, 0x46ea50u);
+    FROM_BACK = 0;
+    REACHED(s) = 1;
+}
+/* FUN_004558b0 */
+void shades_tick(void)
+{
+    const uint32_t s = SLOT;
+    TICKS++;
+    I(0x9b273a4u) = -1;
+    I(0x9b273ccu) = 1;
+    I(0x9b272e4u) = 0;
+    switch (ENDED) {
+    case 0:
+        if (HER_Z > -42.0f) {
+            I(0x9b273a4u) = 0;
+            if (TICKS <= 30) break;
+            if (PRACTICE == 0 && B(s + 0x37df) == 0) { B(s + 0x37df) = 1; gc3(0x455944, 0x447400u, 5, 9, 0); }
+            ENDED = 1;
+        }
+        TICKS = 0;
+        break;
+    case 1:
+        if (TICKS == 10) { const uint32_t e = gc4(0x45596b, 0x41de00u, 0, 0, 0, 66); W(0x9dbe744u) = e; I(e + 0xa18) = 10; }
+        if (PRACTICE == 0 && TICKS == 20) gc3(0x455996, 0x447400u, 5, 10, 0);
+        if (TICKS <= 20) I(0x9b273a4u) = 0;
+        if (TICKS == 21) step(3);
+        break;
+    case 2:
+        drop_in(0x455a62, 0x455a5b);
+        if (TICKS == 300) step(3);
+        break;
+    case 3: shades_fight(); break;
+    default: shades_end(s); break;
+    }
+    if (MARK(0) == 1 && MARK(1) == 1 && MARK(2) == 1) gc0(0x455d34, 0x446dd0u);
+}
+
+#define HIM W(0x9dbe740u)
+#define FAIRY(i) F(0x9c48c34u + 4 * (i))
+static void stair_shown(void)
+{
+    if (TICKS == 1) {
+        const uint32_t e = gc4(0x4560bd, 0x41de00u, 0x41100000u, 0, 0xc2480000u, 60);
+        HIM = e;
+        I(e + 0xa90) = 2;
+        W(HIM + 0x41c) = 0x40aae714u;
+    }
+    if (TICKS < 80) {
+        F(HIM + 0x3ec) = (float)((long double)F(HIM + 0x3ec) - 0.0430000014603138f);
+        F(HIM + 0x3f4) = (float)((long double)F(HIM + 0x3f4) + 0.0430000014603138f);
+    }
+    if (TICKS == 60) gc1(0x45612c, 0x47b710u, 0x232);
+    if (TICKS == 80) { gc1(0x456144, 0x47b710u, 0x17d); puff(0x45616c, W(HIM + 0x3ec), W(HIM + 0x3f0), W(HIM + 0x3f4), 97, 0x3f800000u); }
+    if (TICKS == 420) {
+        gc1(0x456187, 0x407750u, 0x3f800000u);
+        gc4(0x45619c, 0x407070u, 0x43b90000u, 0x42b80000u, 0, 0x52a124u);
+        gc2(0x4561a3, 0x407730u, 1, 1);
+        gc1(0x4561ad, 0x47b710u, 0x26a);
+    }
+    if (TICKS != 480) return;
+    gc1(0x4561c8, 0x407140u, 1);
+    for (uint32_t p = 0x9d2e5c8u; p != 0x9dbe5c8u; p += 0x90) if (I(p) == 97) I(p) = 0;
+    step(3);
+}
+static void stair_fairy_runs(void)
+{
+    I(0x9b273a4u) = 0;
+    if (TICKS >= 30) {
+        const int32_t t = TICKS - 1 > 100 ? 100 : TICKS - 1;
+        I(0x9b272e4u) = 1;
+        W(0x9b2759cu) = W(0x9c48c38u);
+        W(0x9b275a0u) = W(0x9c48c3cu);
+        F(0x9b27584u) = 6.0f;
+        F(0x9b27598u) = (float)((long double)FAIRY(0) + 2.0f);
+        F(0x9b27588u) = -60.0f;
+        F(0x9b27580u) = (float)((long double)t * 0.25f - 22.0f);
+    }
+    if (TICKS >= 0 && TICKS < 30) W(0x9c48ee8u) = W(0x9e6dd7cu);
+    if (TICKS == 1) { gc1(0x456296, 0x458e40u, 30); FAIRY(0) = -48.5f; FAIRY(2) = -26.25f; }
+    if (TICKS >= 1) {
+        const int32_t t = TICKS - 1;
+        F(0x9c48c40u) = 1.0f;
+        FAIRY(1) = 3.0f;
+        if (t < 100) {                               /* she slows down over the last ten */
+            long double v = 1.0f;
+            if (t > 90) v = 1.0f - (long double)(t - 90) * 0.10000000149011612f;
+            FAIRY(0) = (float)(v * 0.5f + FAIRY(0));
+            FAIRY(2) = (float)((long double)FAIRY(2) - v * 0.25f);
+        }
+        I(0x9c48bf0u) = 3;
+        if (t < 100) gc2(0x456338, 0x46c7d0u, 0x9c48bd8u, 2);
+        else { gc2(0x456348, 0x46c7d0u, 0x9c48bd8u, 0); I(0x9c48bf0u) = 3; W(HIM + 0x41c) = 0x4071463bu; }
+    }
+    if (TICKS == 130) {
+        if (I(0x9b277c8u) == 0) gc3(0x456381, 0x447400u, 5, 15, 0);
+        step(4);
+        W(0x9dbe734u) = W(0x9c48c1cu); W(0x9dbe738u) = W(0x9c48c20u); W(0x9dbe73cu) = W(0x9c48c24u);
+    }                                                /* the rest on every tick */
+    FAIRY(1) = (float)(x87_fsin((long double)I(0x9c48edcu) * 0.03999999910593033f) * 0.20000000298023224f + 3.0999999046325684f);
+    F(0x9e6dd7cu) = (float)-x87_fpatan((long double)F(0x9b27598u) - F(0x9b27580u), (long double)F(0x9b275a0u) - F(0x9b27588u));
+}
+static void stair_together(void)
+{
+    I(0x9b273a4u) = 0;
+    for (uint32_t i = 0; i != 3; i++) FAIRY(i) = (float)(((long double)F(0x9dbe734u + 4 * i) - FAIRY(i)) * 0.10000000149011612f + FAIRY(i));
+    if (TICKS < 30) {
+        I(0x9c48c18u) = 2;
+        F(0x9c48c24u) = (float)((long double)F(0x9c48c24u) - 0.5f);
+        F(HIM + 0x3f4) = (float)((long double)F(HIM + 0x3f4) - 0.5f);
+    }
+    if (TICKS != 30) return;
+    step(5);
+    I(0x9b27350u) = 1;
+    F(0x9c48c40u) = 0.0f;
+    I(HIM + 0x424) = 0;
+    for (uint32_t i = 0; i != 3; i++) W(0x9c48c1cu + 4 * i) = W(0x9c48c34u + 4 * i);
+}
+/* FUN_00455f70 */
+void last_stair_tick(void)
+{
+    const uint32_t s = SLOT;
+    I(0x9b273a4u) = -1;
+    I(0x9b272e4u) = 0;
+    TICKS++;
+    switch (ENDED) {
+    case 0:
+        I(0x9b273a4u) = 0;
+        if (TICKS == 1) gc1(0x455fd0, 0x458e40u, 120);
+        if (TICKS > 0) {
+            const long double z = (long double)(TICKS - 1) - 80.0f;
+            I(0x9b272e4u) = 1;
+            look(0.0f, 7.0f, -5.0f, 0.0f, 5.0f, z > -40.0f ? -40.0f : (float)z);
+        }
+        if (TICKS == 120) { gc3(0x456056, 0x447400u, 5, 13, 0); step(1); }
+        break;
+    case 1:
+        I(0x9b273a4u) = 0;
+        if (TICKS == 60) { gc3(0x456086, 0x447400u, 5, 14, 0); step(2); }
+        break;
+    case 2: I(0x9b273a4u) = 0; stair_shown(); break;
+    case 3: stair_fairy_runs(); break;
+    case 4: stair_together(); break;
+    case 5:
+        drop_in(0x456599, 0x456592);
+        if (TICKS == 300) step(6);
+        break;
+    }
+    I(DOORWAY(0x9dbe760u) + 0x264) = 7;
+    I(DOORWAY(0x9dbe764u) + 0x264) = 7;
+    if (I(0x580154u) != 2) return;
+    I(0x9c48f4cu) = 10;
+    I(0x9b273a4u) = 0;
+    if (I(0x5807d0u) == 60) {
+        gc0(0x45661f, 0x43f260u);
+        lies_still(0x57fd30u);
+        gc0(0x456656, 0x40d250u);
+        ENDED = 7;
+        if (PRACTICE == 0) REACHED(s) = 1;
+    }
+    if (I(0x5807d0u) != 1) return;
+    for (uint32_t o = 0x580154u; o != 0x5d9154u; o += 2848) if (I(o) == 1) { I(o) = 2; I(o + 0x67c) = 0; }
+}

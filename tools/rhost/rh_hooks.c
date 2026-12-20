@@ -147,7 +147,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
-       H_M_CRAB_TICK, H_M_STORM_BROOD, H_M_TEMPEST_TICK, H_M_WYVERN_TICK, H_M_GOLEM_TICK, H_M_LORD_BROOD, H_M_LORD_BEATEN, H_M_LORD_ROOM_SET, H_M_LEDGE_PATH_TICK, H_M_STONE_LORD_TICK, H_M_SPIRIT_ROOM_TICK, H_M_TERRACES_TICK, H_M_ASCENT_TICK, H_M_WORM_HALL_TICK, H_M_AMBUSH_TICK, H_M_CLOISTER_TICK, H_M_FAR_SHORE_TICK, H_M_GARDEN_TICK, H_M_CRATES_TICK, H_M_NEST_HALL_TICK, H_M_NINE_MARKS_TICK, H_M_NEST_BRIDGE_TICK, H_M_RUIN_HALL_TICK, H_M_RUIN_GATE_TICK, H_M_PLAINS_TICK, H_M_MEADOW_TICK, H_M_MEADOW_STOCK, H_M_SHOT_SPAWN, H_M_LASTING_START, H_M_SPELL_CAST, H_M_HER_WALK, H_M_FOOTING, H_M_KEPT_OUTSIDE, H_M_AIMED_AT, H_M_BOTH_SIDES, H_M_SIDE_OF, H_M_SHOT_THROWN, H_M_MESH_SHADED, H_M_MAP_TALK_TICK, H_M_GAUGE_FRAME_DRAW, H_M_ACTOR_SIGHTED, H_M_SPELL_LINE, H_M_SEGMENTS_CROSS,
+       H_M_PALACE_GATE_TICK, H_M_SHADES_TICK, H_M_LAST_STAIR_TICK, H_M_CRAB_TICK, H_M_STORM_BROOD, H_M_TEMPEST_TICK, H_M_WYVERN_TICK, H_M_GOLEM_TICK, H_M_LORD_BROOD, H_M_LORD_BEATEN, H_M_LORD_ROOM_SET, H_M_LEDGE_PATH_TICK, H_M_STONE_LORD_TICK, H_M_SPIRIT_ROOM_TICK, H_M_TERRACES_TICK, H_M_ASCENT_TICK, H_M_WORM_HALL_TICK, H_M_AMBUSH_TICK, H_M_CLOISTER_TICK, H_M_FAR_SHORE_TICK, H_M_GARDEN_TICK, H_M_CRATES_TICK, H_M_NEST_HALL_TICK, H_M_NINE_MARKS_TICK, H_M_NEST_BRIDGE_TICK, H_M_RUIN_HALL_TICK, H_M_RUIN_GATE_TICK, H_M_PLAINS_TICK, H_M_MEADOW_TICK, H_M_MEADOW_STOCK, H_M_SHOT_SPAWN, H_M_LASTING_START, H_M_SPELL_CAST, H_M_HER_WALK, H_M_FOOTING, H_M_KEPT_OUTSIDE, H_M_AIMED_AT, H_M_BOTH_SIDES, H_M_SIDE_OF, H_M_SHOT_THROWN, H_M_MESH_SHADED, H_M_MAP_TALK_TICK, H_M_GAUGE_FRAME_DRAW, H_M_ACTOR_SIGHTED, H_M_SPELL_LINE, H_M_SEGMENTS_CROSS,
     H_M_EVENT_DRAW, H_M_QUAD_ADD_WHOLE, H_M_PAUSE_BLUR, H_M_VIEW_MADE, H_M_CAMERA_TICK, H_M_PART_POSE, H_M_MESH_SHOW, H_M_MESH_PLAIN, H_M_MESH_SKINNED, H_M_MODEL_POSE, H_M_MODEL_PLACE, H_M_MODEL_SHOW, H_M_PARTS_SHOW, H_M_FRAME_MATRICES, H_M_FRAME_CLEARED, H_M_POSE_ACTOR,
     H_M_DROPS_DRAW, H_M_BOUND_RESET, H_M_BOUND_TEXTURE, H_M_ACTORS_DRAW, H_M_SHADOWS_DRAW, H_M_QUAD_SHADE, H_M_WATER_DRAW, H_M_SUN_DRAW, H_M_FLARE_DRAW, H_M_VIEW_KEPT, H_M_VIEW_SET, H_M_ON_SCREEN, H_M_PROJECTED, H_M_VIEW_SCALE,
     H_M_ACTOR_MODEL_DRAW, H_M_IN_SIGHT, H_M_SHEET_DRAW, H_M_PARTY_DRAW, H_M_OBJECTS_DRAW, H_M_FIELD_DRAW, H_M_WALKERS_DRAW_0, H_M_WALKERS_DRAW_1, H_M_LIGHT_SET, H_M_LIGHT_AGAIN, H_M_MAP_DRAW, H_M_MAP_DRAW_CLEAR, H_M_MAP_BLEND, H_M_MAP_STATES, H_M_MAP_MATERIAL, H_M_MESH_DRAW, H_M_SORT_PAIRS, H_M_FLAT_ACTORS_DRAW, H_M_MAP_PARTS,
@@ -754,6 +754,22 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 76 */
+    { 0x454e0au, 0x454db0u, 0x18 }, { 0x454f8eu, 0x454db0u, 0x18 }, { 0x454fa7u, 0x454db0u, 0x18 }, { 0x454fccu, 0x454db0u, 0x18 },
+    { 0x455020u, 0x454db0u, 0x24 }, { 0x455089u, 0x454db0u, 0x18 }, { 0x45509eu, 0x454db0u, 0x18 }, { 0x455169u, 0x454db0u, 0x18 },
+    { 0x455182u, 0x454db0u, 0x1c }, { 0x45519du, 0x454db0u, 0x18 }, { 0x4551aeu, 0x454db0u, 0x1c }, { 0x4551ddu, 0x454db0u, 0x18 },
+    { 0x4551e7u, 0x454db0u, 0x28 }, { 0x4552beu, 0x454db0u, 0x20 }, { 0x4552c4u, 0x454db0u, 0x18 }, { 0x4552ccu, 0x454db0u, 0x18 },
+    { 0x45530du, 0x454db0u, 0x18 }, { 0x455315u, 0x454db0u, 0x18 }, { 0x4553bdu, 0x454db0u, 0x18 }, { 0x4553d5u, 0x454db0u, 0x24 },
+    { 0x455473u, 0x454db0u, 0x18 }, { 0x45547du, 0x454db0u, 0x28 }, { 0x4554cau, 0x454db0u, 0x18 }, { 0x4554d2u, 0x454db0u, 0x18 },
+    { 0x455944u, 0x4558b0u, 0x14 }, { 0x45596bu, 0x4558b0u, 0x14 }, { 0x455996u, 0x4558b0u, 0x14 }, { 0x455a5bu, 0x4558b0u, 0x14 },
+    { 0x455a62u, 0x4558b0u, 0x1c }, { 0x455bc4u, 0x4558b0u, 0x14 }, { 0x455bf3u, 0x4558b0u, 0x14 }, { 0x455c58u, 0x4558b0u, 0x14 },
+    { 0x455c7cu, 0x4558b0u, 0x14 }, { 0x455cb2u, 0x4558b0u, 0x1c }, { 0x455cb8u, 0x4558b0u, 0x14 }, { 0x455cc0u, 0x4558b0u, 0x14 },
+    { 0x455ce6u, 0x4558b0u, 0x14 }, { 0x455ceeu, 0x4558b0u, 0x14 }, { 0x455d34u, 0x4558b0u, 0x14 }, { 0x455fd0u, 0x455f70u, 0x14 },
+    { 0x456056u, 0x455f70u, 0x14 }, { 0x456086u, 0x455f70u, 0x14 }, { 0x4560bdu, 0x455f70u, 0x14 }, { 0x45612cu, 0x455f70u, 0x14 },
+    { 0x456144u, 0x455f70u, 0x14 }, { 0x45616cu, 0x455f70u, 0x18 }, { 0x456187u, 0x455f70u, 0x14 }, { 0x45619cu, 0x455f70u, 0x18 },
+    { 0x4561a3u, 0x455f70u, 0x28 }, { 0x4561adu, 0x455f70u, 0x30 }, { 0x4561c8u, 0x455f70u, 0x14 }, { 0x456296u, 0x455f70u, 0x14 },
+    { 0x456338u, 0x455f70u, 0x14 }, { 0x456348u, 0x455f70u, 0x14 }, { 0x456381u, 0x455f70u, 0x14 }, { 0x456592u, 0x455f70u, 0x14 },
+    { 0x456599u, 0x455f70u, 0x1c }, { 0x45661fu, 0x455f70u, 0x14 }, { 0x456656u, 0x455f70u, 0x14 },
     /* batch 75 */
     { 0x44e0a9u, 0x44e070u, 0x18 }, { 0x44e0f3u, 0x44e070u, 0x20 }, { 0x44e0f9u, 0x44e070u, 0x18 }, { 0x44e101u, 0x44e070u, 0x18 },
     { 0x44e19eu, 0x44e070u, 0x18 }, { 0x44e1bau, 0x44e070u, 0x18 }, { 0x44e230u, 0x44e070u, 0x18 }, { 0x44e3a8u, 0x44e070u, 0x18 },
@@ -1627,6 +1643,9 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x454db0u: r = f->eax; palace_gate_tick(); break;
+    case 0x4558b0u: r = f->eax; shades_tick(); break;
+    case 0x455f70u: r = f->eax; last_stair_tick(); break;
     case 0x44e070u: r = f->eax; crab_tick(); break;
     case 0x453e30u: r = f->eax; storm_brood(); break;
     case 0x453840u: r = f->eax; tempest_tick(); break;
@@ -2341,6 +2360,9 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_PALACE_GATE_TICK] = { "palace_gate_tick", 0x454db0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x4407a3u },
+    [H_M_SHADES_TICK] = { "shades_tick", 0x4558b0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x4407a8u },
+    [H_M_LAST_STAIR_TICK] = { "last_stair_tick", 0x455f70u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x4407adu },
     [H_M_CRAB_TICK] = { "crab_tick", 0x44e070u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x440744u },
     [H_M_STORM_BROOD] = { "storm_brood", 0x453e30u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_TEMPEST_TICK] = { "tempest_tick", 0x453840u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x44078au },

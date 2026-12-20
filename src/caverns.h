@@ -23,3 +23,6 @@ void crab_tick(void);                     /* FUN_0044e070: map kind 15: a lord's
 void storm_brood(void);                   /* FUN_00453e30: others about the storm's lords, seven at most; a big one when none was there for long */
 void tempest_tick(void);                  /* FUN_00453840: map kind 31: three lords at once, once she is down and near the middle */
 void wyvern_tick(void);                   /* FUN_00453f50: map kind 33: a scene in six steps, then the day's end */
+void palace_gate_tick(void);              /* FUN_00454db0: map kind 36: a hall with two doors: who waits there, then both open */
+void shades_tick(void);                   /* FUN_004558b0: map kind 37: one after another comes, their strength shared */
+void last_stair_tick(void);               /* FUN_00455f70: map kind 38: the two sisters apart, then the fight */
