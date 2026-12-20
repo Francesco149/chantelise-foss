@@ -121,6 +121,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "ailord.h"
 #include "lastmenus.h"
 #include "inputpoll.h"
+#include "skinforms.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -169,6 +170,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_SKIN_BLENDED, H_M_SKIN_SHADER, H_M_SKIN_INDEXED, H_M_SKIN_SOFTWARE, H_M_DRAW_INDEXED, H_M_DRAW_SOFTWARE, H_M_RESET_457C20, H_M_GAME_WINDOW, H_M_MOVIE_FREE, H_M_FONT_FREE,
        H_M_INPUT_POLL, H_M_KEY_FILE, H_M_FONT_NAME, H_M_FONT_GONE, H_M_EXE_FOLDER, H_M_LOADER_SHOP, H_M_LOADER_EXCHANGE, H_M_LOADER_DUNGEON, H_M_LOADER_START_SHOP, H_M_LOADER_START_EXCHANGE, H_M_LOADER_START_DUNGEON,
        H_M_LINE_THROWN, H_M_EXCHANGE_TICK, H_M_DUNGEON_TICK, H_M_OVER_START, H_M_OVER_TICK, H_M_SCENE_LEFT, H_M_ENDING_TICK, H_M_SHOP_ASSETS, H_M_RESULT_ASSETS, H_M_OVER_ASSETS, H_M_OVER_ASSETS_FREE, H_M_TITLE_ASSETS_FREE, H_M_SHOP_STARTED, H_M_DUNGEON_DRAWN, H_M_NEVER,
        H_M_AI_41FAA0, H_M_LORD_STRUCK, H_M_STONE_TAKEN, H_M_FOUND_NOTE, H_M_FOUND_IS, H_M_KIND_38_OVER,
@@ -785,6 +787,9 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 98 */
+    { 0x403c35u, 0x403bb0u, 0x10 }, { 0x403cd5u, 0x403bb0u, 0x10 }, { 0x403e46u, 0x403e00u, 0xc }, { 0x403e54u, 0x403e00u, 0x10 },
+    { 0x403e9fu, 0x403e00u, 0xc }, { 0x40500cu, 0x404fd0u, 0x54 },
     /* batch 97 */
     { 0x460015u, 0x460000u, 0x218 }, { 0x460030u, 0x460000u, 0x218 }, { 0x460042u, 0x460000u, 0x220 }, { 0x460051u, 0x460000u, 0x224 },
     { 0x460061u, 0x460000u, 0x228 }, { 0x460067u, 0x460000u, 0x238 }, { 0x4600e9u, 0x460000u, 0x220 }, { 0x46012eu, 0x460000u, 0x220 },
@@ -2203,6 +2208,16 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x403a80u: r = skin_blended(f->ecx, a[0]); break;
+    case 0x403bb0u: r = skin_shader(f->ecx, a[0]); break;
+    case 0x403cf0u: r = skin_indexed(f->ecx, a[0]); break;
+    case 0x403e00u: r = skin_software(f->ecx, a[0]); break;
+    case 0x404e40u: r = draw_indexed(f->ecx, a[0]); break;
+    case 0x404fd0u: r = draw_software(f->ecx, a[0]); break;
+    case 0x457c20u: r = f->eax; reset_457c20(); break;
+    case 0x40b3a0u: r = game_window(); break;
+    case 0x40b550u: r = f->eax; movie_free(); break;
+    case 0x406130u: r = f->eax; font_free(f->ecx); break;
     case 0x465850u: r = f->eax; input_poll(); break;
     case 0x460000u: r = f->eax; key_file(a[0], (int32_t)a[1]); break;
     case 0x406230u: r = f->eax; font_name(); break;
@@ -3110,6 +3125,16 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_SKIN_BLENDED] = { "skin_blended", 0x403a80u, 4, pre_fs, post_gen, rep_gen },
+    [H_M_SKIN_SHADER] = { "skin_shader", 0x403bb0u, 4, pre_fs, post_gen, rep_gen },
+    [H_M_SKIN_INDEXED] = { "skin_indexed", 0x403cf0u, 4, pre_fs, post_gen, rep_gen },
+    [H_M_SKIN_SOFTWARE] = { "skin_software", 0x403e00u, 4, pre_fs, post_gen, rep_gen },
+    [H_M_DRAW_INDEXED] = { "draw_indexed", 0x404e40u, 4, pre_fs, post_gen, rep_gen },
+    [H_M_DRAW_SOFTWARE] = { "draw_software", 0x404fd0u, 4, pre_fs, post_gen, rep_gen },
+    [H_M_RESET_457C20] = { "reset_457c20", 0x457c20u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x457c10u },
+    [H_M_GAME_WINDOW] = { "game_window", 0x40b3a0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_MOVIE_FREE] = { "movie_free", 0x40b550u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_FONT_FREE] = { "font_free", 0x406130u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x405ee5u },
     [H_M_INPUT_POLL] = { "input_poll", 0x465850u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_KEY_FILE] = { "key_file", 0x460000u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_FONT_NAME] = { "font_name", 0x406230u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
@@ -3706,7 +3731,7 @@ void rh_hooks_report(void)
 extern uint32_t g_gesp;
 void rh_probe_boundary(void)
 {
-    static FILE *f; static char line[8192]; static struct { uint32_t at, was; } text[160]; int n_text = 0; static int held, done; static long n_ok, n_bad, n_skip;
+    static FILE *f; static char line[32768]; static struct { uint32_t at, was; } text[1024]; int n_text = 0; static int held, done; static long n_ok, n_bad, n_skip;
     if (done) return;
     if (!f && !(f = fopen(O.probe, "r"))) rh_fatal("--probe: cannot read %s", O.probe);
     for (;;) {
@@ -3726,6 +3751,7 @@ void rh_probe_boundary(void)
         if (!fr.h || !fr.h->post) rh_fatal("--probe: %08x has no shadow row", va);
         int n = 0;
         while (*p == ' ') p++;
+        if (*p == '@') { fr.ecx = strtoul(p + 1, &p, 16); if (*p == ',') p++; }   /* this */
         if (*p == '-') p++;                          /* no arguments */
         else while (*p && *p != ' ' && *p != '\n') {
             fr.a[n++] = strtoul(p, &p, 16);
@@ -3741,7 +3767,7 @@ void rh_probe_boundary(void)
             if (*p++ != '=') rh_fatal("--probe: bad line %s", line);
             if (at < 0x4de000u) {                    /* retail's code, its imports: a callee stubbed for both sides */
                 DWORD old;
-                if (n_text == 160 || !VirtualProtect((void *)(uintptr_t)at, 4, PAGE_EXECUTE_READWRITE, &old)) rh_fatal("--probe: cannot stub %08x", at);
+                if (n_text == 1024 || !VirtualProtect((void *)(uintptr_t)at, 4, PAGE_EXECUTE_READWRITE, &old)) rh_fatal("--probe: cannot stub %08x", at);
                 text[n_text].at = at; text[n_text++].was = G32(at);
             }
             G32(at) = strtoul(p, &p, 16);
@@ -3749,7 +3775,7 @@ void rh_probe_boundary(void)
         const long sk = fr.h->skipped, dv = fr.h->diverge;
         fr.esp = g_gesp - 4u * (uint32_t)n - 4u;
         pre_fs(&fr);
-        fr.r_eax = gate_call(va, g_gesp, 0, fr.a, n);
+        fr.r_eax = gate_call(va, g_gesp, fr.ecx, fr.a, n);
         post_gen(&fr);
         if (fr.h->skipped != sk) { n_skip++; rh_log("probe SKIP %s: %s\n", fr.h->name, line); }
         else if (fr.h->diverge != dv) { n_bad++; rh_log("probe DIVERGE %s: %s\n", fr.h->name, line); }
