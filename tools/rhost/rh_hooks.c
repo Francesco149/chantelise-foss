@@ -115,6 +115,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "statics.h"
 #include "d3dxmath.h"
 #include "airare.h"
+#include "helperfly.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -163,6 +164,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_HELPER_3, H_M_HELPER_1, H_M_HELPER_0, H_M_HELPER_2, H_M_CAST_VOICE, H_M_FISH_PUT,
        H_M_AI_41C900, H_M_AI_41EF40, H_M_AI_425920, H_M_AI_426150, H_M_AI_4273A0,
        H_M_MAT_MUL, H_M_MAT_MUL_TRANSPOSE, H_M_MAT_TRANSPOSE, H_M_MAT_INVERSE, H_M_MAT_SCALING, H_M_MAT_TRANSLATION, H_M_MAT_ROTATION_X, H_M_MAT_ROTATION_Y, H_M_MAT_ROTATION_Z, H_M_MAT_ROTATION_AXIS, H_M_MAT_ROTATION_QUAT, H_M_MAT_SHADOW, H_M_MAT_LOOK_AT, H_M_MAT_PERSPECTIVE, H_M_QUAT_SLERP, H_M_PLANE_NORMALIZE, H_M_PLANE_FROM_POINT, H_M_VEC_NORMALIZE, H_M_VEC_TRANSFORM, H_M_VEC_TRANSFORM_COORD,
        H_M_WIN_MAIN, H_M_WINDOW_MAKE, H_M_WINDOW_PROC, H_M_WINDOWS_NOTE, H_M_WINDOWS_BACK, H_M_WINDOW_NOTED, H_M_WINDOW_PUT_BACK, H_M_DEVICE_MAKE, H_M_CAMERA_RESET, H_M_MODEL_SLOT_INIT, H_M_MODEL_SLOTS_INIT, H_M_INPUT_MAKE, H_M_PAD_FOUND, H_M_PAD_AXIS_FOUND, H_M_INPUT_DROP, H_M_ALL_DROP, H_M_SETTING_SAVE, H_M_SETTINGS_SAVE, H_M_RESTART, H_M_SOUND_MAKE, H_M_SOUND_UNLOAD, H_M_SOUND_DROP, H_M_STATICS_INIT,
@@ -774,6 +776,15 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 93 */
+    { 0x470770u, 0x470750u, 0x10 }, { 0x4707b8u, 0x470750u, 0x10 }, { 0x4708bau, 0x470750u, 0x14 }, { 0x4708c9u, 0x470750u, 0x14 },
+    { 0x47090au, 0x470750u, 0x10 }, { 0x47091au, 0x470750u, 0x10 }, { 0x470945u, 0x470930u, 0xc }, { 0x470a2bu, 0x470930u, 0xc },
+    { 0x470ab0u, 0x470930u, 0x14 }, { 0x470abfu, 0x470930u, 0x14 }, { 0x470b03u, 0x470930u, 0xc }, { 0x470b13u, 0x470930u, 0xc },
+    { 0x470b5au, 0x470b20u, 0x18 }, { 0x470c09u, 0x470b20u, 0x18 }, { 0x470c18u, 0x470b20u, 0x18 }, { 0x470cfbu, 0x470b20u, 0x18 },
+    { 0x470d3eu, 0x470b20u, 0x18 }, { 0x470d4du, 0x470b20u, 0x18 }, { 0x470d8fu, 0x470b20u, 0x18 }, { 0x470da1u, 0x470b20u, 0x18 },
+    { 0x470e13u, 0x470db0u, 0x18 }, { 0x470fe2u, 0x470db0u, 0x1c }, { 0x470ff1u, 0x470db0u, 0x1c }, { 0x471032u, 0x470db0u, 0x18 },
+    { 0x471042u, 0x470db0u, 0x18 }, { 0x471237u, 0x471210u, 0x0 }, { 0x471245u, 0x471210u, 0x0 }, { 0x471253u, 0x471210u, 0x0 },
+    { 0x47126au, 0x471210u, 0x0 }, { 0x471278u, 0x471210u, 0x0 }, { 0x443ad1u, 0x443960u, 0x68 },
     /* batch 90 */
     { 0x41c944u, 0x41c900u, 0x8 }, { 0x41c9f1u, 0x41c900u, 0x8 }, { 0x41cac0u, 0x41c900u, 0xc }, { 0x41f03cu, 0x41ef40u, 0x5c },
     { 0x41f060u, 0x41ef40u, 0x5c }, { 0x425a3bu, 0x425920u, 0x1c }, { 0x425ad9u, 0x425920u, 0x1c }, { 0x425b2bu, 0x425920u, 0x1c },
@@ -2112,6 +2123,12 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x470750u: r = f->eax; helper_3(a[0]); break;
+    case 0x470930u: r = f->eax; helper_1(a[0]); break;
+    case 0x470b20u: r = f->eax; helper_0(a[0]); break;
+    case 0x470db0u: r = f->eax; helper_2(a[0]); break;
+    case 0x471210u: r = f->eax; cast_voice(); break;
+    case 0x443960u: r = f->eax; fish_put(a[0], a[1], a[2], a[3]); break;
     case 0x41c900u: r = f->eax; ai_41c900((uint8_t *)(uintptr_t)a[0]); break;
     case 0x41ef40u: r = f->eax; ai_41ef40((uint8_t *)(uintptr_t)a[0]); break;
     case 0x425920u: r = f->eax; ai_425920((uint8_t *)(uintptr_t)a[0]); break;
@@ -2968,6 +2985,12 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_HELPER_3] = { "helper_3", 0x470750u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_HELPER_1] = { "helper_1", 0x470930u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_HELPER_0] = { "helper_0", 0x470b20u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_HELPER_2] = { "helper_2", 0x470db0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_CAST_VOICE] = { "cast_voice", 0x471210u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_FISH_PUT] = { "fish_put", 0x443960u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_AI_41C900] = { "ai_41c900", 0x41c900u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_AI_41EF40] = { "ai_41ef40", 0x41ef40u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_AI_425920] = { "ai_425920", 0x425920u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
@@ -3504,7 +3527,7 @@ void rh_hooks_report(void)
     if (g_gate_calls) rh_log("hook-note gates calls=%ld\n", g_gate_calls);
 }
 
-/* ---- --probe FILE: code no scenario reaches. A line "FRAME VA ARG,ARG,.. VA=DWORD VA=DWORD .." (hex) = at that frame's boundary: write those
+/* ---- --probe FILE: code no scenario reaches. A line "FRAME VA ARG,ARG,.. VA=DWORD VA=DWORD .." (hex; - = no arguments) = at that frame's boundary: write those
  * dwords, call retail's function with the arguments, put the state back as it was, call the port's, compare everything (the full-state
  * shadow's compare); then undo it all. The run's own end state must still equal the pure one: a probe leaves nothing. ---- */
 extern uint32_t g_gesp;
@@ -3530,7 +3553,12 @@ void rh_probe_boundary(void)
         if (!fr.h || !fr.h->post) rh_fatal("--probe: %08x has no shadow row", va);
         int n = 0;
         while (*p == ' ') p++;
-        while (*p && *p != ' ' && *p != '\n') { fr.a[n++] = strtoul(p, &p, 16); if (*p == ',') p++; }
+        if (*p == '-') p++;                          /* no arguments */
+        else while (*p && *p != ' ' && *p != '\n') {
+            fr.a[n++] = strtoul(p, &p, 16);
+            if (*p == ',' && n < 16) p++;
+            else if (*p && *p != ' ' && *p != '\n') rh_fatal("--probe: bad arguments (none = -): %s", line);
+        }
         char why[64]; snprintf(why, sizeof why, "%.60s", line);
         rh_probe_save();
         for (;;) {
