@@ -26,3 +26,4 @@ void wyvern_tick(void);                   /* FUN_00453f50: map kind 33: a scene 
 void palace_gate_tick(void);              /* FUN_00454db0: map kind 36: a hall with two doors: who waits there, then both open */
 void shades_tick(void);                   /* FUN_004558b0: map kind 37: one after another comes, their strength shared */
 void last_stair_tick(void);               /* FUN_00455f70: map kind 38: the two sisters apart, then the fight */
+void showdown_tick(void);                 /* FUN_004567e0: map kind 39: the last fight, what follows it, the parting */
