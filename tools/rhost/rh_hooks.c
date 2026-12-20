@@ -113,6 +113,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "window.h"
 #include "soundstart.h"
 #include "statics.h"
+#include "d3dxmath.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -161,6 +162,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_MAT_MUL, H_M_MAT_MUL_TRANSPOSE, H_M_MAT_TRANSPOSE, H_M_MAT_INVERSE, H_M_MAT_SCALING, H_M_MAT_TRANSLATION, H_M_MAT_ROTATION_X, H_M_MAT_ROTATION_Y, H_M_MAT_ROTATION_Z, H_M_MAT_ROTATION_AXIS, H_M_MAT_ROTATION_QUAT, H_M_MAT_SHADOW, H_M_MAT_LOOK_AT, H_M_MAT_PERSPECTIVE, H_M_QUAT_SLERP, H_M_PLANE_NORMALIZE, H_M_PLANE_FROM_POINT, H_M_VEC_NORMALIZE, H_M_VEC_TRANSFORM, H_M_VEC_TRANSFORM_COORD,
        H_M_WIN_MAIN, H_M_WINDOW_MAKE, H_M_WINDOW_PROC, H_M_WINDOWS_NOTE, H_M_WINDOWS_BACK, H_M_WINDOW_NOTED, H_M_WINDOW_PUT_BACK, H_M_DEVICE_MAKE, H_M_CAMERA_RESET, H_M_MODEL_SLOT_INIT, H_M_MODEL_SLOTS_INIT, H_M_INPUT_MAKE, H_M_PAD_FOUND, H_M_PAD_AXIS_FOUND, H_M_INPUT_DROP, H_M_ALL_DROP, H_M_SETTING_SAVE, H_M_SETTINGS_SAVE, H_M_RESTART, H_M_SOUND_MAKE, H_M_SOUND_UNLOAD, H_M_SOUND_DROP, H_M_STATICS_INIT,
        H_M_FISH_LINE, H_M_ITEM_LINE, H_M_CLIPS_LOAD, H_M_TABLES_LOAD, H_M_RNG_SEED, H_M_SAMPLES_RESET, H_M_TITLE_BITS_RESET, H_M_QUADS_RESET, H_M_WORLD_RESET, H_M_SETTINGS_LOAD, H_M_SLOTS_RESET, H_M_STORAGE_SIZE, H_M_STORAGE_OPEN, H_M_FONT_FILES_LOAD,
        H_M_EFFECTS_DRAW, H_M_HER_TICK, H_M_HUD_DRAW, H_M_SHOTS_TICK, H_M_EFFECTS_TICK, H_M_EFFECT_QUADS_FILL, H_M_SHOT_HITS, H_M_TOWN_TICK, H_M_LESSON_NEXT, H_M_LESSON_TALKED, H_M_LESSON_CLEARED, H_M_LESSON_0, H_M_LESSON_1, H_M_LESSON_2, H_M_LESSON_3, H_M_LESSON_4, H_M_LESSON_5, H_M_LESSON_6, H_M_LYING_TAKEN, H_M_PAIR_CLIP, H_M_LIGHT_HIT, H_M_THROWN_TICK, H_M_MARKS_STOOD, H_M_NAME_SHOW, H_M_BUBBLE_AT, H_M_BUBBLE_READ, H_M_FIELD_9DBE614, H_M_SUMMON_COUNT, H_M_CLEAR_9E6F6E8, H_M_HIDDEN_4, H_M_HIDDEN_23, H_M_HIDDEN_14_15, H_M_HIDDEN_12, H_M_HIDDEN_44, H_M_CLIP_TO, H_M_JELLY_ARM, H_M_JELLY_STRUCK, H_M_WYVERN_STRUCK, H_M_CRAB_STRUCK, H_M_HELD_BY, H_M_STILL_STRUCK, H_M_CHEST_HOLDS, H_M_LYING_PUT, H_M_FOUND_BEFORE, H_M_FOUND_HIDDEN, H_M_WARP_ARM, H_M_SHADE_FELL, H_M_SHOP_OPEN, H_M_CHEST_OPENED, H_M_SHOWDOWN_TICK, H_M_PALACE_GATE_TICK, H_M_SHADES_TICK, H_M_LAST_STAIR_TICK, H_M_CRAB_TICK, H_M_STORM_BROOD, H_M_TEMPEST_TICK, H_M_WYVERN_TICK, H_M_GOLEM_TICK, H_M_LORD_BROOD, H_M_LORD_BEATEN, H_M_LORD_ROOM_SET, H_M_LEDGE_PATH_TICK, H_M_STONE_LORD_TICK, H_M_SPIRIT_ROOM_TICK, H_M_TERRACES_TICK, H_M_ASCENT_TICK, H_M_WORM_HALL_TICK, H_M_AMBUSH_TICK, H_M_CLOISTER_TICK, H_M_FAR_SHORE_TICK, H_M_GARDEN_TICK, H_M_CRATES_TICK, H_M_NEST_HALL_TICK, H_M_NINE_MARKS_TICK, H_M_NEST_BRIDGE_TICK, H_M_RUIN_HALL_TICK, H_M_RUIN_GATE_TICK, H_M_PLAINS_TICK, H_M_MEADOW_TICK, H_M_MEADOW_STOCK, H_M_SHOT_SPAWN, H_M_LASTING_START, H_M_SPELL_CAST, H_M_HER_WALK, H_M_FOOTING, H_M_KEPT_OUTSIDE, H_M_AIMED_AT, H_M_BOTH_SIDES, H_M_SIDE_OF, H_M_SHOT_THROWN, H_M_MESH_SHADED, H_M_MAP_TALK_TICK, H_M_GAUGE_FRAME_DRAW, H_M_ACTOR_SIGHTED, H_M_SPELL_LINE, H_M_SEGMENTS_CROSS,
@@ -770,6 +772,13 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 89 */
+    { 0x4806d5u, 0x4806e0u, 0 }, { 0x48099eu, 0x4809a9u, 0 }, { 0x48091eu, 0x480929u, 0 }, { 0x480be7u, 0x480bf2u, 0 },
+    { 0x480f87u, 0x480fb3u, 0 }, { 0x481017u, 0x481043u, 0 }, { 0x4810a7u, 0x4810c1u, 0 }, { 0x481143u, 0x48115du, 0 },
+    { 0x4811e0u, 0x4811fau, 0 }, { 0x47fdccu, 0x47fdd7u, 0 }, { 0x48127eu, 0x48129cu, 0 }, { 0x4813a6u, 0x4813b1u, 0 },
+    { 0x482111u, 0x48211cu, 0 }, { 0x482277u, 0x482282u, 0 }, { 0x4817c9u, 0x4817d4u, 0 }, { 0x481eb8u, 0x481edau, 0 },
+    { 0x48003eu, 0x480049u, 0 }, { 0x4800dcu, 0x4800e7u, 0 },
+    { 0x4812deu, 0x48129cu, 0x28 }, { 0x482e14u, 0x4817d4u, 0x24 }, { 0x48161bu, 0x4815ebu, 0x34 }, { 0x481665u, 0x4815ebu, 0x3c },
     /* batch 88 */
     { 0x401019u, 0x401000u, 0x3ec }, { 0x40102du, 0x401000u, 0x3ec }, { 0x401034u, 0x401000u, 0x3ec }, { 0x401041u, 0x401000u, 0x3ec },
     { 0x401050u, 0x401000u, 0x3ec }, { 0x401067u, 0x401000u, 0x3ec }, { 0x40108fu, 0x401000u, 0x3ec }, { 0x4010d9u, 0x4010c0u, 0x1f8 },
@@ -2096,6 +2105,26 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x4806e0u: r = (uint32_t)(uintptr_t)mat_mul((float *)(uintptr_t)a[0], (float *)(uintptr_t)a[1], (float *)(uintptr_t)a[2]); break;
+    case 0x4809a9u: r = (uint32_t)(uintptr_t)mat_mul_transpose((float *)(uintptr_t)a[0], (float *)(uintptr_t)a[1], (float *)(uintptr_t)a[2]); break;
+    case 0x480929u: r = (uint32_t)(uintptr_t)mat_transpose((float *)(uintptr_t)a[0], (float *)(uintptr_t)a[1]); break;
+    case 0x480bf2u: r = (uint32_t)(uintptr_t)mat_inverse((float *)(uintptr_t)a[0], (float *)(uintptr_t)a[1], (float *)(uintptr_t)a[2]); break;
+    case 0x480fb3u: r = (uint32_t)(uintptr_t)mat_scaling((float *)(uintptr_t)a[0], *(float *)&a[1], *(float *)&a[2], *(float *)&a[3]); break;
+    case 0x481043u: r = (uint32_t)(uintptr_t)mat_translation((float *)(uintptr_t)a[0], *(float *)&a[1], *(float *)&a[2], *(float *)&a[3]); break;
+    case 0x4810c1u: r = (uint32_t)(uintptr_t)mat_rotation_x((float *)(uintptr_t)a[0], *(float *)&a[1]); break;
+    case 0x48115du: r = (uint32_t)(uintptr_t)mat_rotation_y((float *)(uintptr_t)a[0], *(float *)&a[1]); break;
+    case 0x4811fau: r = (uint32_t)(uintptr_t)mat_rotation_z((float *)(uintptr_t)a[0], *(float *)&a[1]); break;
+    case 0x48129cu: r = (uint32_t)(uintptr_t)mat_rotation_axis((float *)(uintptr_t)a[0], (float *)(uintptr_t)a[1], *(float *)&a[2]); break;
+    case 0x4813b1u: r = (uint32_t)(uintptr_t)mat_rotation_quat((float *)(uintptr_t)a[0], (float *)(uintptr_t)a[1]); break;
+    case 0x4817d4u: r = (uint32_t)(uintptr_t)mat_shadow((float *)(uintptr_t)a[0], (float *)(uintptr_t)a[1], (float *)(uintptr_t)a[2]); break;
+    case 0x4815ebu: r = (uint32_t)(uintptr_t)mat_look_at((float *)(uintptr_t)a[0], (float *)(uintptr_t)a[1], (float *)(uintptr_t)a[2], (float *)(uintptr_t)a[3]); break;
+    case 0x481733u: r = (uint32_t)(uintptr_t)mat_perspective((float *)(uintptr_t)a[0], *(float *)&a[1], *(float *)&a[2], *(float *)&a[3], *(float *)&a[4]); break;
+    case 0x481edau: r = (uint32_t)(uintptr_t)quat_slerp((float *)(uintptr_t)a[0], (float *)(uintptr_t)a[1], (float *)(uintptr_t)a[2], *(float *)&a[3]); break;
+    case 0x48211cu: r = (uint32_t)(uintptr_t)plane_normalize((float *)(uintptr_t)a[0], (float *)(uintptr_t)a[1]); break;
+    case 0x482282u: r = (uint32_t)(uintptr_t)plane_from_point((float *)(uintptr_t)a[0], (float *)(uintptr_t)a[1], (float *)(uintptr_t)a[2]); break;
+    case 0x47fdd7u: r = (uint32_t)(uintptr_t)vec_normalize((float *)(uintptr_t)a[0], (float *)(uintptr_t)a[1]); break;
+    case 0x480049u: r = (uint32_t)(uintptr_t)vec_transform((float *)(uintptr_t)a[0], (float *)(uintptr_t)a[1], (float *)(uintptr_t)a[2]); break;
+    case 0x4800e7u: r = (uint32_t)(uintptr_t)vec_transform_coord((float *)(uintptr_t)a[0], (float *)(uintptr_t)a[1], (float *)(uintptr_t)a[2]); break;
     case 0x4662a0u: r = win_main(a[0], a[1], a[2], a[3]); break;
     case 0x464a40u: r = window_make(a[0], a[1]); break;
     case 0x4653c0u: r = window_proc(a[0], a[1], a[2], a[3]); break;
@@ -2526,6 +2555,31 @@ static void post_gen(hframe *f)
     f->r_eax = r;
 }
 static void rep_gen(hframe *f) { run_gen(f); }
+/* D3DX's matrix functions: what they write is mostly on the caller's stack, which a full-state shadow neither compares nor rolls back (and
+ * out may be the input: the second run would take the first one's result). So: the block at out, put back, run again, every bit. */
+static int math_out(uint32_t va)                     /* dwords at a[0] */
+{
+    return va == 0x47fdd7u || va == 0x4800e7u ? 3 : va == 0x480049u || va == 0x48211cu || va == 0x482282u || va == 0x481edau ? 4 : 16;
+}
+static void pre_math(hframe *f)
+{
+    memcpy(f->aux, (const void *)(uintptr_t)f->a[0], 4u * (uint32_t)math_out(f->h->va));
+    if (f->h->va == 0x480bf2u && f->a[1]) f->aux[16] = G32(f->a[1]);                     /* the determinant */
+}
+static void post_math(hframe *f)
+{
+    uint32_t *o = (uint32_t *)(uintptr_t)f->a[0], r[17] = { 0 }, p[17] = { 0 }, eax = f->r_eax;
+    const int n = math_out(f->h->va), det = f->h->va == 0x480bf2u && f->a[1];
+    memcpy(r, o, 4u * (uint32_t)n); if (det) r[16] = G32(f->a[1]);
+    memcpy(o, f->aux, 4u * (uint32_t)n); if (det) G32(f->a[1]) = f->aux[16];
+    run_gen(f);
+    memcpy(p, o, 4u * (uint32_t)n); if (det) p[16] = G32(f->a[1]);
+    memcpy(o, r, 4u * (uint32_t)n); if (det) G32(f->a[1]) = r[16];
+    int k = 0;
+    while (k < 17 && r[k] == p[k]) k++;
+    if (k < 17 || f->r_eax != eax) diverged(f->h, "eax %08x / %08x, dword %d retail %08x port %08x", eax, f->r_eax, k, k < 17 ? r[k] : 0, k < 17 ? p[k] : 0);
+    f->r_eax = eax;
+}
 /* 0x405fc0 (the other text routine, through D3DX's font) makes a GDI font a call and draws with GDI objects D3DX keeps. A full-state shadow
  * rolls memory back, not those: a second run left the CRT heap and the end state different, also with the font calls themselves replayed
  * (2026-12-19, both font scenarios). So a call in which retail made a font is never run twice: skipped, and counted as skipped. The replaced
@@ -2902,6 +2956,26 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAT_MUL] = { "mat_mul", 0x4806e0u, 12, pre_math, post_math, rep_gen },
+    [H_M_MAT_MUL_TRANSPOSE] = { "mat_mul_transpose", 0x4809a9u, 12, pre_math, post_math, rep_gen },
+    [H_M_MAT_TRANSPOSE] = { "mat_transpose", 0x480929u, 8, pre_math, post_math, rep_gen },
+    [H_M_MAT_INVERSE] = { "mat_inverse", 0x480bf2u, 12, pre_math, post_math, rep_gen },
+    [H_M_MAT_SCALING] = { "mat_scaling", 0x480fb3u, 16, pre_math, post_math, rep_gen },
+    [H_M_MAT_TRANSLATION] = { "mat_translation", 0x481043u, 16, pre_math, post_math, rep_gen },
+    [H_M_MAT_ROTATION_X] = { "mat_rotation_x", 0x4810c1u, 8, pre_math, post_math, rep_gen },
+    [H_M_MAT_ROTATION_Y] = { "mat_rotation_y", 0x48115du, 8, pre_math, post_math, rep_gen },
+    [H_M_MAT_ROTATION_Z] = { "mat_rotation_z", 0x4811fau, 8, pre_math, post_math, rep_gen },
+    [H_M_MAT_ROTATION_AXIS] = { "mat_rotation_axis", 0x48129cu, 12, pre_math, post_math, rep_gen },
+    [H_M_MAT_ROTATION_QUAT] = { "mat_rotation_quat", 0x4813b1u, 8, pre_math, post_math, rep_gen },
+    [H_M_MAT_SHADOW] = { "mat_shadow", 0x4817d4u, 12, pre_math, post_math, rep_gen },
+    [H_M_MAT_LOOK_AT] = { "mat_look_at", 0x4815ebu, 16, pre_math, post_math, rep_gen },
+    [H_M_MAT_PERSPECTIVE] = { "mat_perspective", 0x481733u, 20, pre_math, post_math, rep_gen },
+    [H_M_QUAT_SLERP] = { "quat_slerp", 0x481edau, 16, pre_math, post_math, rep_gen },
+    [H_M_PLANE_NORMALIZE] = { "plane_normalize", 0x48211cu, 8, pre_math, post_math, rep_gen },
+    [H_M_PLANE_FROM_POINT] = { "plane_from_point", 0x482282u, 12, pre_math, post_math, rep_gen },
+    [H_M_VEC_NORMALIZE] = { "vec_normalize", 0x47fdd7u, 8, pre_math, post_math, rep_gen },
+    [H_M_VEC_TRANSFORM] = { "vec_transform", 0x480049u, 12, pre_math, post_math, rep_gen },
+    [H_M_VEC_TRANSFORM_COORD] = { "vec_transform_coord", 0x4800e7u, 12, pre_math, post_math, rep_gen },
     [H_M_WIN_MAIN] = { "win_main", 0x4662a0u, 16, NULL, NULL, rep_gen },   /* windows, devices */
     [H_M_WINDOW_MAKE] = { "window_make", 0x464a40u, 0, NULL, NULL, rep_gen },   /* windows, devices */
     [H_M_WINDOW_PROC] = { "window_proc", 0x4653c0u, 16, NULL, NULL, rep_gen, .entry = 1 },   /* windows, devices */
