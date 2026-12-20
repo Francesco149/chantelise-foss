@@ -131,6 +131,9 @@ void *iat_lookup(const char *name) { uint32_t *s = iat_slot(name); return s ? (v
 static struct { uint32_t va; void *hook; } g_redir[2048]; static int g_nredir;   /* a hybrid run of every row passed 256 (2026-12-19) */
 void *rh_redirect_target(uint32_t va)
 {
+    if (va == VA_TICK) {   /* WinMain's port calls the tick through a gate: that is the host's hook (the first), not the pacer's port behind it */
+        for (int i = 0; i < g_nredir; i++) if (g_redir[i].va == va) return g_redir[i].hook;
+    }
     for (int i = g_nredir - 1; i >= 0; i--) if (g_redir[i].va == va) return g_redir[i].hook;
     return NULL;
 }

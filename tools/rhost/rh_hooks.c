@@ -110,6 +110,9 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "effectdraw.h"
 #include "tables.h"
 #include "boot.h"
+#include "window.h"
+#include "soundstart.h"
+#include "statics.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -158,6 +161,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_WIN_MAIN, H_M_WINDOW_MAKE, H_M_WINDOW_PROC, H_M_WINDOWS_NOTE, H_M_WINDOWS_BACK, H_M_WINDOW_NOTED, H_M_WINDOW_PUT_BACK, H_M_DEVICE_MAKE, H_M_CAMERA_RESET, H_M_MODEL_SLOT_INIT, H_M_MODEL_SLOTS_INIT, H_M_INPUT_MAKE, H_M_PAD_FOUND, H_M_PAD_AXIS_FOUND, H_M_INPUT_DROP, H_M_ALL_DROP, H_M_SETTING_SAVE, H_M_SETTINGS_SAVE, H_M_RESTART, H_M_SOUND_MAKE, H_M_SOUND_UNLOAD, H_M_SOUND_DROP, H_M_STATICS_INIT,
        H_M_FISH_LINE, H_M_ITEM_LINE, H_M_CLIPS_LOAD, H_M_TABLES_LOAD, H_M_RNG_SEED, H_M_SAMPLES_RESET, H_M_TITLE_BITS_RESET, H_M_QUADS_RESET, H_M_WORLD_RESET, H_M_SETTINGS_LOAD, H_M_SLOTS_RESET, H_M_STORAGE_SIZE, H_M_STORAGE_OPEN, H_M_FONT_FILES_LOAD,
        H_M_EFFECTS_DRAW, H_M_HER_TICK, H_M_HUD_DRAW, H_M_SHOTS_TICK, H_M_EFFECTS_TICK, H_M_EFFECT_QUADS_FILL, H_M_SHOT_HITS, H_M_TOWN_TICK, H_M_LESSON_NEXT, H_M_LESSON_TALKED, H_M_LESSON_CLEARED, H_M_LESSON_0, H_M_LESSON_1, H_M_LESSON_2, H_M_LESSON_3, H_M_LESSON_4, H_M_LESSON_5, H_M_LESSON_6, H_M_LYING_TAKEN, H_M_PAIR_CLIP, H_M_LIGHT_HIT, H_M_THROWN_TICK, H_M_MARKS_STOOD, H_M_NAME_SHOW, H_M_BUBBLE_AT, H_M_BUBBLE_READ, H_M_FIELD_9DBE614, H_M_SUMMON_COUNT, H_M_CLEAR_9E6F6E8, H_M_HIDDEN_4, H_M_HIDDEN_23, H_M_HIDDEN_14_15, H_M_HIDDEN_12, H_M_HIDDEN_44, H_M_CLIP_TO, H_M_JELLY_ARM, H_M_JELLY_STRUCK, H_M_WYVERN_STRUCK, H_M_CRAB_STRUCK, H_M_HELD_BY, H_M_STILL_STRUCK, H_M_CHEST_HOLDS, H_M_LYING_PUT, H_M_FOUND_BEFORE, H_M_FOUND_HIDDEN, H_M_WARP_ARM, H_M_SHADE_FELL, H_M_SHOP_OPEN, H_M_CHEST_OPENED, H_M_SHOWDOWN_TICK, H_M_PALACE_GATE_TICK, H_M_SHADES_TICK, H_M_LAST_STAIR_TICK, H_M_CRAB_TICK, H_M_STORM_BROOD, H_M_TEMPEST_TICK, H_M_WYVERN_TICK, H_M_GOLEM_TICK, H_M_LORD_BROOD, H_M_LORD_BEATEN, H_M_LORD_ROOM_SET, H_M_LEDGE_PATH_TICK, H_M_STONE_LORD_TICK, H_M_SPIRIT_ROOM_TICK, H_M_TERRACES_TICK, H_M_ASCENT_TICK, H_M_WORM_HALL_TICK, H_M_AMBUSH_TICK, H_M_CLOISTER_TICK, H_M_FAR_SHORE_TICK, H_M_GARDEN_TICK, H_M_CRATES_TICK, H_M_NEST_HALL_TICK, H_M_NINE_MARKS_TICK, H_M_NEST_BRIDGE_TICK, H_M_RUIN_HALL_TICK, H_M_RUIN_GATE_TICK, H_M_PLAINS_TICK, H_M_MEADOW_TICK, H_M_MEADOW_STOCK, H_M_SHOT_SPAWN, H_M_LASTING_START, H_M_SPELL_CAST, H_M_HER_WALK, H_M_FOOTING, H_M_KEPT_OUTSIDE, H_M_AIMED_AT, H_M_BOTH_SIDES, H_M_SIDE_OF, H_M_SHOT_THROWN, H_M_MESH_SHADED, H_M_MAP_TALK_TICK, H_M_GAUGE_FRAME_DRAW, H_M_ACTOR_SIGHTED, H_M_SPELL_LINE, H_M_SEGMENTS_CROSS,
     H_M_EVENT_DRAW, H_M_QUAD_ADD_WHOLE, H_M_PAUSE_BLUR, H_M_VIEW_MADE, H_M_CAMERA_TICK, H_M_PART_POSE, H_M_MESH_SHOW, H_M_MESH_PLAIN, H_M_MESH_SKINNED, H_M_MODEL_POSE, H_M_MODEL_PLACE, H_M_MODEL_SHOW, H_M_PARTS_SHOW, H_M_FRAME_MATRICES, H_M_FRAME_CLEARED, H_M_POSE_ACTOR,
@@ -766,6 +770,68 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 88 */
+    { 0x401019u, 0x401000u, 0x3ec }, { 0x40102du, 0x401000u, 0x3ec }, { 0x401034u, 0x401000u, 0x3ec }, { 0x401041u, 0x401000u, 0x3ec },
+    { 0x401050u, 0x401000u, 0x3ec }, { 0x401067u, 0x401000u, 0x3ec }, { 0x40108fu, 0x401000u, 0x3ec }, { 0x4010d9u, 0x4010c0u, 0x1f8 },
+    { 0x40110eu, 0x4010c0u, 0x1f8 }, { 0x401141u, 0x401130u, 0x0 }, { 0x401157u, 0x401150u, 0x0 }, { 0x4643c2u, 0x4643b0u, 0x34 },
+    { 0x4643dfu, 0x4643b0u, 0x34 }, { 0x464745u, 0x464730u, 0x0 }, { 0x464760u, 0x464730u, 0x10 }, { 0x464787u, 0x464730u, 0x0 },
+    { 0x4647a1u, 0x464730u, 0x10 }, { 0x464a88u, 0x464a40u, 0x60 }, { 0x464a98u, 0x464a40u, 0x60 }, { 0x464abfu, 0x464a40u, 0x60 },
+    { 0x464afau, 0x464a40u, 0x60 }, { 0x464b50u, 0x464a40u, 0x68 }, { 0x464b56u, 0x464a40u, 0x68 }, { 0x464b5cu, 0x464a40u, 0x68 },
+    { 0x464b65u, 0x464a40u, 0x68 }, { 0x464b93u, 0x464a40u, 0x68 }, { 0x464ba4u, 0x464a40u, 0x68 }, { 0x464bbfu, 0x464a40u, 0x68 },
+    { 0x464bf9u, 0x464a40u, 0x60 }, { 0x464c0fu, 0x464a40u, 0x60 }, { 0x464c1cu, 0x464a40u, 0x60 }, { 0x465425u, 0x4653c0u, 0x20 },
+    { 0x465445u, 0x4653c0u, 0x20 }, { 0x465468u, 0x4653c0u, 0x20 }, { 0x465488u, 0x4653c0u, 0x20 }, { 0x4654afu, 0x4653c0u, 0x20 },
+    { 0x4654c9u, 0x4653c0u, 0x20 }, { 0x4654d0u, 0x4653c0u, 0x20 }, { 0x4654e2u, 0x4653c0u, 0x20 }, { 0x46550du, 0x4653c0u, 0x20 },
+    { 0x46552fu, 0x4653c0u, 0x20 }, { 0x46554fu, 0x4653c0u, 0x20 }, { 0x46558cu, 0x4653c0u, 0x20 }, { 0x4655a4u, 0x4653c0u, 0x20 },
+    { 0x4655c0u, 0x4653c0u, 0x20 }, { 0x4655c6u, 0x4653c0u, 0x24 }, { 0x4655d1u, 0x4653c0u, 0x20 }, { 0x4655d7u, 0x4653c0u, 0x24 },
+    { 0x4655deu, 0x4653c0u, 0x24 }, { 0x4656a7u, 0x4653c0u, 0x20 }, { 0x4656b9u, 0x4653c0u, 0x20 }, { 0x4656dcu, 0x4653c0u, 0x20 },
+    { 0x46570cu, 0x4653c0u, 0x28 }, { 0x465713u, 0x4653c0u, 0x20 }, { 0x465731u, 0x4653c0u, 0x28 }, { 0x465738u, 0x4653c0u, 0x20 },
+    { 0x465793u, 0x4653c0u, 0x20 }, { 0x4657a1u, 0x4653c0u, 0x20 }, { 0x4657a7u, 0x4653c0u, 0x20 }, { 0x4657adu, 0x4653c0u, 0x20 },
+    { 0x4657b6u, 0x4653c0u, 0x20 }, { 0x4657ddu, 0x4653c0u, 0x20 }, { 0x4657f6u, 0x4653c0u, 0x20 }, { 0x46580cu, 0x4653c0u, 0x20 },
+    { 0x464c9bu, 0x464c90u, 0xe4 }, { 0x464cbau, 0x464c90u, 0xe4 }, { 0x464d71u, 0x464c90u, 0xf0 }, { 0x464dd0u, 0x464c90u, 0xf0 },
+    { 0x404058u, 0x404030u, 0x8 }, { 0x404069u, 0x404030u, 0x8 }, { 0x404073u, 0x404030u, 0x8 }, { 0x431298u, 0x431280u, 0xdc },
+    { 0x4312b1u, 0x431280u, 0xdc }, { 0x4312d3u, 0x431280u, 0xdc }, { 0x4312f3u, 0x431280u, 0xdc }, { 0x431305u, 0x431280u, 0xdc },
+    { 0x431317u, 0x431280u, 0xdc }, { 0x431329u, 0x431280u, 0xdc }, { 0x465240u, 0x465220u, 0x0 }, { 0x46526du, 0x465220u, 0x0 },
+    { 0x465288u, 0x465220u, 0x0 }, { 0x46531bu, 0x4652c0u, 0x1c }, { 0x464fecu, 0x464fd0u, 0x18 }, { 0x46500fu, 0x464fd0u, 0x18 },
+    { 0x46502au, 0x464fd0u, 0x18 }, { 0x465042u, 0x464fd0u, 0x18 }, { 0x465078u, 0x464fd0u, 0x18 }, { 0x465087u, 0x464fd0u, 0x18 },
+    { 0x46509eu, 0x464fd0u, 0x20 }, { 0x4650d8u, 0x464fd0u, 0x24 }, { 0x4650f3u, 0x464fd0u, 0x24 }, { 0x465109u, 0x464fd0u, 0x24 },
+    { 0x46513au, 0x464fd0u, 0x24 }, { 0x465157u, 0x464fd0u, 0x24 }, { 0x465165u, 0x464fd0u, 0x24 }, { 0x46519cu, 0x465190u, 0x0 },
+    { 0x4651abu, 0x465190u, 0x0 }, { 0x4651d3u, 0x465190u, 0x8 }, { 0x4651dfu, 0x465190u, 0x8 }, { 0x465203u, 0x465190u, 0x0 },
+    { 0x465330u, 0x465330u, 0x0 }, { 0x465335u, 0x465330u, 0x0 }, { 0x465346u, 0x465330u, 0x0 },
+    { 0x46535fu, 0x465330u, 0x0 }, { 0x46536cu, 0x465330u, 0x0 }, { 0x465371u, 0x465330u, 0x0 }, { 0x465376u, 0x465330u, 0x0 },
+    { 0x46539cu, 0x465390u, 0x0 }, { 0x4653a1u, 0x465390u, 0x0 }, { 0x4653a6u, 0x465390u, 0x0 }, { 0x4653abu, 0x465390u, 0x0 },
+    { 0x4653b0u, 0x465390u, 0x0 }, { 0x4653b5u, 0x465390u, 0x0 }, { 0x4662b2u, 0x4662a0u, 0x334 }, { 0x4662c2u, 0x4662a0u, 0x334 },
+    { 0x4662cdu, 0x4662a0u, 0x334 }, { 0x4662d5u, 0x4662a0u, 0x334 }, { 0x4662dbu, 0x4662a0u, 0x338 }, { 0x4662e5u, 0x4662a0u, 0x334 },
+    { 0x466306u, 0x4662a0u, 0x334 }, { 0x466320u, 0x4662a0u, 0x348 }, { 0x466326u, 0x4662a0u, 0x358 }, { 0x466330u, 0x4662a0u, 0x358 },
+    { 0x466347u, 0x4662a0u, 0x334 }, { 0x466362u, 0x4662a0u, 0x334 }, { 0x466368u, 0x4662a0u, 0x334 }, { 0x46636du, 0x4662a0u, 0x334 },
+    { 0x466372u, 0x4662a0u, 0x334 }, { 0x46639bu, 0x4662a0u, 0x334 }, { 0x4663a0u, 0x4662a0u, 0x334 }, { 0x4663a5u, 0x4662a0u, 0x334 },
+    { 0x4663b7u, 0x4662a0u, 0x334 }, { 0x4663bfu, 0x4662a0u, 0x334 }, { 0x4663ccu, 0x4662a0u, 0x334 }, { 0x4663d1u, 0x4662a0u, 0x334 },
+    { 0x4663d6u, 0x4662a0u, 0x334 }, { 0x4663dbu, 0x4662a0u, 0x334 }, { 0x4663e0u, 0x4662a0u, 0x334 }, { 0x4663ebu, 0x4662a0u, 0x334 },
+    { 0x4663f6u, 0x4662a0u, 0x334 }, { 0x4663fbu, 0x4662a0u, 0x334 }, { 0x46641eu, 0x4662a0u, 0x334 }, { 0x46642eu, 0x4662a0u, 0x334 },
+    { 0x46643cu, 0x4662a0u, 0x334 }, { 0x466442u, 0x4662a0u, 0x334 }, { 0x466453u, 0x4662a0u, 0x334 }, { 0x46645au, 0x4662a0u, 0x334 },
+    { 0x47b2ebu, 0x47b2d0u, 0x66c }, { 0x47b312u, 0x47b2d0u, 0x66c }, { 0x47b337u, 0x47b2d0u, 0x66c }, { 0x47b35cu, 0x47b2d0u, 0x66c },
+    { 0x47b374u, 0x47b2d0u, 0x66c }, { 0x47b38cu, 0x47b2d0u, 0x66c }, { 0x47b3adu, 0x47b2d0u, 0x66c }, { 0x47b3c4u, 0x47b2d0u, 0x66c },
+    { 0x47b3feu, 0x47b2d0u, 0x66c }, { 0x47b417u, 0x47b2d0u, 0x66c }, { 0x47b444u, 0x47b2d0u, 0x66c }, { 0x47b464u, 0x47b2d0u, 0x66c },
+    { 0x47b485u, 0x47b2d0u, 0x66c }, { 0x47b49du, 0x47b2d0u, 0x66c }, { 0x47b4a9u, 0x47b2d0u, 0x66c }, { 0x47b4bbu, 0x47b2d0u, 0x66c },
+    { 0x47b4e2u, 0x47b2d0u, 0x66c }, { 0x47b4f5u, 0x47b2d0u, 0x66c }, { 0x47b541u, 0x47b2d0u, 0x66c }, { 0x47b551u, 0x47b2d0u, 0x66c },
+    { 0x47b57cu, 0x47b2d0u, 0x66c }, { 0x47b58fu, 0x47b2d0u, 0x66c }, { 0x47c3a7u, 0x47c390u, 0xc }, { 0x47c3c2u, 0x47c390u, 0xc },
+    { 0x47c3d4u, 0x47c390u, 0xc }, { 0x47c3eau, 0x47c390u, 0xc }, { 0x47c411u, 0x47c390u, 0xc }, { 0x47c428u, 0x47c390u, 0xc },
+    { 0x47c43eu, 0x47c390u, 0xc }, { 0x47c46fu, 0x47c460u, 0x4 }, { 0x47c484u, 0x47c460u, 0x4 }, { 0x47c499u, 0x47c460u, 0x4 },
+    { 0x47c4aeu, 0x47c460u, 0x4 }, { 0x47c4c3u, 0x47c460u, 0x4 }, { 0x47c4d5u, 0x47c460u, 0x4 }, { 0x47c4deu, 0x47c460u, 0x4 },
+    { 0x4c2cf4u, 0x4c2cebu, 0x0 }, { 0x4c2d00u, 0x4c2cebu, 0x0 },
+    { 0x45a945u, 0x4c2cebu, 0x1c }, { 0x45a9a5u, 0x4c2cebu, 0x1c }, { 0x45a9f5u, 0x4c2cebu, 0x1c }, { 0x45aa45u, 0x4c2cebu, 0x1c },
+    { 0x45d595u, 0x4c2cebu, 0x1c }, { 0x45d5d5u, 0x4c2cebu, 0x1c }, { 0x45d615u, 0x4c2cebu, 0x1c }, { 0x45d655u, 0x4c2cebu, 0x1c },
+    { 0x45d695u, 0x4c2cebu, 0x1c }, { 0x45d6d5u, 0x4c2cebu, 0x1c }, { 0x45d715u, 0x4c2cebu, 0x1c }, { 0x45d755u, 0x4c2cebu, 0x1c },
+    { 0x45d795u, 0x4c2cebu, 0x1c }, { 0x45d7d5u, 0x4c2cebu, 0x1c }, { 0x45d815u, 0x4c2cebu, 0x1c }, { 0x45d855u, 0x4c2cebu, 0x1c },
+    { 0x45d895u, 0x4c2cebu, 0x1c }, { 0x45d8d5u, 0x4c2cebu, 0x1c }, { 0x45d915u, 0x4c2cebu, 0x1c }, { 0x45d955u, 0x4c2cebu, 0x1c },
+    { 0x45d995u, 0x4c2cebu, 0x1c }, { 0x45d9e5u, 0x4c2cebu, 0x1c }, { 0x45da45u, 0x4c2cebu, 0x1c }, { 0x45da95u, 0x4c2cebu, 0x1c },
+    { 0x45dae5u, 0x4c2cebu, 0x1c }, { 0x45db45u, 0x4c2cebu, 0x1c }, { 0x45dba5u, 0x4c2cebu, 0x1c }, { 0x45dbf5u, 0x4c2cebu, 0x1c },
+    { 0x45dc35u, 0x4c2cebu, 0x1c }, { 0x45dc75u, 0x4c2cebu, 0x1c }, { 0x45dcb5u, 0x4c2cebu, 0x1c }, { 0x45dcf5u, 0x4c2cebu, 0x1c },
+    { 0x45dd35u, 0x4c2cebu, 0x1c }, { 0x45dd75u, 0x4c2cebu, 0x1c }, { 0x45ddb5u, 0x4c2cebu, 0x1c }, { 0x45ddf5u, 0x4c2cebu, 0x1c },
+    { 0x45de35u, 0x4c2cebu, 0x1c }, { 0x45de75u, 0x4c2cebu, 0x1c }, { 0x45deb5u, 0x4c2cebu, 0x1c }, { 0x45def5u, 0x4c2cebu, 0x1c },
+    { 0x45df35u, 0x4c2cebu, 0x1c }, { 0x45df75u, 0x4c2cebu, 0x1c }, { 0x45dfb5u, 0x4c2cebu, 0x1c }, { 0x45dff5u, 0x4c2cebu, 0x1c },
+    { 0x45e035u, 0x4c2cebu, 0x1c }, { 0x45e075u, 0x4c2cebu, 0x1c }, { 0x45e0b5u, 0x4c2cebu, 0x1c }, { 0x45e105u, 0x4c2cebu, 0x1c },
+    { 0x45e165u, 0x4c2cebu, 0x1c }, { 0x45f525u, 0x4c2cebu, 0x1c }, { 0x45f585u, 0x4c2cebu, 0x1c }, { 0x45f5e5u, 0x4c2cebu, 0x1c },
+    { 0x4653bau, 0x465390u, -4 },
     /* batch 87 */
     { 0x461844u, 0x4617e0u, 0x10 }, { 0x46185fu, 0x4617e0u, 0x10 }, { 0x46187au, 0x4617e0u, 0x10 }, { 0x461895u, 0x4617e0u, 0x10 },
     { 0x4618b0u, 0x4617e0u, 0x10 }, { 0x4618cbu, 0x4617e0u, 0x10 }, { 0x4618e6u, 0x4617e0u, 0x10 }, { 0x461901u, 0x4617e0u, 0x10 },
@@ -2030,6 +2096,29 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x4662a0u: r = win_main(a[0], a[1], a[2], a[3]); break;
+    case 0x464a40u: r = window_make(a[0], a[1]); break;
+    case 0x4653c0u: r = window_proc(a[0], a[1], a[2], a[3]); break;
+    case 0x401130u: r = windows_note(); break;
+    case 0x401150u: r = windows_back(); break;
+    case 0x401000u: r = window_noted(a[0]); break;
+    case 0x4010c0u: r = window_put_back(a[0]); break;
+    case 0x464c90u: r = device_make(); break;
+    case 0x464c30u: r = f->eax; camera_reset(); break;
+    case 0x404030u: r = model_slot_init(f->ecx, a[0], a[1], a[2]); break;
+    case 0x431280u: r = model_slots_init(a[0], a[1]); break;
+    case 0x464fd0u: r = f->eax; input_make(); break;
+    case 0x465220u: r = pad_found(a[0]); break;
+    case 0x4652c0u: r = pad_axis_found(a[0]); break;
+    case 0x465190u: r = input_drop(); break;
+    case 0x465330u: r = all_drop(); break;
+    case 0x4643b0u: r = f->eax; setting_save(a[0], a[1], (int32_t)a[2], a[3]); break;
+    case 0x464730u: r = f->eax; settings_save(); break;
+    case 0x465390u: r = f->eax; restart(); break;
+    case 0x47b2d0u: r = f->eax; sound_make(); break;
+    case 0x47c390u: r = f->eax; sound_unload(); break;
+    case 0x47c460u: r = f->eax; sound_drop(); break;
+    case 0x4c2cebu: r = f->eax; statics_init(); break;
     case 0x4617e0u: r = f->eax; fish_line((const char *)(uintptr_t)a[0], (int32_t)a[1]); break;
     case 0x478dd0u: r = f->eax; item_line((const char *)(uintptr_t)a[0], (int32_t)a[1]); break;
     case 0x463f30u: r = f->eax; clips_load(); break;
@@ -2813,6 +2902,29 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_WIN_MAIN] = { "win_main", 0x4662a0u, 16, NULL, NULL, rep_gen },   /* windows, devices */
+    [H_M_WINDOW_MAKE] = { "window_make", 0x464a40u, 0, NULL, NULL, rep_gen },   /* windows, devices */
+    [H_M_WINDOW_PROC] = { "window_proc", 0x4653c0u, 16, NULL, NULL, rep_gen, .entry = 1 },   /* windows, devices */
+    [H_M_WINDOWS_NOTE] = { "windows_note", 0x401130u, 0, NULL, NULL, rep_gen },   /* windows, devices */
+    [H_M_WINDOWS_BACK] = { "windows_back", 0x401150u, 0, NULL, NULL, rep_gen },   /* windows, devices */
+    [H_M_WINDOW_NOTED] = { "window_noted", 0x401000u, 8, NULL, NULL, rep_gen, .entry = 1 },   /* windows, devices */
+    [H_M_WINDOW_PUT_BACK] = { "window_put_back", 0x4010c0u, 8, NULL, NULL, rep_gen, .entry = 1 },   /* windows, devices */
+    [H_M_DEVICE_MAKE] = { "device_make", 0x464c90u, 0, NULL, NULL, rep_gen },   /* windows, devices */
+    [H_M_CAMERA_RESET] = { "camera_reset", 0x464c30u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MODEL_SLOT_INIT] = { "model_slot_init", 0x404030u, 12, NULL, NULL, rep_gen },   /* windows, devices */
+    [H_M_MODEL_SLOTS_INIT] = { "model_slots_init", 0x431280u, 0, NULL, NULL, rep_gen },   /* windows, devices */
+    [H_M_INPUT_MAKE] = { "input_make", 0x464fd0u, 0, NULL, NULL, rep_gen, .noeax = 1 },   /* windows, devices */
+    [H_M_PAD_FOUND] = { "pad_found", 0x465220u, 8, NULL, NULL, rep_gen, .entry = 1 },   /* windows, devices */
+    [H_M_PAD_AXIS_FOUND] = { "pad_axis_found", 0x4652c0u, 8, NULL, NULL, rep_gen, .entry = 1 },   /* windows, devices */
+    [H_M_INPUT_DROP] = { "input_drop", 0x465190u, 0, NULL, NULL, rep_gen },   /* windows, devices */
+    [H_M_ALL_DROP] = { "all_drop", 0x465330u, 0, NULL, NULL, rep_gen },   /* windows, devices */
+    [H_M_SETTING_SAVE] = { "setting_save", 0x4643b0u, 0, NULL, NULL, rep_gen, .noeax = 1 },   /* windows, devices */
+    [H_M_SETTINGS_SAVE] = { "settings_save", 0x464730u, 0, NULL, NULL, rep_gen, .noeax = 1 },   /* windows, devices */
+    [H_M_RESTART] = { "restart", 0x465390u, 0, NULL, NULL, rep_gen, .noeax = 1 },   /* windows, devices */
+    [H_M_SOUND_MAKE] = { "sound_make", 0x47b2d0u, 0, NULL, NULL, rep_gen, .noeax = 1 },   /* windows, devices */
+    [H_M_SOUND_UNLOAD] = { "sound_unload", 0x47c390u, 0, NULL, NULL, rep_gen, .noeax = 1 },   /* windows, devices */
+    [H_M_SOUND_DROP] = { "sound_drop", 0x47c460u, 0, NULL, NULL, rep_gen, .noeax = 1 },   /* windows, devices */
+    [H_M_STATICS_INIT] = { "statics_init", 0x4c2cebu, 0, NULL, NULL, rep_gen, .noeax = 1 },   /* windows, devices */
     [H_M_FISH_LINE] = { "fish_line", 0x4617e0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_ITEM_LINE] = { "item_line", 0x478dd0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_CLIPS_LOAD] = { "clips_load", 0x463f30u, 0, NULL, NULL, rep_gen, .noeax = 1 },   /* files */
