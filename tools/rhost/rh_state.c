@@ -383,12 +383,13 @@ int rh_fs_post(void (*port)(void *), void *u, char *why, size_t whyn)
 /* --probe: the whole state put aside and back (rh_hooks.c rh_probe_boundary), with what lies dead below the game's stack pointer */
 extern uint32_t g_gesp;
 #define PROBE_DEAD 0x10000u
-static uint8_t g_pb_dead[PROBE_DEAD];
+static uint8_t g_pb_dead[PROBE_DEAD]; static uint16_t g_pb_cw;
 void rh_probe_save(void)
 {
     size_t tot = 0, o = 0;
     static uint32_t r2[MAXR][2], frame = ~0u;
     const int n2 = state_ranges(r2);
+    __asm__ volatile("fnstcw %0" : "=m"(g_pb_cw));
     g_pb_on = 1; g_pb_npoked = 0; g_pb_known = 0;
     if (frame == g_frame && n2 == g_pb_n && !memcmp(r2, g_pb_r, (size_t)n2 * 8)) { g_pb_meta = rh_heap_meta_save(); return; }   /* the last probe was undone: the copy stands */
     frame = g_frame; g_pb_n = n2; memcpy(g_pb_r, r2, (size_t)n2 * 8);
@@ -405,6 +406,7 @@ void rh_probe_restore(void)
     if (g_pb_known) for (uint32_t k = 0; k < g_pb_nlive; k++) { uint32_t l; uint8_t *live = pb_place(g_pb_live[k], &l); memcpy(live, g_pb + g_pb_live[k], l); }
     else PB_EACH(live, o, l, { if (!pb_same(live, g_pb + o, l)) memcpy(live, g_pb + o, l); })   /* a skipped one */
     g_pb_on = 0;
+    __asm__ volatile("fnclex\n\tfldcw %0" : : "m"(g_pb_cw));
     memcpy((void *)(uintptr_t)(g_gesp - PROBE_DEAD), g_pb_dead, PROBE_DEAD);
     rh_heap_meta_restore(g_pb_meta); rh_heap_meta_free(g_pb_meta);
 }
