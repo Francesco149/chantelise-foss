@@ -116,6 +116,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "d3dxmath.h"
 #include "airare.h"
 #include "helperfly.h"
+#include "lastmaps.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -164,6 +165,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_MAP_TICK_9, H_M_FOES_KEPT, H_M_MAP_TICK_32, H_M_MAP_TICK_42, H_M_MAP_TICK_43, H_M_KEEPER_TICK, H_M_LORD_GONE, H_M_MAP_TICK_48, H_M_WRAITHS_KEPT, H_M_DUNGEON_CHOICE, H_M_DUNGEON_MENU_RESET, H_M_LIST_MENU_RESET, H_M_KEEPER_STOCK,
        H_M_HELPER_3, H_M_HELPER_1, H_M_HELPER_0, H_M_HELPER_2, H_M_CAST_VOICE, H_M_FISH_PUT,
        H_M_AI_41C900, H_M_AI_41EF40, H_M_AI_425920, H_M_AI_426150, H_M_AI_4273A0,
        H_M_MAT_MUL, H_M_MAT_MUL_TRANSPOSE, H_M_MAT_TRANSPOSE, H_M_MAT_INVERSE, H_M_MAT_SCALING, H_M_MAT_TRANSLATION, H_M_MAT_ROTATION_X, H_M_MAT_ROTATION_Y, H_M_MAT_ROTATION_Z, H_M_MAT_ROTATION_AXIS, H_M_MAT_ROTATION_QUAT, H_M_MAT_SHADOW, H_M_MAT_LOOK_AT, H_M_MAT_PERSPECTIVE, H_M_QUAT_SLERP, H_M_PLANE_NORMALIZE, H_M_PLANE_FROM_POINT, H_M_VEC_NORMALIZE, H_M_VEC_TRANSFORM, H_M_VEC_TRANSFORM_COORD,
@@ -776,6 +778,30 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 94 */
+    { 0x44ad99u, 0x44ad80u, 0x100 }, { 0x44adebu, 0x44ad80u, 0x108 }, { 0x44adf1u, 0x44ad80u, 0x100 }, { 0x44adf9u, 0x44ad80u, 0x100 },
+    { 0x44ae2du, 0x44ad80u, 0x100 }, { 0x44ae3bu, 0x44ad80u, 0x10c }, { 0x44ae6cu, 0x44ad80u, 0x100 }, { 0x44af1eu, 0x44ae80u, 0x14 },
+    { 0x44af74u, 0x44ae80u, 0x14 }, { 0x44b166u, 0x44b150u, 0x8 }, { 0x44b1afu, 0x44b150u, 0x10 }, { 0x44b1b5u, 0x44b150u, 0x8 },
+    { 0x44b1bdu, 0x44b150u, 0x8 }, { 0x44b29fu, 0x44b150u, 0x8 }, { 0x44c05au, 0x44c000u, 0x14 }, { 0x44c0aau, 0x44c000u, 0x18 },
+    { 0x44c0afu, 0x44c000u, 0x18 }, { 0x44c0b7u, 0x44c000u, 0x18 }, { 0x44c135u, 0x44c000u, 0x18 }, { 0x44c14cu, 0x44c000u, 0x18 },
+    { 0x44c168u, 0x44c000u, 0x18 }, { 0x44c189u, 0x44c000u, 0x18 }, { 0x44c192u, 0x44c000u, 0x18 }, { 0x44c1a1u, 0x44c000u, 0x18 },
+    { 0x44c1a9u, 0x44c000u, 0x18 }, { 0x44c1ccu, 0x44c000u, 0x18 }, { 0x44c1e6u, 0x44c000u, 0x18 }, { 0x44c215u, 0x44c000u, 0x18 },
+    { 0x44c222u, 0x44c000u, 0x18 }, { 0x44c227u, 0x44c000u, 0x18 }, { 0x44c23au, 0x44c000u, 0x18 }, { 0x44c255u, 0x44c000u, 0x20 },
+    { 0x44c25eu, 0x44c000u, 0x18 }, { 0x44c2d5u, 0x44c000u, 0x18 }, { 0x44c2f9u, 0x44c000u, 0x18 }, { 0x44c300u, 0x44c000u, 0x1c },
+    { 0x44c403u, 0x44c000u, 0x18 }, { 0x44c42cu, 0x44c000u, 0x18 }, { 0x44c4e4u, 0x44c000u, 0x14 }, { 0x44c59cu, 0x44c000u, 0x14 },
+    { 0x44c5a1u, 0x44c000u, 0x18 }, { 0x44c5a7u, 0x44c000u, 0x18 }, { 0x44c79fu, 0x44c750u, 0x10 }, { 0x44c84bu, 0x44c750u, 0x10 },
+    { 0x44c8aeu, 0x44c750u, 0x10 }, { 0x44c923u, 0x44c750u, 0x18 }, { 0x44c929u, 0x44c750u, 0x10 }, { 0x44c931u, 0x44c750u, 0x10 },
+    { 0x44c962u, 0x44c750u, 0x10 }, { 0x44c96au, 0x44c750u, 0x10 }, { 0x44c9d5u, 0x44c750u, 0x10 }, { 0x44c9ddu, 0x44c750u, 0x10 },
+    { 0x44d6d7u, 0x44d540u, 0xc }, { 0x44d7a3u, 0x44d540u, 0xc }, { 0x44d7abu, 0x44d540u, 0xc }, { 0x44d7b2u, 0x44d540u, 0xc },
+    { 0x44d83cu, 0x44d7d0u, 0x8 }, { 0x44d84cu, 0x44d7d0u, 0x8 }, { 0x44d864u, 0x44d7d0u, 0x8 }, { 0x44d86cu, 0x44d7d0u, 0x8 },
+    { 0x44d898u, 0x44d7d0u, 0x8 }, { 0x44d8b8u, 0x44d7d0u, 0x8 }, { 0x44d952u, 0x44d7d0u, 0x10 }, { 0x44d961u, 0x44d7d0u, 0x10 },
+    { 0x44d96au, 0x44d7d0u, 0x10 }, { 0x44d984u, 0x44d7d0u, 0x8 }, { 0x44d9c8u, 0x44d990u, 0x10 }, { 0x44da12u, 0x44d990u, 0x18 },
+    { 0x44da18u, 0x44d990u, 0x10 }, { 0x44da20u, 0x44d990u, 0x10 }, { 0x44da72u, 0x44d990u, 0x10 }, { 0x44da8fu, 0x44d990u, 0x10 },
+    { 0x44da96u, 0x44d990u, 0x18 }, { 0x44db10u, 0x44d990u, 0x10 }, { 0x44dc10u, 0x44d990u, 0x10 }, { 0x44dc3au, 0x44d990u, 0x10 },
+    { 0x44dd04u, 0x44d990u, 0x10 }, { 0x44dd21u, 0x44d990u, 0x10 }, { 0x44dd39u, 0x44d990u, 0x10 }, { 0x44dd70u, 0x44d990u, 0x10 },
+    { 0x44ddafu, 0x44d990u, 0x10 }, { 0x44de0bu, 0x44d990u, 0x10 }, { 0x4520d1u, 0x451fc0u, 0x64 }, { 0x45210cu, 0x451fc0u, 0x64 },
+    { 0x476d7au, 0x476d70u, 0x0 }, { 0x4308a0u, 0x4308a0u, 0x0 }, { 0x4308b9u, 0x4308a0u, 0x0 },
+    { 0x47950au, 0x479500u, -4 },                                  /* the tail jmp: at entry + 4 */
     /* batch 93 */
     { 0x470770u, 0x470750u, 0x10 }, { 0x4707b8u, 0x470750u, 0x10 }, { 0x4708bau, 0x470750u, 0x14 }, { 0x4708c9u, 0x470750u, 0x14 },
     { 0x47090au, 0x470750u, 0x10 }, { 0x47091au, 0x470750u, 0x10 }, { 0x470945u, 0x470930u, 0xc }, { 0x470a2bu, 0x470930u, 0xc },
@@ -2123,6 +2149,19 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x44ad80u: r = f->eax; map_tick_9(); break;
+    case 0x44ae80u: r = f->eax; foes_kept((int32_t)a[0], a[1], a[2]); break;
+    case 0x44b150u: r = f->eax; map_tick_32(); break;
+    case 0x44c000u: r = f->eax; map_tick_42(); break;
+    case 0x44c750u: r = f->eax; map_tick_43(); break;
+    case 0x44d540u: r = f->eax; keeper_tick(); break;
+    case 0x44d7d0u: r = f->eax; lord_gone((int32_t)a[0]); break;
+    case 0x44d990u: r = f->eax; map_tick_48(); break;
+    case 0x451fc0u: r = f->eax; wraiths_kept(); break;
+    case 0x476d60u: r = (uint32_t)dungeon_choice(); break;
+    case 0x476d70u: r = f->eax; dungeon_menu_reset(); break;
+    case 0x4308a0u: r = f->eax; list_menu_reset(); break;
+    case 0x479500u: r = f->eax; keeper_stock(); break;
     case 0x470750u: r = f->eax; helper_3(a[0]); break;
     case 0x470930u: r = f->eax; helper_1(a[0]); break;
     case 0x470b20u: r = f->eax; helper_0(a[0]); break;
@@ -2985,6 +3024,19 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAP_TICK_9] = { "map_tick_9", 0x44ad80u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x440708u },
+    [H_M_FOES_KEPT] = { "foes_kept", 0x44ae80u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAP_TICK_32] = { "map_tick_32", 0x44b150u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x44078fu },
+    [H_M_MAP_TICK_42] = { "map_tick_42", 0x44c000u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x44070du },
+    [H_M_MAP_TICK_43] = { "map_tick_43", 0x44c750u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x440712u },
+    [H_M_KEEPER_TICK] = { "keeper_tick", 0x44d540u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_LORD_GONE] = { "lord_gone", 0x44d7d0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAP_TICK_48] = { "map_tick_48", 0x44d990u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x440726u },
+    [H_M_WRAITHS_KEPT] = { "wraiths_kept", 0x451fc0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_DUNGEON_CHOICE] = { "dungeon_choice", 0x476d60u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_DUNGEON_MENU_RESET] = { "dungeon_menu_reset", 0x476d70u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_LIST_MENU_RESET] = { "list_menu_reset", 0x4308a0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_KEEPER_STOCK] = { "keeper_stock", 0x479500u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_HELPER_3] = { "helper_3", 0x470750u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_HELPER_1] = { "helper_1", 0x470930u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_HELPER_0] = { "helper_0", 0x470b20u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
@@ -3528,12 +3580,13 @@ void rh_hooks_report(void)
 }
 
 /* ---- --probe FILE: code no scenario reaches. A line "FRAME VA ARG,ARG,.. VA=DWORD VA=DWORD .." (hex; - = no arguments) = at that frame's boundary: write those
- * dwords, call retail's function with the arguments, put the state back as it was, call the port's, compare everything (the full-state
+ * dwords, call retail's function with the arguments, put the state back as it was, call the port's, compare everything (a VA inside .text = a callee stubbed on both sides: what starts threads or
+ * frees textures; the full-state
  * shadow's compare); then undo it all. The run's own end state must still equal the pure one: a probe leaves nothing. ---- */
 extern uint32_t g_gesp;
 void rh_probe_boundary(void)
 {
-    static FILE *f; static char line[2048]; static int held, done; static long n_ok, n_bad, n_skip;
+    static FILE *f; static char line[8192]; static struct { uint32_t at, was; } text[160]; int n_text = 0; static int held, done; static long n_ok, n_bad, n_skip;
     if (done) return;
     if (!f && !(f = fopen(O.probe, "r"))) rh_fatal("--probe: cannot read %s", O.probe);
     for (;;) {
@@ -3566,6 +3619,11 @@ void rh_probe_boundary(void)
             if (!*p || *p == '\n') break;
             const uint32_t at = strtoul(p, &p, 16);
             if (*p++ != '=') rh_fatal("--probe: bad line %s", line);
+            if (at < 0x4d1000u) {                    /* retail's code: a callee stubbed for both sides */
+                DWORD old;
+                if (n_text == 160 || !VirtualProtect((void *)(uintptr_t)at, 4, PAGE_EXECUTE_READWRITE, &old)) rh_fatal("--probe: cannot stub %08x", at);
+                text[n_text].at = at; text[n_text++].was = G32(at);
+            }
             G32(at) = strtoul(p, &p, 16);
         }
         const long sk = fr.h->skipped, dv = fr.h->diverge;
@@ -3573,9 +3631,10 @@ void rh_probe_boundary(void)
         pre_fs(&fr);
         fr.r_eax = gate_call(va, g_gesp, 0, fr.a, n);
         post_gen(&fr);
-        if (fr.h->skipped != sk) n_skip++;
+        if (fr.h->skipped != sk) { n_skip++; rh_log("probe SKIP %s: %s\n", fr.h->name, line); }
         else if (fr.h->diverge != dv) { n_bad++; rh_log("probe DIVERGE %s: %s\n", fr.h->name, line); }
         else n_ok++;
         rh_probe_restore();
+        while (n_text) { n_text--; G32(text[n_text].at) = text[n_text].was; }
     }
 }
