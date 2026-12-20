@@ -122,6 +122,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "lastmenus.h"
 #include "inputpoll.h"
 #include "skinforms.h"
+#include "hostbits.h"
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -170,6 +171,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
+       H_M_TEXT_DRAWN, H_M_MOVIE_BEGIN, H_M_WMA_BEGIN, H_M_ABOUT_BOX, H_M_GLYPH_FILES,
        H_M_SKIN_BLENDED, H_M_SKIN_SHADER, H_M_SKIN_INDEXED, H_M_SKIN_SOFTWARE, H_M_DRAW_INDEXED, H_M_DRAW_SOFTWARE, H_M_RESET_457C20, H_M_GAME_WINDOW, H_M_MOVIE_FREE, H_M_FONT_FREE,
        H_M_INPUT_POLL, H_M_KEY_FILE, H_M_FONT_NAME, H_M_FONT_GONE, H_M_EXE_FOLDER, H_M_LOADER_SHOP, H_M_LOADER_EXCHANGE, H_M_LOADER_DUNGEON, H_M_LOADER_START_SHOP, H_M_LOADER_START_EXCHANGE, H_M_LOADER_START_DUNGEON,
        H_M_LINE_THROWN, H_M_EXCHANGE_TICK, H_M_DUNGEON_TICK, H_M_OVER_START, H_M_OVER_TICK, H_M_SCENE_LEFT, H_M_ENDING_TICK, H_M_SHOP_ASSETS, H_M_RESULT_ASSETS, H_M_OVER_ASSETS, H_M_OVER_ASSETS_FREE, H_M_TITLE_ASSETS_FREE, H_M_SHOP_STARTED, H_M_DUNGEON_DRAWN, H_M_NEVER,
@@ -787,6 +789,24 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
+    /* batch 99 */
+    { 0x40600cu, 0x405fc0u, 0x28 }, { 0x406025u, 0x405fc0u, 0x28 }, { 0x406045u, 0x405fc0u, 0x28 }, { 0x406059u, 0x405fc0u, 0x28 },
+    { 0x406061u, 0x405fc0u, 0x28 }, { 0x40b3b6u, 0x40b3b0u, 0x408 }, { 0x40b3d8u, 0x40b3b0u, 0x408 }, { 0x40b442u, 0x40b3b0u, 0x40c },
+    { 0x40b452u, 0x40b3b0u, 0x408 }, { 0x40b472u, 0x40b3b0u, 0x408 }, { 0x40b49du, 0x40b3b0u, 0x40c }, { 0x40b4c2u, 0x40b3b0u, 0x410 },
+    { 0x40b4c8u, 0x40b3b0u, 0x40c }, { 0x40b529u, 0x40b3b0u, 0x408 }, { 0x40b6f3u, 0x40b6d0u, 0x40c }, { 0x40b6fbu, 0x40b6d0u, 0x40c },
+    { 0x40b713u, 0x40b6d0u, 0x40c }, { 0x40b776u, 0x40b6d0u, 0x410 }, { 0x40b786u, 0x40b6d0u, 0x40c }, { 0x40b7a6u, 0x40b6d0u, 0x40c },
+    { 0x40b7d1u, 0x40b6d0u, 0x40c }, { 0x40b7f5u, 0x40b6d0u, 0x410 }, { 0x40b7fbu, 0x40b6d0u, 0x40c }, { 0x40b85bu, 0x40b6d0u, 0x40c },
+    { 0x405686u, 0x405650u, 0x4c }, { 0x4056a5u, 0x405650u, 0x4c }, { 0x4056bfu, 0x405650u, 0x4c }, { 0x4056e1u, 0x405650u, 0x4c },
+    { 0x4056f1u, 0x405650u, 0x4c }, { 0x40570au, 0x405650u, 0x4c }, { 0x405711u, 0x405650u, 0x4c }, { 0x40571cu, 0x405650u, 0x4c },
+    { 0x405752u, 0x405650u, 0x4c }, { 0x40577cu, 0x405650u, 0x4c }, { 0x4057b9u, 0x405650u, 0x4c }, { 0x4057e8u, 0x405650u, 0x4c },
+    { 0x4057feu, 0x405650u, 0x4c }, { 0x40580eu, 0x405650u, 0x4c }, { 0x405832u, 0x405650u, 0x54 }, { 0x405835u, 0x405650u, 0x44 },
+    { 0x405845u, 0x405650u, 0x44 }, { 0x40584fu, 0x405650u, 0x44 }, { 0x405856u, 0x405650u, 0x44 }, { 0x405862u, 0x405650u, 0x44 },
+    { 0x40586au, 0x405650u, 0x44 }, { 0x466760u, 0x466670u, 0x1e0 }, { 0x466774u, 0x466670u, 0x1e0 }, { 0x466787u, 0x466670u, 0x1e0 },
+    { 0x4667a7u, 0x466670u, 0x1e0 }, { 0x4667b7u, 0x466670u, 0x1e0 }, { 0x4667ccu, 0x466670u, 0x1e8 }, { 0x4668a9u, 0x466670u, 0x1e4 },
+    { 0x466904u, 0x466670u, 0x1e4 }, { 0x466933u, 0x466670u, 0x1e4 }, { 0x466985u, 0x466670u, 0x1e4 }, { 0x46698au, 0x466670u, 0x1e4 },
+    { 0x4669aeu, 0x466670u, 0x1e4 }, { 0x4669e0u, 0x466670u, 0x1e4 }, { 0x466bf0u, 0x466670u, 0x1e4 }, { 0x466bf6u, 0x466670u, 0x1f4 },
+    { 0x466c0du, 0x466670u, 0x1e4 }, { 0x466cafu, 0x466670u, 0x1e4 }, { 0x466cbbu, 0x466670u, 0x1f4 }, { 0x466ce1u, 0x466670u, 0x1e0 },
+    { 0x466cebu, 0x466670u, 0x1e4 },
     /* batch 98 */
     { 0x403c35u, 0x403bb0u, 0x10 }, { 0x403cd5u, 0x403bb0u, 0x10 }, { 0x403e46u, 0x403e00u, 0xc }, { 0x403e54u, 0x403e00u, 0x10 },
     { 0x403e9fu, 0x403e00u, 0xc }, { 0x40500cu, 0x404fd0u, 0x54 },
@@ -2032,7 +2052,7 @@ static char *b_gate_buf(uint32_t fn)
     if (fn == 0x4664c0u || fn == 0x45fc30u || fn == 0x460690u || fn == 0x4612c0u || fn == 0x41b0c0u || fn == 0x430070u || fn == 0x4678c0u || fn == 0x4064a0u || fn == 0x45ada0u) return (char *)(uintptr_t)(gc_ctx((int)fn, "buf") - 0x100u);   /* sub esp,100h first */
     /* batch 4: each function's locals (the lowest one the port uses) */
     uint32_t d = fn == 0x45e2e0u || fn == 0x45e1b0u || fn == 0x460750u || fn == 0x45e6d0u ? 0x200u : fn == 0x47b5e0u ? 0x104u : fn == 0x458f20u ? 0x100u : fn == 0x40b5f0u ? 0x2cu
-               : fn == 0x46e070u || fn == 0x459a90u ? 0x10u : fn == 0x479100u ? 0x190u : fn == 0x45c6e0u ? 0x400u : fn == 0x42c860u ? 0x68u : fn == 0x4426c0u || fn == 0x443b50u || fn == 0x4295a0u || fn == 0x41b280u || fn == 0x45f650u || fn == 0x424c00u || fn == 0x423ff0u || fn == 0x4217e0u || fn == 0x421040u || fn == 0x4278c0u || fn == 0x42e380u || fn == 0x440890u ? 0x100u : fn == 0x41bce0u || fn == 0x41bec0u ? 0x40u : fn == 0x47c1e0u ? (uint32_t)-4 : 0;   /* 0x47c1e0: its argument slot */
+               : fn == 0x466670u ? 0x1ccu : fn == 0x46e070u || fn == 0x459a90u ? 0x10u : fn == 0x479100u ? 0x190u : fn == 0x45c6e0u ? 0x400u : fn == 0x42c860u ? 0x68u : fn == 0x4426c0u || fn == 0x443b50u || fn == 0x4295a0u || fn == 0x41b280u || fn == 0x45f650u || fn == 0x424c00u || fn == 0x423ff0u || fn == 0x4217e0u || fn == 0x421040u || fn == 0x4278c0u || fn == 0x42e380u || fn == 0x440890u ? 0x100u : fn == 0x41bce0u || fn == 0x41bec0u ? 0x40u : fn == 0x47c1e0u ? (uint32_t)-4 : 0;   /* 0x47c1e0: its argument slot */
     if (d) return (char *)(uintptr_t)(gc_ctx((int)fn, "buf") - d);
     rh_fatal("gate: no buffer for %08x", fn);
     return 0;
@@ -2208,6 +2228,11 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
+    case 0x405fc0u: r = text_drawn(f->ecx, a[0], a[1], a[2], a[3], a[4]); break;
+    case 0x40b3b0u: r = movie_begin(a[0]); break;
+    case 0x40b6d0u: r = wma_begin(a[0]); break;
+    case 0x405650u: r = about_box(a[0], a[1], a[2], a[3]); break;
+    case 0x466670u: r = f->eax; glyph_files(); break;
     case 0x403a80u: r = skin_blended(f->ecx, a[0]); break;
     case 0x403bb0u: r = skin_shader(f->ecx, a[0]); break;
     case 0x403cf0u: r = skin_indexed(f->ecx, a[0]); break;
@@ -3125,6 +3150,11 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_TEXT_DRAWN] = { "text_drawn", 0x405fc0u, 20, pre_fs, post_gen, rep_gen },
+    [H_M_MOVIE_BEGIN] = { "movie_begin", 0x40b3b0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_WMA_BEGIN] = { "wma_begin", 0x40b6d0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_ABOUT_BOX] = { "about_box", 0x405650u, 16, pre_fs, post_gen, rep_gen, .entry = 1 },
+    [H_M_GLYPH_FILES] = { "glyph_files", 0x466670u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_SKIN_BLENDED] = { "skin_blended", 0x403a80u, 4, pre_fs, post_gen, rep_gen },
     [H_M_SKIN_SHADER] = { "skin_shader", 0x403bb0u, 4, pre_fs, post_gen, rep_gen },
     [H_M_SKIN_INDEXED] = { "skin_indexed", 0x403cf0u, 4, pre_fs, post_gen, rep_gen },
