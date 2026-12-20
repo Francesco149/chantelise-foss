@@ -93,7 +93,7 @@ static void meshes(void)
         mesh_draw(0x9c5ad2cu);
         const int32_t t = I(q);
         const float s = (float)((long double)(t - 32) * 0.01f);
-        int32_t a = 4 * t > 255 ? 255 : 4 * t;
+        int32_t a = 4 * (t - 32) > 255 ? 255 : 4 * (t - 32);
         if (t > 200) a += 4 * (200 - t);
         if (a <= 0) continue;
         alpha(a);

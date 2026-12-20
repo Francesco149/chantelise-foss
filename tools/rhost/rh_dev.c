@@ -416,7 +416,16 @@ static void mix(uint32_t tag, const void *p, uint32_t n)
 }
 static uint32_t corners(uint32_t type, uint32_t n) { return type == 1 ? n : type == 2 ? 2 * n : type == 3 ? n + 1 : type == 4 ? 3 * n : n + 2; }
 static HRESULT WINAPI IDirect3DDevice8_x_DrawPrimitiveUP(IDirect3DDevice8 *This, D3DPRIMITIVETYPE type, UINT n, const void *v, UINT stride)
-{ (void)This; mix(20, &type, 4); mix(20, &n, 4); mix(20, v, corners((uint32_t)type, n) * stride); return D3D_OK; }
+{
+    (void)This; mix(20, &type, 4); mix(20, &n, 4);
+    const uint32_t *w = v; int flat = 0;       /* a triangle of no height covers no pixel: 0x459a90 draws two such bars with unset UVs (its stack) */
+#define FLAT(t) (w[24 * (t) + 1] == w[24 * (t) + 9] && w[24 * (t) + 1] == w[24 * (t) + 17])
+    if (type == 4 && stride == 32) for (UINT t = 0; t < n && !flat; t++) flat = FLAT(t);
+    if (!flat) { mix(20, v, corners((uint32_t)type, n) * stride); return D3D_OK; }
+    for (UINT i = 0; i < 3 * n; i++) mix(20, w + 8 * i, FLAT(i / 3) ? 24 : 32);      /* position, colours; then the UVs */
+#undef FLAT
+    return D3D_OK;
+}
 static HRESULT WINAPI IDirect3DDevice8_x_DrawIndexedPrimitiveUP(IDirect3DDevice8 *This, D3DPRIMITIVETYPE type, UINT least, UINT nv, UINT n, const void *ix, D3DFORMAT fmt, const void *v, UINT stride)
 {
     (void)This; mix(21, &type, 4); mix(21, &least, 4); mix(21, &n, 4);
