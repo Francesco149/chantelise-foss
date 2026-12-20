@@ -461,7 +461,7 @@ static HRESULT WINAPI IDirect3DDevice8_x_MultiplyTransform(IDirect3DDevice8 *Thi
 }
 static HRESULT WINAPI IDirect3DDevice8_x_SetViewport(IDirect3DDevice8 *This, const D3DVIEWPORT8 *vp) { mix(4, vp, sizeof *vp); ((dev_t *)This)->vp = *vp; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_GetViewport(IDirect3DDevice8 *This, D3DVIEWPORT8 *vp) { *vp = ((dev_t *)This)->vp; return D3D_OK; }
-static HRESULT WINAPI IDirect3DDevice8_x_SetMaterial(IDirect3DDevice8 *This, const D3DMATERIAL8 *m) { mix(5, m, sizeof *m); ((dev_t *)This)->mat = *m; return D3D_OK; }
+static HRESULT WINAPI IDirect3DDevice8_x_SetMaterial(IDirect3DDevice8 *This, const D3DMATERIAL8 *m) { const uint32_t *w = (const uint32_t *)m; for (int i = 0; i < 16; i += 4) mix(5, w + i, 12);   /* not the alphas, the power: 0x4360f0 passes them unset (its stack) */ ((dev_t *)This)->mat = *m; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_GetMaterial(IDirect3DDevice8 *This, D3DMATERIAL8 *m) { *m = ((dev_t *)This)->mat; return D3D_OK; }
 static HRESULT WINAPI IDirect3DDevice8_x_SetLight(IDirect3DDevice8 *This, DWORD i, const D3DLIGHT8 *l)
 { mix(6, &i, 4); mix(6, l, sizeof *l); dev_t *d = (dev_t *)This; if (i < N_LIGHT) { d->light[i] = *l; d->light_set[i] = 1; } return D3D_OK; }
