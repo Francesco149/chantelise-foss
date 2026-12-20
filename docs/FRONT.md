@@ -143,6 +143,14 @@ CRT CPU detection must answer `rh_pin.c` `CPUID_REF` (the standalone patches no 
 Backlog (coverage, not blocking): side content legs (hidden chests skipped: Winged Boots (Ch2) → Miracle Charm, Showdown / Last
 Battle chests; Survival Dungeon; Familiar Forest; fishing).
 
+## Resume here (2026-12-20, session cut by the usage limit)
+Working files: `/tmp/chf-b10/` (copy: `$CHF_EPHE/drafts/2026-12-20/`; the scripts name `/tmp/chf-b10`: copy it back there if it is gone). Helpers: `source queue.sh` in bash (`state`, `rc`, `bad`, `start`).
+1. **Survey** of the whole corpus on tree99: detached job, label `svfull` (`rc svfull`; log in `$CHF_EPHE/jobs/$(cat svfull.id)/log`) → record its numbers here and in `PROGRESS.md`.
+2. **Batch 100, the CRT heap: verified, not committed.** 722 probes, 0 divergences, 26/26 planted bugs, short replaced run PASS. Left, once the survey is done: `bash st100.sh` (full gate, ~40 min), then from the repo
+   `CHF_AI_COAUTHOR='<model> <noreply@anthropic.com>' python3 /tmp/chf-b10/land2.py /tmp/chf-b10/land100.json` (refuses unless gate, probes and drawing streams are clean).
+3. **Batch 101, the CRT's pure functions (25 fns): drafted, result not read.** `bash go101.sh` builds, probes, switches on each of 28 planted bugs. No landing config yet (model: `land100.json`).
+4. Then `docs/plans/libraries.md`: numbers in and out (with `ceil` / `floor`), stdio, start-up; D3DX, png, zlib.
+
 ## Open questions
 - Is `locdatas.bin` a second index (localisation overlay?) — read by which fn?
 - Opening movie `chan_op.wmv` plays after 3960 ticks of title idle (`title-flow.md`): not yet run under
