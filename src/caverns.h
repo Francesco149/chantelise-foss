@@ -19,3 +19,7 @@ void lord_beaten(void);                   /* FUN_00446dd0: once a map: its way o
 void lord_room_set(void);                 /* FUN_0043f260 */
 void lord_brood(void);                    /* FUN_0044de20: while a lord lives, up to five others about it, fifty in all */
 void golem_tick(void);                    /* FUN_00447600: map kind 8: the first ruin's lord: its entrance, the fight, the practice round */
+void crab_tick(void);                     /* FUN_0044e070: map kind 15: a lord's room: the walk in, the fight, the practice round */
+void storm_brood(void);                   /* FUN_00453e30: others about the storm's lords, seven at most; a big one when none was there for long */
+void tempest_tick(void);                  /* FUN_00453840: map kind 31: three lords at once, once she is down and near the middle */
+void wyvern_tick(void);                   /* FUN_00453f50: map kind 33: a scene in six steps, then the day's end */
