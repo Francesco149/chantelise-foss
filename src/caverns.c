@@ -1,6 +1,7 @@
 /* caverns.c — src/caverns.h. Names: leads. */
 #include "caverns.h"
 #include "gate.h"
+#include "pacer.h"
 #include "rng.h"
 #include "x87.h"
 
@@ -17,7 +18,6 @@
 #define PRACTICE I(0x9b272b0u)
 #define TICKS I(0x9b27398u)
 #define CLEARED I(0x9dbe614u)
-#define LEAVING I(0x9dbe714u)
 #define FROM_BACK I(0x9dbe610u)
 #define MARK(i) I(0x9dbe6bcu + 4 * (uint32_t)(i))
 #define REACHED(s) B((s) + 0x3a70 + KIND)
@@ -59,10 +59,10 @@ static void on(const way *w, uint32_t s)
     REACHED(s) = 1;
 }
 /* the way out at z = edge */
-static void outside(const out *o, float edge)
+static void outside_by(uint32_t flag, const out *o, float edge)
 {
     if (!(HER_Z < edge)) return;
-    if (LEAVING != 0) {
+    if (I(flag) != 0) {
         I(0x9b273a4u) = 0;
         if (gc0(o->done, 0x458830u) == 0) return;
         gc0(o->unload, 0x461640u);
@@ -70,8 +70,9 @@ static void outside(const out *o, float edge)
         gc0(o->load, 0x458b10u);
         gc2(o->open, 0x458790u, 0, 17);
     } else if (PRACTICE != 0) HER_Z = edge;
-    else { LEAVING = 1; gc2(o->close, 0x458680u, 0, 17); }
+    else { I(flag) = 1; gc2(o->close, 0x458680u, 0, 17); }
 }
+static void outside(const out *o, float edge) { outside_by(0x9dbe714u, o, edge); }
 /* while the nest lives, up to `most` hatched ones about */
 static void hatching(uint32_t site, int32_t most, float x, float home_x, float z)
 {
@@ -236,4 +237,178 @@ void crates_tick(void)
         return;
     }
     back(0x454b7a, 0x454b82, -132.0f);
+}
+
+/* near place p (x y z): within r on the ground, `up` in height */
+static int passed(uint32_t p, float r, float up)
+{
+    const float dx = (float)((long double)F(p) - HER_X), dz = (float)((long double)F(p + 8) - HER_Z);
+    const long double dy = (long double)F(p + 4) - HER_Y;
+    long double d = (long double)dz * dz + (long double)dx * dx;
+    if (d > 0.0f) d = x87_fsqrt(d);
+    return d < r && (dy < 0.0f ? -dy : dy) < up;
+}
+static long double from_her(float x, float z)
+{
+    const long double dx = (long double)HER_X - x, dz = (long double)HER_Z - z;
+    return x87_fsqrt(dz * dz + dx * dx);
+}
+/* how many are about, but those of kind `not` (counted in *they) */
+static int32_t but(int32_t not, int32_t *they)
+{
+    int32_t n = 0;
+    *they = 0;
+    for (uint32_t e = 0x580150u; e != 0x5d9150u; e += 2848) {
+        if (I(e + 4) == 0) continue;
+        if (I(e) == not) ++*they; else n++;
+    }
+    return n;
+}
+static void opened(uint32_t s, int32_t shown, int32_t how)
+{
+    if (CLEARED == 0) { CLEARED = how; I(0x9b27404u) = shown; I(0x9b27408u) = 0; }
+    if (PRACTICE == 0) BEATEN(s) = 1;
+}
+
+/* one comes up at the nearest of nine holes that has not had two */
+static void worm_up(void)
+{
+    float best = 50.0f;
+    int32_t pick = -1;
+    for (int32_t i = 0; i != 9; i++) {
+        const uint32_t p = 0x529f58u + 12u * (uint32_t)i;
+        const long double dx = (long double)F(p) - HER_X, dz = (long double)F(p + 8) - HER_Z;
+        const float d = (float)x87_fsqrt(dz * dz + dx * dx);
+        if (best > d && I(0x9dbe698u + 4 * (uint32_t)i) < 2) { best = d; pick = i; }
+    }
+    if (pick == -1) return;
+    const uint32_t p = 0x529f58u + 12u * (uint32_t)pick;
+    const uint32_t v[7] = { 0, W(p), W(p + 4), W(p + 8), 85, 0x3fc00000u, 1 };
+    I(0x9dbe698u + 4 * (uint32_t)pick)++;
+    gcn(0x44f818, 0x443b50u, 7, v);
+    gc1(0x44f822, 0x47b710u, 0x221);
+    gc4(0x44f832, 0x446a90u, 30, 4, 4, 0x3f800000u);
+    const uint32_t e = gc4(0x44f84e, 0x41de00u, W(p), W(p + 4), W(p + 8), 40);
+    I(e + 0xa18) = 10;
+    W(e + 0x410) = W(0x9c48d90u); W(e + 0x414) = W(0x9c48d94u); W(e + 0x418) = W(0x9c48d98u);
+    F(e + 0x3fc) = 2.5f;
+}
+/* FUN_0044f600 */
+void worm_hall_tick(void)
+{
+    static const way k_way = { 0x44f8e4, 0x44f8ea, 0x44f8f2, 0x44f925, 0x44f92d };
+    const uint32_t s = SLOT;
+    if (++TICKS >= 60) {
+        int32_t worms, stones = 0;
+        const int32_t left = but(40, &worms);
+        if (left == 0) opened(s, 120, 1);
+        for (uint32_t o = 0x9ce37b0u; o != 0x9cf3ca0u; o += 668) stones += I(o) == 4 && I(o + 0x1dc) == 0;
+        if (left == 0 && stones == 4) MARK(0) = 1;
+        else if (MARK(0) == 1 && stones < 4) gc0(0x44f6f1, 0x446dd0u);
+        worms = 0;
+        for (uint32_t e = 0x57fd30u; e != 0x5d8d30u; e += 2848) {
+            if (I(e + 0x424) == 0 || I(e + 0x420) != 40) continue;
+            if (from_her(F(e + 0x3ec), F(e + 0x3f4)) > 60.0f) I(e + 0x424) = 0; else worms++;
+        }
+        if (TICKS % 180 == 179 && worms < 6) worm_up();
+    }
+    if (HER_Z > 106.0f) {
+        if (CLEARED == 0) HER_Z = 103.0f; else on(&k_way, s);
+        return;
+    }
+    if (!(HER_Z < -112.0f)) return;
+    if (PRACTICE != 0) { HER_Z = -112.0f; return; }
+    FROM_BACK = 1;
+    gc3(0x44f9a5, 0x458c70u, MAP - 1, 0, 0);
+    gc0(0x44f9ad, 0x46ea50u);
+}
+
+#define AMBUSH I(0x9dbe720u)                         /* 1: it drops in, 2: it is there */
+#define AMBUSH_AT I(0x9dbe724u)
+#define DOOR(at) (0x9ce3728u + 668u * W(at))
+static void dropping_in(void)
+{
+    if (TICKS == AMBUSH_AT) {
+        const uint32_t e = gc4(0x44ff12, 0x41de00u, 0, 0x41200000u, 0, 46);
+        I(e + 0xa18) = 10; I(e + 0xacc) = 88;
+    }
+    const int32_t t = TICKS, at = AMBUSH_AT;
+    I(0x9b273a4u) = -1; I(0x9b273a8u) = 1;
+    if (t == at + 120) AMBUSH = 2;
+    if (t < at) return;
+    I(0x9b272e4u) = 0;
+    if (t >= at + 120) return;
+    I(0x9b273a4u) = 0;                               /* the camera goes to it */
+    I(0x9b272e4u) = 1;
+    W(0x9e6dd7cu) = 0x4016cbe4u;
+    if (t == at + 21) gc1(0x44ff92, 0x458e40u, 80);
+    const long double z = (long double)(TICKS - AMBUSH_AT) * 0.5f - 35.0f;
+    F(0x9e6dd7cu) = 0.0f;
+    F(0x9b27598u) = 0.0f; F(0x9b2759cu) = 5.0f; F(0x9b275a0u) = 0.0f;
+    F(0x9b27580u) = 0.0f; F(0x9b27584u) = 5.0f; F(0x9b27588u) = z > -15.0f ? -15.0f : (float)z;
+}
+/* FUN_0044fbe0 */
+void ambush_tick(void)
+{
+    static const way k_way = { 0x44fd01, 0x44fd07, 0x44fd0f, 0x44fd36, 0x44fd3e };
+    const uint32_t s = SLOT;
+    int32_t mages;
+    if (TICKS == 1 && but(-1, &mages) + mages == 0) {
+        const uint32_t a = DOOR(0x9dbe718u), b = DOOR(0x9dbe71cu);
+        I(a + 0x264) = 1; F(a) = 13.0f;
+        I(b + 0x264) = 1; F(b) = -13.0f;
+    }
+    if (++TICKS >= 30) {
+        const uint32_t a = DOOR(0x9dbe718u), b = DOOR(0x9dbe71cu);
+        if (I(a + 0x264) == 1) { if (HER_Z > 140.0f) on(&k_way, s); }
+        else if (HER_Z > 125.0f) HER_Z = 125.0f;
+        const int32_t left = but(24, &mages);
+        if (mages == 0) gc0(0x44fdad, 0x446dd0u);
+        if (AMBUSH == 2) {
+            if (left == 0) opened(s, 240, 2);
+            if (CLEARED != 0) {
+                if (I(a + 0x264) == 0) {
+                    I(a + 0x264) = 1;
+                    gc4(0x44fe37, 0x446a90u, 120, 4, 4, 0x3f800000u);
+                    gc1(0x44fe41, 0x47b710u, 0x171);
+                }
+                if (I(b + 0x264) == 0) I(b + 0x264) = 1;
+            }
+        }
+        if (AMBUSH == 0 && left == 0 && from_her(0.0f, 0.0f) < 30.0f) { AMBUSH = 1; AMBUSH_AT = TICKS; }
+        back(0x44fed9, 0x44fee1, -100.0f);
+    }
+    if (AMBUSH == 1) dropping_in();
+}
+
+/* FUN_00454480 */
+void cloister_tick(void)
+{
+    static const way k_way = { 0x4546d9, 0x4546df, 0x4546e7, 0x45471e, 0x454726 };
+    static const out k_out = { 0x454782, 0x45478b, 0x45479a, 0x4547a2, 0x4547db };
+    const uint32_t s = SLOT;
+    if (++TICKS > 60) {
+        for (uint32_t i = 0; i != 7; i++) if (passed(0x52a0acu + 12 * i, 5.0f, 2.0f)) MARK(i) = 1;
+        const int32_t n = marks(7);
+        for (int32_t i = 0; i != 8; i++) {
+            char b[256];
+            gc3(0x45457e, 0x4c238fu, (uint32_t)(uintptr_t)b, 0x529eecu, (uint32_t)MARK(i));   /* "KAIROU:%d " */
+            dbg_text_put(40, i + 10, b);
+        }
+        if (n == 7 && ++MARK(7) > 30) gc0(0x4545b9, 0x446dd0u);
+    }
+    if (I(0x9b27394u) == 0) {
+        named(0x4545e9);
+        int32_t none;
+        if (TICKS >= 60 && but(-1, &none) + none == 0) {
+            const int first = CLEARED == 0;
+            opened(s, 240, 4);
+            if (first) { I(0x9b27418u) = 0; I(0x9b27394u) = 1; TICKS = 0; }
+        }
+    }
+    if (HER_Z > 73.0f) {
+        if (CLEARED == 0) HER_Z = 73.0f; else on(&k_way, s);
+        return;
+    }
+    outside_by(0x9dbe75cu, &k_out, -422.0f);
 }

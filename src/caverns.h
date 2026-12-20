@@ -7,3 +7,6 @@ void nest_bridge_tick(void);              /* FUN_004522d0: map kind 26: a nest a
 void far_shore_tick(void);                /* FUN_004505f0: map kind 18: the secret is to go and stand at the far end unhurt */
 void garden_tick(void);                   /* FUN_00453180: map kind 29: the plants (kind 25) need not be beaten; without them the secret opens */
 void crates_tick(void);                   /* FUN_00454980: map kind 35: every crate broken but the one, then that one */
+void worm_hall_tick(void);                /* FUN_0044f600: map kind 12: things (kind 40) that come up near her every three seconds, not counted; four stones to break last */
+void ambush_tick(void);                   /* FUN_0044fbe0: map kind 13: two doors; beaten once, she walks to the middle and the big one drops in */
+void cloister_tick(void);                 /* FUN_00454480: map kind 34: seven places; then wait a second */
