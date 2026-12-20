@@ -640,3 +640,6 @@ stat offsets +0x10..+0x20 (leads); dialogue names (`dialogue.md`) into `vars.jso
   rhost bug found by it: a port function entered from library code on a hook stack had its callees put over its handler's own frames (crash in a loader thread).
 - Batch 101: the CRT's pure functions (strings, characters, sorting, `splitpath`, time arithmetic), 25 fns: 2,529 probes, 0 divergences; 28 planted bugs, 28 caught. One full gate on both batches: replaced 34/34 PASS, drawing streams equal (4646 samples / 34 scenarios).
 - Survey of the whole corpus on batch 99: 432 retail functions still reached (109,967 bytes), **game code 0**; frontier 54, all CRT / D3DX entry points.
+- Batch 102: the CRT's numbers (text to double and back, rounding, the control word), 43 fns: 3,989 probes, 0 divergences; 65 planted bugs, 65 caught. Found on the way: retail's rounding does not look at the bit after the rounding bit; a signalling NaN is quieted on the way into `%e`; -0.0 loses its sign.
+- Batch 103: `printf`'s and `scanf`'s cores, 17 fns: 1,984 probes, 0 divergences; 67 planted bugs, 66 caught (the last one changes nothing). One full gate on both: replaced 34/34 PASS, drawing streams equal (4646 samples / 34 scenarios).
+- rhost: a probe costs two compare passes over the state instead of eight copies; a function that returns in st0 can be probed.
