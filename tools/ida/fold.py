@@ -32,7 +32,9 @@ def join(a,states):
     """values that agree are kept; others are shown once, with what each way brings, and named after the join"""
     global R,st,args
     if not states: reset(); return
-    args=list(min((x[2] for x in states),key=len)); names={}
+    k=min(len(x[2]) for x in states); args=[]; names={}
+    for i in range(k):                   # an argument pushed before the ways join: each way's
+        v=list(dict.fromkeys(x[2][i] for x in states)); args.append(v[0] if len(v)==1 else '{'+' | '.join(v)+'}')
     for r in states[0][0]:
         v=[x[0].get(r,'?'+r) for x in states]
         if len(set(v))==1 and not tg[a]: names[r]=v[0]; continue
