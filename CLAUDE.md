@@ -81,7 +81,7 @@ recordings are optional extras for feel, never a blocker.
 - **Port** (`src/`, linked into rhost with `-DCHF_RHOST`; hooks / gates: `tools/rhost/README.md` "Port hooks"): add a row
   to `rh_hooks.c` + `rhost.py` `VERIFY_HOOKS` / `HYBRID_HOOKS`; gates: `corpus --check --verify` (shadow, 0 diverge) and
   `--hybrid` (replaced, = pure), both `--target wine --headless` (~15 min, `tools/job`). Host tests: `make -C tests/host run`.
-  Gate ESPs: `python3 tools/ida/spdelta.py FN`. Worklist: `rhost.py standalone-survey` → `$CHF_EPHE/standalone/worklist.tsv`.
+  Gate ESPs: `python3 tools/ida/spdelta.py FN`. Big straight-line fn: `python3 tools/ida/fold.py VA` (each call with its arguments, both values at a join). Worklist: `rhost.py standalone-survey` → `$CHF_EPHE/standalone/worklist.tsv`.
 
 ## Conventions
 - **Terse prose** (owner policy, shared with siblings): telegraphic docs, commits, replies; code,
