@@ -563,7 +563,6 @@ static int skin_weights(xread *x)
     if (weights == 0) return 0;
     copied(weights, x->data + 4 + (W(bone) << 2), W(bone) << 2);
     words(x->matrix_data + (x->bone << 6), x->data + 4 + 8 * W(bone), 16);
-    x->data -= 4;
     x->bone++;
     return 1;
 }
