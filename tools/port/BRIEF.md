@@ -34,6 +34,8 @@ Retail: `python3 tools/ida/show.py VA [--asm]`, `tools/ida/spdelta.py`, `tools/i
 - No tool call and no idle wait over 4 minutes (poll `pb wait M --budget 200`, exit 75 = pending; also when it waits for its turn behind another module). Every poll re-reads your whole
   context: write the next module function, the reasons or `land.json` meanwhile instead of polling often; read files in parts, print little. Runs only through `pb` / `tools/job`; heavy commands under `cap-run.sh`. Another gate runs beside you:
   if `pb` says there is no room, wait and try again.
+- **While `/mnt/ephemeral/chantelise-foss/GATE` exists a gate runs and wants the machine alone:** write, read, build, `pb check`; no `pb probe`, no `pb shadow`, no corpus run until it is gone.
+- A big module's `pb probe` prepares its planted changes for minutes before it returns: start it with `tools/job run -- tools/port/pb probe M`, then `pb wait M`.
 - Stop only what you started, by job id. Shell = zsh: an unquoted `$var` is not split.
 - Tool trouble: fix it at the root if it is small and in `tools/port` (a commit of its own), else report it.
 
