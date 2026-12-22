@@ -92,3 +92,19 @@ Found while documenting. To be renamed in one go, when no port module is in work
 | `actorrun.c` comment on `push()` | kinds 15 push each other | a kind 15 and any other actor |
 | `shottick.c` comment on shot 27 | on her, while she rolls | the float of her fishing line |
 | `smallbits.c` `worldmap_music()` (`0x477510`) | the world map's music | the map of the dungeon's next floor |
+| `fielddraw.c`, `fieldbits.c`, `actorpass.c`, `xfile.c` comments `D3DXMatrixPerspectiveFovLH` (`0x481733`), `fieldcam.c` `D3DXMatrixLookAtLH` (`0x4815eb`) | left-handed | right-handed (`d3dxmath.c`): what is in front has negative z |
+| `shadows.c` comment "ZERO, INVSRCCOLOR: darkens" | destination × (1 − source) | the value is 3, `SRCCOLOR`: destination × source |
+| `smallbits.c`, `quads.c` comments on format `0x1c4` | position, diffuse, texture | also a specular colour (0) |
+| `fielddraw.c` `flat_actors_draw()` `height` | height | depth in the view (+0x440) |
+| `effectdraw.c` `burning()` | burns | the bolts beside who is paralysed |
+| `effectdraw.c` `sign()`, `sign_2()`, "words and marks", `SIGNS` | signs | pieces of a dying enemy; the sheet has also leaves, balls and glue |
+| `effectdraw.c` `effects_draw()` `fire`, `dark` | crystals of fire, darkness | the Poison and the Paralysis Crystal (`0x9c48f19`, `0x9c48f1a`) |
+| `effectdraw.c` `whirlwind()`, `whirlwind_eye()` (shot 35) | the Tornado | the Fire Wall; the Tornado (24) is effects 61, 62, 89 |
+| `effectdraw.c` `trails()` "the same for her sister's" (shots 51 to 53) | the fairy's | enemies' |
+| `effectdraw.c` `last_light()` (effect 13) | a light | black smoke |
+| `effectdraw.c` `barrier()`, `well()`, `crown()` | (leads) | by look: nine blades in a row, four cones of light, eight blades in a ring |
+| `effectpass.c` "twelve coins" (effect 108), "coins" (pickups 0 to 3) | coins | stones; the coins are pickups 4 to 6 |
+| `effectpass.c` `splinters()` | splinters | blades of grass (21) and leaves (22, 24) |
+| `fieldpass.c` `party_draw()` | draws the party | the fairy's shine and the see-through models |
+| `overlay.c` `player_rings_draw()`, `quads.c` `small_texture()` | rings round her; a small texture | the magic circle, into its render target |
+| `actorpass.c` `STONE`, `stones()` | stones to pick up | rocks (`train_iwa.x`) |
