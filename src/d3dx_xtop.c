@@ -361,11 +361,8 @@ uint32_t dx_mesh_from_x(uint32_t filename, uint32_t options, uint32_t device, ui
 {
     uint32_t file = 0, objects = 0, data = 0, own_adjacency = 0, own_materials = 0;
     uint32_t own_n;                                          /* written by the first mesh, and read only when there is one */
-    uint32_t result;
-    if (mesh_out == 0 || filename == 0) {
-        result = DX_E_INVALIDCALL;
-        goto out;
-    }
+    uint32_t result = DX_E_INVALIDCALL;
+    if (mesh_out == 0 || filename == 0) goto out;
     if (adjacency_out == 0) adjacency_out = P(&own_adjacency);
     if (materials_out == 0) materials_out = P(&own_materials);
     if (n_out == 0) n_out = P(&own_n);
@@ -392,8 +389,8 @@ uint32_t dx_mesh_from_x(uint32_t filename, uint32_t options, uint32_t device, ui
     if (FAILED(result)) goto out;
     W(mesh_out) = 0;
     while (!FAILED(COM(0x493082, objects, XENUM_NEXT, P(&data)))) {
-        uint32_t matrix[16] __attribute__((aligned(16)));
-        for (uint32_t k = 0; k < 16; k++) matrix[k] = k % 5 == 0 ? 0x3f800000u : 0;         /* identity */
+        const uint32_t one = 0x3f800000u;
+        uint32_t matrix[16] __attribute__((aligned(16))) = { [0] = one, [5] = one, [10] = one, [15] = one };     /* identity */
         result = CALL(0x493052, 0x492aceu, data, P(matrix), options, device, mesh_out, adjacency_out, materials_out, n_out);
         if (FAILED(result)) goto out;
         if (data != 0) {
@@ -406,9 +403,7 @@ uint32_t dx_mesh_from_x(uint32_t filename, uint32_t options, uint32_t device, ui
         goto out;
     }
     if (W(n_out) == 0) {
-        dx_material grey = { { 0 }, { 0 }, { 0 }, { 0 }, 0, 0 };
-        grey.diffuse[0] = grey.diffuse[1] = grey.diffuse[2] = 0.5f;
-        words(P(grey.specular), P(grey.diffuse), 4);
+        dx_material grey = { .diffuse = { 0.5f, 0.5f, 0.5f }, .specular = { 0.5f, 0.5f, 0.5f } };      /* all else 0, alpha too */
         result = CALL(0x4930de, 0x494e91u, P(&grey), 1, materials_out);
         if (!FAILED(result)) W(n_out) = 1;
     }

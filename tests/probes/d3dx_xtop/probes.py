@@ -32,7 +32,7 @@ def make(build):
     BASE = {**system.imports(GetModuleHandleA=0x4D117C, LoadLibraryA=0x4D1178, GetProcAddress=0x4D1174, GetLastError=0x4D1170),
             **jump(0x49179C, f("Read")), **jump(0x48C43F, f("Skin")), **jump(0x483C05, f("Bones")), **jump(0x48C4DD, f("CreateMesh")),
             **jump(0x4834E3, f("CreateBuffer")), **jump(0x4C2132, c("new")), **jump(0x4C20EC, c("delete")), H: SEED}
-    for vt, slots in ((VT_MESH, {0x10: "NumFaces", 0x14: "NumVertices", 0x18: "FVF", 0x20: "Options", 0x28: "Clone", 0x30: "GetVB", 0x38: "LockVB",
+    for vt, slots in ((VT_MESH, {0x0C: "Pointer", 0x10: "NumFaces", 0x14: "NumVertices", 0x18: "FVF", 0x20: "Options", 0x28: "Clone", 0x30: "GetVB", 0x38: "LockVB",
                                  0x3C: "UnlockVB", 0x40: "LockIB", 0x44: "UnlockIB", 0x58: "LockAttributes", 0x5C: "UnlockAttributes"}),
                       (VT_FILE, {0x0C: "CreateEnum", 0x14: "Register"}), (VT_ENUM, {0x0C: "NextTop"}),
                       (VT_DATA, {0x14: "GetData", 0x18: "GetType", 0x1C: "NextChild"}), (VT_BUFFER, {0x0C: "Pointer"}), (VT_VB, {0x2C: "Lock", 0x30: "Unlock"})):
@@ -250,6 +250,11 @@ def make(build):
         for at in range(1, 27):
             for odd in (0, 1):
                 meshes(M(4, 2), M(3, 1, fvf=fvf2, options=o2), fail_at=at, odd=odd)
+    for fvf1, fvf2 in ((0x112, 0x12), (0x12, 0x102)):                 # only the second cloned; both
+        for at in (1, 2):
+            for fail in (FAIL, NONE):
+                for odd in (0, 1):
+                    meshes(M(3, 1, fvf=fvf1), M(3, 1, fvf=fvf2), fail_at=at, fail_with=fail, odd=odd)
     for fail in (NONE, 1, 0x7FFFFFFF):
         for at in range(1, 18):
             meshes(M(4, 2, fvf=2), M(3, 1), fail_at=at, fail_with=fail, odd=1)
@@ -291,8 +296,9 @@ def make(build):
     skin(dict(bones=0x9C3C000), odd=1, answer=FAIL)
 
     # ---- one data object of the file ----
-    def walk(build, m=None, so_far=None, **k):
-        """build(case) → the node; so_far: None = nothing yet, else (mesh kwargs, materials, their number)"""
+    def walk(build, m=None, so_far=None, cells=(0, 1, 2, 3), **k):
+        """build(case) → the node; so_far: None = nothing yet, else (mesh kwargs, materials, their number); cells: which of the four cells at OUT
+        the mesh, the adjacency, the materials and their number are given (the same one twice: what is released is cleared first)"""
         x = Case()
         node = build(x)
         under = x.matrix(m or matrix())
@@ -302,10 +308,15 @@ def make(build):
             mk, have, count = so_far
             mesh, adj = x.mesh(**mk)
             out = [mesh, x.buffer(adj), x.buffer(x.materials(have)) if have is not None else 0, count]
-        x.add(0x492ACE, [node, under, k.pop("options", 0x220), k.pop("device", 0x1234000), OUT, OUT + 4, OUT + 8, OUT + 12], out=out, **k)
+        x.add(0x492ACE, [node, under, k.pop("options", 0x220), k.pop("device", 0x1234000)] + [OUT + 4 * q for q in cells], out=out, **k)
 
     SO_FAR = (M(3, 1), ["z.tga"], 1)
     ONE = lambda **k: (lambda x: x.mesh_node(**k))
+    # the adjacency's cell is the mesh's (so the mesh is asked for the pointer: none, having no vertex), or the materials' (with none counted)
+    walk(ONE(), so_far=(M(0, 1), ["z"], 1), cells=(0, 0, 2, 3))
+    walk(ONE(), so_far=(M(0, 1), None, 0), cells=(0, 0, 2, 3))
+    walk(ONE(), so_far=(M(3, 1), ["z"], 0), cells=(0, 1, 1, 3))
+    walk(ONE(mats=None), so_far=(M(3, 1), ["z"], 0), cells=(0, 1, 1, 3))
     FVFS = (2, 0x12, 0x112, 0x52, 0x152, 0x212, 6, 0x42, 0x10112)
     for fvf in FVFS:
         for kind in ("one", "move", "mirror", "scale", "any", "odd"):
@@ -379,11 +390,12 @@ def make(build):
         walk(ONE(), so_far=SO_FAR, new_fails_at=at)
 
     # ---- a whole file ----
-    def load(build, args=(1, 1, 1, 1), name="model.x", options=0x220, device=0x1234000, mesh_out=True, **k):
+    def load(build, args=(1, 1, 1, 1), name="model.x", options=0x220, device=0x1234000, mesh_out=True, count=None, **k):
         x = Case()
         x.top_list(*build(x))
         adj, mats, n = (OUT + 4 * (q + 1) if args[q] else 0 for q in range(3))
-        x.add(0x492E98, [x.text(name) if name is not None else 0, options, device, adj, mats, n, OUT if mesh_out else 0], **k)
+        x.add(0x492E98, [x.text(name) if name is not None else 0, options, device, adj, mats, n, OUT if mesh_out else 0],
+              out=None if count is None else [JUNK, JUNK, JUNK, count], **k)
 
     FILES = {
         "none": lambda x: [],
@@ -406,6 +418,9 @@ def make(build):
         args = tuple(0 if gone >> q & 1 else 1 for q in range(3))
         for name in ("one", "no materials", "bare", "two", "bad second"):
             load(FILES[name], args=args)
+    for name in ("none", "frame only", "skipped"):
+        load(FILES[name], count=0)
+        load(FILES[name], count=0, answer=1)
     load(FILES["one"], name=None)
     load(FILES["one"], mesh_out=False)
     load(FILES["one"], name=None, mesh_out=False, args=(0, 0, 0))
