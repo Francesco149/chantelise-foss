@@ -48,16 +48,25 @@ static void begin(void)
     else if (HELD != 0) clear(0xff000000u);
 }
 
+static uint32_t own_sky(uint32_t kind, uint32_t else_)
+{
+    switch (kind) {
+    case 0: case 1: case 2: case 3: case 18: case 19: case 26: return 0xff8db1c9u;
+    case 10: case 11: return 0xff234d69u;
+    case 28: return 0xfffdb94bu;
+    case 31: return 0xffc2dee9u;
+    case 32: return 0xff0364c1u;
+    case 34: return 0xff0e1e22u;
+    case 41: return 0xff1d4262u;
+    default: return else_;
+    }
+}
 static void sky(void)                                /* the map's clear colour, some kinds their own */
 {
-    static const uint32_t own[7] = { 0xff8db1c9u, 0xff234d69u, 0xfffdb94bu, 0xffc2dee9u, 0xff0364c1u, 0xff0e1e22u, 0xff1d4262u };
-    static const uint8_t of[42] = { 0, 0, 0, 0, 7, 7, 7, 7, 7, 7, 1, 1, 7, 7, 7, 7, 7, 7, 0, 0, 7, 7, 7, 7, 7, 7, 0, 7, 2, 7, 7, 3, 4, 7, 5, 7, 7, 7, 7, 7, 7, 6 };
     const uint32_t m = W(0x9c5af10u);
     if (m == 0) return;
-    uint32_t c = (((W(m + 0x1aa8) | 0xffffff00u) << 8 | (W(m + 0x1aac) & 0xff)) << 8) | (W(m + 0x1ab0) & 0xff);
-    const uint32_t kind = W(0x9c5b01cu + 6968u * W(0x9b272dcu));
-    if (kind <= 41 && of[kind] != 7) c = own[of[kind]];
-    clear(c);
+    const uint32_t c = (((W(m + 0x1aa8) | 0xffffff00u) << 8 | (W(m + 0x1aac) & 0xff)) << 8) | (W(m + 0x1ab0) & 0xff);
+    clear(own_sky(W(0x9c5b01cu + 6968u * W(0x9b272dcu)), c));
 }
 /* the field: camera, world, fades, and (not under the title) 0x40b0d0 */
 static void field(uint32_t cam, uint32_t world, uint32_t tail, uint32_t last)

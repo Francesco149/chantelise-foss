@@ -212,6 +212,20 @@ typedef struct dx_xfvfdata {                         /* the FVFData template of 
 } dx_xfvfdata;
 DX_SIZE(dx_xfvfdata, 0x10);
 
+/* ---- adjacency: two hashes, chains through `next`, a chain's head the last one put in ---- */
+typedef struct dx_hash_edge {                             /* 0x48766d, 0x486c7b, 0x486c2d: a face's edge, by its first end; table size: vertices / 3 */
+    uint32_t v1, v2, v3;                             /* point representatives: the edge goes from v1 to v2, v3 is the face's third corner */
+    uint32_t face;
+    uint32_t next;
+} dx_hash_edge;
+DX_SIZE(dx_hash_edge, 0x14); DX_AT(dx_hash_edge, face, 0xc); DX_AT(dx_hash_edge, next, 0x10);
+typedef struct dx_hash_point {                            /* 0x48b287, 0x48b705: a position that is a representative; by the sum of its three dwords */
+    uint32_t position[3];                            /* the floats' bits */
+    uint32_t vertex;
+    uint32_t next;
+} dx_hash_point;
+DX_SIZE(dx_hash_point, 0x14); DX_AT(dx_hash_point, vertex, 0xc); DX_AT(dx_hash_point, next, 0x10);
+
 /* ---- the vertex-cache order ---- */
 typedef struct dx_valence_face {                     /* 0x4850d3, 0x485157, 0x489b87 */
     uint8_t taken, valence;                          /* neighbours that are not taken */

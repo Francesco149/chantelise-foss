@@ -156,7 +156,6 @@ static void turned(uint32_t site, uint8_t *e, float yaw, float want)
 /* FUN_00425920 */
 void ai_425920(uint8_t *e)
 {
-    static const float k_yaw[4] = { 0.6f, 0.8f, 0.85f, 0.45f }, k_out[4] = { 3.0f, 3.0f, 3.0f, 0.5f }, k_up[4] = { 2.0f, 0.5f, 3.2f, 3.5f };
     I(0x9c0) = 1;
     const float want = (float)x87_fpatan((ld)HER_X - E(0x3ec), (ld)HER_Z - E(0x3f4));
     const int32_t both = living(15);
@@ -209,11 +208,11 @@ void ai_425920(uint8_t *e)
             if (I(0xa1c) != at) continue;
             const float x = E(0x3ec), y = E(0x3f0), z = E(0x3f4), yaw = E(0x41c);
             for (int32_t k = 0; k != 8; k++) {       /* eight shots, from four places on either side */
-                const ld turn = (ld)k_yaw[k & 3] * 3.1415927410125732f;
+                const ld turn = (ld)G(0x4df904u + 4u * (k & 3)) * 3.1415927410125732f;     /* 0.6 0.8 0.85 0.45 of half a turn */
                 E(0x41c) = k < 4 ? (float)(turn + yaw) : (float)(yaw - turn);
-                E(0x3ec) = (float)(x87_fsin(E(0x41c)) * k_out[k & 3] + x);
-                E(0x3f0) = (float)((ld)y + k_up[k & 3]);
-                E(0x3f4) = (float)(x87_fcos(E(0x41c)) * k_out[k & 3] + z);
+                E(0x3ec) = (float)(x87_fsin(E(0x41c)) * G(0x4df914u + 4u * (k & 3)) + x);              /* 3 3 3 0.5 ahead */
+                E(0x3f0) = (float)((ld)y + G(0x4df924u + 4u * (k & 3)));           /* 2 0.5 3.2 3.5 up */
+                E(0x3f4) = (float)(x87_fcos(E(0x41c)) * G(0x4df914u + 4u * (k & 3)) + z);
                 shoot(0x425c73, e, 20);
             }
             E(0x3ec) = x; E(0x3f0) = y; E(0x3f4) = z; E(0x41c) = yaw;

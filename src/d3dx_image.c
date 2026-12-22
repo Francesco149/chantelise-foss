@@ -668,12 +668,13 @@ int32_t dx_png_sig_cmp(uint32_t sig, uint32_t start, uint32_t count)
 /* pow(i / 255, exponent) * 255 + 0.5, chopped, by the CRT's __CIpow (arguments on the x87 stack: x below, y on top) */
 static uint8_t gamma_entry(int32_t i, float exponent)
 {
-    static const double byte_part = 1.0 / 255.0, whole = 255.0, half = 0.5;
+    const double *byte_part = (const double *)(const void *)AT(0x4d7e48u), *whole = (const double *)(const void *)AT(0x4d7e40u),
+                 *half = (const double *)(const void *)AT(0x4d7e38u);
     long double r;
     uint32_t fn = 0x4c4230u;                             /* __CIpow */
     __asm__ volatile("fildl %2\n\tfmull %3\n\tflds %4\n\tcall *%1\n\tfmull %5\n\tfaddl %6"
                      : "=t"(r), "+a"(fn)
-                     : "m"(i), "m"(byte_part), "m"(exponent), "m"(whole), "m"(half)
+                     : "m"(i), "m"(*byte_part), "m"(exponent), "m"(*whole), "m"(*half)
                      : "ecx", "edx", "st(1)", "st(2)", "st(3)", "st(4)", "st(5)", "st(6)", "st(7)", "memory", "cc");
     return (uint8_t)(int32_t)(int64_t)r;                 /* __ftol */
 }
