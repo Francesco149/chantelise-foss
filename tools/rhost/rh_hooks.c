@@ -3024,9 +3024,12 @@ static void __attribute__((noinline)) probe_half(hframe *f, void (*run)(void *))
     tib->ExceptionList = g_px.seh; tib->StackBase = g_px.base; tib->StackLimit = g_px.limit;
 }
 /* The port's half starts on a stack full of junk: a local it reads unwritten would else often find a 0 there and pass (2026-12-22: `cache.entries = 0;`
- * could be taken out of dx_vcache_order unseen). Only the port's: what retail reads unwritten is retail's, and is to show. */
-static void __attribute__((noinline)) junk_stack(void)
+ * could be taken out of dx_vcache_order unseen). The game's stack below esp too: a buffer the port keeps in retail's frame (g_gate.buf) would find
+ * there what retail's half has just written. Only the port's half: what retail reads unwritten is retail's, and is to show. */
+static void __attribute__((noinline)) junk_stack(uint32_t esp)
 {
+    if (esp > MAIN_STACK_LO + 0x20000u && esp <= MAIN_STACK_HI)
+        for (uint32_t at = (esp & ~3u) - 0x10000u; at < esp; at += 4) G32(at) = 0xa5a5a5a5u;
     volatile uint32_t below[0x4000];                 /* 64 KB: the port's frames come to lie here */
     for (uint32_t i = 0; i < 0x4000u; i++) below[i] = 0xa5a5a5a5u;
 }
@@ -3049,7 +3052,7 @@ static void run_half(void *u)
         memcpy(was[k], v, 5); mode[k] = h->mode; h->mode = 2;
         v[0] = 0xE9; *(int32_t *)(v + 1) = (int32_t)(A(g_pj[k].stub) - (h->va + 5));
     }
-    junk_stack();
+    junk_stack(f->esp);
     probe_half(f, f->h == &g_through ? run_through : run_gen);
     for (int k = g_npj - 1; k >= 0; k--) {
         hook_t *h = &H[g_pj[k].row];
