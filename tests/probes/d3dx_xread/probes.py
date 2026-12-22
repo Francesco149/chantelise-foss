@@ -280,8 +280,9 @@ def make(build):
     POLY = {"one": (3, [[0, 1, 2]]), "quad": (4, [[0, 1, 2, 3]]), "two": (4, [[0, 1, 2], [2, 1, 3]]),
             "mix": (6, [[0, 1, 2], [2, 1, 3, 4], [5, 4, 3, 2, 1], [1, 3, 5, 0, 2, 4]])}
 
-    def read(shape="two", children=None, nv=None, faces=None, out=None, delta=0, positions=None, tail=(), header_=None, data_bytes=None, **w):
-        """children(s, nv, faces, ntri) → the mesh's children; out: which of the ten pointers are 0; delta: bytes the size is off"""
+    def read(shape="two", children=None, nv=None, faces=None, out=None, delta=0, positions=None, tail=(), data_bytes=None, size=None, alias=(), **w):
+        """children(s, nv, faces, ntri) → the mesh's children; out: which of the ten pointers are 0; alias: (k, j) = pointer k is pointer j's;
+        delta: bytes the size is off; data_bytes, size: the mesh's data as they are"""
         s = Scene()
         if faces is None:
             nv, faces = POLY[shape]
@@ -293,8 +294,10 @@ def make(build):
         if data_bytes is not None:
             blob = data_bytes
         kids = children(s, nv, faces, ntri) if children else []
-        obj = s.object(VT_DATA, blob, 0, kids, size=len(body) + delta)
+        obj = s.object(VT_DATA, blob, 0, kids, size=len(body) + delta if size is None else size)
         o = [OUT + 4 * k for k in range(10)]
+        for k, j in alias:
+            o[k] = o[j]
         for k in out or ():
             o[k] = 0
         adj, mat, nmat, mesh_out, pm_, pmsize, names_, matr, bones_, nbones = o
@@ -337,6 +340,15 @@ def make(build):
             p = [0, 1, 2, 0, 1]
             p[k] = bad
             plain(nv=3, faces=[[0, 1, 2], p])
+    # counts that make the walk wrap: 4 * count + 4 is 4, 0, -20
+    pos = values(9)
+    for c_ in (0x40000000, 0x80000000, 0xC0000000):          # a face of 2 ** 30 corners is one dword: the size is just enough, the walk ends right
+        plain(nv=3, faces=[[0, 1, 2]], data_bytes=W(3, *pos, 1, c_), size=48)
+    jumps = pos[:5] + [5] + pos[6:]                          # back into the positions and forward to the end: only the size's own check says no
+    plain(nv=3, faces=[[0, 1, 2]], data_bytes=W(3, *jumps, 2, 0xFFFFFFFA), size=48)
+    plain(nv=3, faces=[[0, 1, 2]], data_bytes=W(3, *pos, 2, 3, 0, 1, 2, 0xFFFFFFFD), size=52)      # past the end and back onto it
+    plain(nv=3, faces=[[0, 1, 2]], data_bytes=W(3, *pos, 1, 3, 0, 1, 2, NONE), size=64)            # enough faces, a word that stands still behind
+    plain(nv=3, faces=[[0, 1, 2]], data_bytes=W(3, *pos, 2, 3, 0, 1, 2, NONE), size=60)            # one too few within the size, the same behind it
     for n in (7, 12, 20):
         plain(nv=n, faces=[list(range(n))])
     plain(nv=3, faces=[[0, 1, 2]], positions=[0x7FC00000, 0x7F800001, 0x80000000, 1, 2, 3, 4, 5, 6])
@@ -387,7 +399,7 @@ def make(build):
     for firsts in ([0, 1, 2, 3], [0, 0, 2, 3], [0, 0, 0, 0], [0, 1, 0, 1], [3, 3, 3, 3], [0, 1, 1, 1], [2, 1, 2, 2]):
         plain(children=lambda s, nv, fs, nt: [duplicates(s, firsts)])
         plain(children=lambda s, nv, fs, nt: [duplicates(s, firsts), normals(s, fs)])
-    for firsts in ([1, 2, 3, 0], [1, 0, 2, 3], [0, 0, 1, 3], [1, 1, 1, 2], [4, 0, 0, 0], [0, 1, 2, NONE], [0, 1, 5, 3]):     # no first of its own, past the end
+    for firsts in ([1, 2, 2, 3], [1, 2, 3, 0], [1, 0, 2, 3], [0, 0, 1, 3], [1, 1, 1, 2], [4, 0, 0, 0], [0, 1, 2, NONE], [0, 1, 5, 3]):     # no first of its own, past the end
         plain(children=lambda s, nv, fs, nt: [duplicates(s, firsts)])
     for n, orig in ((3, None), (5, None), (0, None), (4, 5), (4, 0), (4, 3), (4, NONE)):
         plain(children=lambda s, nv, fs, nt: [duplicates(s, [0, 1, 2, 3], n, orig)])
@@ -415,6 +427,9 @@ def make(build):
         plain(shape="mix", children=full(2, listed))
     for listed in ([1, 0, 1], [1, 0, 1, 0], [0, 1, 0, 1, 1]):        # more faces listed than there are: the mesh's data is read on (a face of
         plain(children=full(2, listed), tail=(2, 0, 0) * 3)          # two corners is 3 dwords and has no triangle)
+    plain(children=full(2, [0, 1, 9]), tail=(2, 0, 0))     # a face of two corners has no triangle: its index is not looked at
+    plain(children=full(2, [0, 1], textures=lambda q: int(q < 2), objects=3))      # the extra one is written whole, past the array
+    plain(children=full(1, [0, 0], textures=lambda q: 0, objects=2))
     for bad in (2, 3, NONE, 0x80000000):
         plain(children=full(2, [0, bad]))
         plain(shape="mix", children=full(2, [bad, 0, 1, 1]))
@@ -491,7 +506,7 @@ def make(build):
     plain(children=lambda s, nv, fs, nt: skinned(1, 1)(s, nv, fs, nt) + skinned(2, 1)(s, nv, fs, nt), build=0x80004005)
 
     # -- FVFData --
-    for f_ in (2, 0x12, 0x52, 0x152, 0x252, 0x800, 0x852, 0x752, 0xF52, 0x10102, 0xFFFF0112, 0xAAAA0342):
+    for f_ in (2, 0x12, 0x13, 0x52, 0x53, 0x152, 0x252, 0x800, 0x852, 0x952, 0x1852, 0x752, 0xF52, 0x10102, 0xFFFF0112, 0xAAAA0342):
         plain(children=lambda s, nv, fs, nt: [fvf(s, f_, 8)])
         plain(children=lambda s, nv, fs, nt: [fvf(s, f_, 8), coords(s, nv)])
     plain(children=lambda s, nv, fs, nt: [coords(s, nv), normals(s, fs), colours(s, [0])])
@@ -515,6 +530,13 @@ def make(build):
     plain(build=0x80004005)
     plain(build=1)
     plain(build=0x88760B5A, children=full(1, [0]))
+
+    # -- two of the pointers the same variable: what is written last stands --
+    for k, j in ((1, 0), (2, 0), (2, 1), (6, 0), (6, 2)):
+        plain(alias=((k, j),))
+        plain(alias=((k, j),), children=full(1, [0]))
+    for k, j in ((8, 0), (8, 6), (7, 0), (6, 8), (9, 0), (6, 7)):
+        plain(alias=((k, j),), children=skinned(2, 1))
 
     # -- everything, in other orders --
     def everything(order, pm_=False):
