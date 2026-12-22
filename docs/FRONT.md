@@ -153,6 +153,8 @@ Model: `crt_init`. The scripts of batches 30 .. 105 (`/tmp/chf-b10/`, copy: `$CH
 3. D3DX: textures first (read, convert, filter, mips), then png / zlib, fonts, the X file reader, meshes and skins (~84 KB).
 
 ## Open questions
+- `corpus --check --verify` stops at its start (`FATAL hook crt_initstdio: no direct call sites`): `VERIFY_HOOKS` holds 10 `.entry` rows without `steal`, which no shadow can enter
+  (`crt_forcdecpt` `crt_cropzeros` `crt_positive` `crt_cfltcvt` `about_box` `loader_shop` `loader_exchange` `loader_dungeon` `crt_initstdio` `crt_onexitinit`). Leave them out, or give them `steal`?
 - Is `locdatas.bin` a second index (localisation overlay?) — read by which fn?
 - Opening movie `chan_op.wmv` plays after 3960 ticks of title idle (`title-flow.md`): not yet run under
   rhost (DirectShow; openrecet has the pattern). A scenario that idles there will exercise it.
