@@ -523,10 +523,11 @@ uint32_t dx_skin_limit_weights(dx_skin_mesh *self, uint32_t limit, uint32_t adja
     return 0;
 }
 /* FUN_004909d3: the number of attributes (the table's rows, else the different ids of the faces) into the object, and the bits that hold it; the
- * conversion looks at neither. If the ids cannot be listed, the caller's `mask` pointer is what gets deleted */
+ * conversion looks at neither. The local for the list of ids starts as `self` (retail makes room by pushing ECX): if the list finds no memory,
+ * what gets deleted is the skin mesh */
 uint32_t *dx_skin_attribute_count(dx_skin_mesh *self, uint32_t *mask, uint32_t *bits)
 {
-    uint32_t n_bits = 0, all = 0, ids = P(mask);
+    uint32_t n_bits = 0, all = 0, ids = P(self);
     THIS(0x4909eb, 0x483c50u, self->mesh, self->mesh + 0x40, 0x10);
     COM(0x4909fb, self->mesh, 0x48, 0, P(&self->n_attributes));         /* GetAttributeTable: how many */
     if (self->n_attributes == 0) {
