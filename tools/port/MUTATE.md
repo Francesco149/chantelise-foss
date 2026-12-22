@@ -57,6 +57,6 @@ A static helper or macro belongs to every retail function that reaches it: its p
 ## Measured (2026-12-22, 4 processes, the machine shared, load 30 .. 45)
 | file | probes | mutants run | caught | survived | whole / runs |
 |---|---|---|---|---|---|
-| `crt_init.c` | 1512 | 1700 | 1680 | 20 (8 of them in exits where retail writes through null) | ~4 min / 98 s |
+| `crt_init.c` | 1514 | 1700 | 1688 | 12 | ~4 min / 98 s |
 | `crt_pure.c` | 2529 | 499 | 472 | 27 | 223 s / 137 s |
 | `ailord.c` | 702 | 1538 | 1420 | 118 | ~7 min / 274 s |

@@ -826,4 +826,5 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
   that can run is ported**; what cannot is listed with the reason from the exe in `plans/libraries.md`.
 - `--standalone-lib` blanks the libraries too, but for `tools/rhost/still_retail.tsv`: 258 functions, 77,510 bytes, all but 747 of them D3DX's. Tried on `title-newgame`, `pause-pages`, `shop`,
   `leg-01-plains`: = pure; with `_ftol` taken off the list the run stops at `0x4c23e4` and names it.
+- `crt_init` again: two probes whose exit does not return in place of 8 reasons: 1,514 probes, 0 divergences; 1,688 of 1,700 changes caught, 12 without effect.
 - A mutant's run did not find a function's variable arguments on the stack (the first run left them there, later ones did not): `crt_snprintf`, the first that looks, showed it.
