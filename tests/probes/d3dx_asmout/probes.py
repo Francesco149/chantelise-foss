@@ -294,6 +294,11 @@ def make(build):
     for k in range(500):
         register(R.choice(prefixes + prefixes + odd) + R.choice(numbers[:6] + numbers) + (R.choice(suffixes) if R.random() < .4 else ""))
 
+    # more text behind the name's end: a suffix stepped over by a byte too many would read it
+    for s_ in ["_bias", "_bx2", "_x2", "_dz", "_db", "_dw", "_da"]:
+        for tail in [b"z", b"_x2", b"7"]:
+            call(0x497828, "@%x,%x,0,0" % (OBJ, SRC), Obj(R, f={**Obj(R).f, PS: 1}), mem((SRC, cstr(b"r1" + s_.encode() + b"\0" + tail))))
+
     # ---- debug tokens ----
     def code_stack(o, R=R):
         n = R.choice([0, 1, 5, 14, 15, 16])
@@ -396,6 +401,14 @@ def make(build):
     for m in masks:
         for q in range(3):
             named(19, m, [R.getrandbits(32)])
+    # a destination that would be refused as a source: ps.1.4, a constant with a modifier
+    for t in [0x21000001, 0x25000002, 0xa1000000]:
+        for n, name in [(19, "x"), (19, "q")]:
+            o = Obj(R)
+            o.f[PS], o.f[VERSION], o.names = 1, PS14, [name]
+            some(o, LINES, [3])
+            some(o, PARAMS, [t])
+            rule(n, o)
     for m in swizzles:
         for q in range(3):
             named(24, m, [R.getrandbits(32)])
