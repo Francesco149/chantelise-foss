@@ -1,0 +1,5 @@
+{
+ "body": "The compiler's loops that make and unmake an array of objects: D3DX's filter, skin and x-file modules reach them.",
+ "note": "`--probe`: made-up constructor and destructor",
+ "progress": "the two array iterators of the C++ runtime (`0x4c25ef`, `0x4c271f`): {probes} probes, 0 divergences; {bugs}."
+}
