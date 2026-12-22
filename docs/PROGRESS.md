@@ -866,3 +866,9 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
   the later one can win: the best cosine so far is kept as a float, the next is not rounded.
 - **`tools/standalone/prove_no_retail_code.py`** (from DioramaEngine's): what is copied from the exe is data, and our build holds none of its bytes: PROVEN 5/5. The first run found 19 spans, 558 bytes: three tables of the
   crab's (`ai_425920`: now read from the user's exe; 84 probes, 0 divergences, 48 with one table 4 bytes off), three constants of `d3dx_image`, two `switch`es written as tables; the rest numbers like 1, 3, 2 and the harness' GUIDs.
+- `d3dx_font` (M18): 28 fns (19 the game reaches and the rest of the class): 4,385 probes, 0 divergences; 804 of 807 changes caught, 3 without effect; replaced on `intro-event-font1`, `-font2`, `title-newgame` = pure,
+  drawing streams equal. GDI is a stand-in in the probes: import slots pointed at functions of ours. What the second text mode does: `engine/ui.md` "How the Windows font draws", quirk 49.
+- `d3dx_skin` (M6): 40 fns, 5,348 bytes: 3,171 probes, 0 divergences; 1,381 of 1,396 changes caught, 15 without effect; shadow on `intro-event`, `leg-01-plains`: 0 divergences. Its conversion and the optimised clone it
+  asks for run together in replaced runs only. Not ported, a gate that names itself: the other forms of skinning (`0x48fd7a`, `0x48f982`, `0x4859e7`; every model asks for the shader's form).
+- A run with no code of retail's at all (`--extra=--standalone`) goes through 85 frames of `title-newgame` and names `0x492e98`. Two functions have no room for a jump (1 and 3 bytes): our own bytes stand there (`rh_sa.c` `SMALL`).
+- A probe that never comes back is named after 120 s and ends the run (`rh_hooks.c` `probe_watch`): one had held a run without a word.
