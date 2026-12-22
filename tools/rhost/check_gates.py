@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check_gates.py — every rh_hooks.c G_SITES row against the disassembly (seconds; run it before a corpus gate).
+"""check_gates.py — every G_SITES row (rh_hooks.c, tools/rhost/ports/) against the disassembly (seconds; run it before a corpus gate).
 
   python3 tools/rhost/check_gates.py [FN_VA..]      # default: every function of the table
 
@@ -11,6 +11,8 @@ import concurrent.futures, glob, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+import portreg   # noqa: E402  tools/rhost/ports/*.json: the rows of the newer modules
 # spdelta takes an indirect call for a stdcall one; these rows were derived by hand (0x45e2e0: wsprintfA through esi is cdecl, its 12
 # bytes are still pushed at 0x45e3d1 and the paths after it)
 BY_HAND = {0x45e3d1: 0x220, 0x45e406: 0x214, 0x45e499: 0x214,
@@ -50,7 +52,7 @@ def st0_left():
 
 
 def depths(fn):
-    t = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "ida", "spdelta.py"), hex(fn)], capture_output=True, text=True).stdout
+    t = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "ida", "spdelta.py"), hex(fn), *portreg.spdelta_args(fn)], capture_output=True, text=True).stdout
     return fn, {int(a, 16): int(d, 16) for a, d in re.findall(r"^([0-9a-f]{8})\s+depth\s+(0x[0-9a-f]+)", t, re.M)}
 
 
@@ -67,6 +69,7 @@ def main():
             odd.append(r.strip())
     if odd:
         print(f"check_gates: {len(odd)} rows not understood, e.g. {{ {odd[0]} }}"); return 2
+    rows += portreg.gates()
     only = {int(a, 16) for a in sys.argv[1:]}
     if only:
         rows = [r for r in rows if r[1] in only]

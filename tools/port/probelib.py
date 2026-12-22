@@ -1,0 +1,134 @@
+"""probelib.py — what every module's probes (tests/probes/<module>/probes.py) share: where things go, stand-ins, pokes, the line writer.
+
+A probe = one call of a retail function on a made-up state, then the port's on the same (rhost --probe, tools/rhost/README.md). Line:
+`FRAME VA ARG,ARG,.. VA=DWORD ..`. All helpers return or fill a dict {address: hex dword} (`pokes`); merge with {**a, **b}.
+
+Scratch = an unused save slot of retail's .data (compared and put back like the rest):
+  MUT   which planted bug is on (tools/port/planted.py)      H    the stand-ins' hash: every call and argument goes in, so order and values count
+  RET   what stand-in k returns, RET + 4 k                    S1 .. S5, 0x200 bytes each, and AR: free for texts, structs, arrays
+  FS, FDATA (made-up system's state), AR2, BUF                further on
+"""
+import os, random, struct, subprocess
+
+X = 0x9C3C368 + 17068 * 2 + 0x1000
+MUT, H, RET = X + 0x520, X + 0x524, X + 0x530
+S1, S2, S3, S4, S5 = (X + 0x800 + 0x200 * k for k in range(5))
+AR, FS, FDATA, AR2, BUF = X + 0x1800, X + 0x2000, X + 0x2100, X + 0x2500, X + 0x2800
+CODE_FAKES, CODE_SYSTEM = 0x41FAA0, 0x41FE00              # game code no probe runs: stand-ins, then the compiled system (up to CODE_END)
+CODE_END = 0x4210C0
+IMPORTS = 0x4D1000                                        # below: .text (padded with nop), from here on data
+
+i = lambda v: "%x" % (v & 0xFFFFFFFF)
+A4 = lambda v: struct.pack("<I", v & 0xFFFFFFFF)
+W = lambda *v: b"".join(A4(x) for x in v)
+
+
+def put(pokes, va, b):
+    """bytes at va, filled up to whole dwords (the pokes start at va, aligned or not)"""
+    b += (b"\x90" if va < IMPORTS else b"\0") * (-len(b) % 4)
+    for q in range(0, len(b), 4):
+        pokes[va + q] = "%x" % struct.unpack_from("<I", b, q)[0]
+    return pokes
+
+
+def mem(*pairs):
+    """mem((S1, b"text\\0"), (S3, W(1, 2))) → pokes"""
+    d = {}
+    for va, b in pairs:
+        put(d, va, b)
+    return d
+
+
+def jump(va, to):
+    """retail's function at va becomes a jmp"""
+    return put({}, va, b"\xe9" + A4(to - va - 5) + b"\x90" * 3)
+
+
+# ---- stand-ins: x86 written here, for callees that are not under test ----
+ROL = b"\xc1\x05" + A4(H) + b"\x05"                       # rol dword [H], 5
+ADD = b"\x01\x05" + A4(H)                                 # add [H], eax
+
+
+def _stamp(k):
+    return ROL + b"\x81\x05" + A4(H) + A4(k * 0x10001 + 7)
+
+
+def _args(k, n):
+    return _stamp(k) + b"".join(b"\x8b\x44\x24" + bytes([4 + 4 * q]) + ROL + ADD for q in range(n)) + b"\xa1" + A4(RET + 4 * k) + b"\xc3"
+
+
+def _fields(k, offs):
+    return _stamp(k) + b"\x8b\x44\x24\x04" + b"".join(b"\x8b\x48" + bytes([o]) + ROL + b"\x01\x0d" + A4(H) for o in offs) + b"\xa1" + A4(RET + 4 * k) + b"\xc3"
+
+
+class Fakes:
+    """Fakes(name=(va, n), ..): cdecl stand-ins that hash their number, their n arguments and return a chosen value.
+    n may be a tuple of offsets: the dwords there in the struct at the first argument are hashed instead. va None: no function
+    replaced, only the code (its address: .at(name)), for a pointer. Calling it, fake(malloc=BUF, free=0), gives the pokes."""
+    def __init__(self, **fns):
+        self.fns, self.where, at = fns, {}, CODE_FAKES
+        for k, (n, (va, args)) in enumerate(fns.items()):
+            code = _fields(k, args) if isinstance(args, tuple) else _args(k, args)
+            self.where[n] = (k, at, code)
+            at += (len(code) + 3) & ~3
+        assert at <= CODE_SYSTEM, "too many stand-ins"
+
+    def at(self, name):
+        return self.where[name][1]
+
+    def __call__(self, **returns):
+        d = {H: "0"}
+        for n, v in returns.items():
+            k, at, code = self.where[n]
+            put(d, at, code)
+            d[RET + 4 * k] = i(v)
+            if self.fns[n][0]:
+                d.update(jump(self.fns[n][0], at))
+        return d
+
+
+# ---- a made-up system: C functions compiled to a flat blob, put over retail's import slots ----
+class System:
+    """System(source.c, build_dir): freestanding C, built with HASH, FS, FDATA (+ defines) as addresses. .sym {name: va}; .pokes the
+    code; .imports(slot=0x4d10c0, ..) sends import slots to f_<slot>. stdcall functions f_*, cdecl c_*. Nothing of it is committed."""
+    def __init__(self, source, build, **defines):
+        os.makedirs(build, exist_ok=True)
+        out = os.path.join(build, os.path.splitext(os.path.basename(source))[0])
+        run = lambda *a: subprocess.run(a, check=True, capture_output=True, text=True).stdout
+        defs = [f"-D{k}=0x{v:x}u" for k, v in {"HASH": H, "FS": FS, "FDATA": FDATA, **defines}.items()]
+        run("i686-w64-mingw32-gcc", "-Os", "-ffreestanding", "-fno-asynchronous-unwind-tables", "-fomit-frame-pointer", "-fno-builtin",
+            "-mno-stack-arg-probe", "-march=i686", "-c", "-o", out + ".o", *defs, source)
+        run("i686-w64-mingw32-ld", "--image-base=0x400000", "-Ttext=0x%x" % CODE_SYSTEM, "-e", "0", "-o", out + ".exe", out + ".o")
+        run("i686-w64-mingw32-objcopy", "-O", "binary", "-j", ".text", out + ".exe", out + ".bin")
+        self.code = open(out + ".bin", "rb").read()           # not trimmed: the zeros at its end can be a `ret 4`'s
+        assert len(self.code) < CODE_END - CODE_SYSTEM, f"{source}: {len(self.code)} bytes"
+        self.sym = {}
+        for line in run("i686-w64-mingw32-nm", out + ".exe").splitlines():
+            a, kind, n = line.split()
+            if kind == "T" and n[1:3] in ("f_", "c_"):
+                self.sym[n[1:].split("@")[0]] = int(a, 16)
+        self.pokes = put({}, CODE_SYSTEM, self.code)
+
+    def imports(self, **slots):
+        return {**self.pokes, **{va: i(self.sym["f_" + n]) for n, va in slots.items()}}
+
+
+# ---- the list ----
+class Probes:
+    """add(va, "arg,arg", pokes): arguments in hex, "-" = none, "@ecx,.." = thiscall"""
+    def __init__(self, seed, frame=9000):
+        self.random, self.frame, self.all = random.Random(seed), frame, []
+
+    def add(self, va, args, pokes=None):
+        self.all.append((va, args, pokes or {}))
+
+    def line(self, p, extra=()):
+        s = "%d %x %s " % (self.frame, p[0], p[1]) + " ".join("%x=%s" % (a, v) for a, v in {**p[2], **dict(extra)}.items())
+        if len(s) > 32766 or sum(a < 0x4DE000 for a in p[2]) > 1024:      # rh_probe_boundary's buffers
+            raise SystemExit(f"probe of 0x{p[0]:x}: {len(s)} characters, {len(p[2])} pokes: too long for --probe")
+        return s
+
+
+def write(path, lines):
+    with open(path, "w") as f:
+        f.write("\n".join(lines) + "\n")

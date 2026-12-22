@@ -7,6 +7,8 @@ text_at, worldmap_music; the shadow stayed silent, a replaced run split). "retur
 import os,re,subprocess,sys
 T=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); h=open(T+'/tools/rhost/rh_hooks.c').read()
 rows={int(v,16):n for n,v,r in re.findall(r'\{ "(\w+)", 0x([0-9a-f]+)u,([^}]*)\}',h) if '.noeax = 1' in r and '.fret' not in r}
+sys.path.insert(0,T+'/tools/rhost'); import portreg
+rows.update({f.va:f.name for f in portreg.functions() if f.noeax and not f.fret})
 d=subprocess.run(['objdump','-d','-M','intel','--no-show-raw-insn',os.environ.get('CHF_EPHE','/mnt/ephemeral/chantelise-foss')+'/game/chantelise.unpacked.exe'],capture_output=True,text=True).stdout
 I=[(int(a,16),t.strip()) for a,t in re.findall(r'^\s*([0-9a-f]+):\s+(.*)$',d,re.M)]; at={a:i for i,(a,_) in enumerate(I)}
 A=re.compile(r'\b(eax|ax|al|ah)\b')
