@@ -23,6 +23,7 @@ import html
 import json
 import os
 import re
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SITE = os.path.join(ROOT, "site")
@@ -79,7 +80,7 @@ def refresh_overlap():
 def refresh_port():
     """The ledger is the source: a port function cites the retail function it replaces as FUN_00xxxxxx, and a callee that
     is not ported is written as a bare VA (CLAUDE.md "Provenance"). So "ported" = the functions of the exe's export whose
-    start address some file in src/ cites that way. Counted like overlap.json: thunks and functions under 8 bytes are left
+    start address some file in src/ cites that way (IDA's functions and the ones it missed: tools/ida/funcs.py). Counted like overlap.json: thunks and functions under 8 bytes are left
     out of both sides; game code is below GAME_HI, libraries from it (all that is linked in, whether the game calls it or
     not). A citation says a port exists, not that a test run reached it."""
     cited = set()
@@ -90,8 +91,13 @@ def refresh_port():
                 text = open(os.path.join(d, f), encoding="utf-8", errors="replace").read()
                 cited.update(int(m, 16) for m in re.findall(r"FUN_(00[0-9a-fA-F]{6})", text))
     out = {k: {"functions": 0, "ported": 0, "bytes": 0, "ported_bytes": 0} for k in ("game", "library")}
-    for line in open(os.path.join(EPHE, "decompiled-ida", "steam", "fingerprints.jsonl"), encoding="utf-8"):
-        r = json.loads(line)
+    rows = [json.loads(l) for l in open(os.path.join(EPHE, "decompiled-ida", "steam", "fingerprints.jsonl"), encoding="utf-8")]
+    sys.path.insert(0, os.path.join(ROOT, "tools", "ida"))
+    import funcs                                            # what IDA missed, or cut the head off
+    known, more = {r["va"] for r in rows}, funcs.missed()
+    more = [(va, size, cut) for va, size, _, cut in more if va not in known]
+    rows = [r for r in rows if r["va"] not in {cut for _, _, cut in more}] + [{"va": va, "size": size, "thunk": 0} for va, size, _ in more]
+    for r in rows:
         if r["size"] < 8 or r["thunk"]:
             continue
         b = out["game" if r["va"] < GAME_HI else "library"]

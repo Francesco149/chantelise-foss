@@ -865,26 +865,24 @@ FUNCS_FOR_RUNS = [None]   # set by the survey: prep_run copies it into each run 
 
 
 def ida_funcs():
-    return os.path.join(EPHE, "decompiled-ida", "steam", "functions_ida.tsv")
+    """IDA's functions and those it missed (tools/ida/funcs.py) → {va: columns}"""
+    sys.path.insert(0, os.path.join(ROOT, "tools", "ida"))
+    import funcs
+    return funcs.rows()
 
 
 def write_funcs_txt():
-    """IDA's function entries as rhost's --funcs file ("va size")"""
+    """the function entries as rhost's --funcs file ("va size")"""
     out = os.path.join(EPHE, "standalone", "funcs.txt")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
-        for line in open(ida_funcs()).readlines()[1:]:
-            c = line.split("\t")
+        for c in ida_funcs().values():
             f.write(f"{c[0]} {c[1]}\n")
     return out
 
 
 def load_ida_names():
-    names = {}
-    for line in open(ida_funcs()).readlines()[1:]:
-        c = line.rstrip("\n").split("\t")
-        names[int(c[0], 16)] = (c[2], int(c[1] or 0), c[3] == "1")
-    return names
+    return {va: (c[2], int(c[1] or 0), c[3] == "1") for va, c in ida_funcs().items()}
 
 
 def port_cited():

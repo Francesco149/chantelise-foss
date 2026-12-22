@@ -11,8 +11,8 @@ other names are descriptions (`C…` classes: ours). Left out: the CRT, `src/d3d
   DIB in this order (`0x49b164`), so every TGA first runs libjpeg up to "not a JPEG" and libpng's signature check.
 - **zlib 1.1.3 and libpng 1.0.5 are the stock sources** (libpng with features switched off); libjpeg is 6a plus an MMX patch: section 2. They may be compiled, not ported.
 - **The X file parser is not in the exe**: `0x492e98` loads `d3dxof.dll` and calls its `DirectXFileCreate`; the exe only walks `IDirectXFileData` objects.
-- The survey sees IDA's functions only. **Reached but not on the worklist**: `0x4a4dd4` (95 bytes, x87 D3DXVec3TransformNormal: jmp slot 6 of `0x4800fa`; not in `src/`), `0x499e2e` (JPEG error exit: its
-  `longjmp` returns to `0x499e49`), `0x499e4a` and `0x4a7a3e`, `0x4a7be5` (heads of `0x499e4e`, `0x4a7a42`, `0x4a7be9`: IDA cut them off).
+- **Reached, but missed or cut by IDA** (now in `tools/ida/missed.tsv`, so the survey and `show.py` know them): `0x4a4dd4` (95 bytes, x87 D3DXVec3TransformNormal: jmp slot 6 of `0x4800fa`; not in `src/`), `0x499e2e` (JPEG error exit: its
+  `longjmp` returns to `0x499e49`), `0x499e4a` and `0x4a7a3e`, `0x4a7be5` (heads of `0x499e4e`, `0x4a7a42`, `0x4a7be9`: IDA cut them off: 4 bytes each).
 
 ## 2. Versions
 

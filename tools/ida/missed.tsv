@@ -1,0 +1,85 @@
+# code of chantelise.exe IDA made no function of, or cut the head off (tools/ida/funcs.py reads it; tools/port/check_all_ported.py finds more). Names: ours.
+# va	size	name	instead of IDA's	why it was missed
+0x44a440	491	map_tick_kind_4	-	reached by map_tick's (0x4406b0) tail jump only
+0x44a7a0	505	map_tick_kind_6	-	reached by map_tick's (0x4406b0) tail jump only
+0x44ab20	480	map_tick_kind_7	-	reached by map_tick's (0x4406b0) tail jump only
+0x44b020	204	map_tick_kind_16	-	reached by map_tick's (0x4406b0) tail jump only
+0x44b350	323	map_tick_kind_41	-	reached by map_tick's (0x4406b0) tail jump only
+0x44cb70	490	map_tick_kind_44	-	reached by map_tick's (0x4406b0) tail jump only
+0x44ceb0	583	map_tick_kind_45	-	reached by map_tick's (0x4406b0) tail jump only
+0x44d280	460	map_tick_kind_46	-	reached by map_tick's (0x4406b0) tail jump only
+0x44f1b0	677	map_tick_kind_11	-	reached by map_tick's (0x4406b0) tail jump only
+0x450a50	715	map_tick_kind_19	-	reached by map_tick's (0x4406b0) tail jump only
+0x450ec0	659	map_tick_kind_20	-	reached by map_tick's (0x4406b0) tail jump only
+0x451d90	545	map_tick_kind_24	-	reached by map_tick's (0x4406b0) tail jump only
+0x452740	566	map_tick_kind_27	-	reached by map_tick's (0x4406b0) tail jump only
+0x4534e0	550	map_tick_kind_30	-	reached by map_tick's (0x4406b0) tail jump only
+0x45a940	12	atexit_45a945	-	second half of a static constructor (jumped to)
+0x45a9a0	12	atexit_45a9a5	-	second half of a static constructor (jumped to)
+0x45a9f0	12	atexit_45a9f5	-	second half of a static constructor (jumped to)
+0x45aa40	12	atexit_45aa45	-	second half of a static constructor (jumped to)
+0x45c170	15	evt_cmd_45c170	0x45c174	a script command: its address is stored by evt_parse (0x45c6e0)
+0x45c180	15	evt_cmd_45c180	0x45c184	a script command: its address is stored by evt_parse (0x45c6e0)
+0x45c190	25	evt_cmd_45c190	0x45c194	a script command: its address is stored by evt_parse (0x45c6e0)
+0x45c2e0	32	evt_cmd_45c2e0	0x45c2e4	a script command: its address is stored by evt_parse (0x45c6e0)
+0x45c300	38	evt_cmd_45c300	-	a script command: its address is stored by evt_parse (0x45c6e0)
+0x45c350	32	evt_cmd_45c350	-	a script command: its address is stored by evt_parse (0x45c6e0)
+0x45c560	57	evt_cmd_45c560	-	a script command: its address is stored by evt_parse (0x45c6e0)
+0x45c5c0	32	evt_cmd_45c5c0	0x45c5c4	a script command: its address is stored by evt_parse (0x45c6e0)
+0x45c5e0	32	evt_cmd_45c5e0	0x45c5e4	a script command: its address is stored by evt_parse (0x45c6e0)
+0x45c600	15	evt_cmd_45c600	0x45c604	a script command: its address is stored by evt_parse (0x45c6e0)
+0x45c610	45	evt_cmd_45c610	0x45c614	a script command: its address is stored by evt_parse (0x45c6e0)
+0x45c640	40	evt_cmd_45c640	0x45c644	a script command: its address is stored by evt_parse (0x45c6e0)
+0x45d590	12	atexit_45d595	-	second half of a static constructor (jumped to)
+0x45d5d0	12	atexit_45d5d5	-	second half of a static constructor (jumped to)
+0x45d610	12	atexit_45d615	-	second half of a static constructor (jumped to)
+0x45d650	12	atexit_45d655	-	second half of a static constructor (jumped to)
+0x45d690	12	atexit_45d695	-	second half of a static constructor (jumped to)
+0x45d6d0	12	atexit_45d6d5	-	second half of a static constructor (jumped to)
+0x45d710	12	atexit_45d715	-	second half of a static constructor (jumped to)
+0x45d750	12	atexit_45d755	-	second half of a static constructor (jumped to)
+0x45d790	12	atexit_45d795	-	second half of a static constructor (jumped to)
+0x45d7d0	12	atexit_45d7d5	-	second half of a static constructor (jumped to)
+0x45d810	12	atexit_45d815	-	second half of a static constructor (jumped to)
+0x45d850	12	atexit_45d855	-	second half of a static constructor (jumped to)
+0x45d890	12	atexit_45d895	-	second half of a static constructor (jumped to)
+0x45d8d0	12	atexit_45d8d5	-	second half of a static constructor (jumped to)
+0x45d910	12	atexit_45d915	-	second half of a static constructor (jumped to)
+0x45d950	12	atexit_45d955	-	second half of a static constructor (jumped to)
+0x45d990	12	atexit_45d995	-	second half of a static constructor (jumped to)
+0x45d9e0	12	atexit_45d9e5	-	second half of a static constructor (jumped to)
+0x45da40	12	atexit_45da45	-	second half of a static constructor (jumped to)
+0x45da90	12	atexit_45da95	-	second half of a static constructor (jumped to)
+0x45dae0	12	atexit_45dae5	-	second half of a static constructor (jumped to)
+0x45db40	12	atexit_45db45	-	second half of a static constructor (jumped to)
+0x45dba0	12	atexit_45dba5	-	second half of a static constructor (jumped to)
+0x45dbf0	12	atexit_45dbf5	-	second half of a static constructor (jumped to)
+0x45dc30	12	atexit_45dc35	-	second half of a static constructor (jumped to)
+0x45dc70	12	atexit_45dc75	-	second half of a static constructor (jumped to)
+0x45dcb0	12	atexit_45dcb5	-	second half of a static constructor (jumped to)
+0x45dcf0	12	atexit_45dcf5	-	second half of a static constructor (jumped to)
+0x45dd30	12	atexit_45dd35	-	second half of a static constructor (jumped to)
+0x45dd70	12	atexit_45dd75	-	second half of a static constructor (jumped to)
+0x45ddb0	12	atexit_45ddb5	-	second half of a static constructor (jumped to)
+0x45ddf0	12	atexit_45ddf5	-	second half of a static constructor (jumped to)
+0x45de30	12	atexit_45de35	-	second half of a static constructor (jumped to)
+0x45de70	12	atexit_45de75	-	second half of a static constructor (jumped to)
+0x45deb0	12	atexit_45deb5	-	second half of a static constructor (jumped to)
+0x45def0	12	atexit_45def5	-	second half of a static constructor (jumped to)
+0x45df30	12	atexit_45df35	-	second half of a static constructor (jumped to)
+0x45df70	12	atexit_45df75	-	second half of a static constructor (jumped to)
+0x45dfb0	12	atexit_45dfb5	-	second half of a static constructor (jumped to)
+0x45dff0	12	atexit_45dff5	-	second half of a static constructor (jumped to)
+0x45e030	12	atexit_45e035	-	second half of a static constructor (jumped to)
+0x45e070	12	atexit_45e075	-	second half of a static constructor (jumped to)
+0x45e0b0	12	atexit_45e0b5	-	second half of a static constructor (jumped to)
+0x45e100	12	atexit_45e105	-	second half of a static constructor (jumped to)
+0x45e160	12	atexit_45e165	-	second half of a static constructor (jumped to)
+0x45f520	12	atexit_45f525	-	second half of a static constructor (jumped to)
+0x45f580	12	atexit_45f585	-	second half of a static constructor (jumped to)
+0x45f5e0	12	atexit_45f5e5	-	second half of a static constructor (jumped to)
+0x499e2e	49	jpeg_error_exit	0x499e4e	through a pointer; ends in longjmp
+0x499e4a	21	jpeg_fill_buffer	0x499e4e	IDA cut its first instruction off
+0x4a4dd4	95	D3DXVec3TransformNormal_x87	-	reached through the table 0x4800fa fills (slot 6)
+0x4a7a3e	42	jpeg_4a7a3e	0x4a7a42	IDA cut its first instruction off
+0x4a7be5	17	jpeg_4a7be5	0x4a7be9	IDA cut its first instruction off
