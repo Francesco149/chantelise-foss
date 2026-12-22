@@ -7,6 +7,10 @@
  *   executable; the code range RX; DEP asked) and <run>\standalone_audit.txt (ranges copied / CODE-not-copied, every thunk,
  *   int3 vs other bytes, no 16-byte window of retail code present, exec outside the code range, verdict).
  *
+ * --standalone-lib: the same with retail's static libraries (RT_LIB_LO .. the end of .text) put back: every byte of the GAME's code is INT3, so a run
+ *   that passes proves the game part of the port on its own (start-up, window procedure, threads, pointers into code) before D3DX is ported. The audit
+ *   then speaks of the game's range only.
+ *
  * --standalone-survey --funcs FILE ("va size" lines: IDA's entries): the worklist in one pass. Retail's whole image runs
  *   (a hybrid run: the same hooks, replace mode, + the standalone's entry thunks) and EVERY other entry of FILE traps: a hit
  *   is counted (first frame, caller kind, return addresses), its byte put back for one single-stepped instruction, then
@@ -51,6 +55,28 @@ static int fn_find(uint32_t va)
     int lo = 0, hi = g_nfn - 1;
     while (lo <= hi) { int m = (lo + hi) / 2; if (g_fn[m].va == va) return m; if (g_fn[m].va < va) lo = m + 1; else hi = m - 1; }
     return -1;
+}
+
+/* ---- --standalone-lib ---- */
+static uint32_t code_hi(void) { return O.sa_lib ? RT_LIB_LO : RT_TEXT_LO + RT_TEXT_SZ; }   /* the end of the range that must hold no retail code */
+void rh_sa_lib(const char *exe_abs)
+{
+    FILE *f = fopen(exe_abs, "rb");
+    if (!f) rh_fatal("--standalone-lib: cannot read %s", exe_abs);
+    IMAGE_DOS_HEADER dos; IMAGE_NT_HEADERS32 nt; IMAGE_SECTION_HEADER s; int done = 0;
+    if (fread(&dos, 1, sizeof dos, f) != sizeof dos || fseek(f, dos.e_lfanew, SEEK_SET) || fread(&nt, 1, sizeof nt, f) != sizeof nt) rh_fatal("--standalone-lib: bad exe");
+    fseek(f, dos.e_lfanew + 24 + nt.FileHeader.SizeOfOptionalHeader, SEEK_SET);
+    for (int i = 0; i < nt.FileHeader.NumberOfSections && !done; i++) {
+        if (fread(&s, 1, sizeof s, f) != sizeof s) break;
+        const uint32_t va = RT_IMG_LO + s.VirtualAddress;
+        if (va > RT_LIB_LO || va + s.SizeOfRawData < RT_TEXT_LO + RT_TEXT_SZ) continue;
+        const uint32_t n = RT_TEXT_LO + RT_TEXT_SZ - RT_LIB_LO;
+        fseek(f, s.PointerToRawData + (RT_LIB_LO - va), SEEK_SET);
+        done = fread((void *)(uintptr_t)RT_LIB_LO, 1, n, f) == n;
+    }
+    fclose(f);
+    if (!done) rh_fatal("--standalone-lib: the libraries' code is not where it should be");
+    rh_log("standalone: the static libraries %08x..%08x are retail's\n", RT_LIB_LO, RT_TEXT_LO + RT_TEXT_SZ);
 }
 
 /* ---- the entry thunks ---- */
@@ -121,7 +147,7 @@ static const char *kind_name(int k) { for (int i = 0; i < NKIND; i++) if (k == 1
 static LONG CALLBACK sa_veh(EXCEPTION_POINTERS *e)
 {
     uint32_t code = e->ExceptionRecord->ExceptionCode, at = (uint32_t)(uintptr_t)e->ExceptionRecord->ExceptionAddress;
-    if (code == EXCEPTION_BREAKPOINT && at >= RT_TEXT_LO && at < RT_TEXT_LO + RT_TEXT_SZ) {
+    if (code == EXCEPTION_BREAKPOINT && at >= RT_TEXT_LO && at < code_hi()) {   /* the libraries' own INT3 (--standalone-lib): the cpuid pin's */
         uint32_t ret = *(uint32_t *)(uintptr_t)e->ContextRecord->Esp;
         rh_log("STANDALONE-HIT va=%08x ret=%08x caller=%s frame=%u\n", at, ret, kind_name(caller_kind(at, ret)), g_frame);
         rh_fatal("standalone: the game reached retail code at %08x (no port for it yet; return address %08x, %s) frame %u",
@@ -178,6 +204,7 @@ static void sa_seal(const char *exe_abs, const retail_image_t *img)
         notcopied += img->r[r].len;
         for (uint32_t i = 0; i < img->r[r].len; i++) {
             uint32_t va = img->r[r].va + i;
+            if (va >= code_hi() && va < RT_TEXT_LO + RT_TEXT_SZ) continue;
             if (va >= RT_TEXT_LO && va < RT_TEXT_LO + RT_TEXT_SZ && mark[va - RT_TEXT_LO]) continue;
             if (c[i] == 0xCC) int3++;
             else if (other++ < 16) sa_audit("FAIL code byte %08x = %02x\n", va, c[i]);
@@ -198,6 +225,7 @@ static void sa_seal(const char *exe_abs, const retail_image_t *img)
             const uint8_t *ft = v + sec[i].PointerToRawData, *mt = (const uint8_t *)(uintptr_t)(RT_IMG_LO + sec[i].VirtualAddress);
             uint32_t n = sec[i].SizeOfRawData < sec[i].Misc.VirtualSize ? sec[i].SizeOfRawData : sec[i].Misc.VirtualSize;
             for (uint32_t o = 0; o + 16 <= n; o += 16) {
+                if ((uint32_t)(uintptr_t)mt + o >= code_hi() && (uint32_t)(uintptr_t)mt + o < RT_TEXT_LO + RT_TEXT_SZ) break;
                 int all_cc = 1;
                 for (int k = 0; k < 16; k++) if (mt[o + k] != 0xCC) { all_cc = 0; break; }
                 if (all_cc) continue;
@@ -210,6 +238,7 @@ static void sa_seal(const char *exe_abs, const retail_image_t *img)
     bad += same != 0;
     sa_audit("code_range %08x..%08x bytes %u (sections not copied: %u) thunks %d (%d bytes) int3 %u other %u\n",
              RT_TEXT_LO, RT_TEXT_LO + RT_TEXT_SZ, RT_TEXT_SZ, notcopied, g_nsa, 5 * g_nsa, int3, other);
+    if (O.sa_lib) sa_audit("libraries %08x..%08x retail's, not audited\n", RT_LIB_LO, RT_TEXT_LO + RT_TEXT_SZ);
     sa_audit("retail_text_windows_compared %u identical %u\n", windows, same);
     uint32_t a = RT_IMG_LO, xout = 0, hi = RT_IMG_LO + img->size;
     while (a < hi) {

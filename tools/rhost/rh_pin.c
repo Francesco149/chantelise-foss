@@ -205,7 +205,7 @@ static IDirect3D8 *WINAPI my_Direct3DCreate8(UINT ver)
 
 void rh_pin_install(void)
 {
-    if (!O.standalone) cpuid_install();   /* the standalone runs no retail cpuid (the port's own detection must answer CPUID_REF) */
+    if (!O.standalone || O.sa_lib) cpuid_install();   /* the standalone runs no retail cpuid (the port's own detection must answer CPUID_REF) */
     iat_override("IsProcessorFeaturePresent", my_IsProcessorFeaturePresent);
     iat_override("GetVersion", my_GetVersion);
     iat_override("GetVersionExA", my_GetVersionExA);

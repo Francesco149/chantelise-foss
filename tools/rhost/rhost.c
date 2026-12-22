@@ -857,7 +857,7 @@ static void usage(void)
 {
     fprintf(stderr, "usage: rhost --exe RETAIL --game DIR --run DIR [--frames N] [--seed S|--no-seed] [--trace F|--masks F]\n"
                     "  [--flatten F] [--record F] [--realtime] [--dump-at F[,F|end]] [--hash-every N] [--fb-hash] [--audible] [--log-every N]\n"
-                    "  [--hook SPEC [--hook-after F]] [--coverage F] [--standalone | --standalone-survey --funcs F [--survey-cap N]] [--d3d-proxy DLL --cap FROM:COUNT] [--stall-ms N] [--tail N]\n"
+                    "  [--hook SPEC [--hook-after F]] [--coverage F] [--standalone | --standalone-lib | --standalone-survey --funcs F [--survey-cap N]] [--d3d-proxy DLL --cap FROM:COUNT] [--stall-ms N] [--tail N]\n"
                     "  [--no-vtime] [--no-defer] [--no-arena] [--no-overlay] [--log-anchors] [--log-files] [--log-heap]\n"
                     "  [--watch-write VA[,VA..] --watch-exec VA[,VA..] (<= 4 in all) [--ww-frames FROM:TO]]\n"
                     "  [--cut] [--preamble CODE[:BANK[:TOGGLE]]] [--turbo] [--tick-hash VA:LEN[,..]] [--tick-hash-vas VA[,..]]\n");
@@ -933,6 +933,7 @@ static void parse(int argc, char **argv)
         else if (!strcmp(a, "--hook")) O.hooks = ARG();
         else if (!strcmp(a, "--coverage")) O.coverage = ARG();
         else if (!strcmp(a, "--standalone")) O.standalone = 1;
+        else if (!strcmp(a, "--standalone-lib")) O.standalone = O.sa_lib = 1;
         else if (!strcmp(a, "--standalone-survey")) O.survey = 1;
         else if (!strcmp(a, "--funcs")) O.funcs = ARG();
         else if (!strcmp(a, "--probe")) O.probe = ARG();
@@ -1031,6 +1032,7 @@ int main(int argc, char **argv)
     retail_image_t img;
     if (O.standalone && O.survey) rh_fatal("--standalone and --standalone-survey exclude each other");
     if (retail_map(exe_abs, &img, 1, O.standalone)) rh_fatal("map %s failed", exe_abs);
+    if (O.sa_lib) rh_sa_lib(exe_abs);
     rh_log("rhost: mapped %s (imports %d resolved, %d stubbed) entry=%08x\n", exe_abs, img.n_imports_resolved, img.n_imports_stubbed, img.entry);
     iat_override("GetModuleHandleA", my_GetModuleHandleA);
     iat_override("EnumWindows", my_EnumWindows);

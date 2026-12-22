@@ -17,6 +17,7 @@
 /* retail image layout (chantelise.unpacked.exe, ImageBase 0x400000, no relocs; docs/reference/vendor-exe.md) */
 #define RT_TEXT_LO 0x401000u
 #define RT_TEXT_SZ 0xcfbb7u
+#define RT_LIB_LO 0x47f000u   /* the CRT, D3DX8, libpng, zlib; the game's last function ends at 0x47e120 */
 #define RT_DATA_LO 0x4de000u                 /* .data (+bss) .. .data1 end */
 #define RT_DATA_HI (0x9ea2000u + 0x8e0u)
 #define RT_IMG_LO  0x400000u
@@ -79,6 +80,7 @@ typedef struct {
     int d3d_probe;              /* log the real Direct3D 8's adapter answers (rh_d3dprobe.c → rh_dev_ref.h) */
     int headless;               /* fake D3D8 / DirectMusic / DirectShow / DirectInput (rh_dev.c): no GPU, no desktop */
     int standalone;             /* --standalone: data sections only, .text INT3 + the replace hooks' entry thunks (rh_sa.c) */
+    int sa_lib;                 /* --standalone-lib: … but the static libraries (RT_LIB_LO ..) still retail's: the game's own code proven while they are being ported */
     int survey;                 /* --standalone-survey: every unhooked --funcs entry traps, counted (rh_sa.c) */
     const char *funcs;          /* --funcs FILE: IDA's entries ("va size" lines) */
     const char *probe;          /* --probe FILE: functions called by hand on a live state, retail against port (rh_hooks.c) */
@@ -235,6 +237,7 @@ uint64_t rh_dev_stream_hash(void);                  /* --headless: every state a
 void rh_hooks_report(void);
 
 /* rh_sa.c — the standalone + its survey */
+void rh_sa_lib(const char *exe_abs);              /* --standalone-lib: the libraries' code, right after the map */
 extern int rh_sa_counting;
 void rh_sa_gate(uint32_t fn);                               /* a retail call gate is about to call fn */
 void rh_sa_thunk(uint32_t va, void *to, const char *name);  /* jmp rel32 at a replace hook's entry */
