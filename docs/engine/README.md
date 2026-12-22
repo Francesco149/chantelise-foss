@@ -469,6 +469,7 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `d3dx_mesh.c` | D3DX8's mesh object: its buffers, locks, drawing a subset, copies in another vertex format |
 | `d3dx_vcache.c` | D3DX8's reordering of a mesh's faces for the graphics card's vertex cache |
 | `d3dx_blt.c` | D3DX8's copying of one picture into another: plain copy, format change, nearest pixel, halving (with its MMX filter), and the choice between these and the scalings |
+| `d3dx_optimize.c` | D3DX8's mesh optimisation: unused faces out, faces grouped by material with their table, shared vertices split, vertices renumbered, into a new mesh or in place |
 | `d3dx_codec.c` | D3DX8's pixel formats: a row of pixels to floats and back, the transparent colour, dithering |
 | `d3dx_filter.c` | D3DX8's scaling of pictures: box with depth, linear, triangle (the one that makes the smaller copies of the game's textures) |
 | `d3dx_image.c` | D3DX8's picture file readers (BMP, TGA, PPM, DDS, DIB, the start of PNG) and the loader that tries them in turn |
