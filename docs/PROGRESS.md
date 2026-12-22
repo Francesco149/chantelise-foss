@@ -798,3 +798,14 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
 2. Survey after 105 (`$CHF_EPHE/standalone/worklist.tsv`, kept as `worklist-batch105.tsv`): **299 retail functions reached (83,115 bytes), game code 0**, 38 on the frontier.
    Gate callees no scenario reaches: `0x4303e0` `0x4661a0` and the CRT's `__amsg_exit`, `__sptype`, `tolower`, `wctomb`, `mbtowc`, `_chsize`, `__mbsnbicoll`, `__wtomb_environ`, `0x4c6f85`.
 3. D3DX: textures first (read, convert, filter, mips), then png / zlib, fonts, the X file reader, meshes and skins (~84 KB).
+
+## 2026-12-22 — tools for the library stage, the last game function
+- `tools/port/pb` (2026-12-22): one tool for a port module (check, probe, gate, land), modules in a registry (`tools/rhost/ports/`), batch 105's `crt_init` the first: `rhost.exe` byte-identical before and
+  after the move. Again with it: 1,343 probes, 0 divergences, 64 of 64 planted bugs, replaced 34/34, 4646 drawing samples equal. Batch 105's "64 caught" was added up over two runs with other probe lists; its
+  final list, run whole, caught 63 (the sample of 110 left out the one probe on `crt_cvtdate`'s midnight): samples are 300 now.
+- `0x478c50` (41 bytes, `depth_in_view`): the last game function, taken for library code until `--standalone-lib` (the game's range all INT3) stopped at it. The libraries begin at `0x47f000`.
+- `tools/port/mutate.py`, since today the bug step of `pb probe`: every small change of a module must be noticed by its probes. On batch 105: 125 of 1,699 were not.
+  A probe written for one of them found the first difference in the CRT since it was ported: `_isctype`'s answer overwrites its own mask with a two-byte character (`6fc7020`).
+- `corpus --heads`: 20 of the 34 scenarios are the beginning of a longer one and are checked inside it: 14 runs, 620,000 frames instead of 2.66 million.
+- Gate rows and redirects by hash instead of a search through 5,423 rows: that search was half the time of a replaced run.
+- `--verify`: 10 functions reached only through a pointer left out of `VERIFY_HOOKS` (no shadow can enter them; the run stopped at its start).

@@ -35,7 +35,7 @@ class Fn:
         self.entry, self.steal = d.get("entry", False), d.get("steal", 0)
         self.jsite = num(d["jsite"]) if "jsite" in d else 0
         self.replace_only = d.get("replace_only", "")   # why it has no shadow (files, devices)
-        self.stride = 0 if self.replace_only else d.get("stride", 1)   # every Nth call compared; 0: not in VERIFY_HOOKS
+        self.stride = 0 if self.replace_only or (d.get("entry") and not d.get("steal")) else d.get("stride", 1)   # every Nth call compared; 0: not in VERIFY_HOOKS (no shadow can enter a function reached through a pointer only)
         self.hybrid = d.get("hybrid", True)
         self.buf = num(d["buf"]) if "buf" in d else 0          # g_gate.buf: the frame depth of its lowest local the port uses
         self.aligned = d.get("aligned", False)                 # push ebp; mov ebp, esp; and esp, -8: offsets count from the aligned base

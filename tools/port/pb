@@ -2,8 +2,8 @@
 """pb — port a module: check it, probe it, gate it, land it. Usage and file formats: tools/port/README.md.
 
   tools/port/pb rows M              write M's gate rows (tools/rhost/ports/M.json) from the disassembly
-  tools/port/pb check M..           static checks, gate rows, build, host tests, check_gates, check_eax            (~45 s)
-  tools/port/pb probe M             probes, planted bugs, a short replaced run, side by side                       (~3 min)
+  tools/port/pb check M..           static checks, gate rows, build, host tests, check_gates, check_eax            (~1.5 min)
+  tools/port/pb probe M             probes, planted bugs, a short replaced run, side by side                       (4 .. 10 min: how busy the machine is)
   tools/port/pb shadow M --only RE  what scenarios reach, compared call by call (functions without probes)
   tools/port/pb pure                the pure retail run the drawing is compared with (once per rhost core, shared)  (~20 min)
   tools/port/pb gate                the whole corpus replaced (6.6 GB, ~1 h)
