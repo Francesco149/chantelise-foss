@@ -13,3 +13,6 @@ Found while documenting. To be renamed in one go, when no port module is in work
 | `scene.h` "hit stop" | the game stops at a hit | read by drawing code only: an after-image |
 | `effecttick.c` records at `0x9ce2808` | stones | `hertick.c` uses them as fish: which is it, or both? |
 | `audio.c` | 64 map records | 50 fit before the next block |
+| `tables.c` comment on the fish lists | chosen by the rod | chosen by the fish map's colour |
+| `eventdraw.c` comment on grey / yellow text | a thought | the message log being browsed |
+| `fieldsys.c` comment on item kind 1 | a stone | it heals |

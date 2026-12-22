@@ -28,7 +28,7 @@ Text lines; each makes 0..5 table entries. The port: `src/event.c` (`evt_parse_4
 | `bgset:NAME` | `0x45c190`: background picture = the nth `bgset`, scroll 0 |
 | `polybg:NAME` | a name only: its entry is overwritten by the next line's |
 | `bgscroll:F` | `0x45c160`: scroll speed F · 1000 |
-| `rmb:A,B` | `0x45c1b0`: two countdowns, A + 1 and B + 1 ticks (lead: controller rumble) |
+| `rmb:A,B` | `0x45c1b0`: two countdowns, A + 1 and B + 1 ticks: a screen shake (`../formats/event-scripts.md`) |
 | `windowset:` / `windowpos:Y` | `0x45c170` (no scenario has it) / `0x45c180`: the message window's y |
 | `fadein:N:r,g,b,a` / `fadeout:N:r,g,b,a` | `0x45c610` / `0x45c640`: screen fade in N ticks, colour a r g b |
 | `lighton:A:B` / `lightoff:` | `0x45c680` / `0x45c6b0`: A, B · 0.001 (the chapter card's sine pulse, `screen-text.md`) |
