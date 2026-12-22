@@ -1,0 +1,46 @@
+{
+ "title": "the linked D3DX 8.1's shader assembler, the writing half: the grammar's action, register names, masks, swizzles, debug tokens, its stacks",
+ "sources": ["src/d3dx_asmout.c", "src/d3dx_asmout.h"],
+ "headers": ["d3dx_asmout.h"],
+ "functions": [
+  {"name": "dx_write_mask", "va": "0x4976de", "pops": 4, "call": "dx_write_mask((dx_assembler *)(uintptr_t)f->ecx, (const char *)(uintptr_t)a[0])", "stride": 0},
+  {"name": "dx_swizzle", "va": "0x497787", "pops": 4, "call": "dx_swizzle((dx_assembler *)(uintptr_t)f->ecx, (const char *)(uintptr_t)a[0])", "stride": 0},
+  {"name": "dx_register", "va": "0x497828", "pops": 12, "call": "dx_register((dx_assembler *)(uintptr_t)f->ecx, (char *)(uintptr_t)a[0], a[1], a[2])", "stride": 0},
+  {"name": "dx_debug_source", "va": "0x497c72", "ret": "void", "call": "dx_debug_source((dx_assembler *)(uintptr_t)f->ecx)", "stride": 0},
+  {"name": "dx_debug_line", "va": "0x497d48", "ret": "void", "call": "dx_debug_line((dx_assembler *)(uintptr_t)f->ecx)", "stride": 0},
+  {"name": "dx_asm_rule", "va": "0x4983d7", "pops": 4, "ret": "void", "call": "dx_asm_rule((dx_assembler *)(uintptr_t)f->ecx, a[0])", "stride": 0},
+  {"name": "dx_stack_ctor", "va": "0x4a5143", "call": "(uint32_t)(uintptr_t)dx_stack_ctor((dx_stack *)(uintptr_t)f->ecx)", "stride": 0},
+  {"name": "dx_stack_dtor", "va": "0x4a5153", "ret": "void", "call": "dx_stack_dtor((dx_stack *)(uintptr_t)f->ecx)", "stride": 29},
+  {"name": "dx_stack_push", "va": "0x4a5161", "pops": 4, "call": "dx_stack_push((dx_stack *)(uintptr_t)f->ecx, a[0])", "stride": 0},
+  {"name": "dx_stack_pop", "va": "0x4a51cf", "pops": 4, "call": "dx_stack_pop((dx_stack *)(uintptr_t)f->ecx, (uint32_t *)(uintptr_t)a[0])", "stride": 0},
+  {"name": "dx_stack_take_error", "va": "0x4a5203", "call": "dx_stack_take_error((dx_stack *)(uintptr_t)f->ecx)", "stride": 0},
+  {"name": "dx_strings_ctor", "va": "0x4a520b", "call": "(uint32_t)(uintptr_t)dx_strings_ctor((dx_strings *)(uintptr_t)f->ecx)", "stride": 0},
+  {"name": "dx_strings_dtor", "va": "0x4a521e", "ret": "void", "call": "dx_strings_dtor((dx_strings *)(uintptr_t)f->ecx)", "stride": 3},
+  {"name": "dx_strings_push", "va": "0x4a524f", "pops": 4, "call": "dx_strings_push((dx_strings *)(uintptr_t)f->ecx, (const char *)(uintptr_t)a[0])", "stride": 0}
+ ],
+ "gates": [
+  ["0x497766", "0x4976de", "0xc"], ["0x4977e9", "0x497787", "0x14"], ["0x49783f", "0x497828", "0x28"], ["0x49785d", "0x497828", "0x28"],
+  ["0x49794a", "0x497828", "0x28"], ["0x497b78", "0x497828", "0x28"], ["0x497bab", "0x497828", "0x28"], ["0x497cb8", "0x497c72", "0x18"],
+  ["0x497cc5", "0x497c72", "0x18"], ["0x497ce3", "0x497c72", "0x18"], ["0x497d1e", "0x497c72", "0x18"], ["0x497d39", "0x497c72", "0x10"],
+  ["0x497de5", "0x497d48", "0x18"], ["0x497df1", "0x497d48", "0x18"], ["0x497e11", "0x497d48", "0x18"], ["0x497e4d", "0x497d48", "0x18"],
+  ["0x497e89", "0x497d48", "0x18"], ["0x497e95", "0x497d48", "0x18"], ["0x497ea2", "0x497d48", "0x18"], ["0x49842e", "0x4983d7", "0x40"],
+  ["0x4984df", "0x4983d7", "0x40"], ["0x498508", "0x4983d7", "0x40"], ["0x498546", "0x4983d7", "0x40"], ["0x498554", "0x4983d7", "0x40"],
+  ["0x49859f", "0x4983d7", "0x40"], ["0x4985ad", "0x4983d7", "0x40"], ["0x4985b7", "0x4983d7", "0x40"], ["0x498638", "0x4983d7", "0x40"],
+  ["0x498646", "0x4983d7", "0x40"], ["0x498650", "0x4983d7", "0x40"], ["0x49865a", "0x4983d7", "0x40"], ["0x4986bb", "0x4983d7", "0x40"],
+  ["0x4986c9", "0x4983d7", "0x40"], ["0x4986d3", "0x4983d7", "0x40"], ["0x4986dd", "0x4983d7", "0x40"], ["0x4986e7", "0x4983d7", "0x40"],
+  ["0x498749", "0x4983d7", "0x40"], ["0x49875f", "0x4983d7", "0x40"], ["0x498767", "0x4983d7", "0x40"], ["0x49878c", "0x4983d7", "0x40"],
+  ["0x4987f9", "0x4983d7", "0x40"], ["0x4988d2", "0x4983d7", "0x40"], ["0x498943", "0x4983d7", "0x40"], ["0x498985", "0x4983d7", "0x40"],
+  ["0x498993", "0x4983d7", "0x40"], ["0x49899b", "0x4983d7", "0x40"], ["0x4989e6", "0x4983d7", "0x40"], ["0x498a22", "0x4983d7", "0x40"],
+  ["0x498a50", "0x4983d7", "0x40"], ["0x498aab", "0x4983d7", "0x40"], ["0x498aee", "0x4983d7", "0x40"], ["0x498b16", "0x4983d7", "0x40"],
+  ["0x498b23", "0x4983d7", "0x40"], ["0x498b2a", "0x4983d7", "0x40"], ["0x498b43", "0x4983d7", "0x40"], ["0x498bbc", "0x4983d7", "0x40"],
+  ["0x498bd3", "0x4983d7", "0x40"], ["0x498bef", "0x4983d7", "0x40"], ["0x498bfd", "0x4983d7", "0x40"], ["0x498c55", "0x4983d7", "0x3c"],
+  ["0x4a515a", "0x4a5153", "0x0"], ["0x4a5175", "0x4a5161", "0x8"], ["0x4a51ab", "0x4a5161", "0x10"], ["0x4a5238", "0x4a521e", "0x8"],
+  ["0x4a5246", "0x4a521e", "0x8"], ["0x4a5265", "0x4a524f", "0x10"], ["0x4a528f", "0x4a524f", "0x10"], ["0x4a52b6", "0x4a524f", "0x10"]
+ ],
+ "static": {
+  "args": {"0x4c2132": 1, "0x4c20ec": 1, "0x497bc9": 2, "0x496e91": 2, "0x4c28eb": 1, "0x4c2975": 3, "0x4c407f": 1, "0x4c40ad": 1, "0x4a5161": 1, "0x4a524f": 1, "0x497d48": 0, "0x4976de": 1, "0x497787": 1, "0x497828": 3},
+  "site_args": {"0x497766": 3, "0x4977e9": 3, "0x497b78": 3, "0x497bab": 4, "0x498c55": 3},
+  "only_retail": [4294967296.0],
+  "own": ["0x4a51cf", "0x4a5203"]
+ }
+}

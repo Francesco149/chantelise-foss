@@ -82,6 +82,8 @@ position-independent instructions (>= 5): they run from a copy, the entry become
 lines say which rows of the name a run reached. `--hook shadow:NAME[@N]` (every Nth call compared) / `replace:NAME`; `rhost.py` `VERIFY_HOOKS` / `HYBRID_HOOKS`
 feed `corpus --verify` / `--hybrid`.
 
+- **`^VA` in a probe line** (`Probes.through`): in the port's half only, retail's VA jumps to that row's port. With a probed VA that has no row, both halves
+  run retail's function: unported retail code (a parser, a driver) around ported callees.
 - **`--probe FILE`** calls functions by hand on a live state, retail against port; **`--mutants LIST`** runs those probes against every planted change of a port file (`tools/port/MUTATE.md`).
   **A half may end in an exit:** `ExitProcess(code)` (the import, or a stand-in's jump to the address a line writes with `VA=exit`: stdcall, one argument) leaves that half back to the loop;
   x87 stack, SEH list, hook stacks, gate contexts put back. How a half ended (returned / exited with which code) is compared always, `.noeax` rows too, and the state as after a return; no EAX / st0

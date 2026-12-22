@@ -354,12 +354,15 @@ typedef struct dx_strings {                          /* 0x4a520b, 0x4a524f */
     uint32_t characters;                             /* in all, without their ends */
 } dx_strings;
 DX_SIZE(dx_strings, 0x14); DX_AT(dx_strings, characters, 0x10);
+/* dx_assembler.stacks: the line of each name in `names`; numbers read; floats of a `def`; parameter tokens; opcodes and their modifiers (two
+ * an instruction); the tokens of the `def`s; the tokens of everything else */
+enum { DX_ASM_LINES, DX_ASM_INTS, DX_ASM_FLOATS, DX_ASM_PARAMS, DX_ASM_OPCODES, DX_ASM_CONSTANTS, DX_ASM_CODE };
 typedef struct dx_assembler {                        /* 0x496d59, 0x4991c7, 0x497ebf, 0x4983d7, 0x497d48, 0x496e91 */
-    dx_strings unknown_00;                           /* only made and freed */
-    dx_stack stacks[7];
+    dx_strings names;                                /* identifiers the grammar has not used yet: register names, masks, swizzles */
+    dx_stack stacks[7];                              /* DX_ASM_*: what the grammar's rules hand on */
     dx_strings errors;
     uint32_t failed;
-    uint32_t code_bytes, debug_bytes;
+    uint32_t constant_bytes, code_bytes;             /* what stacks[DX_ASM_CONSTANTS] and [DX_ASM_CODE] hold: 4 bytes a token */
     uint32_t n_errors;
     uint32_t unknown_a8;
     uint32_t pixel_shader, debug;                    /* debug: file and line tokens too */
@@ -375,7 +378,7 @@ typedef struct dx_assembler {                        /* 0x496d59, 0x4991c7, 0x49
     uint32_t use_error_line, error_line;             /* errors name this line instead */
 } dx_assembler;
 DX_SIZE(dx_assembler, 0x3e8); DX_AT(dx_assembler, stacks, 0x14); DX_AT(dx_assembler, errors, 0x84); DX_AT(dx_assembler, failed, 0x98);
-DX_AT(dx_assembler, code_bytes, 0x9c); DX_AT(dx_assembler, debug_bytes, 0xa0); DX_AT(dx_assembler, n_errors, 0xa4); DX_AT(dx_assembler, pixel_shader, 0xac);
+DX_AT(dx_assembler, constant_bytes, 0x9c); DX_AT(dx_assembler, code_bytes, 0xa0); DX_AT(dx_assembler, n_errors, 0xa4); DX_AT(dx_assembler, pixel_shader, 0xac);
 DX_AT(dx_assembler, debug, 0xb0); DX_AT(dx_assembler, version, 0xb4); DX_AT(dx_assembler, source, 0xb8); DX_AT(dx_assembler, at, 0xc0); DX_AT(dx_assembler, end, 0xc4);
 DX_AT(dx_assembler, token, 0xc8); DX_AT(dx_assembler, opcode, 0x1c8); DX_AT(dx_assembler, line, 0x1d0); DX_AT(dx_assembler, file, 0x1d4);
 DX_AT(dx_assembler, debug_line, 0x2d4); DX_AT(dx_assembler, debug_file, 0x2d8); DX_AT(dx_assembler, in_statement, 0x3d8); DX_AT(dx_assembler, error_line, 0x3e4);

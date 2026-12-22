@@ -1,0 +1,25 @@
+"""the changes of src/d3dx_asmout.c no probe can notice"""
+_DEPTH = "retail's calls here are at one depth of its frame: which site's number a call goes under makes no difference to what it does"
+NO_EFFECT = [
+    ("dx_write_mask", "int last = -1;", "1", "2", "the components are 0 .. 3: above -2 as above -1"),
+    ("dx_swizzle", "uint32_t swizzle = 0, component = 0;", "0", "1", "an empty text has returned before: the first round reads a letter, which sets it"),
+    ("dx_register", "while (*digits && ISALPHA(*digits)) digits++;", "*digits && ISALPHA(*digits)", "!!(ISALPHA(*digits))", "the text's end is no letter"),
+    ("dx_register", "while (*rest && ISDIGIT(*rest)) rest++;", "*rest && ISDIGIT(*rest)", "!!(ISDIGIT(*rest))", "the text's end is no digit"),
+    ("dx_register", "if (self->pixel_shader && *rest == '_') {", "self->pixel_shader && *rest == '_'", "!!(self->pixel_shader)",
+     "every text compared begins with `_`: without it none of them matches"),
+    ("dx_register", '} else if (!strcmp(name, "c") && !has_number) {', '!strcmp(name, "c") && !has_number', '!!(!strcmp(name, "c"))',
+     "a name that is just c has nothing behind its letters, so no number"),
+    ("emit_comment", "emit(site[0], self, ((((n + 3) >> 2) + 1) << 16 & 0x7fff0000u) | 0xfffeu);", "0", "1", _DEPTH),
+    ("emit_comment", "emit(site[1], self, tag);", "1", "2", _DEPTH),
+    ("emit_comment", "emit(site[1], self, tag);", "1", "0", _DEPTH),
+    ("emit_comment", "emit(site[2], self, four);", "2", "3", _DEPTH),
+    ("emit_comment", "emit(site[2], self, four);", "2", "1", _DEPTH),
+    ("emit_comment", "emit(site[3], self, last);", "3", "2", _DEPTH),
+    ("emit_comment", "uint32_t last = 0;", "0", "1", "1 sets the low byte only, which the copy of 1 .. 3 bytes writes over"),
+    ("rule_instruction", "for (int i = 0; i < parameters; i++) push_at(site[parameters][i + 1], self, DX_ASM_CODE, parameter[i]);", "1", "0", _DEPTH),
+    ("dx_asm_rule", "uint32_t token = gct3(0x498985, 0x497828u, P(self), P(name), 0, 0);", "0", "1", "without brackets the index is not read"),
+    ("dx_asm_rule", "uint32_t token = gct3(0x4989e6, 0x497828u, P(self), P(name), index, 1);", "1", "2", "`relative` is only tested against 0"),
+    ("dx_asm_rule", "uint32_t value = 0;                      /* retail: unwritten, and pushed so if the text is no number; the lexer's always starts with a digit */",
+     "0", "1", "read only when sscanf assigns nothing: retail then pushes its own unwritten local, which no probe can hold, so no probe gives such a text"),
+    ("dx_asm_rule", "break;", "break;", "", "the break of rule 50, the last one named: the default does nothing for a rule that is no opcode's"),
+]
