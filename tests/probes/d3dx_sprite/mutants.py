@@ -12,7 +12,9 @@ NO_EFFECT = [
     ('has_alpha', 'return 1;', '1', '2', "the value is only tested against 0"),
     ('dx_sprite_draw_transform', 'if (!blend && has_alpha((int32_t)desc[0])) blend = 1;', '!blend && has_alpha((int32_t)desc[0])', '!!(has_alpha((int32_t)desc[0]))',
      "where blend is set already, setting it to 1 again changes nothing"),
+    ('dx_sprite_draw_transform', RHW, '1.0f', '1.001f', TWICE),      # two of the line's four vertices
     ('dx_sprite_draw_transform', RHW, '1.0f', '1.001f', TWICE),
+    ('dx_sprite_draw_transform', RHW2, '1.0f', '1.001f', TWICE),
     ('dx_sprite_draw_transform', RHW2, '1.0f', '1.001f', TWICE),
     ('dx_sprite_draw_transform', 'q[i].rhw = 1.0f;', 'q[i].rhw = 1.0f;', '', "the vertex's rhw is 1 from its initialiser, and D3DXVec3TransformCoord writes three floats"),
 ]
