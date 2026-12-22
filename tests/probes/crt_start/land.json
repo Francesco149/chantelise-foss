@@ -1,0 +1,5 @@
+{
+ "body": "start with its __try (a frame on fs:0 at retail's place), exit / _exit / doexit, the runtime's own error messages, exceptions as signals, the Pentium test. A third of the probes end in ExitProcess or in an exception nobody takes; how a half ended is compared.",
+ "note": "`--probe`: made-up exit lists and tables (an exit inside an exit too), exceptions raised in the set-up, in WinMain and in the handler itself; `crt_start` is `.entry` and takes retail's place from the first instruction of a replaced run",
+ "progress": "the C runtime around `WinMain` (`start` with its `__try`, exit lists, error messages, exception filter), 19 fns: {probes} probes over a made-up system, 0 divergences; {bugs}. The port's `start` runs from the first instruction. Replaced {gate} PASS, drawing streams equal ({streams})."
+}
