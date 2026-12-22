@@ -37,7 +37,7 @@
  [
   "C runtime in C",
   "mostly",
-  "Memory, strings, numbers, formatted text, files and start-up done; the rest in work."
+  "Start-up, exit, memory, strings, numbers, formatted text, files and locale names done; the locale's set-up, some mathematics and error exits left."
  ],
  [
   "D3DX8, libpng, zlib in C",

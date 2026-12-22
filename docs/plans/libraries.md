@@ -13,9 +13,9 @@ Order: each step leaves fewer gates from `src/` into the libraries.
 1. (batches 101, 102) CRT, pure: strings, numbers in and out, memory, time arithmetic. No system call: `--probe` with made-up arguments, exhaustively where the domain allows.
 2. (batch 100) CRT, heap: malloc / free / new / delete over the small-block heap. rhost fixes the heap's place, not its policy: the port must hand out the same addresses.
 3. (batches 103, 104) CRT, stdio: fopen .. fclose, fread, fseek, fgets, sprintf / sscanf over it.
-4. CRT, start: what is set up before `WinMain` (batch 105). Left: `start` `0x4c2ec9`, `_cinit`, `_doexit` / `__amsg_exit`, `setlocale`, `__crtGetStringTypeA` `0x4ce08d`,
-   `__crtLCMapStringA` `0x4ce32d`, `tolower`, `_chsize`, `wctomb` / `mbtowc`; and what is no C function: `_ftol`, `_alloca_probe`, `_setjmp3` / `longjmp`, `__EH_prolog`,
-   `__NLG_Notify`, the vector constructor iterators (their callers are C: the port needs them only where retail code still calls them).
+4. CRT, start: what is set up before `WinMain` (batch 105); `start`, `exit`, `setlocale`, string types, case, wide characters (batch 106). Left: `docs/FRONT.md` "The C runtime"; and what is no
+   C function: `_ftol`, `_alloca_probe`, `_setjmp3` / `longjmp`, `__EH_prolog`, `__NLG_Notify`, the vector constructor iterators (their callers are C: the port needs them only where retail
+   code still calls them).
 5. D3DX by the modules of `docs/findings/d3dx-map.md` section 6 (M1 .. M19, 80,605 bytes reached): M1 + the shared struct header alone; then M2 M5 M10 M11 M13 M14 M15 M17 M19 side by
    side, M3 M4 M8 M12 M16, M6 M7 M9 M18. One agent, one worktree, one module; registry rows and probes as files of their own (`tools/port/`).
    Decided 2026-12-22: the game's images are BMP and TGA only, so inflate, the PNG and the JPEG decoder never run. What does run (libjpeg's reject path, `png_sig_cmp`) is ported in

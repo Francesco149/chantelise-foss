@@ -816,3 +816,6 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
 - `rooms` (`src/rooms.c`): the 14 map tick scripts IDA had no function of, 7,248 bytes: 7,789 probes, 0 divergences; 914 of 917 changes caught, 3 without effect; shadow on leg-08b-jelly and
   leg-14-wyvern: 3,363 of 129,225 calls compared, 0 divergences; both legs with the game's code blanked: PASS to their last frame. Six of the maps are reached by no run.
 - `d3dx_core` (M1 of `findings/d3dx-map.md`): 34 fns, 4,010 bytes, 7,435 probes, 0 divergences; 996 of 1,008 changes caught, 12 without effect; `src/d3dx.h`.
+- Batch 106: `crt_text` (with `crt_locale.c`: setlocale and the locale names, string types, case, wide characters; 47 fns, 8,310 bytes, 11,151 probes, 2,346 of 2,374 changes caught, 28 without
+  effect) and `crt_start` (`start`, `exit`, the exit lists, message box, exception filter; 19 fns, 1,777 bytes, 938 probes, 555 of 565, 10 without effect), 0 divergences. A probe may now end in
+  `ExitProcess`: how it ended is compared like the rest. rhost calls the exe's entry, where the hook stands: the port's `start` runs the whole program in a replaced run.

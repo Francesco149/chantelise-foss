@@ -341,6 +341,8 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `dbgdraw.c` | the debug text overlay |
 | `crt.c` | `rand()` |
 | `crt_init.c` | C runtime start-up |
+| `crt_start.c` | the exe's entry, `exit` and what runs at it, the runtime's error box, the exception filter |
+| `crt_text.c`, `crt_locale.c` | character types, case and wide characters through Windows; `setlocale` and the names of locales |
 | `crt_heap.c` | MSVC 6's small-block heap |
 | `crt_stdio.c` | C files |
 | `crt_fmt.c` | printf and scanf |
