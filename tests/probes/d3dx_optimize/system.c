@@ -19,7 +19,8 @@ static __attribute__((noinline)) u taken(u which, u n, b with)
 {
     u at = F(which), m = n > 0x1800 ? 0x1800 : n;            /* none of a probe's is larger */
     F(which) = at + ((m + 31) & ~15u);
-    for (u i = 0; i < m; i++) ((volatile b *)at)[i] = with + i;
+    /* a DWORD read before it is written is some 0x3b......: as an index it points at no memory, so that a planted change that uses one faults and writes nowhere */
+    for (u i = 0; i < m; i++) ((volatile b *)at)[i] = i % 4 == 3 ? 0x3b : with + i;
     return at;
 }
 /* any object */
