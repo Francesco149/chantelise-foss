@@ -63,7 +63,7 @@ Plus the import thunks `0x47fb60` `0x4c2090` `0x4c2096`.
 
 **M9 xtop** (6, 3759 B): 49125c 1344 concatenate two meshes; 4929b6 280 **D3DXLoadSkinMeshFromXof**; 492ace 970 walk frames, collect meshes; 492e98 704 **D3DXLoadMeshFromX**; 494e91 249 pack materials into one buffer; 494f8a 212 join two material buffers.
 
-**M10 asm front** (7, 5763 B): 493190 100 **D3DXAssembleShader**; 496d59 169 CAssembler ctor; 496e02 143 CAssembler dtor; 496fc7 1815 classify an opcode / register word; 497ebf 1304 lexer; 498d0e 1013 byacc parser; 4991c7 1219 Assemble.
+**M10 asm front** (7, 5763 B; **ported: `src/d3dx_asmin.c`**, with `def` `0x497bc9`, the error list `0x496e91` and its buffer `0x4a5302`, 711 B the game never reaches): 493190 100 **D3DXAssembleShader**; 496d59 169 CAssembler ctor; 496e02 143 CAssembler dtor; 496fc7 1815 classify an opcode / register word; 497ebf 1304 lexer; 498d0e 1013 byacc parser; 4991c7 1219 Assemble.
 
 **M11 asm emit** (14, 4483 B; **ported: `src/d3dx_asmout.c`**): 4976de 169 write mask; 497787 161 swizzle; 497828 929 register + modifiers; 497c72 214 debug token TEXT; 497d48 375 debug tokens FILE / LINE; 4983d7 2188 grammar action (by rule); 4a5143 16 stack ctor; 4a5153 14 stack dtor; 4a5161 110 stack push; 4a51cf 52 stack pop; 4a5203 8 stack: take the error; 4a520b 19 string list ctor; 4a521e 49 string list dtor; 4a524f 179 string list push.
 
@@ -90,7 +90,7 @@ Plus the import thunks `0x47fb60` `0x4c2090` `0x4c2096`.
 | math `0x47f000` .. `0x4833de` | 129 | 13,515 | `0x4800ed`, `0x4814c7` (first-call stubs); the rest is ported or unused |
 | mesh, skin, PMesh .. `0x490fff` | 112 | 35,515 | 32-bit meshes (option 1, or 65,535 points): ctor `0x489f26`, resize `0x486e9f`, clone `0x48ae44`, skin `0x486156` `0x489eb6`; strip order `0x48bffc`; grow WORDs / faces `0x4841b5` `0x484252`; Optimize: `0x4833df`, VB in place `0x4896db`, `0x484844`, `0x4848e2`; epsilon > 0 `0x48a770` |
 | X reader, API .. `0x495fff` | 8 | 1,148 | normals to make up `0x495667`, face colours `0x4953cc`, texcoord offset `0x48384d`; volumes `0x49358d` `0x493bbe` |
-| assembler .. `0x499689`, `0x4a5302` | 3 | 711 | errors `0x496e91`, their buffer `0x4a5302`, `def` `0x497bc9` |
+| assembler .. `0x499689`, `0x4a5302` | 3 | 711 | errors `0x496e91`, their buffer `0x4a5302`, `def` `0x497bc9` (ported with M10) |
 | font, sprite / image files / volume lock | 13 / 4 / 4 | 537 / 119 / 892 | COM slots; `0x4996fc`; volumes |
 | blt .. `0x49ec0d` | 16 | 5,170 | box filters of the other formats `0x49c03e` .. `0x49cb18`; DXT copy `0x49baf4`; linear weights `0x49db3b`; triangle 3D `0x49b680` |
 | codecs .. `0x4a475f`, DXT blocks `0x4aa1dd` .. `0x4abd9f` | 122 | 24,416 | 35 other formats' ctors out of `0x4a3fe8`; type conversion `0x49f421` |
