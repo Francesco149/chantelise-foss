@@ -27,7 +27,7 @@ NI int answer(void) { return ++F(COUNT) == F(FAIL) ? F(WITH) : 0; }
 NI int sanswer(void) { return ++F(SCOUNT) == F(SFAIL) ? F(SWITH) : 0; }
 
 /* ---- objects: +0 vtable, +4 references ----
- * a surface: 2 in a swap chain (the object GetContainer gives), 3 its texture, 4 what retail reads at +0x10, 5 format, 6 type, 7 usage, 8 pool,
+ * a surface: 2 what GetContainer gives as IDirect3DBaseTexture8, 3 what it gives as IDirect3DTexture8, 4 what retail reads at +0x10, 5 format, 6 type, 7 usage, 8 pool,
  * 9 width, 10 height, 11 memory, 12 pitch, 13 its size. A texture: 2 type, 3 levels, 4 faces, then a surface for every face and level */
 NI u bpp(u f)
 {

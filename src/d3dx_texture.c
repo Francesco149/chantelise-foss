@@ -31,7 +31,7 @@ enum {                                                                         /
     TC_POW2 = 2, TC_SQUAREONLY = 0x20, TC_NONPOW2CONDITIONAL = 0x100, TC_MIPMAP = 0x4000, TC_MIPVOLUMEMAP = 0x8000, TC_MIPCUBEMAP = 0x10000,
     TC_CUBEMAP_POW2 = 0x20000, TC_VOLUMEMAP_POW2 = 0x40000
 };
-#define IID_CONTAINER_UNLOCKABLE 0x4d5db4u           /* a swap chain: a surface of one is filled through a surface of its own */
+#define IID_CONTAINER_UNLOCKABLE 0x4d5db4u           /* IDirect3DBaseTexture8: a level of a default-pool texture cannot be locked */
 #define IID_CONTAINER_TEXTURE 0x4d5da4u              /* IDirect3DTexture8 */
 #define SURFACE_USAGE_AT 0x10                        /* where retail looks inside a surface that has no such container */
 #define SURFACE_UNLOCKABLE_BIT 0x04000000u
@@ -139,8 +139,8 @@ uint32_t dx_lock_dtor(dx_lock *self)
 {
     return gct0(0x49ec93, 0x49ec0eu, P(self));
 }
-/* FUN_0049ec98: lets go of the last lock first. A surface of the default pool that is not dynamic may be impossible to lock: one in a swap chain
- * (asked as its container), else one whose own memory says so (retail reads the runtime's object). Then, or when the caller says so, a surface in
+/* FUN_0049ec98: lets go of the last lock first. A surface of the default pool that is not dynamic may be impossible to lock: a level of a texture
+ * (asked for as its container), else one whose own memory says so (retail reads the runtime's object). Then, or when the caller says so, a surface in
  * system memory is made, filled from the real one unless all of it is to be written over. A dynamic surface written over whole, alone in its
  * texture or when the caller says the content may go, is locked with DISCARD. A part of a compressed or a packed YUV surface is locked on
  * its blocks' borders and `side` says where the part lies inside what was locked.
