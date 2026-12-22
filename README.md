@@ -11,30 +11,22 @@ licensed (our code only; no rights to the original game are granted).
 
 **Showcase:** <https://francesco149.github.io/chantelise-foss/> (built from `site/` by `tools/showcase/build.py`).
 
-## Status (2026-12-06): Phase 0, the foundation — nothing playable yet
+## Status (2026-12-22): the game's own code is ported, the libraries inside it are not — nothing to play yet
 
-**No part of the game is reimplemented yet.** What exists is the verification foundation: the original exe running
-deterministically inside our process (rhost), an agent driver on top of it (`rd`), a corpus gate, and agent
-playthroughs of Chapter 1 (4 legs, 75,104 frames: tutorial → town → Terran Ruins → Terran Golem) filed as the
-regression scenarios the port will have to reproduce frame for frame.
+There is no download and no playable build. What the numbers below mean, with pictures: the showcase page.
 
-
-- The Steam exe is identified and unpacked (SteamStub 2.1; our `tools/setup/unsteamstub21.py`, since
-  Steamless crashes on it). The unpacked exe boots to the title with no Steam client.
-- Chantelise runs on the same EasyGameStation engine as **Recettear**, the subject of the sibling
-  project [openrecet](https://github.com/Francesco149/openrecet). Measured function by function:
-  1,332 Chantelise functions have a Recettear twin. The statically linked libraries (D3DX8, libpng,
-  zlib, MSVC6 CRT) match almost completely. The game code shares about a quarter of its bytes with
-  Recettear (window/boot, D3D8 render passes, X-file mesh and animation loading, fonts, fades, menus,
-  title, game over, ending). The archive format is identical. Details:
-  [docs/findings/engine-overlap.md](docs/findings/engine-overlap.md).
-- rhost: the original exe runs inside our process with a virtual clock, scripted input and pinned host
-  state. Same input ⇒ same state hash; Windows real devices, Windows headless and wine headless agree on
-  every scenario ([tools/rhost/README.md](tools/rhost/README.md)).
-- Agents play the game through `rd` ([tools/drive/DRIVER.md](tools/drive/DRIVER.md)), leg by leg; each
-  accepted leg is re-verified and becomes a scenario under `tests/scenarios/`.
-- Next: driver navigation on winding maps, leg 4 (Chapter 2), then the first ported function with
-  shadow / replace evidence (Phase 0.9). Open work: [docs/FRONT.md](docs/FRONT.md).
+- **The game's own code is written in C** (`src/`), all but the frame clock and compiler leftovers. It runs inside the test harness in place of the
+  original's.
+- **Not yet ported: most of the libraries linked into the exe.** Direct3D 8's helper library (textures, fonts, models, shaders), libpng and zlib are
+  still the original's code; the C runtime is mostly done. The map: [docs/findings/d3dx-map.md](docs/findings/d3dx-map.md).
+- **Verified over a whole playthrough:** 34 recorded scenarios, 24 of them one playthrough from the first scene to the credits (619,043 frames,
+  played by AI agents). With the port in place, the end state and every drawing call must equal the original's.
+- **Not verified:** what no recording reaches (some side content, a few menu rows and spells) is checked on made-up inputs only, or not yet at all.
+  The list is in [docs/FRONT.md](docs/FRONT.md).
+- **No run without any original code yet.** Runs with the game's own code blanked out and only the libraries left have begun.
+- Chantelise runs on the same EasyGameStation engine as **Recettear**, the subject of the sibling project
+  [openrecet](https://github.com/Francesco149/openrecet): 1,332 functions have a Recettear twin, the libraries match almost completely, the game code
+  shares about a quarter of its bytes ([docs/findings/engine-overlap.md](docs/findings/engine-overlap.md)).
 
 ## How it is verified
 
@@ -43,19 +35,19 @@ The method comes from the sibling projects (openrecet, [OpenSummoners](https://g
 
 - The user's original exe runs **inside our process**, deterministically: one virtual clock tick per
   frame, scripted input, fixed heap and handles. The same input always gives the same game state.
-- Each ported function is checked against the original on identical state. It runs both beside the
-  original (per call) and in place of it (the whole run must end in the same state, with the same
-  pixels on every frame).
-- The product is a **standalone** exe that executes none of the original's code. It uses only the data
-  sections of your own `chantelise.exe`, and it is verified against the original over every recorded
+- Each ported function is checked against the original on identical state: beside it (per call, or on made-up inputs) and in place of it (the whole
+  run must end in the same state, with the same drawing calls). Every small change planted in a newly ported file must be noticed by its tests.
+- The goal is a **standalone** exe that executes none of the original's code. It uses only the data
+  sections of your own `chantelise.exe`, and it will be verified against the original over every recorded
   playthrough.
 
 Plan: [docs/plans/phase0-foundation.md](docs/plans/phase0-foundation.md).
 
 ## Building
 
-Nothing to build yet beyond the tools. Dev shell: `nix develop`. The port will target i686 Windows
-(mingw), Direct3D 8.
+There is no game to build yet: the port is linked into the test harness. `nix develop` gives the tools (i686 mingw, wine); `tools/rhost/build.sh` builds the
+harness, `make -C tests/host run` runs the tests that need no game files. Everything else needs your own copy of the game
+([tools/rhost/README.md](tools/rhost/README.md)).
 
 ## Legal
 
