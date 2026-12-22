@@ -10,12 +10,12 @@
   {"name": "dx_debug_line", "va": "0x497d48", "ret": "void", "call": "dx_debug_line((dx_assembler *)(uintptr_t)f->ecx)", "stride": 0},
   {"name": "dx_asm_rule", "va": "0x4983d7", "pops": 4, "ret": "void", "call": "dx_asm_rule((dx_assembler *)(uintptr_t)f->ecx, a[0])", "stride": 0},
   {"name": "dx_stack_ctor", "va": "0x4a5143", "call": "(uint32_t)(uintptr_t)dx_stack_ctor((dx_stack *)(uintptr_t)f->ecx)", "stride": 0},
-  {"name": "dx_stack_dtor", "va": "0x4a5153", "ret": "void", "call": "dx_stack_dtor((dx_stack *)(uintptr_t)f->ecx)"},
+  {"name": "dx_stack_dtor", "va": "0x4a5153", "ret": "void", "call": "dx_stack_dtor((dx_stack *)(uintptr_t)f->ecx)", "stride": 29},
   {"name": "dx_stack_push", "va": "0x4a5161", "pops": 4, "call": "dx_stack_push((dx_stack *)(uintptr_t)f->ecx, a[0])", "stride": 0},
   {"name": "dx_stack_pop", "va": "0x4a51cf", "pops": 4, "call": "dx_stack_pop((dx_stack *)(uintptr_t)f->ecx, (uint32_t *)(uintptr_t)a[0])", "stride": 0},
   {"name": "dx_stack_take_error", "va": "0x4a5203", "call": "dx_stack_take_error((dx_stack *)(uintptr_t)f->ecx)", "stride": 0},
   {"name": "dx_strings_ctor", "va": "0x4a520b", "call": "(uint32_t)(uintptr_t)dx_strings_ctor((dx_strings *)(uintptr_t)f->ecx)", "stride": 0},
-  {"name": "dx_strings_dtor", "va": "0x4a521e", "ret": "void", "call": "dx_strings_dtor((dx_strings *)(uintptr_t)f->ecx)"},
+  {"name": "dx_strings_dtor", "va": "0x4a521e", "ret": "void", "call": "dx_strings_dtor((dx_strings *)(uintptr_t)f->ecx)", "stride": 3},
   {"name": "dx_strings_push", "va": "0x4a524f", "pops": 4, "call": "dx_strings_push((dx_strings *)(uintptr_t)f->ecx, (const char *)(uintptr_t)a[0])", "stride": 0}
  ],
  "gates": [
