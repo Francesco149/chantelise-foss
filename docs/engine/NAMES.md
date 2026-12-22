@@ -92,3 +92,12 @@ Found while documenting. To be renamed in one go, when no port module is in work
 | `actorrun.c` comment on `push()` | kinds 15 push each other | a kind 15 and any other actor |
 | `shottick.c` comment on shot 27 | on her, while she rolls | the float of her fishing line |
 | `smallbits.c` `worldmap_music()` (`0x477510`) | the world map's music | the map of the dungeon's next floor |
+| `JAPANESE` (`text.c`, `quads.c`, `titledraw.c`, `maplists.c`, `overlay.c`) | Japanese text | `fontmode2`: all text in a Windows font |
+| `smallbits.c` `banner_draw()` (`0x479a40`) | a banner | the yes / no box |
+| `smallbits.c` `speech_reset()` (`0x430df0`) | speech | sets up the priest's screen |
+| `scene.c` `s_maxhp_menu` (`0x9b27298`) | a grid to raise the maximum HP | the priest's screen over the field; it costs maximum HP |
+| `huddraw.c` `practice_round()` | a round of practice | the floor banner of the Survival Dungeon |
+| `screens.c` `menu_page_1()`, `menu_page_2()`, `menu_page_3()`; `chapter` in the second | numbers; the story's chapter | the pages items, spells, options; the stones she can load (`+0x26`) |
+| `menu.c`, `menu.h` "status page", "magic-item list"; `shoptick.c` "magic page" | status; magic | the equipment page and its list of what can be worn |
+| `menu.c` comment on `0x9e9e674` | weapon and item shop, else another | 1: the travelling merchant (no room, no voices) |
+| `shopdraw.c` comment in `price()` "she bought already" (tab 1) | bought | sold |
