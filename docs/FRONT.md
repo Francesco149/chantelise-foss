@@ -7,16 +7,16 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 - **The game's own code is ported** but for the clock `0x465f30` (rhost's) and compiler leftovers (`tools/port/no_row.tsv`: 52 halves of static destructors that only `exit()` runs, ..).
   `tools/port/check_all_ported.py` (in `pb check`) looks for code IDA made no function of (`tools/ida/missed.tsv`): that hid 14 map scripts until 2026-12-22 (now `src/rooms.c`).
 - **`--standalone-lib`**: the game's range all INT3, the libraries too but for `tools/rhost/still_retail.tsv` (`check_all_ported.py` counts what is left: 32 functions, 10,394 bytes: M7, M9 and the compiler's helpers): **34/34 as pure retail
-  on one tree** (`f020664`, 2026-12-22 21:53, 1,083 drawing samples equal).
+  on one tree** (`9243977`, 2026-12-23 00:04, 1,083 drawing samples equal).
 - **The C runtime: every C function that can run is ported** (batches 100 .. 107); the port's `start` takes retail's place in a replaced run. Not ported: what cannot run (`plans/libraries.md`
   "What of the C runtime cannot run") and the compiler's own helpers (747 bytes: `_ftol`, `_alloca_probe`, `_setjmp3`, ..), which go with their last D3DX caller.
 - D3DX8 (`findings/d3dx-map.md`): of 19 modules all but M7 and M9 are ported and probed; `src/d3dx.h` = every class and struct. In work: M9 `d3dx_xtop`, M7 `d3dx_xread`.
 - **Nothing of retail's is in our build**: `tools/standalone/prove_no_retail_code.py` PROVEN 5/5 (2026-12-22; `tools/standalone/README.md`). `corpus --check --standalone` waits for the last modules.
 - Documentation: `docs/engine/` (10 files) and `docs/formats/` (8), written from `src/` and checked; open: the renames of `engine/NAMES.md`.
-- `pb gate` = 14 runs, 18 .. 25 min, 6.6 GB (`--heads`); `pb pure` 11 .. 20 min. Last: 34/34 on `f020664`. `tools/port/gate.sh` does both and waits for a free machine; module agents are told to start no runs meanwhile.
+- `pb gate` = 14 runs, 18 .. 25 min, 6.6 GB (`--heads`); `pb pure` 11 .. 20 min. Last: 34/34 on `9243977`. `tools/port/gate.sh` does both and waits for a free machine; module agents are told to start no runs meanwhile.
 
 ## ★ Next
-1. **Gate** what is merged since `f020664`, ALONE, every two or three modules (`pb pure` first when rhost's core changed); then `master` is fast-forwarded to `blank`.
+1. **Gate** what is merged since `9243977`, ALONE, every two or three modules (`pb pure` first when rhost's core changed); then `master` is fast-forwarded to `blank`.
    After a change of how rhost probes: `tools/port/sweep.sh`.
    Memory: all runs and `pb` itself share `chf.slice` (9 GB, `tools/job.py`); at most two module agents, none running beside a gate (the machine ran out on 2026-12-22, 08:51 and 11:03).
 2. **D3DX8** in the map's order, each module one agent with `tools/port/BRIEF.md`: M9 and M7 (begun), the last two. The bodies of the PNG,
