@@ -464,11 +464,11 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `xfile.c` | loading `.x` models |
 | `d3dxmath.c` | D3DX8's matrix and vector functions |
 | `d3dx_core.c` | D3DX8's base: vertex formats and their conversion, buffers, bounding sphere, the questions to the processor |
+| `d3dx_asmout.c` | D3DX8's shader assembler, the half that writes: what each rule of its grammar puts into the shader |
 | `d3dx_mesh.c` | D3DX8's mesh object: its buffers, locks, drawing a subset, copies in another vertex format |
 | `d3dx_vcache.c` | D3DX8's reordering of a mesh's faces for the graphics card's vertex cache |
 | `d3dx_codec.c` | D3DX8's pixel formats: a row of pixels to floats and back, the transparent colour, dithering |
 | `d3dx_filter.c` | D3DX8's scaling of pictures: box with depth, linear, triangle (the one that makes the smaller copies of the game's textures) |
-| `d3dx_asmout.c` | D3DX8's shader assembler, the half that writes: what each rule of its grammar puts into the shader |
 | `smallbits.c` | quad flush, render states, render target, popups and other small shared parts |
 
 ## Not in `src/`
