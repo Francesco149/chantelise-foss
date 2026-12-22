@@ -476,6 +476,9 @@ void *rh_probe_keep(void)
 {
     pb_kept *k = calloc(1, sizeof *k);
     if (!k) rh_fatal("probe: no memory");
+    k->ret.cap = g_pb_ret.n ? g_pb_ret.n : 1;        /* just what it needs: thousands are kept, and this process has 4 GB of addresses */
+    k->ret.at = malloc(k->ret.cap * sizeof *k->ret.at); k->ret.b = malloc((size_t)k->ret.cap * PB_BLK);
+    if (!k->ret.at || !k->ret.b) rh_fatal("probe: no memory to keep an outcome of %u blocks", k->ret.cap);
     for (uint32_t i = 0; i < g_pb_ret.n; i++) pb_add(&k->ret, g_pb_ret.at[i], g_pb_ret.b + (size_t)i * PB_BLK, PB_BLK);
     k->cw = g_pb_cwret;
     if (g_pb_track) {                                /* once a probe: no page changed that the kernel did not name */
