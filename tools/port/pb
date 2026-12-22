@@ -144,6 +144,8 @@ def cmd_probe(a):
         spec = os.path.join(ROOT, "tests", "probes", m.name, a.bugs + ".py")
         bugs = {f"{m.name}-bugs-{k}": v for k, v in step.prepare(m, tree, p, load(spec, f"bugs_{m.name}") if os.path.exists(spec) else None).items()}
         steps["build of the planted bugs"] = build(tree)
+    args = {n: v[1] for n, v in bugs.items() if isinstance(v, tuple)}      # a step may give (lines, more rhost.exe arguments)
+    bugs = {n: v[0] if n in args else v for n, v in bugs.items()}
     before = runs.tree_digest()
     if not runs.built():
         steps["build"] = build()
@@ -152,12 +154,12 @@ def cmd_probe(a):
             raise SystemExit(f"{n} failed:\n" + "\n".join([l for l in t.splitlines() if "error" in l][:12] or t.splitlines()[-12:]))
     if "build" in steps:
         runs.record_build(before)
-    runs.wait_room(14, 7500)
+    runs.wait_room(0, 7500)      # memory only: niced, and usually beside a gate
     va = lambda ls: [int(l.split()[1], 16) for l in ls]
     for n, ls in {**files, **bugs}.items():
         path = os.path.join(work, n + ".txt")
         write(path, ls)
-        extra = f"--extra=--probe Z:{path}" + (f" --frames {p.frame + 3}" if n in bugs else "")
+        extra = f"--extra=--probe Z:{path}" + (f" --frames {p.frame + 3} {args.get(n, '')}".rstrip() if n in bugs else "")
         runs.start(n, ["--hook", "shadow:camera_reset", "--only", f"^{scen}$", "-j", "1", extra], 2000, digest, tree=tree if n in bugs else ROOT,
                    lines=va(ls), scenario=scen)
     runs.start(f"{m.name}-hybrid", ["--hybrid", "--only", SHORT, "-j", "1"], 2000, digest)
@@ -202,7 +204,7 @@ def cmd_shadow(a):
     names = [f"shadow:{f.name}" + (f"@{f.stride}" if f.stride > 1 else "") for f in m.functions if f.stride]
     if not names:
         raise SystemExit(f"{m.name}: no function with a shadow")
-    runs.wait_room(14, 6000)
+    runs.wait_room(0, 6000)
     n = len(glob.glob(os.path.join(STATE, "runs", f"{m.name}-shadow-*.json"))) + 1
     r = runs.start(f"{m.name}-shadow-{n}", ["--hook", ",".join(names), "--only", a.only, "-j", "2"] + ([f"--frames={a.frames}"] if a.frames else []), 4000,
                    runs.tree_digest(), cut=bool(a.frames), scenario=a.only)

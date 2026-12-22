@@ -47,7 +47,7 @@ counts. READMEs and `land.json` do not matter. Several modules at once: put thei
 `probelib.py`: addresses (`S1 .. S5`, `AR`, `FS`, `BUF`, the hash `H`), `put` / `mem` / `jump`, `Fakes` (stand-ins that hash their arguments), `System` (compile a made-up
 system, `.imports(slot=..)`), `Probes(seed).add(va, args, pokes)`. Every function needs a probe or a compared shadow call.
 `planted.py`: each bug is `(right, wrong, va[, "all"])`; all in one build behind `MUT == k`. `pb probe --bugs NAME` runs another step, `tools/port/NAME.py` with the same
-`prepare` / `verdict`.
+`prepare` / `verdict`; a run of `prepare`'s may be `(lines, "more rhost.exe arguments")`.
 
 ## `pb land` refuses when
 the gate, a probe run, the short replaced run or a shadow has not ended with 0, shows `FATAL` / a divergence, names another directory than its job, or is of another state of the
