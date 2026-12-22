@@ -1,0 +1,5 @@
+{
+ "body": "D3DX 8.1's pixel codecs (module M15 of docs/findings/d3dx-map.md): the CCodec constructor and destructors, the codec of a format (the 35 formats the game never asks for keep their retail constructors, behind gates), R8G8B8 and A8R8G8B8 rows to float RGBA and back, the control word set to truncation around the encoders, the colour key and its trip through the format. The type conversion 0x49f421 stays retail: no codec the game makes is of two kinds.",
+ "note": "`--probe`: rows of 0 .. 32 pixels at every dither position, flat / ordered / made-up dither tables, signalling NaNs, out-of-range floats, every byte value, every format number around the 37 there are; the other constructors, the conversion and a second vtable made up (`system.c`)",
+ "progress": "D3DX pixel codecs (M15: CCodec, R8G8B8 / A8R8G8B8 rows, colour key, codec by format), 15 fns: {probes} probes, 0 divergences; {bugs}. Replaced {gate} PASS, drawing streams equal ({streams})."
+}
