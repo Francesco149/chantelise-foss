@@ -217,10 +217,12 @@ def cmd_shadow(a):
     names = [f"shadow:{f.name}" + (f"@{f.stride}" if f.stride > 1 else "") for f in m.functions if f.stride and (f.steal or not f.entry)]
     if not names:
         raise SystemExit(f"{m.name}: no function with a shadow")
-    runs.wait_room(0, 6000)
     n = re.sub(r"\W+", "_", a.only).strip("_") + (f"-{a.frames}" if a.frames else "")       # the same run again takes the old one's place
-    r = runs.start(f"{m.name}-shadow-{n}", ["--hook", ",".join(names), "--only", a.only, "-j", "2"] + ([f"--frames={a.frames}"] if a.frames else []), 4000,
-                   runs.tree_digest(), cut=bool(a.frames), scenario=a.only)
+    r = Run(f"{m.name}-shadow-{n}")
+    if not (r.d and r.rc is None and r["digest"] == before):  # still going: join it
+        runs.wait_room(0, 6000)
+        r = runs.start(f"{m.name}-shadow-{n}", ["--hook", ",".join(names), "--only", a.only, "-j", "2"] + ([f"--frames={a.frames}"] if a.frames else []), 4000,
+                       runs.tree_digest(), cut=bool(a.frames), scenario=a.only)
     if runs.wait([r], a.budget):
         print(r.progress())
         return runs.PENDING
