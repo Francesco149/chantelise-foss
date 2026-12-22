@@ -25,6 +25,18 @@ Order: each step leaves fewer gates from `src/` into the libraries.
 
 Tool: `tools/port/pb` (`tools/port/README.md`), one module = new files only, in a worktree of its own. Gate per batch as before: probes or shadow with planted bugs (each switched on alone), replaced corpus 34/34, drawing streams equal.
 
+## What of the C runtime cannot run (2026-12-22)
+Read from the exe, not from the corpus. In the standalone each is a trap that names itself:
+- **The locale's set-up**: `___init_time` `0x4cae30`, `___init_numeric` `0x4cb39f`, `___init_monetary` `0x4cb5ab`, `___init_ctype` `0x4cb7e6` and what only they call (`__get_lc_time`, `__free_lc_time`,
+  `__get_lc_lconv`, `__free_lc_lconv`, `_fix_grouping`, `___getlocaleinfo`, `___crtGetStringTypeW`, `___crtGetLocaleInfoA/W`). `setlocale` has two callers (`0x49179c`, `0x4991c7`, both D3DX): each asks
+  for the numbers' locale, sets "C" only if it is another one, and puts the old one back. At start it is "C" and nobody sets another. The one way in: `_strdup` of the name "C" fails (no memory).
+- **C++ exceptions**: the exe has no `_CxxThrowException`, and its one `RaiseException` (`0x4ca0b0`, in `__raise_exc`) is the maths library's own error report, so nothing of the exe throws one. `___CxxFrameHandler`, `___InternalCxxFrameHandler`, `FindHandler`, `CallCatchBlock`,
+  `BuildCatchObject`, `___FrameUnwindToState`, .., `terminate` `0x4c7f15`, `_inconsistency` `0x4c7f6b`, `_abort`, `_raise` run only for a C++ exception thrown by a system DLL through a frame of the game's.
+- **`_pow`** (`__CIpow` `0x4c4230`): two callers, both in the PNG reader (`0x49a85d`, `0x4a98fc`), which never runs. `_acos` (`__CIacos` `0x4c3010`): `0x4817f4` and `0x481d97`, entries 23 and 55
+  of D3DX's maths table. Nothing reads entry 23; entry 55 is read by `0x481d91` alone, for `0x482fa0` alone (the set-up of a quaternion squad): entry 45, whose
+  only reader, the stub `0x482044`, nothing calls.
+- `__CIfmod` `0x4c210a`: one caller, `0x401a30`, ported with its own exact remainder (`src/skinning.c`).
+
 ## Probing library code (learnt in batches 100 .. 105)
 - **A shadowed function's gates lead to retail**: a probe of `sprintf` alone compares retail's `_output` with itself. Probe each function directly (cores over a made-up
   `FILE`); planted bugs show it (19 of 67 caught, then 66).

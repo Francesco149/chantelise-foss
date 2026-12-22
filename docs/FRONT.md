@@ -8,9 +8,9 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
   `tools/port/check_all_ported.py` (in `pb check`) looks for code IDA made no function of (`tools/ida/missed.tsv`): that hid 14 map scripts until 2026-12-22 (now `src/rooms.c`).
 - **`--standalone-lib`**: the game's range all INT3, the libraries retail's: every one of the 14 runs of the corpus has ended as pure retail (12 on 2026-12-22 morning, leg-08b-jelly and
   leg-14-wyvern after `rooms`); one gate over all of them on one tree: due with the next landing.
-- The C runtime: batches 100 .. 106 merged; the port's `start` takes retail's place in a replaced run. Left, in no module yet: the locale's set-up functions (`__init_ctype`, `_numeric`,
-  `_monetary`, `_time`, `___getlocaleinfo`, `___crtGetStringTypeW`, `___crtGetLocaleInfoA/W`), `terminate` `_abort` `_raise`, `_flsall` `_fcloseall` `__endstdio`, `_snprintf` `_vsnprintf` `_fassign`,
-  pow / acos / fmod with their error handling; not C: `_ftol`, `_alloca_probe`, setjmp / longjmp, EH helpers, vector iterators.
+- The C runtime: batches 100 .. 106 merged; the port's `start` takes retail's place in a replaced run. **Left to port (batch 107, ~600 bytes): what runs at the program's end**
+  (`__endstdio` `0x4cd714`, `0x4c690b`, `_flsall`, `_fflush`, `_commit`, `_fcloseall`; `0x4cebfd` puts the exception filter back) and `_fassign`, `_snprintf`, `_vsnprintf`.
+  Can never run, so a trap that names itself: `plans/libraries.md` "What of the C runtime cannot run".
 - D3DX8 (`findings/d3dx-map.md`): **M1 `d3dx_core` ported and probed** (34 fns, 2026-12-22), `src/d3dx.h` = every class and struct. In work, one worktree each: M2 M5 M15 M17. No standalone run
   yet: `corpus --check --standalone` and `prove_no_retail_code.py` do not exist here.
 - Documentation: `docs/engine/` (10 files) and `docs/formats/` (8), written from `src/` and checked; open: the renames of `engine/NAMES.md`.
@@ -18,7 +18,7 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 
 ## ★ Next
 1. **Gate** what is merged since the last one: `rooms`, `crt_text`, `crt_start`, `d3dx_core`: `pb pure` (rhost's core changed), then `pb gate` (now with the game's code blanked), ALONE.
-   Then batch 107: what the C runtime still lacks (above); 8 reasons "ends in __amsg_exit" in `tests/probes/crt_init/mutants.py` can be probes now (`Fakes` `noreturn`).
+   Then batch 107 (above), and `pb probe crt_init` once more (two probes took the place of 8 reasons in its `mutants.py`).
    Memory: all runs share `chf.slice` (9 GB, `tools/job.py`); at most two module agents, none beside a gate (the machine ran out on 2026-12-22, 08:51).
 2. **D3DX8** in the map's order, each module one agent with `tools/port/BRIEF.md`: M2 M5 M15 M17 (running) M10 M11 M13 M14 M19, then M3 M4 M8 M12 M16, then M6 M7 M9 M18. The bodies of the PNG,
    JPEG and inflate readers never run: a trap that names itself.
