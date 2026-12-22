@@ -13,7 +13,7 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 - D3DX8 (`findings/d3dx-map.md`): **M1 `d3dx_core` ported and probed** (34 fns, 2026-12-22), `src/d3dx.h` = every class and struct. M2 `d3dx_mesh`, M4 `d3dx_optimize`, M5 `d3dx_vcache`, M10 `d3dx_asmin`, M11 `d3dx_asmout`, M12 `d3dx_texture`, M13 `d3dx_image`, M14 `d3dx_jpeg`, M15 `d3dx_codec`, M16 `d3dx_blt`, M17 `d3dx_filter`, M19 `d3dx_sprite` too. In work: M8, M3. No standalone run
   yet: `corpus --check --standalone` and `prove_no_retail_code.py` do not exist here.
 - Documentation: `docs/engine/` (10 files) and `docs/formats/` (8), written from `src/` and checked; open: the renames of `engine/NAMES.md`.
-- `pb gate` = 14 runs, 18 .. 25 min, 6.6 GB (`--heads`); `pb pure` 11 .. 20 min. Last: 34/34 on `2ddc7be`. While it runs `$CHF_EPHE/GATE` exists: module agents start no runs.
+- `pb gate` = 14 runs, 18 .. 25 min, 6.6 GB (`--heads`); `pb pure` 11 .. 20 min. Last: 34/34 on `2ddc7be`. `tools/port/gate.sh` does both and waits for a free machine; module agents are told to start no runs meanwhile.
 
 ## ★ Next
 1. **Gate** what is merged since `2ddc7be`, ALONE, every two or three modules (`pb pure` first when rhost's core changed); then `master` is fast-forwarded to `blank`.
