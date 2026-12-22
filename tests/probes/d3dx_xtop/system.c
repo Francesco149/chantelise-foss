@@ -137,13 +137,15 @@ API int f_CreateMesh(u nf, u nv, u options, u fvf, u device, u **out)
 }
 /* the reader of one mesh object. What it finds is at the object's eighth word: result, vertices, faces, fvf, options, materials, their array,
  * adjacency, vertex, index and attribute blocks, bones */
-NI void local(u *p) { h((u)p >= 0x10000000u ? 1 : (u)p); }
+/* above the game's data is a stack, retail's or the port's */
+#define STACK(p) ((u)(p) >= 0x0a000000u)
+NI void local(u *p) { h(STACK(p) ? 1 : (u)p); }
 API int f_Read(u *node, u options, u device, u **adjacency, u **materials, u *n, u **out, u **a7, u **a8, u **names, u **offsets, u **bones, u *nbones)
 {
     HASHED(28, (u)node, options, device, (u)a7, (u)a8);
     u **to[9] = { adjacency, materials, out, a7, a8, names, offsets, bones, (u **)nbones };
     local((u *)n);
-    if (n && (u)n < 0x10000000u) h(*n);
+    if (n && !STACK(n)) h(*n);                       /* the walk's count is a local not yet written */
     for (u i = 0; i < 9; i++) {
         local((u *)to[i]);
         if (to[i]) { h((u)*to[i]); *to[i] = 0; }
