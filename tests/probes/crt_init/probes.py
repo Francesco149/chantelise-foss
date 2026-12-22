@@ -1,11 +1,13 @@
 """crt_init's probes: what the CRT sets up before WinMain, over a made-up system (system.c: code pages, environment, start-up info, time zone).
-Not probed: the roads that end in __amsg_exit (no memory at start-up); they do not return."""
+The roads into __amsg_exit (no memory at start-up; it does not return) are probed only where the retail code behind the call can run on a
+stand-in that returns: see the probes, and mutants.py for the rest."""
 import os, struct
 
 from probelib import *
 
 FAKE = Fakes(ctype=(0x4C80DB, 2), free=(0x4C2140, 1), exit=(0x4C2FBF, 1), realloc=(0x4C7DCC, 2), calloc=(0x4C453F, 2), wtomb=(0x4CFE60, 0), setmbcp=(0x4C8DAE, 1),
-             mbctable=(0x4C9172, 0), tzset=(0x4CE591, 0), malloc=(0x4C22AD, 1))
+             mbctable=(0x4C9172, 0), tzset=(0x4CE591, 0), malloc=(0x4C22AD, 1),
+             parse=(0x4C9608, 3), coll=(0x4CFE21, 3), cvtdate=(0x4CE99B, 11))
 SLOTS = dict(GetOEMCP=0x4d10c0, GetACP=0x4d10c4, GetCPInfo=0x4d10c8,
              WideCharToMultiByte=0x4d1180, GetEnvironmentStringsW=0x4d10ac, GetEnvironmentStrings=0x4d10b0, FreeEnvironmentStringsW=0x4d10b4, FreeEnvironmentStringsA=0x4d10b8,
              GetStartupInfoA=0x4d1138, GetFileType=0x4d10d4, GetStdHandle=0x4d10d8, SetHandleCount=0x4d10dc, GetModuleFileNameA=0x4d110c,
@@ -27,7 +29,7 @@ def make(build):
         return d
 
     def fos(cpi=b'',mod=b'C:\\g\\x.exe\0',**f):   # fields by number: F(k)
-        d={H:'0',**OS}; v={28:437,29:1252,30:1,31:0,32:0,33:0x10,34:0x11,35:0x12,36:0x11111111,37:0,38:0,39:0,40:0,41:0,42:2,43:1}; v.update({int(k[1:]):x for k,x in f.items()})
+        d={H:'0',**OS}; v={28:437,29:1252,30:1,31:0,32:0,33:0x10,34:0x11,35:0x12,36:0x11111111,37:0,38:0,39:0,40:0,41:0,42:2,43:1}; v[44]=0; v.update({int(k[1:]):x for k,x in f.items()})
         for k,x in v.items(): d[FS+4*k]=i(x)
         put(d,FS+0xc0,(cpi or W(1)+b'?\0').ljust(20,b'\0')); put(d,FS+0xe0,mod.ljust(16,b'\0')); return d
     DBCS=W(2)+b'?\0'+b'\x81\x9f\xe0\xfc\0\0'; KIND=lambda b: put({},0x9ea13c0,b)
@@ -112,4 +114,93 @@ def make(build):
         for yd in (99,100,101,150,199,200,201):
             for hr,sec in ((1,59),(2,0),(2,1),(1,0)): add(0x4ce7ef,i(S1),{**tmv(sec,0 if sec<59 else 59,hr,111,yd),0x9ea0158:'1',0x538454:'1',0x5384e8:i(111),0x5384f8:i(111),0x5384ec:i(fr),0x5384fc:i(to),0x5384f0:i(7200000),0x538500:i(7200000)})
     add(0x4ce7ef,i(S1),{**tmv(0,0,0,111,100),0x538454:'0'})
+
+    # ---- what the probes above do not notice; each group says what would slip through without it ----
+    # _isctype: a type table of its own (_pwctype 0x5372e4 holds the same pointer as _pctype 0x5372e0), with 0xe3 as a first byte of two (the table is
+    # entered at its second word, so that -1 has one: 0xe3's is number 0xe4)
+    TABLE={**mem(AR=struct.pack('<300H',*((k*37)&0x7fff|(0x8000 if k==0xe4 else 0) for k in range(300)))),0x5372e0:i(AR+2)}
+    add(0x4c80db,'41,ffff',TABLE)                                     # one byte: read from the table
+    # two bytes, two type words from the callee: the second one lands on the mask (0x103 becomes 0x101, the first is 3: retail answers 1)
+    add(0x4c80db,'e341,103',{**fos(),**JMP,**TABLE})
+    # a callee that says yes and writes nothing: what is left is the upper half of c, under the mask
+    for c in (0x34123,0x12345678,0x18001): add(0x4c80db,'%x,ffff'%c,put(fos(),0x4ce08d,eax(1)+b'\xc3'))
+    # _setSBUpLow: both tables full beforehand, so that every byte it writes or leaves shows
+    full={0x9ea12c0+4*k:'55555555' for k in range(64)}
+    for r in (0,1): add(0x4c8fed,'-',{**fos(F30=r),**JMP,**KIND(b'\x40'*0x104),0x9ea12a4:'3a4',0x9ea14c4:'411',**full})
+    # … lead-byte ranges from GetCPInfo with 0 and 1 in them: a 0 as the first byte ends the list
+    for ranges in (b'\x01\x05\x43\x44',b'\0\x43\x44\x46'): add(0x4c8fed,'-',{**fos(cpi=W(2)+b'?\0'+ranges+b'\0\0',F30=1),**JMP,**KIND(bytes(0x104)),0x9ea12a4:'3a4'})
+    # __setmbcp: ranges that neither the library's five tables nor the lists above have: a 0 or a 1 on either side of a pair
+    base=lambda **f:{**fos(**f),**JMP,**KIND(b'\x40'*0x104),0x9ea12a4:'0',0x9ea14c4:'9'}
+    for pairs in (b'\x81\0\x90\x92',b'\0\x81\x90\x92',b'\x01\x05',b'\x01\x01\x07\x07',b'\x90\x01\x07\x07'):
+        add(0x4c8dae,'3a4',put(base(),0x537520,pairs.ljust(8,b'\0')))                # poked into the first table (932)
+        add(0x4c8dae,'4e4',base(cpi=W(2)+b'?\0'+pairs,F30=1))                        # from GetCPInfo
+    # … a code page with a locale id that no table is for (the first table renamed)
+    add(0x4c8dae,'3a4',{**base(cpi=DBCS,F30=1),0x537510:'1'})
+    # … the four ranges of a table and no fifth: the next table's code page made a range, and the mask after the four (both nothing as shipped)
+    add(0x4c8dae,'3a4',{**base(),0x53750c:'1',0x537540:'4341'})
+    # _parse_cmdline: text after the terminator; "" outside quotes; a closing quote and then an escaped one
+    for t in (b'x.exe\0zz q',b'x\0\0\0 a',b'x.exe\x01 q',b'x "" y',b'x ""',b'x "a"\\"b c',b'q "a"\\\\b',b'x "a"b"" c',b'x "a"""b'):
+        d={**mem(S1=t+b'\0\0',S3=b'\x55'*16),**KIND(bytes(256))}
+        add(0x4c9608,'%x,%x,%x,%x,%x'%(S1,S2,S4,S3,S3+4),{**d,**mem(S2=b'\x66'*40,S4=b'\x77'*60)}); add(0x4c9608,'%x,0,0,%x,%x'%(S1,S3,S3+4),d)
+    # _setargv: the program name's pointer not there yet; malloc says no, with an exit that returns and a parser that only counts
+    name={**mem(S1=b'x y\0'),**fos(),0x9ea1600:i(S1),0x9ea1608:'1'}
+    add(0x4c956f,'-',{**name,0x9e9fee8:'0'})
+    for block in (0,1): add(0x4c956f,'-',{**name,**fake(malloc=block,exit=0,parse=Runs(through(3,2),through(4,9)))})
+    # _setenvp: the sizes it asks for (the real malloc rounds them away), names that begin with a neighbour of '=', the flag not set yet
+    for e in (b'=C:=C:\\g\0A=1\0>x=2\0<y=3\0\0',b'=D:=x\0\0',b'A=1\0\0'):
+        d={**mem(S1=e+b'\0'),0x9e9ff18:i(S1),0x9ea1608:'1',0x9ea1604:'0'}
+        add(0x4c94b6,'-',{**d,**fake(malloc=BUF,free=0)}); add(0x4c94b6,'-',{**d,**fake(free=0)})
+    # … the list but no string: the exit (it returns here) puts a pointer in the list, for retail to copy to
+    add(0x4c94b6,'-',{**mem(S1=b'A=1\0\0\0'),0x9e9ff18:i(S1),0x9ea1608:'1',**fake(malloc=Then(BUF,0),exit=Runs(store(BUF,BUF+0x40)),free=0)})
+    # _getenv: ___wtomb_environ does make the narrow environment (or says it failed)
+    env=mem(S1=b'A\0',S2=b'TZ=PST8\0',S4=b'A=1\0',S3=W(S2,S4,0))
+    for r in (0,1,0xffffffff):
+        for made in (S3,0): add(0x4cfafd,i(S1),{**env,0x9e9fed8:'0',0x9e9fedc:'1',0x9ea1604:'1',0x9e9fee0:'1',**fake(wtomb=Runs(store(0x9e9fed8,made),eax(r)))})
+    # … an entry shorter than the name, with '=' where the name ends, and a compare that says equal
+    add(0x4cfafd,i(S1),{**mem(S1=b'TZX\0',S2=b'A\0\0=9\0',S3=W(S2,0)),0x9e9fed8:i(S3),0x9ea1604:'1',**fake(coll=0)})
+    # __ioinit: only one of cbReserved2 and lpReserved2; wShowWindow, the other half of their dword
+    none={0x9ea14e0+4*k:'0' for k in range(4)}; none[0x9ea15e0]='0'
+    for n,at in ((9,0),(1,0),(0,S1),(1,S1),(2,S1)): add(0x4c7aa7,'-',{**fos(F31=n,F32=at,F36=0x11111111),**given(HS),**none})
+    add(0x4c7aa7,'-',{**fos(F32=S1,F44=0x8000),**given(HS),**none})
+    # … lists around the bound of 0x800 handles. Only the two ends are written (a probe's line has a limit); the list of 0x7ff has one more
+    # "handle" behind it, which a wrong bound takes
+    G=X+0x4000
+    for n in (0x7ff,0x800,0x801):
+        d={**fos(F31=99,F32=G,F36=0x11111111),**fake(malloc=BUF),**{0x9ea14e0+4*k:'0' for k in range(64)}}
+        img=bytearray(4+n+4*n+8); img[:4]=A4(n)
+        for k in range(n): img[4+k]=k>=0x7fe; img[4+n+4*k:8+n+4*k]=A4(0x100+k)
+        if n==0x7ff: img[4+n]=1; img[4+n+4*n:8+n+4*n]=A4(0x155)
+        for lo,hi in ((0,4),((4+0x7fc)&~3,(4+n+8)&~3),((4+n+4*0x7fc)&~3,len(img)&~3)): put(d,G+lo,bytes(img[lo:hi]))
+        add(0x4c7aa7,'-',d)
+    # __initstdio: the first table refused, the one of twenty given
+    for n in (0,30,20): add(0x4cd66f,'-',{**mem(S1=b''.join(W(h,0) for h in (0x10,0,0xffffffff))),0x9ea14e0:i(S1),0x9ea12a0:i(n),**fake(calloc=Then(0,BUF),exit=0)})
+    # __onexitinit: a block with something in it
+    add(0x4c26f0,'-',{**fake(malloc=BUF),BUF:'1234'})
+    # the two roads into __amsg_exit after which retail reads the pointer from its global again: the exit (it returns here) stores one there, so
+    # nothing is written through null. __initstdio with both tables refused, __onexitinit without its block
+    add(0x4cd66f,'-',{**mem(S1=b''.join(W(h,0) for h in (0x10,0x11,0x12))),0x9ea14e0:i(S1),0x9ea12a0:'0',**fake(calloc=0,exit=Runs(store(0x9ea0284,BUF)))})
+    add(0x4c26f0,'-',{**fake(malloc=0,exit=Runs(store(0x9ea1610,BUF))),BUF:'1234'})
+    # __tzset: the code page it converts with; -1 in the two years not there yet
+    other={0x5384f8:'7',0x5384e8:'7'}
+    add(0x4ce591,'-',NB({**fos(),**mem(FDATA=tz()),**ENV0(None),0x9ea00c8:'4e4',0x9ea00cc:'0',**other}))
+    # … '/' and ':', the neighbours of the digits, and 9 in every field of TZ
+    for t in (b'ABC9XYZ',b'ABC5/DEF',b'ABC19:59:09XYZ',b'ABC1:9XYZ',b'ABC1:5/X',b'ABC1:2:9Q',b'ABC1:2:3/Q',b'-B',b'AB-5C'):
+        add(0x4ce591,'-',NB({**fos(),**ENV0(t),0x9ea020c:'0',**other,**fake(free=0)}))
+    # _cvtdate: years one past a leap year; a fourth weekday past the month's end (February)
+    for y in (101,105):
+        for mo in (2,3):
+            for wk in (4,5):
+                for wd in range(7): add(0x4ce99b,','.join(i(q) for q in (R.randrange(2),1,y,mo,wk,wd,0,2,0,0,0)),{0x538458:i(-3600)})
+    # _isindst: all it hands _cvtdate (a stand-in that takes all eleven: _cvtdate itself ignores those of the other form), with every field of
+    # both SYSTEMTIMEs its own, as a date of one year (abs) and as an n-th weekday; then the same through the real _cvtdate
+    sd,dd=(0,10,3,5,3,21,22,23),(0,3,6,4,2,31,32,33)
+    for s_,d_ in ((sd,dd),((2011,10,3,30,3,21,22,23),(2011,3,6,27,2,31,32,33))):
+        z=ZN(tz(sd=s_,dd=d_,sm=s_[1],dm=d_[1]))
+        for api in (0,1):
+            d={**z,0x9ea0158:i(api),0x538454:'1',0x5384e8:'0',0x5384f8:'0'}
+            add(0x4ce7ef,i(S1),{**d,**tmv(3,2,1,111,100),**fake(cvtdate=0)}); add(0x4ce7ef,i(S1),{**d,**tmv(3,2,1,111,86),0x538458:i(-3600)})
+    # … the time of day around a bound of 1:02:03, on the first and on the last day
+    bounds={0x9ea0158:'1',0x538454:'1',0x5384e8:i(111),0x5384f8:i(111),0x5384ec:i(100),0x5384fc:i(200),0x5384f0:i(3723000),0x538500:i(3723000)}
+    for yd in (100,200):
+        for sec,mi,hr in ((3,2,1),(2,2,1),(4,2,1),(3,1,1),(3,3,1),(3,2,0),(3,2,2),(0,3,1),(59,1,1),(2,3,1),(1,3,1),(5,1,1)): add(0x4ce7ef,i(S1),{**tmv(sec,mi,hr,111,yd),**bounds})
     return P
