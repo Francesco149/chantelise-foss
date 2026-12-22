@@ -44,3 +44,26 @@ Found while documenting. To be renamed in one go, when no port module is in work
 | `actor.c` `coin_kind()`, `s_coin_bias` | coins | the colour of a stone; the four emblems |
 | `fieldsys.c` `pickup_take()` comments | healing; a stone | Ferromin (full health); food |
 | `ailord.c` `SPELL` | a spell of hers is under way | she is held fast (`0x9c48f58`) |
+| `mapscripts.c` `save_place()`, `saver()` (`0x446bd0`), header "the saving place" | where she saves | places the hidden chest (object kind 8, state 3) |
+| `caverns.c` `lord_beaten()` (`0x446dd0`), called by many map scripts | a lord has been beaten | a place's condition is met: its hidden chest appears |
+| `fieldsys.c` `map_done()` (`0x446c10`) | the map is done | the hidden chest's item is taken: the place's "Clear!" byte |
+| `fieldparts.c` `found_hidden()` (`0x446da0`), `chest_opened()` "a hidden one" | a hidden thing was found | the chest built into the map (object kind 7) stays open |
+| `fieldparts.c` `chest_holds()` (`0x438360`) | what a chest holds | what a barrel holds |
+| `teller.c`, `map_teller_tick()`, `lastmenus.c`: "fortune teller" (also `README.md`, `heroine.md`) | the fortune teller | the priest, at the church door; the fortune teller's house (Elma's) is the third door |
+| `plains.c` `girl()`, "the girl" | a girl | the fisherman (actor kind 32) |
+| `plains.c` `bees`; `ruins.c` "something to find" | bees | actor kind 12, the purple slime |
+| `caverns.c` `worm_hall_tick()`, `worm_up()`, `worms` | worms | actor kind 40, a slime (red sheet) |
+| `caverns.c` `mages`, `plants` | mages; plants | actor kinds 24 and 25, big mushrooms |
+| `meadow.c` `SISTER`, "her sister walks up"; `caverns.c` `HIM` | her sister; a man | actor kind 60, Aira |
+| `caverns.c` `stone_lord_tick()` | a stone lord | the jellyfish boss's stage (kind 23) |
+| `caverns.c` `wyvern_tick()` (kind 33) | the wyvern | the red moon's story scenes, no fight |
+| `caverns.c` `tempest_tick()` (kind 31) | "The Tempest" (a place: kind 30) | the wyvern fight at Mountain Summit |
+| `caverns.c` `last_stair_tick()`, `showdown_tick()` | (leads) | the places the game calls "The Showdown" (kind 38) and "The Last Battle" (39) |
+| `caverns.c` `lords_down()`, `lord_room_set()` | lords that lie; a room | opened hidden chests; the boss is down (starts `boss.c`'s ending) |
+| `PROMPT` (`0x9b273a4`; `town.c`, `plains.c`, `caverns.c` and others) | a prompt | the buttons a script holds her pad to; -1: the player's |
+| `mapscripts.c` `AGAIN` (`0x9b272b0`) | entered again, by a warp | Practice Mode |
+| `mapstart.c` comment "1: a boss stage (0x9b273d0)" | a boss stage | set for kinds 12..16; read only by effect drawing, as a picture variant |
+| `smallbits.c` `worldmap_music()` (`0x477510`) | the world map's music | the map number of the dungeon's next floor |
+| `smallbits.c` `map_kind_1_open()` (`0x44b770`) | something of kind 1 is open | whether things on this map drop anything |
+| `actor.c` `drop_push()`, `s_drop` (`0x5dbc24`) | a drop | records an actor killed on a map |
+| `scene.c` `FADE_OUT` (`0x458790`) | a fade out | `fade_open()` |
