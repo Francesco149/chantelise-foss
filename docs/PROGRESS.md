@@ -837,3 +837,5 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
 - An unwritten local passed the probes (a leftover 0 on the stack): the port's half starts on junk now. All 11 modules with probes run again that way: 0 divergences.
 - `d3dx_jpeg` (M14): 25 fns, 3,120 bytes: 2,483 probes, 0 divergences (again on the junk stack); 1,356 of 1,371 changes caught, 15 without effect; shadow on `leg-01-plains`: 0 divergences. A `longjmp` leaves
   gates and hooks behind: `g_gate.mark` / `unwind` / `leave`. Never run: `leave` (the port's error exit back into retail's reader).
+- `d3dx_asmout` (M11): 14 fns, 4,483 bytes: 4,194 probes, 0 divergences; 758 of 776 changes caught, 18 without effect; shadow on `leg-01-plains`: the destructors, 0 divergences. `Probes.through` / `^VA`: retail
+  code that is not ported runs around ported callees (whole shaders through retail's parser).
