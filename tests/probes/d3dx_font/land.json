@@ -1,0 +1,5 @@
+{
+ "body": "ID3DXFont of the linked D3DX 8.1 (module M18 of docs/findings/d3dx-map.md), the second text mode (chante.ini fontmode1 / fontmode2): D3DXCreateFont and D3DXCreateFontIndirect, the object with all its methods, and the glyph cache a device shares (GDI DC and DIB, one dynamic or eight managed textures, a sprite, two state blocks). Not probed: a call that fails and leaves a local of retail's unwritten that it reads all the same (the version info, the caps) - its own stack.",
+ "note": "`--probe`: a made-up GDI, KERNEL32, device, textures and sprite (`tests/probes/d3dx_font/system.c`), every call and argument hashed, the DIB and the locked texture buffers of ours; what makes GDI or device objects cannot run twice (stride 0): probes and the replaced runs of `intro-event-font1` / `-font2`",
+ "progress": "D3DX font (M18: ID3DXFont), 28 fns: {probes} probes, 0 divergences; {bugs}. Replaced {gate} PASS, drawing streams equal ({streams})."
+}
