@@ -1,28 +1,14 @@
-# Screen text: the draw sinks (2026-12-05)
+# Screen text: the draw sinks the tools hook (2026-12-05, cut 2026-12-22)
 
-Read from `$CHF_EPHE/decompiled-ida/steam/`, confirmed in rhost `--live` (`text` command,
-`title-newgame` under wine headless). Feeds `rh_live.c` (`g_va_text_plain` / `g_va_text_row`).
+How a string becomes pixels, the glyph cache, the Windows font: [../engine/ui.md](../engine/ui.md#text-from-a-string-to-pixels); the font files: [../formats/images-fonts.md](../formats/images-fonts.md). Here: what
+`rh_live.c` captures (`g_va_text_plain` / `g_va_text_row`; the `text` command) and what was seen with it (`title-newgame`, wine headless).
 
-## Glyph path
-
-- Font atlas: `fontidx.bin` / `fontdata.bin` (in the archive). `FUN_00466670` (WinMain, a dev path) is the
-  generator: `CreateFontIndirectA` (height 42, SHIFTJIS_CHARSET) → `GetGlyphOutlineA(GGO_GRAY8)` per char of
-  a table → writes both files. Glyph lookup `FUN_00466ee0(str)` → record `{advance0, advance1, …, tex index +0xc,
-  … +0x18}`; textures `dword_9E6D824[]`.
-- **`FUN_00466d00(float x, float y, char *str, u32 argb, float scale)`** = recet `font_draw_text`
-  (`recet:0x47ca05`, same body; crosswalk tier F, which is why the first pass missed it). Glyph quad width
-  `adv0 · scale · 0.65 · 0.76`, height `42 · that`, pen `+= (adv1 − 3) · that`; skips spaces and SJIS
-  `0x8140`. Returns the pen advance. 74 direct call sites in 14 fns.
-- `FUN_00467550` = centred variant (`recet:0x47d14c` lead): measures, then calls `FUN_00466d00` at
-  `x − w/2` with `scale · 0.65 · 0.76 · 2.0242915` (≈ the same scale back): captured through the inner call.
-- **`FUN_0040a750(x, y, char *str, u32 argb, float scale, int budget)`** = dialogue row: copies the first
-  `budget` chars (SJIS pairs count 1) into a 256-byte stack buffer and draws it with `FUN_004676e0`
-  (glyph scale `· 0.85 · 0.65`, alpha ramp `min(1, budget · 0.2)` on the last glyph). Callers: the dialogue
-  box `FUN_0040a800`, `FUN_0045b270`. x / y are float bits (IDA types them int). Budget keeps counting past
-  the row's length (seen 142 on an 11-char row): the reveal counter, not clamped.
-- `chante.ini [setup] fontmode1 / fontmode2` → `dword_9B277B0 = 2·fm1 | fm2` (`FUN_004643f0`). Bit 0 set:
-  every sink above returns through `0x4060d0` (system-font path, `DrawText`-style) instead. rhost's ini
-  has both 0 = glyph path only; a user env with fontmode2=1 would need `0x4060d0` as a third sink.
+- **`FUN_00466d00(float x, float y, char *str, u32 argb, float scale)`** = recet `font_draw_text` (`recet:0x47ca05`, same body; crosswalk tier F, which is why the first pass missed it). 74 direct call sites in 14 fns.
+  `FUN_00467550`, the centred variant (`recet:0x47d14c` lead), ends in it: captured through the inner call.
+- **`FUN_0040a750(x, y, char *str, u32 argb, float scale, int budget)`** = a row of dialogue: the first `budget` letters. Callers: the bubble `FUN_0040a800`, events `FUN_0045b270`. x / y are float bits (IDA types them int).
+  The budget keeps counting past the row's length (seen 142 on an 11-letter row): the reveal counter, not clamped.
+- `dword_9B277B0` = 2 · `fontmode1` | `fontmode2`. Bit 0 set: every sink above returns through `0x4060d0` (the Windows font) instead. rhost's ini has both 0 = glyph path only; an ini with `fontmode2=1` would need
+  `0x4060d0` as a third sink.
 
 ## Seen in `title-newgame` (`text` rows `x:y:argb:budget:str`)
 
@@ -44,7 +30,3 @@ Read from `$CHF_EPHE/decompiled-ida/steam/`, confirmed in rhost `--live` (`text`
 - Chapter card (event script, leg01 f16112–16473): opcode `0x45c680(400, 8000)` sets `dword_9E0BB30 = 1` + sine-pulse
   params `flt_52A188 / 8C`; the event-picture layer draws `dword_9DC3E30[4·dword_9E0C324]` (= `bmp/ivent/title01_bg.bmp`,
   full screen) through `0x405980`. Its "Chapter One / The Fairy & the Swordsmaiden" lettering is not a text draw.
-- Event opcodes read on that script (`{fn, a, b}`, `dialogue.md`): `0x45c190(n)` picture id `0x9e0c324` (+ `0x9e0c318 = 0`),
-  `0x45c160(n)` `0x9e0c328`, `0x45c180(y)` window y `0x52a1e8`, `0x45c610(argb, n)` / `0x45c640(argb, n)` screen fade
-  (`0x9e0c33c` = 2 / 1), `0x45c600(n)` wait, `0x45c670` end (3). The whole script language: `dialogue.md`.
-

@@ -88,7 +88,7 @@ name, stored mirrored in x. All queries go through every mesh whose box fits; th
 
 ### The floor query
 `ground_at()` (`0x42ebd0`: x, y, z, result) finds the highest up-facing triangle under the point (x, y + 1.5, z). Only triangles whose box holds that point count; the box reaches 10
-below and 30 above the triangle, so ground more than about 30 under her is not found. The result: height, the triangle's normal and plane, mesh and triangle numbers, and for water the
+below and 30 above the triangle, so ground more than 28.5 under her feet is not found. The result: height, the triangle's normal and plane, mesh and triangle numbers, and for water the
 height of the surface and 1 (under a `mizu` surface) or 2 (over `yuki_`, at any height).
 
 If nothing is found within 5 below the given y, it tries again a thousandth to the side, to get through seams, and in the end may return 0: no ground.
