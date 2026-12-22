@@ -188,8 +188,14 @@ class Probes:
     def add(self, va, args, pokes=None):
         self.all.append((va, args, pokes or {}))
 
+    def through(self, own, va, args, jumps, pokes=None):
+        """a probe of retail code that stays retail's, around ported functions: retail's `va` in both halves, in the port's half with `jumps` (VAs of rows)
+        into the port. Counted as a probe of `own` (one of the module's functions); --mutants does not pick it for that function"""
+        self.all.append((own, args, pokes or {}, va, tuple(jumps)))
+
     def line(self, p, extra=()):
-        s = "%d %x %s " % (self.frame, p[0], p[1]) + " ".join("%x=%s" % (a, v) for a, v in {**p[2], **dict(extra)}.items())
+        s = "%d %x %s " % (self.frame, p[3] if len(p) > 3 else p[0], p[1]) + "".join("^%x " % v for v in (p[4] if len(p) > 3 else ()))
+        s += " ".join("%x=%s" % (a, v) for a, v in {**p[2], **dict(extra)}.items())
         if len(s) > 32766 or sum(a < 0x4DE000 for a in p[2]) > 1024:      # rh_probe_boundary's buffers
             raise SystemExit(f"probe of 0x{p[0]:x}: {len(s)} characters, {len(p[2])} pokes: too long for --probe")
         return s

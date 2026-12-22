@@ -3013,7 +3013,32 @@ static void __attribute__((noinline)) junk_stack(void)
     volatile uint32_t below[0x4000];                 /* 64 KB: the port's frames come to lie here */
     for (uint32_t i = 0; i < 0x4000u; i++) below[i] = 0xa5a5a5a5u;
 }
-static void run_half(void *u) { junk_stack(); probe_half(u, run_gen); }
+/* `^VA` in a probe's line: in the port's half only, retail's VA jumps to that row's port, as in a replaced run. So retail code that is not ported can be
+ * probed with ported callees: a probe of a VA without a row runs retail's function in both halves, the second one with these jumps. */
+#define PORT_JUMPS 32
+static struct { int row; void *stub; } g_pj[PORT_JUMPS];
+static int g_npj;
+static hook_t g_through = { .name = "through" };
+static void run_through(void *u);
+static void run_half(void *u)
+{
+    static uint8_t was[PORT_JUMPS][5]; static int mode[PORT_JUMPS];
+    hframe *f = u;
+    for (int k = 0; k < g_npj; k++) {
+        hook_t *h = &H[g_pj[k].row];
+        uint8_t *v = (uint8_t *)(uintptr_t)h->va;
+        DWORD old;
+        if (!VirtualProtect(v, 5, PAGE_EXECUTE_READWRITE, &old)) rh_fatal("--probe: cannot jump from %08x", h->va);
+        memcpy(was[k], v, 5); mode[k] = h->mode; h->mode = 2;
+        v[0] = 0xE9; *(int32_t *)(v + 1) = (int32_t)(A(g_pj[k].stub) - (h->va + 5));
+    }
+    junk_stack();
+    probe_half(f, f->h == &g_through ? run_through : run_gen);
+    for (int k = g_npj - 1; k >= 0; k--) {
+        hook_t *h = &H[g_pj[k].row];
+        memcpy((void *)(uintptr_t)h->va, was[k], 5); h->mode = mode[k];
+    }
+}
 static int same_end(const hframe *f, uint32_t exited, uint32_t code, char *why, size_t whyn)   /* the port's end against retail's */
 {
     char r[32] = "returned", p[32] = "returned";
@@ -4191,7 +4216,9 @@ static void probe_set(char *p, uint32_t va, hframe *fr, const char *line)
 {
     memset(fr, 0, sizeof *fr);
     for (int i = 0; i < H_N; i++) if (H[i].va == va) fr->h = &H[i];
+    if ((!fr->h || !fr->h->post) && strchr(p, '^')) { g_through.va = va; g_through.pre = pre_fs; g_through.post = post_gen; fr->h = &g_through; }
     if (!fr->h || !fr->h->post) rh_fatal("--probe: %08x has no shadow row", va);
+    g_npj = 0;
     int n = 0;                                       /* arguments */
     while (*p == ' ') p++;
     if (*p == '@') { fr->ecx = strtoul(p + 1, &p, 16); if (*p == ',') p++; }   /* this */
@@ -4205,6 +4232,16 @@ static void probe_set(char *p, uint32_t va, hframe *fr, const char *line)
     for (;;) {
         while (*p == ' ') p++;
         if (!*p || *p == '\n') break;
+        if (*p == '^') {                             /* a jump to the port, for its half */
+            static void *stubs[H_N];
+            const uint32_t from = strtoul(p + 1, &p, 16);
+            int row = -1;
+            for (int i = 0; i < H_N; i++) if (H[i].va == from && H[i].rep) row = i;
+            if (row < 0 || g_npj == PORT_JUMPS) rh_fatal("--probe: no port to jump to for %08x", from);
+            if (!stubs[row]) stubs[row] = entry_stub(row);
+            g_pj[g_npj].row = row; g_pj[g_npj++].stub = stubs[row];
+            continue;
+        }
         const uint32_t at = strtoul(p, &p, 16);
         if (*p++ != '=') rh_fatal("--probe: bad line %s", line);
         if (at < 0x4de000u) {                        /* retail's code, its imports: a callee stubbed for both sides */
@@ -4231,6 +4268,7 @@ static void run_retail(void *u)
     fr->r_eax = gate_call(fr->h->va, g_gesp, fr->ecx, fr->a, g_probing - 1);
     if (fr->h->fret) __asm__ volatile("fstpl %0" : "=m"(fr->r_st0));
 }
+static void run_through(void *u) { run_retail(u); }
 static void probe_retail(hframe *fr) { pre_fs(fr); probe_half(fr, run_retail); }
 
 #include "rh_mutants.h"                              /* --mutants LIST: the probes against every planted change */
