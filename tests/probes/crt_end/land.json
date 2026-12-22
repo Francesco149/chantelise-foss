@@ -1,0 +1,5 @@
+{
+ "body": "What exit() does to the files still open (flushed one by one; closed too when the process goes on), the disk flush, the exception filter put back; snprintf / vsnprintf; scanf's float and double. With it every C function of the C runtime that can run is ported.",
+ "note": "`--probe`: made-up tables of FILEs (that shrink, grow and move while they are walked), stand-ins that hash every argument, then all the way down",
+ "progress": "the C runtime's end of the program (`__endstdio`, `_flsall`, `_fcloseall`, `_commit`, ..), `_snprintf`, `_fassign`, 13 fns: {probes} probes, 0 divergences; {bugs}. No run reaches them: rhost ends a run itself."
+}
