@@ -848,3 +848,4 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
   `leg-01-plains`: 0 divergences. What a shader text may hold: `engine/rendering.md` "Writing a shader text", quirk 48. Never run: a `#line` name over 531 bytes (retail writes over its caller's frame).
 - `d3dx_sprite` (M19): 15 fns, 2,880 bytes (with the five slots the game never calls; `0x49499e` is AddRef for buffer, font and sprite): 1,998 probes, 0 divergences; 581 of 592 changes caught, 11 without
   effect; shadow on `intro-event-font1`: 0 divergences; replaced there: 8,352 draws, drawing streams equal. Only the two font scenarios reach it (`pb probe` says so now).
+- `d3dx_blt` (M16): 12 fns, 3,609 bytes: 3,167 probes, 0 divergences; 785 of 795 changes caught, 10 without effect; shadow on `intro-event`, `leg-01-plains`: 0 divergences. The MMX box filter in plain C, same bytes.
