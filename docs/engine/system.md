@@ -11,7 +11,7 @@ screen size (640 × 480, 800 × 600, 1024 × 768 or 1280 × 960), placed where i
 
 | message | what happens |
 |---|---|
-| create / destroy | `windows_note()` remembers where every window on the desktop is; `windows_back()` puts them back (a resolution change moves them) |
+| create / destroy | `windows_note()` remembers where every window on the desktop is; `windows_back()` puts them back (presumably because a change of resolution moves them) |
 | `WM_ACTIVATE` | minimised: the frames stop (`0x9e6f680`) until it is restored; losing focus alone does not stop them. The input devices are unacquired when `wParam` is 0, else acquired |
 | close | asks `EXIT?` first, unless the title menu's Quit sent it |
 | Escape | on the title: closes; elsewhere: `pause_request()`. Ignored while a loader runs |

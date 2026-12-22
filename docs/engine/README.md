@@ -101,12 +101,12 @@ So the logic always runs 60 steps a second (when the machine keeps up), drawn at
 | 4 | button edges and autorepeat from the held bits | [system.md](system.md#input) |
 | 5 | debug flag editor | its switch `0x9dc0fcc` has no writer |
 | 6 | `movie_poll()`: a movie plays: button `0x10` ends it; return | |
-| 7 | button `0x100` (not on the title): `pause_request()` | opens or closes the pause menu |
+| 7 | button `0x100` (not on the title): `pause_request()` | opens or closes the pause menu; refused in the crawl, staff roll, events, fades and some states of hers |
 | 8 | a pending map restart (`0x9dc102c`) | |
 | 9 | pause counter reached 3: scene becomes 9 (pause) or 2, its loader starts | |
 | 10 | `font_debug_menu()` | |
 | 11 | back-to-title request (`0x9dc1028`): waits for the fade, return | no writer known besides the clear |
-| 12 | **warp request** (`0x9dc0fec`): waits for the fade to close, then `loader_start_map()` and `fade_open()`; return | the game stands still |
+| 12 | **warp request** (`0x9dc0fec`): waits for the fade to close, then `loader_start_map()` and (unless told not to) `fade_open()`; return | the game stands still |
 | 13 | the **scene handler** (below); while the pause counter runs, only the pause menu instead | |
 | 14 | `fade_tick()`, `scene_timers()`, the tick counter `0x9b273ac` + 1 | |
 
@@ -124,7 +124,7 @@ The scene number is `g_scene` (`0x9b27284`). Each has a logic handler here, a dr
 | 5 | an event script, then the title | `ending_tick()` | `event_draw()` | no writer known |
 | 6 | the shop | `shop_tick()` | `shop_draw()` | the town's script |
 | 8 | world map | `worldmap_tick()` | `scene_8_draw()` | map scripts, pause menu, a continued save |
-| 9 | pause menu | `pause_menu_tick()` | `pause_menu_draw()` | the pause button, from any scene but the title |
+| 9 | pause menu | `pause_menu_tick()` | `pause_menu_draw()` | the pause button, where `pause_request()` allows it |
 | 10 | the text crawl (prologue) | `prologue_tick()` | `prologue_draw()` | the first map's script, a second scenario's |
 | 11 | fortune teller's screen | `map_teller_tick()` | `map_teller_draw()` | the town's script |
 
@@ -259,7 +259,7 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 - **COM** (`com.h`): Direct3D, DirectInput and DirectMusic are called by vtable byte offset: `COM_FN(com_fn3, dev, 0xc8)(dev, state, value)` is `SetRenderState`. On the device:
   `0x3c` Present, `0x88` BeginScene, `0x8c` EndScene, `0x90` Clear, `0x94` SetTransform, `0xc8` SetRenderState, `0xf4` SetTexture, `0xfc` SetTextureStageState, `0x120` DrawPrimitiveUP,
   `0x130` SetVertexShader. The device pointer is at `0x9e6f69c`.
-- **`sysapi.h`**: OS calls (time, threads, files of the ini) go through `g_sys`, so a test harness can replace them.
+- **`sysapi.h`**: OS calls (time, sleep, threads, message boxes, fonts, reading the ini) go through `g_sys`, so a test harness can replace them.
 - **The 2D screen is 640 × 480.** `quad_add()` scales by the real width / 640.
 
 ## Every source file
