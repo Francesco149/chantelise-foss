@@ -413,8 +413,8 @@ def make(build):
             plain(shape="mix", children=full(n, [R.randrange(n) for q in range(4)], textures))
     for listed in ([], [1], [1, 0], [1, 1, 1]):
         plain(shape="mix", children=full(2, listed))
-    plain(children=full(2, [1, 0, 1], objects=2), tail=(2, 2, 2))      # more faces listed than there are: the mesh's data is read on
-    plain(children=full(2, [1, 0, 1, 0], objects=2), tail=(2, 2))
+    for listed in ([1, 0, 1], [1, 0, 1, 0], [0, 1, 0, 1, 1]):        # more faces listed than there are: the mesh's data is read on (a face of
+        plain(children=full(2, listed), tail=(2, 0, 0) * 3)          # two corners is 3 dwords and has no triangle)
     for bad in (2, 3, NONE, 0x80000000):
         plain(children=full(2, [0, bad]))
         plain(shape="mix", children=full(2, [bad, 0, 1, 1]))
