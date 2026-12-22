@@ -1,0 +1,25 @@
+{
+ "title": "Which faces of a mesh are neighbours: GenerateAdjacency and ConvertPointRepsToAdjacency of the linked D3DX 8.1, 16-bit indices",
+ "sources": ["src/d3dx_adjacency.c", "src/d3dx_adjacency.h"],
+ "headers": ["d3dx_adjacency.h"],
+ "functions": [
+  {"name": "dx_edge_remove", "va": "0x486c2d", "call": "dx_edge_remove(a[0], a[1], a[2], a[3], a[4])", "ret": "void", "stride": 0},
+  {"name": "dx_edge_best", "va": "0x486c7b", "call": "dx_edge_best(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7])", "stride": 0},
+  {"name": "dx_normals_dot", "va": "0x486d59", "call": "dx_normals_dot(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7])", "ret": "st0", "stride": 0},
+  {"name": "dx_mesh16_points_to_adjacency", "va": "0x48766d", "call": "dx_mesh16_points_to_adjacency((dx_mesh *)(uintptr_t)a[0], (const uint32_t *)(uintptr_t)a[1], (uint32_t *)(uintptr_t)a[2])", "pops": 12, "entry": true, "steal": 6},
+  {"name": "dx_mesh16_generate_adjacency", "va": "0x48b287", "call": "dx_mesh16_generate_adjacency((dx_mesh *)(uintptr_t)a[0], *(float *)&a[1], (uint32_t *)(uintptr_t)a[2])", "pops": 12, "entry": true, "steal": 5},
+  {"name": "dx_point_insert", "va": "0x48b705", "call": "dx_point_insert(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], (uint32_t *)(uintptr_t)a[8], (uint32_t *)(uintptr_t)a[9])", "stride": 0}
+ ],
+ "gates": [
+  ["0x486cef", "0x486c7b", "0x18"], ["0x486d0e", "0x486c7b", "0x38"], ["0x486e0a", "0x486d59", "0x40"], ["0x486e7f", "0x486d59", "0x48"],
+  ["0x4876bd", "0x48766d", "0x7c"], ["0x4876cc", "0x48766d", "0x80"], ["0x4876f0", "0x48766d", "0x7c"], ["0x487708", "0x48766d", "0x7c"],
+  ["0x4879a5", "0x48766d", "0x7c"], ["0x487a79", "0x48766d", "0x80"], ["0x487a88", "0x48766d", "0x80"], ["0x487a8e", "0x48766d", "0x7c"],
+  ["0x487a96", "0x48766d", "0x80"], ["0x48b2f4", "0x48b287", "0xac"], ["0x48b306", "0x48b287", "0xb0"], ["0x48b323", "0x48b287", "0xac"],
+  ["0x48b342", "0x48b287", "0xac"], ["0x48b354", "0x48b287", "0xb0"], ["0x48b363", "0x48b287", "0xb4"], ["0x48b3d2", "0x48b287", "0xac"],
+  ["0x48b441", "0x48b287", "0xac"], ["0x48b4bf", "0x48b287", "0xac"], ["0x48b4d0", "0x48b287", "0xb0"], ["0x48b50c", "0x48b287", "0xac"],
+  ["0x48b68d", "0x48b287", "0xb8"], ["0x48b69e", "0x48b287", "0xac"], ["0x48b6a6", "0x48b287", "0xb0"], ["0x48b6ae", "0x48b287", "0xb4"],
+  ["0x48b6b6", "0x48b287", "0xb8"], ["0x48b6be", "0x48b287", "0xbc"], ["0x48b6c6", "0x48b287", "0xc0"], ["0x48b6ce", "0x48b287", "0xc4"],
+  ["0x48b6e1", "0x48b287", "0xb0"], ["0x48b6ef", "0x48b287", "0xb0"]
+ ],
+ "static": {"args": {"0x486c2d": 5, "0x486c7b": 8, "0x486d59": 8, "0x47fdd7": 2, "0x48a770": 3, "0x48b705": 10}, "own": ["0x486c2d", "0x48b705", "0x48374d"]}
+}
