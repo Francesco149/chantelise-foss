@@ -6,7 +6,7 @@
   tools/port/pb probe M             probes, planted bugs, a short replaced run, side by side                       (4 .. 10 min: how busy the machine is)
   tools/port/pb shadow M --only RE  what scenarios reach, compared call by call (functions without probes)
   tools/port/pb pure                the pure retail run the drawing is compared with (once per rhost core, shared)  (~20 min)
-  tools/port/pb gate                the whole corpus replaced (6.6 GB, ~1 h)
+  tools/port/pb gate                the whole corpus replaced, the game's own code blanked (6.6 GB, ~25 min)
   tools/port/pb wait M|gate|pure    go on waiting, then the verdict; exit 75 = still running
   tools/port/pb status              every run of this worktree
   tools/port/pb land M.. --from WORKTREE [--into REPO] [--batch N] [--dry-run]     commit gated modules with their evidence
@@ -229,7 +229,7 @@ def cmd_pure(a):
         if not r.d or r.rc not in (None, "0") or not r.texts():
             if not runs.built():
                 raise SystemExit("rhost.exe is not of these sources: `pb check M` first")
-            runs.wait_room(20, 7500)
+            runs.wait_room(a.idle, 6600)
             r = runs.start("pure", ["--heads", "-j", "6"], 6600, runs.core_digest(), path=r.path)
     a.what = "pure"
     return cmd_wait(a)
@@ -240,8 +240,8 @@ def cmd_gate(a):
         raise SystemExit("rhost.exe is not of these sources: `pb check M` first")
     if not runs.pure_run().d:
         print("no pure run for this rhost core yet: `pb pure` too, before or after")
-    runs.wait_room(30, 6600)
-    runs.start("gate", ["--hybrid", "--heads", "-j", "6"], 6600, runs.tree_digest())
+    runs.wait_room(a.idle, 6600)
+    runs.start("gate", ["--hybrid", "--heads", "-j", "6", "--extra=--standalone-lib"], 6600, runs.tree_digest())      # the game's own code all INT3: nothing of it can run unseen
     a.what = "gate"
     return cmd_wait(a)
 
@@ -296,8 +296,8 @@ def main():
     p = cmd("shadow", cmd_shadow, "module", budget=True)
     p.add_argument("--only", required=True, help="regex over scenario names")
     p.add_argument("--frames", type=int, help="stop there")
-    cmd("pure", cmd_pure, budget=True)
-    cmd("gate", cmd_gate, budget=True)
+    for n, f in (("pure", cmd_pure), ("gate", cmd_gate)):
+        cmd(n, f, budget=True).add_argument("--idle", type=int, default=25, help="start only with this much idle processor (percent)")
     cmd("wait", cmd_wait, "what", budget=True)
     cmd("status", cmd_status)
     p = cmd("land", land.cmd_land, "modules")
