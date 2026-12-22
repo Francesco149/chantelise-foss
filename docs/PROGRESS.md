@@ -835,3 +835,5 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
 - A mutant's run did not find a function's variable arguments on the stack (the first run left them there, later ones did not): `crt_snprintf`, the first that looks, showed it.
 - `d3dx_vcache` (M5): 18 fns, 2,690 bytes: 2,552 probes, 0 divergences; 498 of 504 changes caught, 6 without effect; shadow on `intro-event`, `leg-01-plains`: 0 divergences.
 - An unwritten local passed the probes (a leftover 0 on the stack): the port's half starts on junk now. All 11 modules with probes run again that way: 0 divergences.
+- `d3dx_jpeg` (M14): 25 fns, 3,120 bytes: 2,483 probes, 0 divergences (again on the junk stack); 1,356 of 1,371 changes caught, 15 without effect; shadow on `leg-01-plains`: 0 divergences. A `longjmp` leaves
+  gates and hooks behind: `g_gate.mark` / `unwind` / `leave`. Never run: `leave` (the port's error exit back into retail's reader).
