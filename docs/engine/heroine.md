@@ -259,7 +259,7 @@ So with the bare attack of 24 against defense 10: 9, 9, 21 to 24, and 63 to 74 f
 | Void | same, rushing 0.5 a tick for 19 ticks | attack / 2 | puts out many kinds of enemy shots within 6 |
 | Darkness | same place, radius 2, tick 12 | attack | she is healed by the damage of the last hit, 30 ticks later |
 
-Every ordinary hit with the Poison or Paralysis Crystal gives 120 ticks of it. Poisoned enemies lose a tenth of their health, 1 to 20, every 60 ticks; paralysed ones move at a fifth of their speed (large ones cannot be paralysed). Any of the three
+Every other hit with the Poison or Paralysis Crystal worn gives 120 ticks of it, those of her spells too ([combat.md](combat.md#states)). Poisoned enemies lose a tenth of their health, 1 to 20, every 60 ticks; paralysed ones move at a fifth of their speed (large ones cannot be paralysed). Any of the three
 plain blows can shake a stone out of an enemy: [combat.md](combat.md).
 
 ## Magic
@@ -322,7 +322,7 @@ Tornado and Fire Wall count each hit alone, so a whole Fire Wall is the stronges
 | Meteor Impact | three, size 0.5 | | size 1.5 | paralysis 300 |
 | Fire Wall | three, size 0.8 | twice as long | | paralysis 150 |
 
-Where both wind and fire are in it, fire's size counts. A colour is never mix to itself. Paralysis does not take on large enemies. (`shot_spawn()`, `0x441450`, `shotspawn.c`. A quirk: the count of "goes on after" is not cleared for a new shot; a record that was used before
+Where both wind and fire are in it, fire's size counts. A colour is never mix to itself. Paralysis does not take on large enemies; small ones it also stuns, for longer than the ticks given here ([combat.md](combat.md#what-a-hit-on-an-actor-does)). (`shot_spawn()`, `0x441450`, `shotspawn.c`. A quirk: the count of "goes on after" is not cleared for a new shot; a record that was used before
 can still hold one.)
 
 **Super Armor:** 1800 ticks (30 seconds). Damage to her / 2, no knockdown while she lives. Fire: the sword × 1.2, × 2. Wind: faster by 0.03, 0.06. Water: damage / 3, / 4.
