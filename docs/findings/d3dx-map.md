@@ -59,7 +59,7 @@ Plus the import thunks `0x47fb60` `0x4c2090` `0x4c2096`.
 
 **M7 xread** (15, 5888 B): 49179c 4634 read one Mesh object; 4949df 27 aligned dtor; 4949fa 28 its del-dtor; 494a16 49 aligned init; 494a47 36 name-table init; 494a6b 269 name-table add string; 494bf3 22 name-table ctor; 494c09 28 name-table del-dtor; 494c25 5 name-table dtor; 494c2a 81 create name-table buffer; 494c7b 87 create 16-aligned buffer; 49507e 18 face ctor; 495090 278 new vertex[n]; 4951a6 126 new face[n]; 4957c8 200 new corner[n].
 
-**M8 xbuild** (6, 3204 B): 494d62 42 corner of a face by point; 494d8c 261 4 floats -> D3DCOLOR; 495224 132 same attributes?; 4952a8 292 vertex array push (doubles); 4954f8 367 set normal / uv, split the vertex; 495890 2110 faces + corners -> ID3DXMesh.
+**M8 xbuild** (6, 3204 B; **ported: `src/d3dx_xbuild.c`**): 494d62 42 corner of a face by point; 494d8c 261 4 floats -> D3DCOLOR; 495224 132 same attributes?; 4952a8 292 vertex array push (doubles); 4954f8 367 set normal / uv, split the vertex; 495890 2110 faces + corners -> ID3DXMesh.
 
 **M9 xtop** (6, 3759 B): 49125c 1344 concatenate two meshes; 4929b6 280 **D3DXLoadSkinMeshFromXof**; 492ace 970 walk frames, collect meshes; 492e98 704 **D3DXLoadMeshFromX**; 494e91 249 pack materials into one buffer; 494f8a 212 join two material buffers.
 

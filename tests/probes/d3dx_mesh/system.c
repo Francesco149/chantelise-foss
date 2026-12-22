@@ -13,11 +13,15 @@ static __attribute__((noinline)) void hs(u n, const u *a) { while (n--) h(*a++);
 #define HASHED(...) do { const u a_[] = { __VA_ARGS__ }; hs(sizeof a_ / 4, a_); } while (0)
 static __attribute__((noinline)) int answer(void) { return ++F(COUNT) == F(FAIL_AT) ? F(FAIL_WITH) : F(ANSWER); }
 static int writes(int r) { return r >= 0 || (F(ODD) & FAILS_BUT_WRITES); }
+/* the room behind a block, up to the next one: bytes that differ at every address, so that one row too many copied from gap to gap shows. As a DWORD they
+ * point at no memory */
+static void gap(u at, u m) { for (u i = at + m; i < at + ((m + 31) & ~15u); i++) *(volatile b *)i = i % 4 == 3 ? 0x3b : (b)(i * 0x9du ^ i >> 6); }
 static __attribute__((noinline)) u taken(u which, u n, b with)
 {
     u at = F(which), m = n > 0x800 ? 0x800 : n;              /* the big ones are never filled */
     F(which) = at + ((m + 31) & ~15u);
     for (u i = 0; i < m; i++) ((volatile b *)at)[i] = with + i;
+    gap(at, m);
     return at;
 }
 /* any object */

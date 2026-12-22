@@ -56,14 +56,14 @@ def tree_digest(root=None):
 def probe_digest(name, root=None):
     """… and what a module's probes depend on besides"""
     root = root or ROOT
-    other = [f"tools/port/{f}" for f in ("README.md", "MUTATE.md", "BRIEF.md", "sweep.sh", "pb", "land.py", "runs.py", "checks.py")]
+    other = [f"tools/port/{f}" for f in ("README.md", "MUTATE.md", "BRIEF.md", "sweep.sh", "gate.sh", "pb", "land.py", "runs.py", "checks.py")]
     return tree_digest(root) + "-" + digest(root, (f"tests/probes/{name}", "tools/port"), skip=(*other, f"tests/probes/{name}/land.json", f"tests/probes/{name}/mutants.py"))      # mutants.py: reasons, read by the verdict only
 
 
 def core_digest(root=None):
     """what the drawing stream of a pure retail run depends on: the scenarios and rhost without its hooks and port objects"""
     root = root or ROOT
-    skip = {f"tools/rhost/{f}" for f in ("README.md", "rh_hooks.c", "rh_mutants.h", "rh_sa.c", "rh_state.c", "rh_snap.c", "rh_live.c", "build.sh", "rhost.py", "portreg.py",
+    skip = {f"tools/rhost/{f}" for f in ("README.md", "rh_hooks.c", "rh_mutants.h", "rh_sa.c", "rh_state.c", "rh_snap.c", "rh_live.c", "softdirty.c", "build.sh", "rhost.py", "portreg.py",
                                          "check_gates.py", "check_eax.py", "streams.py")}
     skip |= {f for f in files(root, "tools/rhost/ports", "tools/rhost/win")}
     return digest(root, ("tools/rhost", "tests/scenarios"), skip=skip)

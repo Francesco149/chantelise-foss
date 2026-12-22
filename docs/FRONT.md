@@ -6,20 +6,20 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 - The game is played to the credits inside rhost: 34 scenarios, all blessed.
 - **The game's own code is ported** but for the clock `0x465f30` (rhost's) and compiler leftovers (`tools/port/no_row.tsv`: 52 halves of static destructors that only `exit()` runs, ..).
   `tools/port/check_all_ported.py` (in `pb check`) looks for code IDA made no function of (`tools/ida/missed.tsv`): that hid 14 map scripts until 2026-12-22 (now `src/rooms.c`).
-- **`--standalone-lib`**: the game's range all INT3, the libraries too but for `tools/rhost/still_retail.tsv` (`check_all_ported.py` counts what is left: 140 functions, 46,534 bytes): **34/34 as pure retail
-  on one tree** (`2ddc7be`, 2026-12-22 16:37, 1,083 drawing samples equal).
+- **`--standalone-lib`**: the game's range all INT3, the libraries too but for `tools/rhost/still_retail.tsv` (`check_all_ported.py` counts what is left: 79 functions, 20,760 bytes): **34/34 as pure retail
+  on one tree** (`f020664`, 2026-12-22 21:53, 1,083 drawing samples equal).
 - **The C runtime: every C function that can run is ported** (batches 100 .. 107); the port's `start` takes retail's place in a replaced run. Not ported: what cannot run (`plans/libraries.md`
   "What of the C runtime cannot run") and the compiler's own helpers (747 bytes: `_ftol`, `_alloca_probe`, `_setjmp3`, ..), which go with their last D3DX caller.
-- D3DX8 (`findings/d3dx-map.md`): **M1 `d3dx_core` ported and probed** (34 fns, 2026-12-22), `src/d3dx.h` = every class and struct. M2 `d3dx_mesh`, M4 `d3dx_optimize`, M5 `d3dx_vcache`, M10 `d3dx_asmin`, M11 `d3dx_asmout`, M13 `d3dx_image`, M14 `d3dx_jpeg`, M15 `d3dx_codec`, M16 `d3dx_blt`, M17 `d3dx_filter`, M19 `d3dx_sprite` too. In work: M8, M12. No standalone run
+- D3DX8 (`findings/d3dx-map.md`): **M1 `d3dx_core` ported and probed** (34 fns, 2026-12-22), `src/d3dx.h` = every class and struct. M2 `d3dx_mesh`, M4 `d3dx_optimize`, M5 `d3dx_vcache`, M8 `d3dx_xbuild`, M10 `d3dx_asmin`, M11 `d3dx_asmout`, M12 `d3dx_texture`, M13 `d3dx_image`, M14 `d3dx_jpeg`, M15 `d3dx_codec`, M16 `d3dx_blt`, M17 `d3dx_filter`, M19 `d3dx_sprite` too. In work: M3, M6. No standalone run
   yet: `corpus --check --standalone` and `prove_no_retail_code.py` do not exist here.
 - Documentation: `docs/engine/` (10 files) and `docs/formats/` (8), written from `src/` and checked; open: the renames of `engine/NAMES.md`.
-- `pb gate` = 14 runs, 18 .. 25 min, 6.6 GB (`--heads`); `pb pure` 11 .. 20 min. Last: 34/34 on `2ddc7be`. While it runs `$CHF_EPHE/GATE` exists: module agents start no runs.
+- `pb gate` = 14 runs, 18 .. 25 min, 6.6 GB (`--heads`); `pb pure` 11 .. 20 min. Last: 34/34 on `f020664`. `tools/port/gate.sh` does both and waits for a free machine; module agents are told to start no runs meanwhile.
 
 ## ★ Next
-1. **Gate** what is merged since `2ddc7be`, ALONE, every two or three modules (`pb pure` first when rhost's core changed); then `master` is fast-forwarded to `blank`.
+1. **Gate** what is merged since `f020664`, ALONE, every two or three modules (`pb pure` first when rhost's core changed); then `master` is fast-forwarded to `blank`.
    After a change of how rhost probes: `tools/port/sweep.sh`.
    Memory: all runs and `pb` itself share `chf.slice` (9 GB, `tools/job.py`); at most two module agents, none running beside a gate (the machine ran out on 2026-12-22, 08:51 and 11:03).
-2. **D3DX8** in the map's order, each module one agent with `tools/port/BRIEF.md`: M12 M8 (begun), then M3, then M6 M18 M9 M7. The bodies of the PNG,
+2. **D3DX8** in the map's order, each module one agent with `tools/port/BRIEF.md`: M3 (begun), then M6 M18 M9 M7. The bodies of the PNG,
    JPEG and inflate readers never run: a trap that names itself.
 3. **The standalone's first frame** (step 6), then its gate record and the proof (models: `../DioramaEngine/tools/standalone/`, `../OpenSummoners/tools/standalone/`).
    With `--standalone-lib` most of the way is done: window procedure, threads, exit list, exception filter, the loop's tick run on the port's code already. When `still_retail.tsv` has nothing left:
