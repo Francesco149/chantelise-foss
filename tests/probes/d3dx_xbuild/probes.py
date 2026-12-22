@@ -366,6 +366,7 @@ def make(build):
                         if (options or not stubs) and with_ == 1 and at % 3: continue
                         one(options=options, stubs=stubs, adjacency=adjacency_of(3) if adj else None, fail_at=at, fail_with=with_, odd=odd, by_reps=at & 1)
                 for at in range(1, 14):
+                    if at == 3: continue               # the new mesh's attributes get no memory: retail's resize writes through null (d3dx_mesh)
                     one(options=options, stubs=stubs, adjacency=adjacency_of(3) if adj else None, new_fails_at=at, by_reps=at & 1)
     for answer in (1, 0x7FFFFFFF):
         one(answer=answer, stubs=True)
