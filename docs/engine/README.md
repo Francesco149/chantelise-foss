@@ -471,6 +471,7 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `d3dx_filter.c` | D3DX8's scaling of pictures: box with depth, linear, triangle (the one that makes the smaller copies of the game's textures) |
 | `d3dx_image.c` | D3DX8's picture file readers (BMP, TGA, PPM, DDS, DIB, the start of PNG) and the loader that tries them in turn |
 | `d3dx_jpeg.c` | D3DX8's JPEG reader as far as a picture that is none takes it: the game's BMP and TGA files are offered to it and refused |
+| `d3dx_sprite.c` | D3DX8's sprite object, what the game's text is drawn with: its two state blocks, textured quads through a matrix |
 | `smallbits.c` | quad flush, render states, render target, popups and other small shared parts |
 
 ## Not in `src/`
