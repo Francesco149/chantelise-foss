@@ -857,3 +857,5 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
 - `d3dx_texture` (M12): 15 fns, 5,633 bytes: 11,106 probes; 1,643 of 1,688 changes caught, 45 without effect; shadow on `intro-event`, `leg-01-plains`: 0 divergences. The dither field `0x4934ae` never writes explains
   the codec table that differed between the real device and the headless one (`findings/d3dx-map.md`). What happens to a replacement picture: `formats/images-fonts.md`.
 - `d3dx_xbuild` (M8): 6 fns, 3,204 bytes: 3,966 probes, 0 divergences; 810 of 827 changes caught, 17 without effect; shadow on `intro-event`, `leg-01-plains`: 0 divergences.
+- **Gate of the merged tree** (`f020664`: M4 M8 M10 M12 M16 M19 besides the last one's, gates with EDX as an argument; retail's left: 79 functions, 20,760 bytes): replaced corpus **34/34 PASS on one tree**, drawing
+  streams equal (1,083 samples / 14 runs), 16.3 min; pure run of the new rhost core 34/34, 12.6 min.
