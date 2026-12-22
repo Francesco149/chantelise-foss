@@ -383,14 +383,12 @@ out:
 uint32_t dx_mesh16_optimize_core(dx_mesh *self, uint32_t flags, const uint32_t *adjacency, uint32_t *adjacency_out, uint32_t *face_remap,
                                  uint32_t *vertex_remap, uint32_t source_vb, uint32_t source_fvf)
 {
-    uint32_t result, place = 0, face_at = 0, sorted = 0, vertex_map = 0, order = 0, split_from = 0, n_split = 0, n_before = 0;
+    uint32_t result = DX_E_INVALIDCALL, place = 0, face_at = 0, sorted = 0, vertex_map = 0, order = 0, split_from = 0, n_split = 0, n_before = 0;
     uint32_t buffer = 0, old_of = 0, locked = 0, source_locked = 0, source = 0, old_remap = 0;    /* old_of: the buffer's data */
     const uint32_t faces_given = self->n_faces;
     uint32_t i, k;
-    if (flags == 0 || (flags & 0x00ffefffu) != 0 || (adjacency == 0 && adjacency_out != 0) || ((flags & OPT_UNKNOWN_40000000) != 0 && self->n_table == 0)) {
-        result = DX_E_INVALIDCALL;
+    if (flags == 0 || (flags & 0x00ffefffu) != 0 || (adjacency == 0 && adjacency_out != 0) || ((flags & OPT_UNKNOWN_40000000) != 0 && self->n_table == 0))
         goto out;
-    }
     flags |= OPT_COMPACT;
     if ((flags & (OPT_VERTEX_CACHE | OPT_STRIP_REORDER)) != 0) flags |= OPT_ATTRIBUTE_SORT;
     const int sorting = (flags & OPT_ATTRIBUTE_SORT) != 0 && (flags & OPT_UNKNOWN_40000000) == 0;

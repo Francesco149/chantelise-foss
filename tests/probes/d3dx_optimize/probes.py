@@ -165,7 +165,8 @@ def make(build):
         m = room(d, b)
         return room(d, W(VT_BUFFER, refs, m, len(b), 0)), m
 
-    junk = lambda n: R.randbytes((n + 3) & ~3)
+    # junk of DWORDs that as indices point at no memory (system.c does the same with what `new` hands out)
+    junk = lambda n: b"".join(R.randbytes(3) + b"\x3b" for q in range((n + 3) // 4))
 
     # ---- the qsort callback ----
     for a in (0, 1, 7, 0x7FFFFFFF, 0x80000000, 0x80000001, GONE):
@@ -385,7 +386,8 @@ def make(build):
             at += c
         return rows
 
-    def core(flags, faces=None, attrs=None, mode="clone", which=None, w={}, fvf=None, source_fvf=None, mesh_flags=None, unused=None, extra=None, cache=None, stand=False, most=50):
+    def core(flags, faces=None, attrs=None, mode="clone", which=None, w={}, fvf=None, source_fvf=None, mesh_flags=None, unused=None, extra=None, cache=None, stand=False, most=50,
+             table=None):
         faces, attrs = mesh_case(faces, attrs, most)
         if unused is None: unused = 0 if flags & KEEP and flags & (VCACHE | STRIPS) else R.choice([0, 0, .2])
         nv = max(v for x in faces for v in x) + 1 + (R.choice([0, 0, 0, 2, 5]) if extra is None else extra)
@@ -395,7 +397,7 @@ def make(build):
         if mesh_flags is None: mesh_flags = R.choice([ATTR, ATTR, ADJ | ATTR, ATTR | FREMAP, ATTR | VREMAP, ADJ | ATTR | FREMAP | VREMAP, ATTR | SHARED])
         if which is None: which = R.randrange(32)
         d = world(stand=stand, **w)
-        table = ranges_table(len(faces)) if flags & KEEP or R.random() < .2 else None
+        table = ranges_table(len(faces)) if table is None and (flags & KEEP or R.random() < .2) else table or None      # False: none
         if cache is None: cache = R.choice([(12, 7), (12, 7), (16, 3), (0, 0), (1, 0), (24, 16)])
         full_mesh(d, MESH, faces, nv, attrs, fvf=fvf, flags=mesh_flags, max_vertices=0 if mode == "clone" else nv, locked=True, table=table, cache=cache, vb=mode != "clone")
         source = buffer(d, junk(nv * stride(source_fvf)), refs=3)[0] if mode == "clone" else 0
@@ -451,7 +453,7 @@ def make(build):
                 core(w=dict(fail_at=fail, fail_with=with_, odd=odd), cache=(12, 7), unused=0, extra=0, **case)
         for fail in range(1, 30):                             # no vertex remap: retail does not look whether its first allocation worked and writes through 0
             core(w=dict(new_fails_at=fail), cache=(12, 7), unused=0, extra=0, **{**case, "mesh_flags": case["mesh_flags"] & ~VREMAP})
-        core(w=dict(real_heap=True), unused=0, extra=1, **case)
+        core(w=dict(real_heap=True), unused=0, extra=1, table=False, **{**case, "mesh_flags": case["mesh_flags"] & ~VREMAP})   # nothing made up may be freed
 
     def method(va, flags, faces=None, attrs=None, which=None, w={}, options=0, mesh_flags=None, fvf=None, to_fvf=None, extra=None, unused=None, stand=False, most=30, cache=(12, 7)):
         faces, attrs = mesh_case(faces, attrs, most)
@@ -500,4 +502,41 @@ def make(build):
                     if fail != 2 or va == 0x48DE4A:
                         method(va, flags, which=25, w=dict(new_fails_at=fail), fvf=0x112, to_fvf=0x112, unused=0, extra=0, **case)
             method(va, VCACHE, which=27, w=dict(real_heap=True), unused=0, extra=1, **case)
+    # ---- what a first round of planted changes got past ----
+    for n in (1, 3, 7):                                        # behind the last face of the maps lies another that must not be read
+        d = {H: SEED}
+        faces = some_faces(n + 1, 20)
+        small_mesh(d, faces, 20, n_faces=n)
+        probe(0x484692, "@%x,%x,%x" % (MESH, room(d, D32(list(range(n + 1)))), room(d, junk(96))), d)
+        d = world()
+        small_mesh(d, faces, 20, n_faces=n, attributes=room(d, D32([q % 2 for q in range(n + 1)])), flags=ATTR)
+        place, fa, vmap = room(d, D32([NONE] * (n + 2))), room(d, D32(list(range(n + 1)))), room(d, junk(96))
+        probe(0x489072, "@%x,%x,%x,%x,0" % (MESH, place, fa, vmap), d)
+    for listed in ([NONE, 0, 1], [0, NONE, 2], [NONE, NONE, 1], [2, NONE, NONE], [NONE, 3, NONE, 1]):     # a face map with holes: it is written anew
+        n = len(listed)
+        d = world()
+        small_mesh(d, some_faces(n, 12), 12, attributes=room(d, D32([1, 0, 1, 0][:n])), flags=ATTR)
+        place, fa, vmap = room(d, D32([NONE] * (n + 2))), room(d, D32(listed + [GONE])), room(d, junk(64))
+        probe(0x489072, "@%x,%x,%x,%x,0" % (MESH, place, fa, vmap), d)
+    for attrs in ([0, 1, 0], [1, 0, 1], [0, 0, 1], [1, 1, 0]):  # a table without attribute 0: the search for it ends at the table's size, not at a 0 behind
+        d = world()
+        d.update(mem((HEAP, b"\x3b" * 0x200)))
+        small_mesh(d, strip(3), 5, attributes=room(d, D32(attrs + [0x1234])), table=room(d, W(1, 0, 0, 0, 64)), n_table=1, flags=ATTR)
+        place, fa, vmap = room(d, D32([NONE] * 8)), room(d, D32([0, 1, 2, GONE])), room(d, junk(64))
+        probe(0x489072, "@%x,%x,%x,%x,%x" % (MESH, place, fa, vmap, IGNORE), d)
+    # a chain that ends at a dropped face: the byte 0xffff past the marks is zero here, so a change that looks there goes on
+    for place in ([1, NONE], [2, NONE, 1], [1, 2, NONE]):
+        n = len(place)
+        d = world()
+        d[(HEAP + 0xFFFF) & ~3] = "0"
+        small_mesh(d, some_faces(n, 9), 9, flags=ATTR, attributes=room(d, D32(list(range(n)))))
+        probe(0x489820, "@%x,%x,%x" % (MESH, room(d, D32(place + [0x6666])), room(d, D32(list(range(9))))), d)
+    for flags in (COMPACT, ATTRSORT, VCACHE):                  # no table although one is asked for; every face unused (nothing maps to vertex 0)
+        core(flags | KEEP, faces=strip(3), attrs=[0, 0, 0], which=25, table=False, mesh_flags=ATTR, unused=0, extra=0)
+        core(flags, faces=strip(3), attrs=[0, 1, 0], which=17, unused=1.0, extra=0, mode="clone", mesh_flags=ATTR, fvf=0x12, source_fvf=0x12)
+        core(flags, faces=strip(2), attrs=[0, 0], which=25, unused=1.0, extra=1, mode="clone", mesh_flags=ATTR, fvf=0x112, source_fvf=0x12)
+    for flags in (0, COMPACT, ATTRSORT, VCACHE, COMPACT | PLACE_REMAP, ATTRSORT | SHARE):     # OptimizeInplace of a mesh that shares its vertices
+        for attrs in ([0, 0, 0, 0, 0], [0, 1, 0, 1, 0], [2, 2, 1, 1, 1]):
+            for mesh_flags in (ATTR | SHARED, ATTR | SHARED | VREMAP):
+                method(0x48DE4A, flags or COMPACT, faces=fan(5), attrs=list(attrs), which=25, mesh_flags=mesh_flags, unused=0, extra=2)
     return P
