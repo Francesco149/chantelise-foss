@@ -31,7 +31,7 @@ def port_args():
     out = {}
     for f in glob.glob(os.path.join(ROOT, "src", "*.c")):
         s = open(f).read()
-        for m in re.finditer(r"\bgct?([0-9])\(\s*(0x4[0-9a-f]{5})u?\s*,", s):
+        for m in re.finditer(r"\bgc[tr]?([0-9])\(\s*(0x4[0-9a-f]{5})u?\s*,", s):
             out[int(m[2], 16)] = int(m[1])
         for m in re.finditer(r"\bgcn\(\s*(0x4[0-9a-f]{5})u?\s*,[^,]+,\s*(\d+)\s*,", s):
             out[int(m[1], 16)] = int(m[2])
@@ -45,7 +45,7 @@ def st0_left():
     """gate calls that would leave a callee's st0 behind: they need callf / gcf"""
     out = []
     for f in sorted(glob.glob(os.path.join(ROOT, "src", "*.c"))):
-        for m in re.finditer(r"(?<!\w)(?:gct?[0-9n]|g_gate\.call)\(\s*(0x4[0-9a-f]{5})u?\s*,\s*0x(4[0-9a-f]{5})u?", open(f).read()):
+        for m in re.finditer(r"(?<!\w)(?:gc[tr]?[0-9n]|g_gate\.call)\(\s*(0x4[0-9a-f]{5})u?\s*,\s*0x(4[0-9a-f]{5})u?", open(f).read()):
             if int(m[2], 16) in IN_ST0:
                 out.append(f"{os.path.basename(f)}: {m[1]} -> 0x{m[2]}")
     return out

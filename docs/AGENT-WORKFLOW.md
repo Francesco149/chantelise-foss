@@ -17,6 +17,7 @@ A port module: point the agent at `tools/port/BRIEF.md` and add only what is par
 
 ## Parallelism
 - Legs run one at a time (each starts from the previous leg's save); porting continues meanwhile. ≤ 3 drivers at once, `search -j N` per driver within host admission.
+- **At most two module agents at once, and none beside a full gate** (2026-12-22: four and a gate on a shared machine that then ran out of memory). All runs share one 9 GB limit (`tools/job.py`).
 - Port modules in parallel worktrees: each adds files only (registry `tools/rhost/ports/`, probes `tests/probes/`), so they merge without conflict. Probes and short runs side by
   side; the full corpus gate (6.6 GB, 14 runs that hold all 34 scenarios) over all modules that are ready.
 

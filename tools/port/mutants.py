@@ -62,7 +62,7 @@ def prepare(m, tree, probes, spec):
 
 
 def whole(r, text):
-    return [] if re.search(r"^mutants-done$|^RESULT status=damaged", text, re.M) else ["it did not come to the end of the list"]
+    return []                                                # a mutant may take its process down: what the others did not make up for, verdict finds
 
 
 def verdict(m, spec, texts):
@@ -75,7 +75,12 @@ def verdict(m, spec, texts):
         json.dump(known, f)
     kept = json.load(open(os.path.join(d, "kept.json")))
     res.update({int(k): dict(result="caught", probe=None, tried=0, why="before") for k in kept})
-    missed = [f"a probe that port and retail do not agree on, or that breaks the process: {x}" for x in mutate.bad_probes(texts)]
+    n = sum(1 for _ in open(os.path.join(d, "..", f"{m.name}-bugs-1.txt")))
+    left = set(range(n)) - {int(k) for t in texts for k in re.findall(r"^mutant-base (\d+) (?:ok|bad)$", t, re.M)}
+    missed = [f"{len(left)} probes were never tried on the source as it is (the first: {min(left)}): `pb probe` again"] if left else []
+    if not any(re.search(r"^mutants-done$", t, re.M) for t in texts):
+        missed.append("no process came to the end of the list")
+    missed += [f"a probe that port and retail do not agree on, or that breaks the process: {x}" for x in mutate.bad_probes(texts)]
     open_, caught, n = collections.defaultdict(list), 0, 0
     for p in [p for p in m.sources if p.endswith(".c")]:
         j = json.load(open(os.path.join(d, os.path.basename(p)[:-2], "mutants.json")))

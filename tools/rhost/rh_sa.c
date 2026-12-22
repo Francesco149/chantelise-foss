@@ -8,8 +8,9 @@
  *   int3 vs other bytes, no 16-byte window of retail code present, exec outside the code range, verdict).
  *
  * --standalone-lib: the same with retail's static libraries (RT_LIB_LO .. the end of .text) put back: every byte of the GAME's code is INT3, so a run
- *   that passes proves the game part of the port on its own (start-up, window procedure, threads, pointers into code) before D3DX is ported. The audit
- *   then speaks of the game's range only.
+ *   that passes proves the game part of the port on its own (start-up, window procedure, threads, pointers into code) before D3DX is ported.
+ *   --funcs FILE with a "k" behind a line ("va size k") = still retail's; every other function of the libraries is INT3 too: the ported ones (their
+ *   entries jump to the port) and those nobody is said to reach. rhost.py writes it from tools/rhost/still_retail.tsv. An empty list = --standalone.
  *
  * --standalone-survey --funcs FILE ("va size" lines: IDA's entries): the worklist in one pass. Retail's whole image runs
  *   (a hybrid run: the same hooks, replace mode, + the standalone's entry thunks) and EVERY other entry of FILE traps: a hit
@@ -25,7 +26,7 @@ static volatile uint32_t g_gate_last;            /* the last gate's target: a hi
 void rh_sa_gate(uint32_t fn) { g_gate_last = fn; }
 
 /* ---- IDA's function entries ---- */
-typedef struct { uint32_t va, size; } sa_fn_t;
+typedef struct { uint32_t va, size; int kept; } sa_fn_t;   /* kept: still retail's (--standalone-lib) */
 static sa_fn_t *g_fn; static int g_nfn;
 static int fn_cmp(const void *a, const void *b) { uint32_t x = ((const sa_fn_t *)a)->va, y = ((const sa_fn_t *)b)->va; return x < y ? -1 : x > y; }
 static void funcs_load(void)
@@ -39,13 +40,13 @@ static void funcs_load(void)
     FILE *f = fopen(path, "r");
     if (!f) rh_fatal("--funcs %s: cannot open", path);
     int cap = 8192; g_fn = malloc(cap * sizeof *g_fn);
-    unsigned va, sz; char line[128];
+    unsigned va, sz; char line[128], what;
     while (fgets(line, sizeof line, f)) {
-        int k = sscanf(line, "%x %u", &va, &sz);
+        int k = sscanf(line, "%x %u %c", &va, &sz, &what);
         if (k < 1) continue;
         if (k < 2) sz = 0;
         if (g_nfn == cap) { cap *= 2; g_fn = realloc(g_fn, cap * sizeof *g_fn); }
-        g_fn[g_nfn].va = va; g_fn[g_nfn++].size = sz;
+        g_fn[g_nfn].va = va; g_fn[g_nfn].kept = k == 3 && what == 'k'; g_fn[g_nfn++].size = sz;
     }
     fclose(f);
     qsort(g_fn, (size_t)g_nfn, sizeof *g_fn, fn_cmp);
@@ -59,6 +60,16 @@ static int fn_find(uint32_t va)
 
 /* ---- --standalone-lib ---- */
 static uint32_t code_hi(void) { return O.sa_lib ? RT_LIB_LO : RT_TEXT_LO + RT_TEXT_SZ; }   /* the end of the range that must hold no retail code */
+/* is va in a function of the libraries that was taken out? */
+static int taken_out(uint32_t va)
+{
+    if (!O.sa_lib || va < RT_LIB_LO) return 0;
+    int lo = 0, hi = g_nfn - 1, at = -1;
+    while (lo <= hi) { int m = (lo + hi) / 2; if (g_fn[m].va <= va) { at = m; lo = m + 1; } else hi = m - 1; }
+    return at >= 0 && va < g_fn[at].va + g_fn[at].size && !g_fn[at].kept;
+}
+static int in_thunk(uint32_t va);
+static int g_nkept; static uint32_t g_kept, g_out;            /* the libraries: functions kept, their bytes, bytes taken out */
 void rh_sa_lib(const char *exe_abs)
 {
     FILE *f = fopen(exe_abs, "rb");
@@ -76,7 +87,14 @@ void rh_sa_lib(const char *exe_abs)
     }
     fclose(f);
     if (!done) rh_fatal("--standalone-lib: the libraries' code is not where it should be");
-    rh_log("standalone: the static libraries %08x..%08x are retail's\n", RT_LIB_LO, RT_TEXT_LO + RT_TEXT_SZ);
+    funcs_load();
+    for (int i = 0; i < g_nfn; i++) {
+        const uint32_t va = g_fn[i].va, n = g_fn[i].size;
+        if (va < RT_LIB_LO || va + n > RT_TEXT_LO + RT_TEXT_SZ) continue;
+        if (g_fn[i].kept) { g_nkept++; g_kept += n; }
+        else { memset((void *)(uintptr_t)va, 0xCC, n); g_out += n; }
+    }
+    rh_log("standalone: of the static libraries %08x..%08x %d functions, %u bytes, are retail's; %u bytes taken out\n", RT_LIB_LO, RT_TEXT_LO + RT_TEXT_SZ, g_nkept, g_kept, g_out);
 }
 
 /* ---- the entry thunks ---- */
@@ -147,7 +165,7 @@ static const char *kind_name(int k) { for (int i = 0; i < NKIND; i++) if (k == 1
 static LONG CALLBACK sa_veh(EXCEPTION_POINTERS *e)
 {
     uint32_t code = e->ExceptionRecord->ExceptionCode, at = (uint32_t)(uintptr_t)e->ExceptionRecord->ExceptionAddress;
-    if (code == EXCEPTION_BREAKPOINT && at >= RT_TEXT_LO && at < code_hi()) {   /* the libraries' own INT3 (--standalone-lib): the cpuid pin's */
+    if (code == EXCEPTION_BREAKPOINT && ((at >= RT_TEXT_LO && at < code_hi()) || taken_out(at))) {   /* any other INT3 of the libraries (--standalone-lib): the cpuid pin's */
         uint32_t ret = *(uint32_t *)(uintptr_t)e->ContextRecord->Esp;
         rh_log("STANDALONE-HIT va=%08x ret=%08x caller=%s frame=%u\n", at, ret, kind_name(caller_kind(at, ret)), g_frame);
         rh_fatal("standalone: the game reached retail code at %08x (no port for it yet; return address %08x, %s) frame %u",
@@ -238,7 +256,14 @@ static void sa_seal(const char *exe_abs, const retail_image_t *img)
     bad += same != 0;
     sa_audit("code_range %08x..%08x bytes %u (sections not copied: %u) thunks %d (%d bytes) int3 %u other %u\n",
              RT_TEXT_LO, RT_TEXT_LO + RT_TEXT_SZ, RT_TEXT_SZ, notcopied, g_nsa, 5 * g_nsa, int3, other);
-    if (O.sa_lib) sa_audit("libraries %08x..%08x retail's, not audited\n", RT_LIB_LO, RT_TEXT_LO + RT_TEXT_SZ);
+    if (O.sa_lib) {
+        uint32_t left = 0;
+        for (int i = 0; i < g_nfn; i++)
+            for (uint32_t va = g_fn[i].va; va >= RT_LIB_LO && !g_fn[i].kept && va < g_fn[i].va + g_fn[i].size; va++)
+                if (*(const uint8_t *)(uintptr_t)va != 0xCC && !in_thunk(va) && left++ < 16) sa_audit("FAIL library code byte %08x\n", va);
+        bad += left != 0;
+        sa_audit("libraries %08x..%08x: %d functions, %u bytes, still retail's; %u bytes taken out\n", RT_LIB_LO, RT_TEXT_LO + RT_TEXT_SZ, g_nkept, g_kept, g_out);
+    }
     sa_audit("retail_text_windows_compared %u identical %u\n", windows, same);
     uint32_t a = RT_IMG_LO, xout = 0, hi = RT_IMG_LO + img->size;
     while (a < hi) {

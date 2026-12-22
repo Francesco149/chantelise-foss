@@ -11,23 +11,14 @@
 """
 import argparse, os, re, struct, subprocess, sys, tempfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import funcs as funcs_of   # noqa: E402
+
 EPHE = os.environ.get("CHF_EPHE", "/mnt/ephemeral/chantelise-foss")
 
 
 def load_funcs(d):
-    rows = {}
-    with open(os.path.join(d, "functions_ida.tsv"), encoding="utf-8") as f:
-        next(f)
-        for line in f:
-            c = line.rstrip("\n").split("\t")
-            rows[int(c[0], 16)] = c
-    if os.path.basename(os.path.normpath(d)) == "steam":      # what IDA missed
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "extra_functions.tsv"), encoding="utf-8") as f:
-            for line in f:
-                if not line.startswith("#") and line.strip():
-                    c = line.rstrip("\n").split("\t")
-                    rows.setdefault(int(c[0], 16), [*c, "0", "", "", "", "", ""])
-    return rows
+    return funcs_of.rows(os.path.basename(os.path.normpath(d)), d)
 
 
 def resolve(funcs, key):
@@ -44,6 +35,17 @@ def resolve(funcs, key):
         if key in c[2]:
             return v
     sys.exit("no function matches %s" % key)
+
+
+def listing(path, va, size):
+    """the lines of a function IDA has none of: by address"""
+    out = []
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            m = re.match(r"([0-9a-f]{8})\s", line)
+            if m and va <= int(m[1], 16) < va + size:
+                out.append(line)
+    return "".join(out)
 
 
 def block(path, va, header):
@@ -105,7 +107,13 @@ def main():
                            if l.split("\t")[2] == "%08x" % va})
         print("data:", ", ".join("%s %s(%s)" % (k, t, n) for t, n, k in refs))
         return
-    if a.asm:
+    lost = {v: cut for v, _, _, cut in funcs_of.missed()} if a.ed == "steam" else {}
+    if a.asm and va in lost:
+        text = listing(os.path.join(d, "all_ida.asm"), va, int(c[1]))
+        if int((text or "0").split()[0], 16) != va:
+            print("; IDA's listing has not all of it (--raw does)", file=sys.stderr)
+        sys.stdout.write(text)
+    elif a.asm:
         lines = []
         with open(os.path.join(d, "all_ida.asm"), encoding="utf-8") as f:
             on = False
@@ -117,7 +125,10 @@ def main():
                         break
                     lines.append(line)
         sys.stdout.write("".join(lines))
+    elif va in lost and not lost[va]:
+        sys.exit("%08x: IDA made no function of it (tools/ida/missed.tsv), so there is no pseudocode: --asm" % va)
     else:
+        va = lost.get(va) or va                            # a head IDA cut off: the pseudocode stands under what it left
         sys.stdout.write(block(os.path.join(d, "all_ida.c"), va, r"^/\* ===== .* @ 0x%08x "))
 
 

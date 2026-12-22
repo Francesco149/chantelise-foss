@@ -235,7 +235,7 @@ static pb_set g_pb_pre, g_pb_ret; static uint16_t g_pb_cwret;
 static void pb_add(pb_set *s, uint32_t o, const uint8_t *from, uint32_t l)
 {
     if (s->n == s->cap) {
-        s->cap = s->cap ? 2 * s->cap : 256;
+        s->cap = s->cap ? 2 * s->cap : 8;             /* small: --mutants keeps a set a probe, thousands of them */
         s->at = realloc(s->at, s->cap * sizeof *s->at); s->b = realloc(s->b, (size_t)s->cap * PB_BLK);
         if (!s->at || !s->b) rh_fatal("probe: no memory for %u blocks", s->cap);
     }
@@ -454,7 +454,7 @@ void rh_probe_save(void)
     for (int i = 0; i < g_pb_n; i++) tot += g_pb_r[i][1] - g_pb_r[i][0];
     if (tot > g_pb_cap) { free(g_pb); g_pb_cap = tot + (16u << 20); g_pb = malloc(g_pb_cap); }
     if (!g_pb) rh_fatal("probe: no memory for the state");
-    g_pb_tot = tot; rh_log("probe-state frame=%u bytes=%u\n", g_frame, (unsigned)g_pb_tot);
+    g_pb_tot = tot; rh_log("probe-state frame=%u bytes=%u esp=%08x\n", g_frame, (unsigned)g_pb_tot, g_gesp);
     for (int i = 0; i < g_pb_n; i++) { size_t l = g_pb_r[i][1] - g_pb_r[i][0]; memcpy(g_pb + o, (void *)(uintptr_t)g_pb_r[i][0], l); o += l; }
     memcpy(g_pb_dead, (void *)(uintptr_t)(g_gesp - PROBE_DEAD), PROBE_DEAD);
     g_pb_meta = rh_heap_meta_save();
@@ -476,6 +476,9 @@ void *rh_probe_keep(void)
 {
     pb_kept *k = calloc(1, sizeof *k);
     if (!k) rh_fatal("probe: no memory");
+    k->ret.cap = g_pb_ret.n ? g_pb_ret.n : 1;        /* just what it needs: thousands are kept, and this process has 4 GB of addresses */
+    k->ret.at = malloc(k->ret.cap * sizeof *k->ret.at); k->ret.b = malloc((size_t)k->ret.cap * PB_BLK);
+    if (!k->ret.at || !k->ret.b) rh_fatal("probe: no memory to keep an outcome of %u blocks", k->ret.cap);
     for (uint32_t i = 0; i < g_pb_ret.n; i++) pb_add(&k->ret, g_pb_ret.at[i], g_pb_ret.b + (size_t)i * PB_BLK, PB_BLK);
     k->cw = g_pb_cwret;
     if (g_pb_track) {                                /* once a probe: no page changed that the kernel did not name */

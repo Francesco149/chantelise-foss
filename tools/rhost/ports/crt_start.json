@@ -1,0 +1,50 @@
+{
+ "title": "the C runtime around WinMain: entry point, exit, its own error messages",
+ "sources": ["src/crt_start.c", "src/crt_start.h"],
+ "headers": ["crt_start.h"],
+ "functions": [
+  {"name": "crt_fpmath", "va": "0x4c209c", "call": "crt_fpmath()", "ret": "void", "entry": true},
+  {"name": "crt_p5_bug", "va": "0x4c45ce", "call": "(uint32_t)crt_p5_bug()", "jsite": "0x4c4630"},
+  {"name": "crt_p5_mp_bug", "va": "0x4c460c", "call": "(uint32_t)crt_p5_mp_bug()"},
+  {"name": "crt_set_filter", "va": "0x4cebec", "call": "crt_set_filter()", "ret": "void", "entry": true},
+  {"name": "crt_unhandled", "va": "0x4ceba6", "call": "(uint32_t)crt_unhandled(a[0])", "pops": 4, "entry": true},
+  {"name": "crt_validate_execute", "va": "0x4cec42", "call": "(uint32_t)crt_validate_execute(a[0])"},
+  {"name": "crt_callnewh", "va": "0x4c6f85", "call": "(uint32_t)crt_callnewh(a[0])"},
+  {"name": "crt_sptype", "va": "0x4c9c95", "call": "(uint32_t)crt_sptype(a[0], a[1])"},
+  {"name": "crt_doexit", "va": "0x4c2d3a", "call": "crt_doexit(a[0], (int32_t)a[1], a[2])", "ret": "void", "stride": 0},
+  {"name": "crt_exit", "va": "0x4c2d18", "call": "crt_exit(a[0])", "ret": "void", "stride": 0},
+  {"name": "crt_exit_quick", "va": "0x4c2d29", "call": "crt_exit_quick(a[0])", "ret": "void", "stride": 0},
+  {"name": "crt_amsg_exit", "va": "0x4c2fbf", "call": "crt_amsg_exit(a[0])", "ret": "void", "stride": 0},
+  {"name": "crt_fast_error_exit", "va": "0x4c2fe4", "call": "crt_fast_error_exit(a[0])", "ret": "void", "stride": 0},
+  {"name": "crt_msg_banner", "va": "0x4c98ee", "call": "crt_msg_banner()", "ret": "void"},
+  {"name": "crt_nmsg_write", "va": "0x4c9927", "call": "crt_nmsg_write(a[0])", "ret": "void"},
+  {"name": "crt_message_box", "va": "0x4ceb1d", "call": "(uint32_t)crt_message_box(a[0], a[1], a[2])"},
+  {"name": "crt_xcptlookup", "va": "0x4c941b", "call": "crt_xcptlookup(a[0])"},
+  {"name": "crt_xcptfilter", "va": "0x4c92da", "call": "(uint32_t)crt_xcptfilter(a[0], a[1])"},
+  {"name": "crt_start", "va": "0x4c2ec9", "call": "crt_start()", "ret": "void", "stride": 0, "entry": true, "buf": "0x14"}
+ ],
+ "gates": [
+  ["0x4c20a1", "0x4c209c", "0x0"], ["0x4c4611", "0x4c460c", "0x0"], ["0x4c4621", "0x4c460c", "0x0"], ["0x4c462d", "0x4c460c", "0x0"],
+  ["0x4cebf1", "0x4cebec", "0x0"], ["0x4cebd3", "0x4ceba6", "0x4"], ["0x4cebde", "0x4ceba6", "0x4"], ["0x4cec4a", "0x4cec42", "0x4"],
+  ["0x4c6f92", "0x4c6f85", "0x0"], ["0x4c2d4a", "0x4c2d3a", "0x8"], ["0x4c2d51", "0x4c2d3a", "0x4"], ["0x4c2d8c", "0x4c2d3a", "0xc"],
+  ["0x4c2da4", "0x4c2d3a", "0x8"], ["0x4c2db5", "0x4c2d3a", "0x8"], ["0x4c2dcb", "0x4c2d3a", "0x4"], ["0x4c2d20", "0x4c2d18", "0x0"],
+  ["0x4c2d31", "0x4c2d29", "0x0"], ["0x4c2fc8", "0x4c2fbf", "0x0"], ["0x4c2fd1", "0x4c2fbf", "0x0"], ["0x4c2fdb", "0x4c2fbf", "0x4"],
+  ["0x4c2fed", "0x4c2fe4", "0x0"], ["0x4c2ff6", "0x4c2fe4", "0x0"], ["0x4c3001", "0x4c2fe4", "0x0"], ["0x4c990a", "0x4c98ee", "0x0"],
+  ["0x4c9919", "0x4c98ee", "0x0"], ["0x4c9920", "0x4c98ee", "0x0"], ["0x4c9994", "0x4c9927", "0x1ac"], ["0x4c9a46", "0x4c9927", "0x1d0"],
+  ["0x4c9a6a", "0x4c9927", "0x1bc"], ["0x4c9a71", "0x4c9927", "0x1ac"], ["0x4ceb2f", "0x4ceb1d", "0xc"], ["0x4ceb47", "0x4ceb1d", "0xc"],
+  ["0x4ceb58", "0x4ceb1d", "0xc"], ["0x4ceb65", "0x4ceb1d", "0xc"], ["0x4ceb75", "0x4ceb1d", "0xc"], ["0x4ceb87", "0x4ceb1d", "0xc"],
+  ["0x4ceb98", "0x4ceb1d", "0xc"], ["0x4c92e1", "0x4c92da", "0x8"], ["0x4c93ed", "0x4c92da", "0xc"], ["0x4c93ff", "0x4c92da", "0x8"],
+  ["0x4c9412", "0x4c92da", "0x8"], ["0x4c2eef", "0x4c2ec9", "0x78"], ["0x4c2f23", "0x4c2ec9", "0x78"], ["0x4c2f2f", "0x4c2ec9", "0x78"],
+  ["0x4c2f38", "0x4c2ec9", "0x78"], ["0x4c2f3d", "0x4c2ec9", "0x78"], ["0x4c2f48", "0x4c2ec9", "0x78"], ["0x4c2f52", "0x4c2ec9", "0x78"],
+  ["0x4c2f57", "0x4c2ec9", "0x78"], ["0x4c2f5c", "0x4c2ec9", "0x78"], ["0x4c2f68", "0x4c2ec9", "0x78"], ["0x4c2f6e", "0x4c2ec9", "0x78"],
+  ["0x4c2f8b", "0x4c2ec9", "0x84"], ["0x4c2f92", "0x4c2ec9", "0x78"], ["0x4c2f9b", "0x4c2ec9", "0x78"], ["0x4cebc4", "0x4ceba6", "0x0"]
+ ],
+ "static": {
+  "args": {"0x4c2dd3": 2, "0x4c2d3a": 3, "0x4ceb1d": 3, "0x4c9927": 1, "0x4c941b": 1, "0x4c2fe4": 1, "0x4c5c1b": 1, "0x4c2d18": 1, "0x4662a0": 4, "0x4cec42": 1, "0x4c98ee": 0, "0x4c7aa7": 0, "0x4c97bc": 0, "0x4c956f": 0, "0x4c94b6": 0, "0x4c2ceb": 0, "0x4c945e": 0, "0x4c460c": 0},
+  "own": ["0x4c92da", "0x4c2d29"],
+  "com_args": {"0x4c4611": 1, "0x4c4621": 2, "0x4c462d": 1, "0x4cebf1": 1, "0x4cebde": 1, "0x4cec4a": 1, "0x4c6f92": 1, "0x4c2d51": 2, "0x4c2dcb": 1, "0x4c2fdb": 1, "0x4c3001": 1, "0x4c9994": 3, "0x4c9a6a": 1, "0x4c9a71": 5, "0x4ceb2f": 1, "0x4ceb47": 2, "0x4ceb58": 2, "0x4ceb65": 2, "0x4ceb87": 1, "0x4ceb98": 4, "0x4c93ed": 2, "0x4c93ff": 1, "0x4c9412": 1, "0x4c2f68": 1, "0x4c2f8b": 1},
+  "pops": {"0x4c460c": ["0x4c462d=0x4"], "0x4ceba6": ["0x4cebde=0x4"], "0x4ceb1d": ["0x4ceb47=0x8", "0x4ceb58=0x8", "0x4ceb65=0x8", "0x4ceb87=0x4", "0x4ceb98=0x10"]},
+  "tail": ["0x4cebc4"],
+  "only_retail": [1.0, 3145727.0, 4195835.0]
+ }
+}

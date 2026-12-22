@@ -80,7 +80,7 @@ typedef struct {
     int d3d_probe;              /* log the real Direct3D 8's adapter answers (rh_d3dprobe.c → rh_dev_ref.h) */
     int headless;               /* fake D3D8 / DirectMusic / DirectShow / DirectInput (rh_dev.c): no GPU, no desktop */
     int standalone;             /* --standalone: data sections only, .text INT3 + the replace hooks' entry thunks (rh_sa.c) */
-    int sa_lib;                 /* --standalone-lib: … but the static libraries (RT_LIB_LO ..) still retail's: the game's own code proven while they are being ported */
+    int sa_lib;                 /* --standalone-lib: … but what still_retail.tsv names of the static libraries (RT_LIB_LO ..) kept: the port proven while they are being ported */
     int survey;                 /* --standalone-survey: every unhooked --funcs entry traps, counted (rh_sa.c) */
     const char *funcs;          /* --funcs FILE: IDA's entries ("va size" lines) */
     const char *probe;          /* --probe FILE: functions called by hand on a live state, retail against port (rh_hooks.c) */
@@ -234,7 +234,9 @@ void rh_pin_cpuid(uint32_t leaf, uint32_t r[4]);
 /* rh_hooks.c */
 void rh_hooks_install(void);
 void rh_probe_boundary(void);
-extern void (*rh_mutant_out)(const char *why);     /* set while a mutant runs: a fatal error or an exit ends the mutant, not the run (does not return then) */
+extern const char *rh_probe_line;                  /* the probe being run, for a crash's log */
+extern void (*rh_mutant_out)(const char *why);     /* set while a mutant runs: a fatal error ends the mutant, not the run (does not return then) */
+extern void (WINAPI *rh_probe_exit)(uint32_t code); /* set while a probe's half runs: ExitProcess ends that half (does not return then) */
 void rh_probe_save(void);
 void rh_probe_poke(uint32_t va);                    /* a dword the probe is about to write */
 void rh_probe_restore(void);

@@ -96,6 +96,7 @@ static LONG CALLBACK flush_veh(EXCEPTION_POINTERS *e)
                    r->NumberParameters >= 2 ? (unsigned long)r->ExceptionInformation[1] : 0ul, (unsigned long)x->Eax, (unsigned long)x->Ecx,
                    (unsigned long)x->Edx, (unsigned long)x->Ebx, (unsigned long)x->Esi, (unsigned long)x->Edi, (unsigned long)x->Ebp,
                    (unsigned long)x->Esp, st);
+            if (rh_probe_line) rh_log("exception in probe %.600s\n", rh_probe_line);
         }
         rh_log_flush();
     }
@@ -834,7 +835,7 @@ static void finish(const char *why)
 }
 static VOID WINAPI my_ExitProcess(UINT code)
 {
-    if (rh_mutant_out) rh_mutant_out("ExitProcess");
+    if (rh_probe_exit) rh_probe_exit(code);              /* a probe's half ends here: does not return */
     if (!g_finished) { rh_log("game: ExitProcess(%u) from %p (f%u)\n", code, __builtin_return_address(0), g_frame); finish("game-exit"); }
     ExitProcess(code);
 }

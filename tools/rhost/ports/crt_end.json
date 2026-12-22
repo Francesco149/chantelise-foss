@@ -1,0 +1,34 @@
+{
+ "title": "the C runtime at the program's end: files written out and closed; snprintf, scanf's numbers",
+ "sources": ["src/crt_end.c", "src/crt_end.h"],
+ "headers": ["crt_end.h"],
+ "functions": [
+  {"name": "crt_endstdio", "va": "0x4cd714", "call": "(uint32_t)crt_endstdio()", "entry": true},
+  {"name": "crt_flush_every", "va": "0x4c690b", "call": "(uint32_t)crt_flush_every()"},
+  {"name": "crt_flsall", "va": "0x4c6914", "call": "(uint32_t)crt_flsall((int32_t)a[0])"},
+  {"name": "crt_fflush", "va": "0x4c6874", "call": "(uint32_t)crt_fflush((crt_file *)(uintptr_t)a[0])"},
+  {"name": "crt_commit", "va": "0x4cd618", "call": "(uint32_t)crt_commit((int32_t)a[0])"},
+  {"name": "crt_fcloseall", "va": "0x4cf551", "call": "(uint32_t)crt_fcloseall()", "jsite": "0x4cd722"},
+  {"name": "crt_restore_filter", "va": "0x4cebfd", "call": "crt_restore_filter()", "ret": "void", "entry": true},
+  {"name": "crt_snprintf", "va": "0x4c3fde", "call": "(uint32_t)crt_snprintf((uint8_t *)(uintptr_t)a[0], a[1], (uint8_t *)(uintptr_t)a[2], f->esp + 16)"},
+  {"name": "crt_vsnprintf", "va": "0x4c402f", "call": "(uint32_t)crt_vsnprintf((uint8_t *)(uintptr_t)a[0], a[1], (uint8_t *)(uintptr_t)a[2], a[3])"},
+  {"name": "crt_fassign", "va": "0x4c46f5", "call": "crt_fassign((int32_t)a[0], (uint32_t *)(uintptr_t)a[1], (uint8_t *)(uintptr_t)a[2])", "entry": true},
+  {"name": "crt_atodbl", "va": "0x4ccde9", "call": "(uint32_t)crt_atodbl((uint32_t *)(uintptr_t)a[0], (uint8_t *)(uintptr_t)a[1])"},
+  {"name": "crt_atoflt", "va": "0x4cce16", "call": "(uint32_t)crt_atoflt((uint32_t *)(uintptr_t)a[0], (uint8_t *)(uintptr_t)a[1])"},
+  {"name": "crt_ld12tof", "va": "0x4ccdd3", "call": "(uint32_t)crt_ld12tof((uint8_t *)(uintptr_t)a[0], (uint32_t *)(uintptr_t)a[1])"}
+ ],
+ "gates": [
+  ["0x4cd714", "0x4cd714", "0x0"], ["0x4c690d", "0x4c690b", "0x0"], ["0x4c6941", "0x4c6914", "0xc"], ["0x4c695c", "0x4c6914", "0xc"],
+  ["0x4c687e", "0x4c6874", "0x4"], ["0x4c6887", "0x4c6874", "0x4"], ["0x4c689f", "0x4c6874", "0x4"], ["0x4cd63d", "0x4cd618", "0x0"],
+  ["0x4cd644", "0x4cd618", "0x0"], ["0x4cd64e", "0x4cd618", "0x0"], ["0x4cf573", "0x4cf551", "0x8"], ["0x4cf58c", "0x4cf551", "0x8"],
+  ["0x4cec03", "0x4cebfd", "0x0"], ["0x4c4006", "0x4c3fde", "0x28"], ["0x4c4023", "0x4c3fde", "0x28"], ["0x4c4056", "0x4c402f", "0x28"],
+  ["0x4c4073", "0x4c402f", "0x28"], ["0x4c4707", "0x4c46f5", "0xc"], ["0x4c4722", "0x4c46f5", "0xc"], ["0x4cce00", "0x4ccde9", "0x10"],
+  ["0x4cce0c", "0x4ccde9", "0x2c"], ["0x4cce2d", "0x4cce16", "0x10"], ["0x4cce39", "0x4cce16", "0x2c"], ["0x4ccde0", "0x4ccdd3", "0x0"],
+  ["0x4cd722", "0x4cd714", "-0x4"]
+ ],
+ "static": {
+  "args": {"0x4c690b": 0, "0x4cf551": 0, "0x4c6914": 1, "0x4c6874": 1, "0x4c68af": 1, "0x4cd618": 1, "0x4cd5db": 1, "0x4c216f": 1, "0x4c2140": 1, "0x4c729d": 3, "0x4c7188": 2, "0x4ccde9": 2, "0x4cce16": 2, "0x4cdbbc": 7, "0x4ccdbd": 2, "0x4ccdd3": 2, "0x4ccc51": 3},
+  "com_args": {"0x4cd644": 1, "0x4cd64e": 0, "0x4cec03": 1},
+  "tail": ["0x4cd722"]
+ }
+}

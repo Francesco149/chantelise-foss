@@ -8,6 +8,7 @@ typedef struct port_gate {
     uint32_t (*call)(uint32_t site, uint32_t callee, uint32_t ecx, int n, const uint32_t *a);   /* ecx: thiscall's this */
     double (*callf)(uint32_t site, uint32_t callee, int n, const uint32_t *a);                  /* … a callee returning in st0 */
     char *(*buf)(uint32_t fn);   /* fn's local buffer (retail's frame under rhost) */
+    uint32_t ebx, edi;           /* what the next call finds in EBX and EDI (0 again once it is made): gcr1 */
 } port_gate;
 extern port_gate g_gate;
 
@@ -41,4 +42,11 @@ static inline uint32_t gct3(uint32_t site, uint32_t callee, uint32_t ecx, uint32
 }
 static inline uint32_t gct1(uint32_t site, uint32_t callee, uint32_t ecx, uint32_t a0) { return g_gate.call(site, callee, ecx, 1, &a0); }
 static inline uint32_t gct0(uint32_t site, uint32_t callee, uint32_t ecx) { return g_gate.call(site, callee, ecx, 0, 0); }   /* thiscall, no args */
+/* a callee with a calling convention of its own: more arguments in EBX and EDI (what the linker's code generation makes of a static function) */
+static inline uint32_t gcr1(uint32_t site, uint32_t callee, uint32_t ebx, uint32_t edi, uint32_t a0)
+{
+    g_gate.ebx = ebx;
+    g_gate.edi = edi;
+    return g_gate.call(site, callee, 0, 1, &a0);
+}
 static inline double gcf1(uint32_t site, uint32_t callee, uint32_t a0) { return g_gate.callf(site, callee, 1, &a0); }
