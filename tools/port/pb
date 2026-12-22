@@ -291,6 +291,14 @@ def cmd_wait(a):
             time.sleep(2)
         d = labels(module(a.what))
         rs = [Run(l) for l in d["probes"] + d["bugs"] + [d["hybrid"]]] if d else []
+        shadows = [r for r in (Run(os.path.basename(p)[:-5]) for p in sorted(glob.glob(os.path.join(STATE, "runs", f"{a.what}-shadow-*.json")))) if r.d and r.rc is None]
+        if shadows:                                           # a shadow is what is going on: that one is meant
+            if runs.wait(shadows, a.budget):
+                print("\n".join(r.progress() for r in shadows) + f"\nPENDING: tools/port/pb wait {a.what}")
+                return runs.PENDING
+            for r in shadows:
+                print("\n".join(re.findall(r"^HOOK  shadow .*", r.log, re.M)))
+            return say([x for r in shadows for x in runs.clean(r, runs.tree_digest())], "shadow: 0 divergences")
     if not rs or not all(r.d for r in rs):
         raise SystemExit(f"{a.what}: nothing started")
     left = runs.wait(rs, a.budget)
