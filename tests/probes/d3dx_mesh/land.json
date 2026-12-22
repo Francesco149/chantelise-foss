@@ -1,0 +1,5 @@
+{
+ "body": "ID3DXMesh with 16-bit indices of the linked D3DX 8.1 (module M2 of docs/findings/d3dx-map.md): the methods, constructor and destructor, growing (0x487aa7 with the vertex-cache question), copying, the clones, D3DXCreateMeshFVF. The 32-bit mesh's own functions and the arrays of words and faces stay behind gates. Not probed: a mesh whose first attribute array gets no memory (retail writes through null).",
+ "note": "`--probe`: a made-up device, adapter, buffers and heap (`tests/probes/d3dx_mesh/system.c`), every call that may fail failing in turn, with and without its result written; what makes or counts device objects has no shadow in the corpus (stride 0), only probes and the replaced runs",
+ "progress": "D3DX mesh (M2: ID3DXMesh with 16-bit indices, resize, copy, clones, D3DXCreateMeshFVF), 28 fns: {probes} probes, 0 divergences; {bugs}. Replaced {gate} PASS, drawing streams equal ({streams})."
+}
