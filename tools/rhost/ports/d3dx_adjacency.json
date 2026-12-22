@@ -3,11 +3,11 @@
  "sources": ["src/d3dx_adjacency.c", "src/d3dx_adjacency.h"],
  "headers": ["d3dx_adjacency.h"],
  "functions": [
-  {"name": "dx_edge_remove", "va": "0x486c2d", "call": "dx_edge_remove(a[0], a[1], a[2], a[3], a[4])", "ret": "void", "stride": 0},
-  {"name": "dx_edge_best", "va": "0x486c7b", "call": "dx_edge_best(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7])", "stride": 0},
-  {"name": "dx_normals_dot", "va": "0x486d59", "call": "dx_normals_dot(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7])", "ret": "st0", "stride": 0},
-  {"name": "dx_mesh16_points_to_adjacency", "va": "0x48766d", "call": "dx_mesh16_points_to_adjacency((dx_mesh *)(uintptr_t)a[0], (const uint32_t *)(uintptr_t)a[1], (uint32_t *)(uintptr_t)a[2])", "pops": 12, "entry": true, "steal": 6},
-  {"name": "dx_mesh16_generate_adjacency", "va": "0x48b287", "call": "dx_mesh16_generate_adjacency((dx_mesh *)(uintptr_t)a[0], *(float *)&a[1], (uint32_t *)(uintptr_t)a[2])", "pops": 12, "entry": true, "steal": 5},
+  {"name": "dx_edge_remove", "va": "0x486c2d", "call": "dx_edge_remove(a[0], a[1], a[2], a[3], a[4])", "ret": "void", "stride": 1999},
+  {"name": "dx_edge_best", "va": "0x486c7b", "call": "dx_edge_best(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7])", "stride": 1999},
+  {"name": "dx_normals_dot", "va": "0x486d59", "call": "dx_normals_dot(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7])", "ret": "st0", "stride": 2999},
+  {"name": "dx_mesh16_points_to_adjacency", "va": "0x48766d", "call": "dx_mesh16_points_to_adjacency((dx_mesh *)(uintptr_t)a[0], (const uint32_t *)(uintptr_t)a[1], (uint32_t *)(uintptr_t)a[2])", "pops": 12, "entry": true, "steal": 6, "stride": 7},
+  {"name": "dx_mesh16_generate_adjacency", "va": "0x48b287", "call": "dx_mesh16_generate_adjacency((dx_mesh *)(uintptr_t)a[0], *(float *)&a[1], (uint32_t *)(uintptr_t)a[2])", "pops": 12, "entry": true, "steal": 5, "stride": 7},
   {"name": "dx_point_insert", "va": "0x48b705", "call": "dx_point_insert(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], (uint32_t *)(uintptr_t)a[8], (uint32_t *)(uintptr_t)a[9])", "stride": 0}
  ],
  "gates": [
