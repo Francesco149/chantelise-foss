@@ -116,3 +116,4 @@ or `[chantelise]` (differs / Chantelise-only). Port notes, test counts and stubs
     531-byte overflow, which is code-read. Recettear: same D3DX, not checked.
 49. `[chantelise]` D3DX's font takes a tile's place on the screen as an unsigned number (`0x4a5d1e`..`0x4a5d42`): a Windows-font string that begins left of or above the screen loses every 64 x 16 tile whose corner is outside, instead of being cut
     at the edge. Only with `fontmode1` / `fontmode2`. Probed (retail = port). Recettear: same D3DX, not checked.
+50. `[chantelise]` D3DX's X reader gives a `Mesh` only its inline children: `{ name }` there is passed over without a word (`FUN_0049179c`: the child is asked for `IDirectXFileData`, `0x491abe`, and left out when it is not one), while a material list follows references to its materials. A vertex that `MeshVertexColors` leaves out keeps the colour (1, 1, 1, 0): white, fully see-through.
