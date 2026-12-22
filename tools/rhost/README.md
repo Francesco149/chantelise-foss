@@ -21,7 +21,7 @@ python3 tools/rhost/rhost.py det boot -n 4 --calibrate      # learn system-point
 python3 tools/rhost/rhost.py headless-check title-newgame  # Windows: --headless state_sem == real devices
 python3 tools/rhost/rhost.py corpus --bless|--check --target wine|win [--headless] [--only RE]   # the corpus gate
 python3 tools/rhost/rhost.py diff A.rhs B.rhs               # classify two state dumps
-python3 tools/rhost/rhost.py prune                          # drop Windows run dirs older than 12 h
+python3 tools/rhost/rhost.py prune [--target wine]          # Windows run dirs older than 48 h, live rd sessions spared; wine: old dumps and inputs, logs kept (every wine batch does it itself)
 ```
 `boot` = fresh start, no input. `SCEN` = `tests/scenarios/<SCEN>/trace.jsonl` (+ its `savefile`): `title-newgame`
 (Start Game → slot 1 → prologue skipped with 0x40 held → field, first dialogue; anchor-segmented, 1719 frames),

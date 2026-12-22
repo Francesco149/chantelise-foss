@@ -492,6 +492,7 @@ def run_batch_wine(a, runs, tag, fetch):
         keep = [l for l in txt.splitlines() if re.search(r"^RESULT|FATAL|DIVERGE|hook-result", l)]
         return [f"=== {name}"] + (keep or ["(no RESULT: see rhost.log / stdout.txt)"])
 
+    prune_local()
     t0 = time.time()
     out = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, a.jobs)) as ex:
@@ -1131,10 +1132,48 @@ def cmd_diff(a):
     rhs.diff(a.a, a.b, a.show)
 
 
+PRUNE_DUMPS_H = 48
+
+
+def prune_local(hours=PRUNE_DUMPS_H):
+    """the wine runs' state dumps, copied inputs and saves older than `hours` (a replay makes them again; 14 GB in 17 days). Logs, hashes, audits, coverage and
+    pictures stay: they are what the commits cite. rd's live sessions (runs/drive) are not touched, nor is a run with a live process. + builds nobody ran for a week"""
+    root, cut, freed = os.path.join(WINE_ROOT, "runs"), time.time() - 3600 * hours, 0
+    busy = " ".join(open(f"/proc/{p}/cmdline", "rb").read().decode(errors="replace") for p in os.listdir("/proc") if p.isdigit() and _is_rhost(p))
+    for d in sorted(os.listdir(root)) if os.path.isdir(root) else []:
+        top = os.path.join(root, d)
+        if d == "drive" or d in busy or not os.path.isdir(top) or os.path.getmtime(top) > cut:
+            continue
+        for at, _, files in os.walk(top):
+            for f in files:
+                q = os.path.join(at, f)
+                if (f.endswith((".rhs", ".bin")) or f in ("trace.jsonl", "save.dat")) and not os.path.islink(q) and os.path.getmtime(q) < cut:
+                    freed += os.path.getsize(q); os.remove(q)
+    bins, week = os.path.join(WINE_ROOT, "bin"), time.time() - 7 * 86400
+    for d in os.listdir(bins) if os.path.isdir(bins) else []:
+        q = os.path.join(bins, d)
+        if re.fullmatch(r"[0-9a-f]{12}", d) and d not in busy and max(os.path.getmtime(q), *(os.path.getatime(os.path.join(q, f)) for f in os.listdir(q)), 0) < week:
+            freed += sum(os.path.getsize(os.path.join(q, f)) for f in os.listdir(q)); shutil.rmtree(q)
+    return freed
+
+
+def _is_rhost(pid):
+    try:
+        return b"rhost.exe" in open(f"/proc/{pid}/cmdline", "rb").read()
+    except OSError:
+        return False
+
+
 def cmd_prune(a):
+    if a.target == "wine":
+        print(f"pruned {prune_local(a.hours) / 1e9:.1f} GB of dumps, inputs and old builds (logs kept)"); return
     win_disk_guard()
-    print(ssh_win(f"$cut = (Get-Date).AddHours(-{a.hours}); $n = 0; Get-ChildItem {WROOT}\\runs -Directory | "
-                  f"Where-Object {{ $_.LastWriteTime -lt $cut }} | ForEach-Object {{ Remove-Item $_.FullName -Recurse -Force; $n++ }}; "
+    # runs\\drive = rd's sessions: each removes its own; a dead one's goes when no rhost.exe names it (openrecet's rule)
+    print(ssh_win(f"$cut = (Get-Date).AddHours(-{a.hours}); $n = 0; "
+                  f"$busy = @(Get-CimInstance Win32_Process -Filter \"Name='rhost.exe' OR Name='chf-rhost.exe'\" | ForEach-Object {{ $_.CommandLine }}) -join '|'; "
+                  f"Get-ChildItem {WROOT}\\runs, {WROOT}\\runs\\drive -Directory -ErrorAction SilentlyContinue | "
+                  f"Where-Object {{ $_.Name -ne 'drive' -and $_.LastWriteTime -lt $cut -and -not $busy.Contains($_.Name) }} | "
+                  f"ForEach-Object {{ Remove-Item $_.FullName -Recurse -Force -ErrorAction SilentlyContinue; $n++ }}; "
                   f"\"pruned $n run dir(s)\"").strip())
 
 
@@ -1191,7 +1230,8 @@ def main():
     p.set_defaults(fn=cmd_survey)
     p = sp.add_parser("diff"); p.add_argument("a"); p.add_argument("b"); p.add_argument("--show", type=int, default=40)
     p.set_defaults(fn=cmd_diff)
-    p = sp.add_parser("prune"); p.add_argument("--hours", type=float, default=12); p.set_defaults(fn=cmd_prune)
+    p = sp.add_parser("prune", help="old run dirs on Windows; --target wine: the local runs' dumps, logs kept"); p.add_argument("--hours", type=float, default=48)
+    p.add_argument("--target", choices=["win", "wine"], default="win"); p.set_defaults(fn=cmd_prune)
     a = ap.parse_args()
     sys.exit(a.fn(a) or 0)
 
