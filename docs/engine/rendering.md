@@ -250,6 +250,28 @@ set nothing of this is seen. With the second a greenish quarter with a flickerin
 
 Vertex colours: the files' skinned meshes are cloned to a format with a colour (`skin_shader()`); what D3DX fills in is library code we have not read. It must be white, or models would not have their textures' colours.
 
+### Writing a shader text
+
+What the exe's assembler (D3DX 8.1, `D3DXAssembleShader` `0x493190`; `src/d3dx_asmin.c`, `src/d3dx_asmout.c`) takes. Probed, retail = port; the grammar is read off its tables. The assembler is laxer than the Direct3D that runs the result: unless told to skip it, it has d3d8.dll validate what it made.
+
+| | |
+|---|---|
+| shape | the version, then `def`s, then instructions. A `def` behind an instruction is an error, and so is one with no instruction behind it. No instruction at all: "statement expected" (with flag 0). Line breaks are spaces: `mov r0, v0 mov r1, v1` is two instructions |
+| version | `vs.a.b` or `ps.a.b`, a and b up to 255 (which of them runs is Direct3D's matter). Spaces and comments may stand around the dots |
+| case | matters everywhere: `vs`, `mov`, `r0`, `oPos` |
+| comments | `;` and `//` to the line's end, `/* .. */` (not nested) |
+| `#line n "file"` | only in a line's first column; errors then name that line and file; `\\` in the name stands for one `\`. Any other `#` there is an error |
+| instructions | vertex: `nop mov add sub mad mul dp3 dp4 frc rcp rsq min max slt sge exp log lit dst expp logp m4x4 m4x3 m3x4 m3x3 m3x2`. Pixel: the first nine, `lrp cnd cmp`, and up to ps.1.3 `tex texcoord texkill texbem texbeml texreg2ar texreg2gb texreg2rgb texm3x2pad texm3x2tex texm3x2depth texm3x3pad texm3x3tex texm3x3spec texm3x3vspec texm3x3 texdp3 texdp3tex`, from ps.1.4 `texld texcrd texkill texdepth bem phase` |
+| modifiers (pixel only) | `_x2 _x4 _x8 _d2 _d4 _d8`, then `_sat`, on any instruction; `+` before one issues it with the last |
+| registers | `v# r# c# a0`, `oPos oFog oPts oD# oT#`; pixel: `v# r# c# t#`. Numbers up to 8191. Index: `c[a0.x]`, `c[a0.x + 4 + 2]`, no minus |
+| sources | `-r0`; swizzle of up to four of `xyzw` / `rgba`, the last repeated; pixel: `_bias _bx2 _x2 _dz _db _dw _da` on the name, `1 - r0` (any whole number before the minus will do) |
+| destinations | write mask of `xyzw` / `rgba`, each once and in order |
+| numbers | decimal; a point or exponent after the version makes a float, a closing `f` too; `def` values may have a sign |
+| errors | `file(line) : (Assembly Error) text`, one a line. Only the first syntax error is reported: the grammar has no way to recover |
+| odd | a byte over 0x7f or a 0 outside a comment ends the text there (syntax error). A word is cut at 255 bytes. `r_bias` is r0 with a bias |
+| limits | about 490 instructions (491 to 498 by the last one's length; 247 numbers in one `c[..]` sum), then "yacc stack overflow": each waits on the parser's stack of 500 for the end of its list. A `#line` file name of over 531 bytes writes over the caller's stack |
+| flags | 1 debug tokens (`FILE`, `LINE`; with no file name the whole text), 2 skip validation. A refused shader's code is still handed out, and the caller has to release it. No code asked for and no flag 2: a crash |
+
 ### Textures
 
 Names, limits and loading: [../formats/images-fonts.md](../formats/images-fonts.md). For the renderer:
