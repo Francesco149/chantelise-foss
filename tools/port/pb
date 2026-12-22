@@ -222,6 +222,10 @@ def probe_verdict(name):
     r = Run(d["hybrid"])
     b = runs.clean(r, digest)
     print(f"short replaced run: {'PASS %d/%d' % runs.corpus_line(r) if not b else 'NOT CLEAN'}")
+    if not b:                                                 # what that proves: only the functions it calls
+        log = "\n".join(r.texts().values())
+        used = {f.name for f in m.functions if any(map(int, re.findall(rf"hook-result replace {f.name} calls=(\d+)", log)))}
+        print(f"  it calls {len(used)} of {len(m.functions)} functions" + ("" if used else ": it says NOTHING about this module; find a scenario that does (corpus --hybrid --only ..)"))
     print(f"probes: {sum(len(r['lines']) for r in ps)}")
     return out + b
 
