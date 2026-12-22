@@ -23,7 +23,8 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
    JPEG and inflate readers never run: a trap that names itself.
 3. **The standalone** (step 6): `corpus --check --hybrid --extra=--standalone --only '^title-newgame$'` (data sections only, a jump at every ported entry) runs 85 frames (2026-12-22) and stops at `0x492e98`, D3DXLoadMeshFromX (M9).
    With M9 and M7 it should go on; the compiler's helpers in `still_retail.tsv` are called by retail's code only;
-   then `corpus --check --standalone`, the proof with every run's `--audit`, a gate record (models: `../DioramaEngine/tools/standalone/`, `../OpenSummoners/tools/standalone/`), a product exe.
+   then `corpus --check --standalone`, the proof with every run's `--audit`, a gate record (models: `../DioramaEngine/tools/standalone/`, `../OpenSummoners/tools/standalone/`).
+   Then the product exe (model: `../DioramaEngine/tools/rhost/rh_product.c`, `#ifdef RH_PRODUCT`): it can read the user's `chantelise.exe` as installed (`reference/vendor-exe.md`).
 4. The rename pass (`engine/NAMES.md`), when no module is in work.
 
 ## Ported, not verified (no run reaches them; each needs a scenario or a probe)

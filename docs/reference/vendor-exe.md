@@ -26,6 +26,9 @@ and crashes in Step5 (`ArgumentOutOfRangeException`, 2026-12-05). Our unpacker:
 | OEP | `0x4c2ec9` (WinMainCRTStartup) |
 | check | boots to the title under wine-11.23 (xvfb) with no Steam client (2026-12-05) |
 
+The five sections, the import and the resource directory are byte for byte those of the wrapped exe (2026-12-22): only the entry point and `.bind` differ. So a product
+that maps data sections only can take the user's `chantelise.exe` as Steam installed it.
+
 ## Imports (148)
 
 `KERNEL32` 80, `USER32` 40, `GDI32` 15, `ADVAPI32` 3, `ole32` 3, `WINMM` 3, `SHELL32` 1,
