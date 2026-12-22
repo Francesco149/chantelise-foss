@@ -69,8 +69,7 @@
  * The buffer: [0] EBP [1] EBX [2] EDI [3] ESI [4] ESP (at the call) [5] EIP [6] fs:0 [7] try level [8] 'VC20' [9] unwind function.
  * The port's own registers do not all survive that way (EBP is none here, and _longjmp reads [EBP + 8] for a debugger): they wait in a
  * record of the port's, and the buffer resumes in a stub that takes them from there. */
-typedef struct { uint32_t ebp, ebx, esi, edi, eip; } jpg_regs;
-static __attribute__((naked, noinline, returns_twice)) int jpg_setjmp(uint32_t *buffer, jpg_regs *own)
+__attribute__((naked, noinline, returns_twice)) int dx_setjmp(uint32_t *buffer, dx_jmp_regs *own)
 {
     __asm__("movl 4(%esp), %edx\n\t"
             "movl 8(%esp), %ecx\n\t"
@@ -174,8 +173,8 @@ uint32_t dx_jpeg_load(dx_jpeg_image *self, uint32_t data, uint32_t size)
     W(err + ERR_OUTPUT) = FN_NOTHING;
     port_mark mark;
     g_gate.mark(&mark);
-    jpg_regs back;
-    if (jpg_setjmp((uint32_t *)AT(jmpbuf), &back) != 0) {
+    dx_jmp_regs back;
+    if (dx_setjmp((uint32_t *)AT(jmpbuf), &back) != 0) {
         g_gate.unwind(&mark);
         jump_note(0x499eb4u, data, err + 0x274);     /* the note as it reads after retail's own setjmp: whoever jumped noted the port's */
         rc = E_FAIL_;
