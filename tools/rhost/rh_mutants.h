@@ -166,6 +166,16 @@ static void probe_mutants(void)
             if (at != g_mpframe) rh_fatal("--mutants: probes at more than one frame (%u, %u)", g_mpframe, at);
         }
         fclose(f); if (!g_nmp) rh_fatal("--mutants: no probes");
+        /* the lines go into pages of their own, read-only: a planted change that writes wild faults there (= caught) and does not leave a line that a
+         * later probe cannot be read from ("bad line", which ended the process) */
+        size_t bytes = 0; for (int i = 0; i < g_nmp; i++) bytes += strlen(g_mp[i].line) + 1;
+        char *block = VirtualAlloc(0, bytes, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE), *to = block;
+        if (!block) rh_fatal("--mutants: no memory");
+        for (int i = 0; i < g_nmp; i++) {
+            mprobe *m = &g_mp[i]; const size_t len = strlen(m->line) + 1, args = (size_t)(m->args - m->line);
+            memcpy(to, m->line, len); free(m->line); m->line = to; m->args = to + args; to += len;
+        }
+        DWORD was; if (!VirtualProtect(block, bytes, PAGE_READONLY, &was)) rh_fatal("--mutants: cannot protect the lines (%lu)", GetLastError());
     }
     if (g_frame < g_mpframe) return;
     if (g_frame > g_mpframe) rh_fatal("--mutants: the probes' frame has passed");
