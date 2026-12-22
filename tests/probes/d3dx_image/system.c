@@ -22,7 +22,7 @@ C u c_new(u size)
     u at = F(2) + F(4) + 0x80, used = F(4) + ((size + 0x10f) & ~0xfu);
     if (used > F(5)) return 0;
     F(4) = used;
-    for (u i = 0; i < (size + 7) >> 2; i++) AT(at + 4 * i) = 0xa7000000u + 0x10101u * (k & 7) + i;
+    for (u i = 0; i < (size + 7) >> 2; i++) AT(at + 4 * i) = 0xa6000000u + 0x10101u * (k & 7) + i;
     ((volatile u *)FDATA)[2 * k] = at;
     ((volatile u *)FDATA)[2 * k + 1] = size;
     return at;
@@ -74,6 +74,9 @@ C void c_ihdr(u png, u info, u *w, u *hh, u *depth, u *color, u a, u b_, u c)
 {
     call(0x204, png); h(info); h((u)w); h((u)hh); h((u)depth); h((u)color); h(a); h(b_); h(c);
     *w = F(33); *hh = F(34); *depth = F(35); *color = F(36);
+    /* the frame the addresses came out of: a later stand-in may leave things in the slots the reader must write itself */
+    F(54) = (u)w + 0x30;
+    if (F(55)) AT(F(54) - 0xc) = F(55);
 }
 C void c_strip16(u png) { call(0x205, png); }
 /* the one way out that leaves the struct behind: without the jump buffer, which is not the same in the two halves */
@@ -94,6 +97,11 @@ C void c_read_image(u png, u *rows)
 {
     call(0x212, png); h((u)rows);
     u n = F(34) < 8 ? F(34) : 8, bytes = F(44) < 32 ? F(44) : 32;
+    if (F(53)) {                                      /* the two counts and the gamma table */
+        AT(F(54) - 0x28) = F(53);
+        AT(F(54) - 0x20) = F(53);
+        for (u i = 0; i < 64; i++) AT(F(54) - 0x154 + 4 * i) = 0xeeeeeeeeu;
+    }
     if (F(52))
         for (u y = 0; y < n; y++) {
             h(rows[y]);

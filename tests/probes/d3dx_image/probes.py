@@ -145,6 +145,9 @@ def make(build):
                 load([0], {0: 0x3f}, mips=mips, faces=faces, info=info)
     for fmt in (0x14, 0x36315220, 0x36315241, 0x36314c20, 0x36314c41, 0, 0xffffffff):
         load([0], fmt=fmt - 0)
+    for over in (4, 8, 0x30):                               # the description over the image: its zeros are read back
+        load([0], info=OBJ + over)
+        load([0], info=OBJ + over, mips=2)
     for size_ in ((0, 0, 0), (0xffffffff, 0x80000000, 7)):
         load([0], size=size_, mips=1)
     # what the object held before a failed reader is freed by its flags
@@ -205,7 +208,20 @@ def make(build):
     load_dib(dib(3, 2, 24, hsize=0x27, pixels=data(32)), size=0x100)
     for over in (0x50, 0x1000):                            # the header longer than the file
         load_dib(good[:4].replace(good[:4], W(over)) + good[4:], size=0x40)
-    load_dib(W(0xfffffffc) + dib(2, 2, 24, used=2, pixels=data(64))[4:])          # the pixels' offset wraps back into the file
+    for size in (0x20, 0x27, 0x28, len(dib(2, 2, 24, used=2, pixels=data(64)))):
+        load_dib(W(0xfffffffc) + dib(2, 2, 24, used=2, pixels=data(64))[4:], size=size)      # the pixels' offset wraps back into the file
+    for bits in (9, 7, 8):
+        load_dib(dib(2, 2, bits, comp=4, pal=data(1024), pixels=data(16)))
+        load_dib(dib(2, 2, bits, comp=4, pixels=data(16)))
+    # rows 0x200 wide and 0x800000 high (or nearly its negative) are no bytes at all: only the sign of the height tells the ways apart
+    for bits, comp in ((8, 0), (8, 1), (8, 3)):
+        for h in (0x00800000, 0xff7fffff, 0x00808000, -0x00800000):
+            for load in (0, 1):
+                load_dib(dib(0x200, h, bits, comp=comp, pal=data(1024), pixels=bytes([4, 0x35, 0, 1])), load=load)
+    for bits, widths in ((1, (16, 17, 24, 25, 31, 32, 33, 40, 63, 64, 65)), (4, (8, 10, 11, 16, 17, 24))):
+        for w in widths:
+            plain(w, 2, bits)
+            plain(w, -2, bits)
     for used in (0x3fffffff, 0x40000000, 0x40000002, 0x80000000, 0xffffffff):       # ... and by the palette's length
         load_dib(dib(2, 2, 24, used=used, pixels=data(64)))
         load_dib(dib(2, 2, 8, used=used, pixels=data(64)), load=0)
@@ -247,6 +263,10 @@ def make(build):
                 load_dib(dib(2, 2, bits, comp=3, hsize=0x6c, masks=m, pixels=data(24)), load=0)
     for bits in (1, 4, 8, 15, 17, 23, 25, 31, 33):
         load_dib(dib(2, 2, bits, comp=3, hsize=0x6c, masks=(0xff0000, 0xff00, 0xff, 0), pixels=data(24)))
+    for bits in (1, 4, 8, 15, 17, 23, 25, 31, 33, 0):       # a 16-bit format's masks under a depth that is none
+        for other, r, g, b, a in NAMED:
+            if other == 16:
+                load_dib(dib(2, 2, bits, comp=3, hsize=0x6c, masks=(r, g, b, a), pixels=data(24)), load=0)
     for bits in (16, 24, 32):                              # masks of another depth
         for other, r, g, b, a in NAMED:
             if other != bits:
@@ -284,6 +304,8 @@ def make(build):
             rle(bits, [w, 0x12, 0, 0] * 3 + [0, 1], w, h)
             rle(bits, [3, 0x34, 0, 0, 0, 0, 2, 0x56, 0, 1], w, h)
         rle(bits, [0, 1], 5, 3)
+        rle(bits, [2, 0x11, 0, 1, 3, 0x22, 0, 0, 3, 0x23, 0, 1], 5, 3)              # nothing behind the end is read
+        rle(bits, [0, 1, 0, 2, 1, 0, 5, 0x24, 0, 1], 5, 3)
         rle(bits, [9, 0x9a, 9, 0x9b, 0, 0, 1, 1, 0, 1], 5, 3)                       # runs over the line's and the buffer's end
         rle(bits, [2, 0x11, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0x22, 0, 1], 5, 2)           # below the buffer by ends of lines
         rle(bits, [4, 0x33], 5, 3, size=40 + (4 << bits))                           # no end: it reads on
@@ -435,6 +457,8 @@ def make(build):
                 b"P3 0 1 255 1 2 3", b"P3 1 0 255 1 2 3", b"P3 1 1 0 1 2 3", b"P3 1 1 255 1 2 3 4", b"P3 1 1 255 1 2 3 x", b"P3 2 1 255 1 2 3", b"P6 1 1 255", b"P3 1 1 255",
                 b"P3 1 1 255 ", b"P6 1 1 255 ", b"P6 1 1 0\nabc", b"P6 0 1 255\nabc", b"P3 0", b"P3 1 1 255 \x001 2 3", b"P3\xa0" b"1 1 255 1 2 3", b"P3 1 1 255 /", b"P3 1 1 255 :"):
         ppm(bad)
+    for text in (b"P37 1 255 " + b"1 2 3 " * 17, b"P31 1 255 1 2 3 4 5 6 7 8 9 1 2 3 4 5 6 7 8 9 1 2 3 4 5 6 7 8 9 1 2 3", b"P37 1 255 1 2 3"):
+        ppm(text)                                          # no gap behind the magic
     whole = b"P3 # c\n2 1\n255\n1 2 3 40 50 60"
     for cut in range(len(whole) + 1):
         ppm(whole, size=cut)
@@ -563,6 +587,10 @@ def make(build):
         for delta in (1, -1):
             variants.append(SIG[:k] + bytes([(SIG[k] + delta) & 0xff]) + SIG[k + 1:])
     variants.append(SIG[:1] + b"\x00" + b"\xff" + SIG[3:])
+    for start in (6, 7, 8):
+        for blob in (SIG[:7] + b"\x00", SIG[:7] + b"\xff"):
+            for count in (1, 2, 8):
+                add(0x4aa0b2, f"{i(FILE)},{start:x},{count:x}", mem((FILE, blob + b"\x07" * 8)))
     for blob in variants:
         for start, count in ((0, 8), (0, 0), (0, 1), (1, 7), (0, 9), (0, 100)):
             add(0x4aa0b2, f"{i(FILE)},{start:x},{count:x}", mem((FILE, blob + b"\x01" * 8)))
@@ -580,7 +608,7 @@ def make(build):
     d64 = lambda x: struct.unpack("<II", struct.pack("<d", x))
 
     def png(color=2, depth=8, channels=None, w=3, h=2, rowbytes=None, load=1, prior=0x15, srgb=None, gama=None, valid=0, file_g=0.45455, screen_g=2.2, pal=4, trns=2,
-            leave=None, mask=0, fail=0, blob=SIG + b"rest", size=None, info=PNGI, struct_=PNGS, strip=False, extra=None, rows=True):
+            leave=None, mask=0, fail=0, blob=SIG + b"rest", size=None, info=PNGI, struct_=PNGS, strip=False, extra=None, rows=True, junk=0, chan_junk=0):
         if channels is None:
             channels = {0: 1, 2: 4, 3: 1, 4: 2, 6: 4}.get(color, 4)
             if valid & 0x10:
@@ -588,7 +616,7 @@ def make(build):
         if rowbytes is None:
             rowbytes = (w * channels * (2 if depth == 16 else 1)) & 0xffffffff
         fs = dict(F30=struct_, F31=info, F32=leave == "info", F33=w, F34=h, F35=depth, F36=color, F37=srgb is not None, F38=srgb or 0, F39=gama is not None,
-                  F42=valid, F43=channels, F44=rowbytes, F45=leave == "image", F46=PAL, F47=pal, F48=TRANS, F49=trns, F52=rows, F1=fail)
+                  F42=valid, F43=channels, F44=rowbytes, F45=leave == "image", F46=PAL, F47=pal, F48=TRANS, F49=trns, F52=rows, F53=junk, F55=chan_junk, F1=fail)
         if gama is not None:
             fs["F40"], fs["F41"] = gama if isinstance(gama, tuple) else d64(gama)
         d = {**LIB, **noise(PNGS, 0x50, 9), **noise(PNGI, 8, 10), **mem((PAL, bytes((7 * k + 3) & 0xff for k in range(0x330))), (TRANS, bytes((11 * k + 5) & 0xff for k in range(0x110))))}
@@ -663,4 +691,21 @@ def make(build):
                 png(3, pal=pal, trns=trns, valid=valid)
     for color in (0, 2, 3, 6):
         png(color, valid=0x10, load=0)
+    for color in (0, 2, 3, 4, 6):
+        for prior in (0x1c, 0x32, fourcc("AL16")):
+            png(color, prior=prior)
+    for color, prior in ((0, 0x15), (0x01000000, 0x32), (0x02000000, 0x32), (2, 0x15)):
+        for width in (3, 0x01000000, 0x02000001):
+            png(color, depth=4, w=width, prior=prior, rows=False)
+    for c in (1, 3, 4):                                     # a format with no channel count: the slot's old word is compared
+        png(1, prior=0x17, channels=3, chan_junk=c)
+        png(5, prior=0x1c, channels=c, chan_junk=c)
+    # the counts and the gamma table as an earlier call might have left them
+    for junk in (1, 2, 5):
+        for valid in (0, 8, 0x10, 0x18):
+            png(3, pal=8, trns=3, valid=valid, junk=junk, file_g=0)
+            png(3, pal=8, trns=3, valid=valid, junk=junk)
+    for file_g in (0, 0.45455):
+        png(3, pal=256, trns=0, valid=8, junk=1, file_g=file_g)
+        png(3, pal=256, trns=256, valid=0x18, junk=1, file_g=file_g)
     return P

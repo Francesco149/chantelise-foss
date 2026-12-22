@@ -443,17 +443,15 @@ uint32_t dx_image_load_tga(dx_image *self, uint32_t data, uint32_t size)
 uint32_t dx_image_load_ppm(dx_image *self, uint32_t data, uint32_t size)
 {
     if (size < 2) return DX_E_FAIL;
-    uint32_t text;
     if (B(data) != 'P') return DX_E_FAIL;
-    if (B(data + 1) == '3') text = 1;
-    else if (B(data + 1) == '6') text = 0;
-    else return DX_E_FAIL;
+    const int text = B(data + 1) == '3';
+    if (!text && B(data + 1) != '6') return DX_E_FAIL;
     uint32_t p = data + 2;
     size -= 2;
     uint32_t value = 0, state = 0, wide = 0, maxval = 0xff, to = 0, end = 0;
     if (size == 0) return DX_E_FAIL;
     do {
-        if (text == 0 && state == 3) {                   /* the bytes of a P6: one CR, then one byte of any value, go first */
+        if (!text && state == 3) {                   /* the bytes of a P6: one CR, then one byte of any value, go first */
             if (maxval > 0xff) return DX_E_FAIL;
             if (size > 1 && B(p) == '\r') {
                 p++;
@@ -738,12 +736,11 @@ uint32_t dx_image_load_png(dx_image *self, uint32_t data, uint32_t size)
     if (gc3(0x49a9d6, 0x4a85fdu, L(0x04), L(0x08), ADDR(0x38)) != 0) {
         gc3(0x49a9eb, 0x4a9fb0u, L(0x04), L(0x08), L(0x38));
     } else if (gc3(0x49a9ff, 0x4a85d4u, L(0x04), L(0x08), ADDR(0x54)) != 0) {
-        double file_gamma;
-        memcpy(&file_gamma, ebp - 0x54, 8);
-        __asm__ volatile("fldl %1\n\tfstpl %0" : "=m"(file_gamma) : "m"(file_gamma));       /* `fld` / `fstp`, a signalling NaN made quiet */
-        uint32_t half[2];
-        memcpy(half, &file_gamma, 8);
-        gc5(0x49aa21, 0x4a8919u, L(0x04), 0x9999999au, 0x40019999u /* 2.2 */, half[0], half[1]);
+        union { double d; uint32_t half[2]; } file_gamma;
+        file_gamma.half[0] = L(0x54);
+        file_gamma.half[1] = L(0x50);
+        __asm__ volatile("fldl %0\n\tfstpl %0" : "+m"(file_gamma.d));       /* `fld` / `fstp`, a signalling NaN made quiet */
+        gc5(0x49aa21, 0x4a8919u, L(0x04), 0x9999999au, 0x40019999u /* 2.2 */, file_gamma.half[0], file_gamma.half[1]);
     }
     if (self->format != 0x29 && gc3(0x49aa36, 0x4a858eu, L(0x04), L(0x08), 0x10) != 0) {    /* a tRNS chunk becomes alpha */
         gc1(0x49aa45, 0x4a894fu, L(0x04));
@@ -795,8 +792,7 @@ uint32_t dx_image_load_png(dx_image *self, uint32_t data, uint32_t size)
         const float file_g = *(const float *)AT(L(0x04) + 0x130), screen_g = *(const float *)AT(L(0x04) + 0x134);
         if (file_g > 1e-6 && screen_g > 1e-6) {
             const float exponent = (float)(1.0 / ((long double)screen_g * file_g));
-            memcpy(ebp - 0x4c, &exponent, 4);
-            for (L(0x14) = 0; (int32_t)L(0x14) < 0x100; L(0x14)++) gamma[L(0x14)] = gamma_entry((int32_t)L(0x14), exponent);
+            for (int32_t i = 0; i < 0x100; i++) gamma[i] = gamma_entry(i, exponent);
         } else {
             for (uint32_t i = 0; i < 0x100; i++) gamma[i] = (uint8_t)i;
         }

@@ -10,6 +10,16 @@ formats is accepted under the old name. PNG, JPEG, PPM, DDS and DIB are used by 
 | BMP | 652 | all 24-bit, uncompressed, bottom-up |
 | TGA | 184 | 133 uncompressed 32-bit, 9 uncompressed 24-bit, 42 RLE 32-bit |
 
+What D3DX 8.1 takes, for a replacement picture (read from `src/d3dx_image.c`; it checks little, so a wrong header can crash the game):
+
+| | accepted | mind |
+|---|---|---|
+| BMP | 1, 4, 8, 16, 24, 32 bits; uncompressed, RLE8, RLE4, BITFIELDS; bottom-up, and top-down when uncompressed or BITFIELDS; headers of 40 bytes or more | the pixels are read **right behind the header and palette**: the file header's pixel offset is ignored. 16-bit is X1R5G5B5, other layouts need BITFIELDS with a header of 108 bytes or more (quirk 46). At most 256 palette entries |
+| TGA | types 1, 2, 3 and RLE 9, 10, 11; true colour 15, 16, 24, 32 bits; grey and paletted 8 bits; palette entries 15, 16, 24, 32 bits; either origin; an ID field | a run must not cross a line's end; first palette index + length at most 256 |
+| PPM | `P3` and `P6`, any maxval in text, up to 255 in binary, `#` comments | a comment needs its line break |
+| DDS | the pixel formats in the exe's table (RGB, luminance, palette, bump, DXT1 to DXT5, UYVY, YUY2), mip levels, volumes, cube maps with all six faces | |
+| DIB | a BMP without its 14-byte file header | tried last, so almost any file with a plausible first 16 bytes is one |
+
 Two loaders, each trying a loose file and then the archive:
 
 | | `read_asset()` `0x45e2e0` (2D pictures, sprite sheets, backgrounds) | `texture_load()` `0x45e4b0` (textures of models) |
