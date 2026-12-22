@@ -32,7 +32,7 @@
  [
   "Game code in C",
   "ported",
-  "All but the frame clock (the harness supplies it), one 41-byte function and compiler leftovers."
+  "All but the frame clock (the harness supplies it) and compiler leftovers."
  ],
  [
   "C runtime in C",
