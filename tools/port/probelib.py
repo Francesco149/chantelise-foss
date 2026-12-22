@@ -30,6 +30,7 @@ W = lambda *v: b"".join(A4(x) for x in v)
 
 def put(pokes, va, b):
     """bytes at va, filled up to whole dwords (the pokes start at va, aligned or not)"""
+    assert 0x400000 <= va < 1 << 32, f"a poke at {va:#x}: no address of the game"
     b += (b"\x90" if va < IMPORTS else b"\0") * (-len(b) % 4)
     for q in range(0, len(b), 4):
         pokes[va + q] = "%x" % struct.unpack_from("<I", b, q)[0]
