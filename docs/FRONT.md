@@ -17,7 +17,7 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 
 ## ★ Next
 1. **Gate** what is merged since the last one: the blanked libraries, `gcr1`, `crt_end`, `imports`, `d3dx_filter` (+ what lands meanwhile): `pb pure` (rhost's core changed), then `pb gate`, ALONE.
-   Memory: all runs share `chf.slice` (9 GB, `tools/job.py`); at most two module agents, none beside a gate (the machine ran out on 2026-12-22, 08:51).
+   Memory: all runs and `pb` itself share `chf.slice` (9 GB, `tools/job.py`); at most two module agents, none beside a gate (the machine ran out on 2026-12-22, 08:51 and 11:03).
 2. **D3DX8** in the map's order, each module one agent with `tools/port/BRIEF.md`: M5 M14 (begun) M10 M11 M13 M19, then M3 M4 M8 M12 M16, then M6 M7 M9 M18. The bodies of the PNG,
    JPEG and inflate readers never run: a trap that names itself.
 3. **The standalone's first frame** (step 6), then its gate record and the proof (models: `../DioramaEngine/tools/standalone/`, `../OpenSummoners/tools/standalone/`).
