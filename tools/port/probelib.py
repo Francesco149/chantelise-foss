@@ -16,6 +16,8 @@ S1, S2, S3, S4, S5 = (X + 0x800 + 0x200 * k for k in range(5))
 AR, FS, FDATA, AR2, BUF = X + 0x1800, X + 0x2000, X + 0x2100, X + 0x2500, X + 0x2800
 CODE_FAKES, CODE_SYSTEM = 0x41FAA0, 0x41FE00              # game code no probe runs: stand-ins, then the compiled system (up to CODE_END)
 CODE_END = 0x4210C0
+CODE_MORE, CODE_MORE_END = CODE_END, 0x422B00             # stand-ins that find no room below CODE_SYSTEM (game code too)
+NEXT = RET + 0x80                                         # what stand-in k returns from its second call on, NEXT + 4 k (Then)
 IMPORTS = 0x4D1000                                        # below: .text (padded with nop), from here on data
 
 i = lambda v: "%x" % (v & 0xFFFFFFFF)
@@ -61,17 +63,45 @@ def _fields(k, offs):
     return _stamp(k) + b"\x8b\x44\x24\x04" + b"".join(b"\x8b\x48" + bytes([o]) + ROL + b"\x01\x0d" + A4(H) for o in offs) + b"\xa1" + A4(RET + 4 * k) + b"\xc3"
 
 
+# what a stand-in can answer besides one value
+class Then:
+    """`first` at the first call, `then` from then on"""
+    def __init__(self, first, then):
+        self.first, self.then = first, then
+
+
+class Runs:
+    """the arguments into the hash as ever, then this code (eax, store, through) in place of a value"""
+    def __init__(self, *code):
+        self.code = b"".join(code)
+
+
+eax = lambda v: b"\xb8" + A4(v)                                                    # mov eax, v
+store = lambda va, v: b"\xc7\x05" + A4(va) + A4(v)                                  # mov dword [va], v
+through = lambda k, v: b"\x8b\x44\x24" + bytes([4 + 4 * k]) + b"\xc7\x00" + A4(v)      # *argument k = v (changes eax)
+
+
 class Fakes:
     """Fakes(name=(va, n), ..): cdecl stand-ins that hash their number, their n arguments and return a chosen value.
     n may be a tuple of offsets: the dwords there in the struct at the first argument are hashed instead. va None: no function
-    replaced, only the code (its address: .at(name)), for a pointer. Calling it, fake(malloc=BUF, free=0), gives the pokes."""
+    replaced, only the code (its address: .at(name)), for a pointer. Calling it, fake(malloc=BUF, free=0), gives the pokes;
+    a value may be Then(first, then) or Runs(code)."""
     def __init__(self, **fns):
-        self.fns, self.where, at = fns, {}, CODE_FAKES
+        self.fns, self.where, self.other = fns, {}, {}
+        self.top, self.more = CODE_FAKES, CODE_MORE
+        assert len(fns) <= (NEXT - RET) // 4, "too many stand-ins"
         for k, (n, (va, args)) in enumerate(fns.items()):
             code = _fields(k, args) if isinstance(args, tuple) else _args(k, args)
-            self.where[n] = (k, at, code)
-            at += (len(code) + 3) & ~3
-        assert at <= CODE_SYSTEM, "too many stand-ins"
+            self.where[n] = (k, self._room(code), code)
+
+    def _room(self, code):
+        size = (len(code) + 3) & ~3
+        if self.top + size <= CODE_SYSTEM:
+            at, self.top = self.top, self.top + size
+        else:
+            at, self.more = self.more, self.more + size
+            assert self.more <= CODE_MORE_END, "too much code in stand-ins"
+        return at
 
     def at(self, name):
         return self.where[name][1]
@@ -80,8 +110,19 @@ class Fakes:
         d = {H: "0"}
         for n, v in returns.items():
             k, at, code = self.where[n]
+            if isinstance(v, (Then, Runs)):
+                if isinstance(v, Then):
+                    d[NEXT + 4 * k], end = i(v.then), b"\xa1" + A4(RET + 4 * k) + b"\x8b\x0d" + A4(NEXT + 4 * k) + b"\x89\x0d" + A4(RET + 4 * k)
+                    v = v.first
+                else:
+                    end, v = v.code, None
+                code = code[:-6] + end + b"\xc3"             # [:-6]: without `mov eax, [RET + 4 k]` and `ret`
+                if code not in self.other:
+                    self.other[code] = self._room(code)
+                at = self.other[code]
             put(d, at, code)
-            d[RET + 4 * k] = i(v)
+            if v is not None:
+                d[RET + 4 * k] = i(v)
             if self.fns[n][0]:
                 d.update(jump(self.fns[n][0], at))
         return d

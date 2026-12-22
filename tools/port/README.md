@@ -44,7 +44,7 @@ counts. READMEs and `land.json` do not matter. Several modules at once: put thei
 `build.sh` writes `build/rhost/port_*.inc` from it; `rhost.py`, `check_gates.py`, `check_eax.py` read it. Modules before `crt_init` stay in `rh_hooks.c`.
 
 ## Probes and planted bugs
-`probelib.py`: addresses (`S1 .. S5`, `AR`, `FS`, `BUF`, the hash `H`), `put` / `mem` / `jump`, `Fakes` (stand-ins that hash their arguments), `System` (compile a made-up
+`probelib.py`: addresses (`S1 .. S5`, `AR`, `FS`, `BUF`, the hash `H`), `put` / `mem` / `jump`, `Fakes` (stand-ins that hash their arguments; an answer may be `Then(first, then)` or `Runs(code)`), `System` (compile a made-up
 system, `.imports(slot=..)`), `Probes(seed).add(va, args, pokes)`. Every function needs a probe or a compared shadow call.
 **The bug step** = `mutants` (`MUTATE.md`): every small change of the module's `.c` files, one build, 4 processes. A change no probe notices needs a probe, or an entry with
 the reason in `NO_EFFECT`; the open ones are written as entries to `build/port/M/mutants/open.txt`. The reasons are read by the verdict only: `pb wait M` after an edit, no new run.

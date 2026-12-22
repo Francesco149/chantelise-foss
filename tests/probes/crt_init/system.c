@@ -8,7 +8,7 @@ static __attribute__((noinline)) void cp_(volatile b *to, const volatile b *from
 API int f_GetCPInfo(u cp, b *p) { h(0x21); h(cp); cp_(p, (b *)FS + 0xc0, 20); return F(30); }
 API u f_GetOEMCP(void) { h(0x22); return F(28); }
 API u f_GetACP(void) { h(0x23); return F(29); }
-API void f_GetStartupInfoA(u *p) { h(0x24); for (u k = 0; k < 17; k++) p[k] = 0; p[12] = F(31) << 16; p[13] = F(32); }
+API void f_GetStartupInfoA(u *p) { h(0x24); for (u k = 0; k < 17; k++) p[k] = 0; p[12] = F(31) << 16 | F(44); p[13] = F(32); }
 API u f_GetStdHandle(u n) { h(0x25); h(n); return F(33 + (0xfffffff6u - n)); }
 API u f_GetFileType(u n) { h(0x26); h(n); return (F(36) >> (n & 7) * 4) & 15; }
 API u f_SetHandleCount(u n) { h(0x27); h(n); return n; }
@@ -19,5 +19,5 @@ API u f_GetEnvironmentStrings(void) { h(0x2b); return F(40); }
 API u f_FreeEnvironmentStringsW(u p) { h(0x2c); h(p); return 1; }
 API u f_FreeEnvironmentStringsA(u p) { h(0x2d); h(p); return 1; }
 API u f_GetTimeZoneInformation(b *p) { h(0x2e); cp_(p, (b *)FDATA, 172); return F(42); }
-__attribute__((used)) u c_StringType(u info, const b *s, u n, w *to, u cp, u lcid, u err) { h(0x2f); h(info); h(n); h(cp); h(lcid); h(err); for (u k = 0; k < n; k++) { h(s[k]); to[k] = s[k] >= 'A' && s[k] <= 'Z' ? 0x101 : s[k] >= 'a' && s[k] <= 'z' ? 2 : s[k] >= 0xc0 ? s[k] & 7 : 0; } return F(43); }
+__attribute__((used)) u c_StringType(u info, const b *s, u n, w *to, u cp, u lcid, u err) { h(0x2f); h(info); h(n); h(cp); h(lcid); h(err); if (n < 4) h(s[n]); /* a short text: _isctype ends it */ for (u k = 0; k < n; k++) { h(s[k]); to[k] = s[k] >= 'A' && s[k] <= 'Z' ? 0x101 : s[k] >= 'a' && s[k] <= 'z' ? 2 : s[k] >= 0xc0 ? s[k] & 7 : 0; } return F(43); }
 __attribute__((used)) u c_LCMap(u lcid, u fl, const b *s, u n, b *to, u nd, u cp, u err) { h(0x30); h(lcid); h(fl); h(n); h(nd); h(cp); h(err); for (u k = 0; k < n; k++) to[k] = s[k] ^ (b)(fl >> 3); return n; }
