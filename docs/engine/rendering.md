@@ -288,6 +288,16 @@ Names, limits and loading: [../formats/images-fonts.md](../formats/images-fonts.
 
 The first keeps the frame's depth buffer; the other two are used without one.
 
+### What D3DX makes of a model's weights
+
+`ConvertToIndexedBlendedMesh` (`0x490a55`, `src/d3dx_skin.c`) builds what the skin shader draws. What that means for a replacement model:
+
+- **4 bones a vertex**, on a card that blends 4 matrices: the 4 largest weights stay, the rest are dropped and the kept ones scaled to a sum of 1. Only such vertices are rescaled; the others keep what the file says, and the shader takes the last weight as 1 − the others.
+- A bone listed twice for a vertex counts as two of the four.
+- **A vertex no bone names** follows the first bone of its group's palette.
+- **28 bones a group** (the game's choice). A group holds one material; faces join it first fit in the mesh's order, so that order decides the groups and draw calls. A face has at most 12 bones and always fits. A weight of 0 still takes a palette place.
+- **256 bones at most**: D3DX keeps a face's bones as 256 bits and does not check.
+
 ## Two-dimensional drawing
 
 `quad_add(to, from, record, colour)`: `to` is x, y, width, height on 640 × 480; `from` left, top, right, bottom in texels. It appends six vertices of 32 bytes to a batch at `0x539d88` (room for 8544 vertices, 1424 quads; not checked): position already on the screen with z = 0 and 1/w = 1, diffuse, specular (0), texture coordinate; format `0x1c4`.
