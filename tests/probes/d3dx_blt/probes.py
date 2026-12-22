@@ -214,6 +214,7 @@ def make(build):
         call(NONE_, (3, 2, 1), (2, 3, 1), f)
 
     # ---- POINT ----
+    # no target of size 0: retail divides by it (an exception, not guarded)
     for (a, b), (c, d) in zip(shuffled(18), shuffled(18)):
         e, f = R.choice(((1, 1), (1, 1), (1, 3), (3, 1), (2, 3), (3, 2), (5, 3), (3, 7)))
         call(POINT, (a, c, e), (b, d, f), 2 | R.choice((0, 0, DITHER, 0x70100)), kind=kind())
