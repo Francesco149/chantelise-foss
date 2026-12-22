@@ -1,0 +1,2 @@
+# functions IDA did not make one of, read by show.py and spdelta.py beside the export: VA, size, name (tabs). --raw shows them; no pseudocode
+004a4dd4	95	vec3_transform_normal_x87

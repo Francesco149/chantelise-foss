@@ -35,7 +35,7 @@ counts. READMEs and `land.json` do not matter. Several modules at once: put thei
 - `functions[]`: `name`, `va`, `call` (C, stack arguments `a[0]..`, registers `f->ecx`), `ret` = `eax` (default, compared) / `void` (EAX dead) /
   `st0` (a double) / `set` (`call` is a statement that sets `r`). Optional: `pops` (bytes retail pops), `noeax`, `entry` (reached through a pointer), `steal`, `jsite`
   (a tail jmp to it), `stride` (every Nth call shadowed; 1, 0 = not in `VERIFY_HOOKS`), `hybrid` (true), `replace_only` (why it cannot run twice), `buf` (depth of
-  the frame's lowest local: `g_gate.buf`), `aligned` (`and esp, -8` frame).
+  the frame's lowest local: `g_gate.buf`), `aligned` (`and esp, -8` frame: true; `-16`: 16).
 - `gates[]`: `[site, function, offset, note?]`, offset = ESP depth at the call - 4 x arguments; a tail jmp: another 4 less.
 - `static`: `args` {callee: argument count} and `own` [retail callees the port calls as C] (both merged over all modules), `com_args` {site: count} (indirect calls),
   `site_args` {site: count} (over `args`), `pops` {function: [`SITE=BYTES`]} (spdelta's `--pops`), `tail` [sites that are a jmp], `indirect` (indirect calls the port makes

@@ -39,6 +39,21 @@ static const uint32_t CPUID_REF[][5] = {
     { 0x80000000u, 0x00000000u, 0x00000000u, 0x00000000u, 0x00000000u },   /* no extended leaves */
 };
 static long g_cpuid_hits, g_cpuid_miss;
+/* the answer to one question, retail's or the port's (g_sys.cpuid). A probe may bring its own processor (rhost.h RH_PROBE_CPU): magic, a hash of the
+ * leaves asked for, then rows like CPUID_REF's up to a leaf of all ones; a leaf that has none is answered 0 */
+void rh_pin_cpuid(uint32_t leaf, uint32_t r[4])
+{
+    volatile uint32_t *t = (volatile uint32_t *)(uintptr_t)RH_PROBE_CPU;
+    memset(r, 0, 16);
+    if (O.probe && t[0] == RH_PROBE_CPU_MAGIC) {
+        t[1] = (t[1] << 5 | t[1] >> 27) + leaf;
+        for (t += 2; t[0] != ~0u; t += 5) if (t[0] == leaf) { for (int i = 0; i < 4; i++) r[i] = t[1 + i]; return; }
+        return;
+    }
+    for (size_t k = 0; k < sizeof CPUID_REF / sizeof CPUID_REF[0]; k++) if (CPUID_REF[k][0] == leaf) { memcpy(r, &CPUID_REF[k][1], 16); g_cpuid_hits++; return; }
+    g_cpuid_miss++;
+    rh_log("pin: cpuid leaf %08x not in the reference (answered 0)\n", leaf);
+}
 static LONG CALLBACK cpuid_veh(EXCEPTION_POINTERS *e)
 {
     if (e->ExceptionRecord->ExceptionCode != EXCEPTION_BREAKPOINT) return EXCEPTION_CONTINUE_SEARCH;
@@ -47,11 +62,8 @@ static LONG CALLBACK cpuid_veh(EXCEPTION_POINTERS *e)
     for (i = 0; i < N_SITES && CPU_SITES[i] != a; i++) {}
     if (i == N_SITES) return EXCEPTION_CONTINUE_SEARCH;
     CONTEXT *c = e->ContextRecord;
-    uint32_t leaf = (uint32_t)c->Eax, r[4] = { 0, 0, 0, 0 };
-    size_t k;
-    for (k = 0; k < sizeof CPUID_REF / sizeof CPUID_REF[0] && CPUID_REF[k][0] != leaf; k++) {}
-    if (k < sizeof CPUID_REF / sizeof CPUID_REF[0]) { memcpy(r, &CPUID_REF[k][1], sizeof r); g_cpuid_hits++; }
-    else { g_cpuid_miss++; rh_log("pin: cpuid leaf %08x at %08x not in the reference (answered 0)\n", leaf, a); }
+    uint32_t r[4];
+    rh_pin_cpuid((uint32_t)c->Eax, r);
     c->Eax = r[0]; c->Ebx = r[1]; c->Ecx = r[2]; c->Edx = r[3];
     c->Eip = a + 2;
     return EXCEPTION_CONTINUE_EXECUTION;

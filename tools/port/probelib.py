@@ -6,14 +6,14 @@ A probe = one call of a retail function on a made-up state, then the port's on t
 Scratch = an unused save slot of retail's .data (compared and put back like the rest):
   MUT   which planted bug is on (tools/port/planted.py)      H    the stand-ins' hash: every call and argument goes in, so order and values count
   RET   what stand-in k returns, RET + 4 k                    S1 .. S5, 0x200 bytes each, and AR: free for texts, structs, arrays
-  FS, FDATA (made-up system's state), AR2, BUF                further on
+  FS, FDATA (made-up system's state), AR2, CPU, BUF           further on
 """
 import os, random, struct, subprocess
 
 X = 0x9C3C368 + 17068 * 2 + 0x1000
 MUT, H, RET = X + 0x520, X + 0x524, X + 0x530
 S1, S2, S3, S4, S5 = (X + 0x800 + 0x200 * k for k in range(5))
-AR, FS, FDATA, AR2, BUF = X + 0x1800, X + 0x2000, X + 0x2100, X + 0x2500, X + 0x2800
+AR, FS, FDATA, AR2, CPU, BUF = X + 0x1800, X + 0x2000, X + 0x2100, X + 0x2500, X + 0x2700, X + 0x2800
 CODE_FAKES, CODE_SYSTEM = 0x41FAA0, 0x41FE00              # game code no probe runs: stand-ins, then the compiled system (up to CODE_END)
 CODE_END = 0x4210C0
 IMPORTS = 0x4D1000                                        # below: .text (padded with nop), from here on data
@@ -37,6 +37,12 @@ def mem(*pairs):
     for va, b in pairs:
         put(d, va, b)
     return d
+
+
+def cpu(*rows):
+    """a processor of the probe's own: rows (leaf, eax, ebx, ecx, edx) that CPUID answers retail and the port with (rh_pin.c); any other leaf: 0. What is asked is hashed"""
+    assert CPU == 0x9C47FC0 and len(rows) <= 10, "tools/rhost/rhost.h RH_PROBE_CPU"
+    return put({}, CPU, W(0x55504321, 0, *(x for r in rows for x in r), 0xFFFFFFFF))
 
 
 def jump(va, to):

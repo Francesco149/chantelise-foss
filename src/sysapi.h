@@ -20,6 +20,7 @@ typedef struct sysapi {
     uint32_t (*DeleteObject)(uint32_t obj);
     int (*PostMessageA)(uint32_t hwnd, uint32_t msg, uint32_t w, uint32_t l);
     int (*GetPrivateProfileIntA)(const char *section, const char *key, int32_t other, const char *file);
+    void (*cpuid)(uint32_t leaf, uint32_t r[4]);       /* the instruction: eax, ebx, ecx, edx (rhost answers for its reference processor: rh_pin.c) */
 } sysapi_t;
 
 extern sysapi_t g_sys;

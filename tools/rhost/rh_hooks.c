@@ -4011,6 +4011,7 @@ static void bind_port(void)
     g_gate.call = b_gate_call; g_gate.callf = b_gate_callf; g_gate.buf = b_gate_buf; g_sys.CreateThread = b_create_thread;
     g_sys.MessageBoxA = b_msgbox; g_sys.wsprintfA = b_wsprintf; g_sys.PostMessageA = b_post; g_sys.GetPrivateProfileIntA = b_ini;
     g_sys.CreateCompatibleDC = b_ccdc; g_sys.CreateFontA = b_font; g_sys.SelectObject = b_selobj; g_sys.DeleteObject = b_delobj;
+    if (!O.no_pin) g_sys.cpuid = rh_pin_cpuid;
     font_count_install();
 }
 
