@@ -9,14 +9,19 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 - **`--standalone-lib`** (2026-12-22): the game's range all INT3, the libraries retail's, over the whole corpus (`corpus --check --hybrid --heads`): 12 of 14 runs end as pure retail (among them
   leg-17-door, leg-19-showdown); leg-08b-jelly and leg-14-wyvern stop at `0x44a440` / `0x452740`, two of the missing map scripts.
 - The C runtime: batches 100 .. 105 landed; its last corner = batch 106, in work. Survey after 105: 299 library functions reached, 83,115 bytes.
-- Not begun: D3DX8, libpng, zlib (~80 KB). No standalone run yet: `corpus --check --standalone` and `prove_no_retail_code.py` do not exist here.
+- D3DX8 (`findings/d3dx-map.md`): **M1 `d3dx_core` ported and probed** (34 fns, 2026-12-22), `src/d3dx.h` = every class and struct. In work, one worktree each: M2 M5 M15 M17. No standalone run
+  yet: `corpus --check --standalone` and `prove_no_retail_code.py` do not exist here.
+- Documentation: `docs/engine/` (10 files) and `docs/formats/` (8), written from `src/` and checked; open: the 14 late map scripts in `engine/maps.md`, and the renames of `engine/NAMES.md`.
+- `pb gate` = 14 runs, ~25 min, 6.6 GB (`--heads`). Last: 34/34 on `03b83bf` + `_isctype`.
 
 ## ★ Next
-1. **Batch 106**: what is left of the C runtime (`plans/libraries.md` step 4): `src/crt_text.c`, `src/crt_start.c`, drafts in `$CHF_EPHE/drafts/b106/` (compile, not probed).
-2. **D3DX8, png, zlib** (step 5): split into modules by `findings/d3dx-map.md`, ported in parallel worktrees with `tools/port/pb`.
+1. **Land what is in work**, gated together: `rooms` (the 14 map scripts), `crt_text` + `crt_start` (batch 106), `d3dx_core`. Then `corpus --check --hybrid --heads "--extra=--standalone-lib"`: 34/34 expected.
+2. **D3DX8** in the map's order, each module one agent with `tools/port/BRIEF.md`: M2 M5 M15 M17 (running) M10 M11 M13 M14 M19, then M3 M4 M8 M12 M16, then M6 M7 M9 M18. The bodies of the PNG,
+   JPEG and inflate readers never run: a trap that names itself.
 3. **The standalone's first frame** (step 6), then its gate record and the proof (models: `../DioramaEngine/tools/standalone/`, `../OpenSummoners/tools/standalone/`).
    On the way: the message loop's tick on the port's own call, the clock over `g_sys`, code addresses handed to the system (window procedure, threads, exit list, exception
-   filter), CPUID answers from `rh_pin.c` `CPUID_REF`.
+   filter), CPUID answers from `rh_pin.c` `CPUID_REF`; `0x483c8e` (3 bytes) is too short for the standalone's entry jump.
+4. The rename pass (`engine/NAMES.md`), when no module is in work.
 
 ## Ported, not verified (no run reaches them; each needs a scenario or a probe)
 - `boss_end_47` `0x43f620`; `exchange_draw` (a Familiar Forest leg); `dbg_draw` (dead code, quirk 12); `lasting_start` (four spells that stay with her).
@@ -26,6 +31,7 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 - `actors_draw`: retail leaves the white material's alphas and power unset; does a real device show a difference? The whole list: `PROGRESS.md` (10).
 
 ## Tool gaps
+- `rh_state.c`: a mutant process once died with "`004de000` changed, unseen by the kernel's page map" (a runaway backward `memmove` in a mutant?). It stops, it does not pass; cause not found.
 - rhost: hookbisect; undefined-data record / feed; dead-stack scrub at gates (DE `rh_scrub.c`) if a divergence is attributed to it.
 - Device pointers in retail memory: `0x9e4f204..0x9e4f23c`, records at `0x5004xxxx`, arena `0x200955e8` stay masked per scenario until their types are known.
 - Wine real `--fb-hash`: ~45 fps (a readback per Present); sample or hash on the GPU if it bites. Windows blessings for `intro-event-font1` / `-font2`.
