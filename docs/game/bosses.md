@@ -47,8 +47,8 @@ General
 
 ## Gaps
 - Boss HP / damage numbers: none sourced → rhost ([RD leg03b] Golem done, row 1).
-- ~~Volcanic Crab weak-spot CONFLICT~~ settled [RD leg05c]: **face only** — body hits count only within ±54° of the crab's facing
-  (FUN_00438480); shell and the 6 part spheres (pincers, legs) take 0. "Behind the pincers" = the same front cone.
+- ~~Volcanic Crab weak-spot CONFLICT~~ settled [RD leg05c]: **face only, for the sword**: its body hits count only within ±54° of the crab's facing
+  (FUN_00438480); shell and the 6 part spheres (pincers, legs) take 0 from it. Spells pass the shell from any side (code: [combat.md](../engine/combat.md#whom-a-shot-meets)). "Behind the pincers" = the same front cone.
   [RD leg05c] 3750 hp, Def 80 / MDef 250; sword 1–5 at Atk 24; water ×2: blue 45 (flipped 80), blue+red 121 (286), Icicle Edge (2 blue)
   ~310 (620), Blitz (2 green, range < ~16) 91–104 (~200), blue+green 8, red+red 23. Elise casts ≤ 2 stones in Ch2. ~3 quick front hits
   stagger it and push ~18 along Elise's facing; below y −10 it drops into the nearest pit ((±28, −27) / (±28, 24)): no damage, upside-down
@@ -81,8 +81,8 @@ General
   cast from under the hover spot (grounded ×4) → sword horns → Meteor ×2 (horns dead, body 531) → body by sword. Reward: `stone_cap` 3 → **4**.
 - [RD leg17] Final-run stats from the type table (× stage mult 2.5): **Shadow Elise** type 66 hp 5000, Def 10, M-Def 600 (magic useless:
   sword); **Archdevil** body 62 hp 7500, Def 20, hands 63 / 64 hp 750, Mag 50; **last form** types 69–72 Atk 10, Mag 20. Incoming at our gear
-  (Def 13 / M-Def 55): Shadow Elise spell ~24, hand spell ~49 per hit. Code: a Darkness Crystal charged hit reveals stage 38's hidden chest
-  (guides: fishing rod → Legendary Shield; stage 38 = The Showdown? unconfirmed).
+  (Def 13 / M-Def 55): Shadow Elise spell ~24, hand spell ~49 per hit. Code: a hit with the thrown fishing float reveals the hidden chest of
+  map kind 38, The Showdown (as the guides say: fishing rod → Legendary Shield; not played).
 - [RD leg18] **Shadow Elise** (The Silhouette, map 34, mapscript 37 = `sub_4558B0`; AI `sub_4278C0`; beaten without the Soul Pendant):
   phases (`summit_phase` dword): pz > −42 for 30 t → event → spawn → 300-t intro → fight → none live → events → map 35. **Shared hp bar** in
   code (every tick all shadows get the lowest hp); at < 50 % a 120-t cutscene adds shadow 2. Stages by hp (> 66 / 33–66 / < 33 %). She
@@ -99,12 +99,12 @@ General
   ~30), 8 radial shots, joined-hands giant laser (lethal), close quake; below half hp **enrage ×1.5**. Hands 63 / 64 (750, hover y 6 — sword
   reaches): 50 % stone per hit; a dead hand spills 20 random stones, respawns full after 1200 t. Sword 57–63 / ~120 jump. Used: 6 windows
   (red ×4, green, blue), ~650–1500 each. Body dead → its counter 60 → phase 7: all other actors die, 400-t camera → map 36. **Hidden chest
-  (code): a Darkness Crystal charged hit (attack kind 27) on any actor → chest (37, −5, 29)** (stage 38 = The Showdown; guides' fishing rod
-  is not what the code checks; reward Legendary Shield unconfirmed; not done).
+  (code): the fishing float, thrown, hits any actor (shot kind 27: [combat.md](../engine/combat.md#hers)) → chest (37, −5, 29)**: the guides' fishing rod
+  is right, it is not the Darkness Crystal; reward Legendary Shield unconfirmed; not done.
 - [RD leg19] **The Last Battle** (map 36, mapscript 39 = `sub_4567E0`; last form type 69, AI `sub_423800`): 3 Chante shots on Elma's light
   ball (`lb_shots`) → event 5-18 → fight in **Chante mode** (`cmode`: A fires a shot once the charge ≥ 60; each shot = a normal sword hit
-  57–66 → 5000 hp = 84 shots). Attacks every 100 t: laser net, aimed bursts, spread, arm sweeps; **27–29 per hit at Def 13 / M-Def 55** (the
-  stat row predicts ~9–12: not settled). Hidden chest (code): stand on all 3 magic circles → chest (8.5, −1.3, −75) (not done). Last form
+  57–66 → 5000 hp = 84 shots). Attacks every 100 t: laser net, aimed bursts, spread, arm sweeps; **27–29 per hit at Def 13 / M-Def 55** (spheres and
+  arm sweeps: shot kind 49, three times the harm, against Defense: 27–31 by the code, [combat.md](../engine/combat.md#what-she-loses)). Hidden chest (code): stand on all 3 magic circles → chest (8.5, −1.3, −75) (not done). Last form
   dead → phase 27: **the final throw fires by script at tick 80; the 'Now!' bubble (t200–260) reads no input** in this build.
-- Last-form DEF-vs-MDEF CONFLICT → settle in a leg.
+- ~~Last-form DEF-vs-MDEF CONFLICT~~ settled by the code: both. Defense for the red spheres, M-Defense for the laser net ([combat.md](../engine/combat.md#what-she-loses)).
 - [DEV] is JP v1: EN v1.x may differ in rewards / tuning.

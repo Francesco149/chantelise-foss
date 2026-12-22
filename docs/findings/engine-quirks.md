@@ -62,3 +62,14 @@ or `[chantelise]` (differs / Chantelise-only). Port notes, test counts and stubs
    draws still advance the RNG. Recettear: not checked.
 23. `[chantelise]` The wyvern on the ground (`FUN_004217e0`) picks its next attack by distance, bearing and a random draw (1, 3, 4 or 5), then overwrites it
    with 3 on every path: it always opens with the three fireballs; 1, 2 and 4 only follow from those. Recettear: not checked.
+24. `[chantelise]` A hit (`FUN_00438480`) throws an actor along the shot's velocity; if x and z of it are both 0, z becomes 0.01 (`0x438a1a`) and is then scaled to
+   full strength: always towards world +z. `FUN_00441450` leaves these of her shots without one: the charged blows (kinds 62, 63, 65..69), Hammerball (8), Fire Wall (35),
+   Meteor Impact (23), the fishing float (27). Code-read (asm). Recettear: not checked.
+25. `[chantelise]` The coins of a kill (`FUN_004467c0`) are paid as (n / 100) % 10 hundreds, a fifty and tens: an n of 1000 pays nothing. Only actor kind 80 (500 coins) gets there,
+   doubled by the Coin Emblem (`0x42a322`): with it on, it drops no coins. Code-read (asm). Recettear: not checked.
+26. `[chantelise]` Tornado sets +0x434 of an actor it throws to 30 (`0x4394ef`), which scales its vertical step by 0.1 (0.2 if paralysed; `FUN_0042c860`). `FUN_0042d220` counts it
+   down only on its paths for the loose boss parts (`0x42d986`, `0x42dbed`), not on the common one (`0x42d61b`..`0x42d653`); no other instruction found clears it but a new spawn: a common
+   enemy keeps falling and jumping at a tenth. Code-read (asm), not looked for in play. Recettear: not checked.
+27. `[chantelise]` A new shot inherits what its record's last one left. `FUN_00441450` (hers) never clears the pierce count +0xba, only writes it when the mix has earth: a plain Fire Ball,
+   Thunderball, Aqua Splash, Icicle Edge or Clusterbomb can go on through enemies. `FUN_004426c0` (actors') does not clear +0xb8 / +0xb9 (paralysis, poison), which `FUN_00438480` gives to
+   actors whatever the shot's side, nor +0x70 / +0x78, which kind 59 adds to her place as it homes (`0x43c8a8`) and never sets. Code-read (asm). Recettear: not checked.

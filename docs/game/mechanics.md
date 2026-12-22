@@ -115,8 +115,8 @@ Rows 1–2 from the manual image; rows 3–4 are `[EXE infer]` (16 names in 4 gr
   [6] element (0 fire 1 water 2 wind 3 earth 4 none), [17] % stone chance per landed sword hit, [21] / [22] drop item / chance (× stage
   mult for hp). **Damage dealt**: sword Atk/2 − Def/4 (full-Atk kinds incl. the jump attack: Atk − Def/4; 55 per jump attack on a crown
   slime); magic base − (M-Def/4 − Magic/2) (Meteor Impact base 300 → 320 on a crown). **Darkness Crystal** (71): Def −10, M-Def −10; hold A
-  ≥ 60 ticks and release = a charged hit with full attack that heals her by the damage (from the code, 2026-12-22, `../engine/heroine.md`; the flat 20 noted here before belongs to the fishing line); on
-  stage 38 a charged hit triggers the hidden-chest reveal. Rocket Glove (4): Atk +60.
+  ≥ 60 ticks and release = a charged hit with full attack that heals her by the damage (from the code, 2026-12-22, `../engine/heroine.md`; the flat 20 noted here before belongs to the fishing float, `../engine/combat.md`);
+  on stage 38 it is a hit with that float, not a charged one, that reveals the hidden chest. Rocket Glove (4): Atk +60.
 - [RD leg16] **Cast charge** (code, player tick): holding C loads the top stone on the first tick, each next one after 35 / 40 / 45
   more held ticks (15 with the fast-charge flag dword_9C48F14), up to `stone_cap`; release casts: 1 = C*1..34, 2 = C*35..73, 3 = C*74..117,
   4 = C*118+ (matches the measured C*12 = 1, C*50 = 2). X locks the nearest actor; more taps cycle.
