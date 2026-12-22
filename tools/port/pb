@@ -1,0 +1,305 @@
+#!/usr/bin/env python3
+"""pb — port a module: check it, probe it, gate it, land it. Usage and file formats: tools/port/README.md.
+
+  tools/port/pb rows M              write M's gate rows (tools/rhost/ports/M.json) from the disassembly
+  tools/port/pb check M..           static checks, gate rows, build, host tests, check_gates, check_eax            (~45 s)
+  tools/port/pb probe M             probes, planted bugs, a short replaced run, side by side                       (~3 min)
+  tools/port/pb shadow M --only RE  what scenarios reach, compared call by call (functions without probes)
+  tools/port/pb pure                the pure retail run the drawing is compared with (once per rhost core, shared)  (~20 min)
+  tools/port/pb gate                the whole corpus replaced (12.5 GB, ~1 h)
+  tools/port/pb wait M|gate|pure    go on waiting, then the verdict; exit 75 = still running
+  tools/port/pb status              every run of this worktree
+  tools/port/pb land M.. --from WORKTREE [--into REPO] [--batch N] [--dry-run]     commit gated modules with their evidence
+
+Exit 0 = clean, 1 = not, 75 = PENDING. No call blocks much longer than --budget (200 s)."""
+import argparse, glob, importlib.util, json, os, re, shutil, subprocess, sys, time
+
+sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.realpath(__file__))
+sys.path.insert(0, HERE)
+import checks, land, runs                 # noqa: E402
+import portreg                            # noqa: E402  (tools/rhost, put on the path by runs)
+from runs import ROOT, STATE, Run         # noqa: E402
+
+SHORT = "^(intro-event|title-pages)$"     # the short replaced run
+
+
+def module(name):
+    for m in portreg.modules():
+        if m.name == name:
+            return m
+    raise SystemExit(f"no tools/rhost/ports/{name}.json")
+
+
+def load(path, name):
+    s = importlib.util.spec_from_file_location(name, path)
+    m = importlib.util.module_from_spec(s)
+    s.loader.exec_module(m)
+    return m
+
+
+def build(tree=ROOT):
+    return runs.capped(3072, os.path.join(tree, "tools", "rhost", "build.sh"))
+
+
+def together(steps):
+    """{name: argv} side by side → {name: (rc, output)}"""
+    ps = {}
+    for n, argv in steps.items():
+        f = open(os.path.join(STATE, n + ".log"), "w+")
+        ps[n] = (subprocess.Popen(argv, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL), f)
+    out = {}
+    for n, (p, f) in ps.items():
+        rc = p.wait()
+        f.seek(0)
+        out[n] = (rc, f.read())
+    return out
+
+
+def say(problems, good):
+    for p in problems:
+        print("BAD ", p)
+    if not problems:
+        print(good)
+    return 1 if problems else 0
+
+
+# ---- check ----
+def cmd_rows(a):
+    m = module(a.module)
+    bad, rows = checks.static(m)
+    for b in bad:
+        print("BAD ", b)
+    checks.write_rows(m, rows)
+    print(f"{m.name}: {len(rows)} gate rows written")
+    return 1 if bad else 0
+
+
+def cmd_check(a):
+    os.makedirs(STATE, exist_ok=True)
+    mods, bad, digest = [module(n) for n in a.modules], [], runs.tree_digest()
+    old = {int(v, 16): n for n, v in re.findall(r'\] *= \{ "(\w+)", (0x[0-9a-f]+)u', open(os.path.join(ROOT, "tools/rhost/rh_hooks.c")).read())}
+    per = {}
+    for m in mods:
+        b, rows = checks.static(m)
+        b += checks.gate_rows(m, rows) + [f"{f.name}: 0x{f.va:x} is {old[f.va]} in rh_hooks.c already" for f in m.functions if f.va in old]
+        b += [f"{p} is missing" for p in m.sources if not os.path.exists(os.path.join(ROOT, p))]
+        print(f"{m.name}: static checks: {len(b)} bad, {len(rows)} gate rows derived")
+        per[m.name] = b
+        bad += [f"{m.name}: {x}" for x in b]
+    res = together({"build": build(), "host tests": runs.capped(3072, "make", "-C", "tests/host", "run"),
+                    "check_gates": [sys.executable, "tools/rhost/check_gates.py"], "check_eax": [sys.executable, "tools/rhost/check_eax.py"]})
+    if not res["build"][0]:
+        runs.record_build(digest)
+    for n, (rc, t) in res.items():
+        print(f"{n}: rc {rc}" + (": " + t.strip().splitlines()[-1] if n.startswith("check_") and t.strip() else ""))
+        said = [l for l in t.splitlines() if re.search(r"\berror\b|\bwarning\b|^BAD|^MISSING|^ST0|Error \d", l)]
+        for l in said[:12]:
+            print("   ", l[:240])
+        if rc:
+            bad.append(f"{n} failed (build/port/{n}.log)")
+    for m in mods:
+        with open(os.path.join(STATE, f"check-{m.name}.json"), "w") as f:
+            json.dump({"digest": digest, "problems": bad}, f, indent=1)
+    if digest != runs.tree_digest():
+        bad.append("the worktree changed while it was checked")
+    return say(bad, "check: clean")
+
+
+# ---- probe ----
+def labels(m):
+    p = os.path.join(STATE, f"probe-{m.name}.json")
+    return json.load(open(p)) if os.path.exists(p) else None
+
+
+def probe_files(m, build_dir):
+    d = os.path.join(ROOT, "tests", "probes", m.name)
+    p = load(os.path.join(d, "probes.py"), f"probes_{m.name}").make(build_dir)
+    ours = {f.va for f in m.functions}
+    if {x[0] for x in p.all} - ours:
+        raise SystemExit(f"probes of functions that are not {m.name}'s: {[hex(v) for v in {x[0] for x in p.all} - ours]}")
+    none = [f.name for f in m.functions if f.va not in {x[0] for x in p.all}]
+    print(f"{m.name}: {len(p.all)} probes; no probe for: {', '.join(none) or 'none'}")
+    return p
+
+
+def cmd_probe(a):
+    from probelib import write
+    t0, m = time.time(), module(a.module)
+    scen, end = "leg-01-plains", []
+    work = os.path.join(STATE, m.name)                        # our own scratch: made new each time
+    shutil.rmtree(work, ignore_errors=True)
+    os.makedirs(work)
+    digest = runs.probe_digest(m.name)
+    p = probe_files(m, os.path.join(work, "system"))
+    halves = {k: h for k, h in zip("xy", (p.all[0::2], p.all[1::2])) if h}
+    files = {f"{m.name}-probe-{k}": [p.line(x) for x in h] for k, h in halves.items()}
+    steps, bugs, tree = {}, {}, os.path.join(work, "planted")
+    if a.bugs != "none":
+        step = __import__(a.bugs)
+        for d in ("src", "tools"):
+            shutil.copytree(os.path.join(ROOT, d), os.path.join(tree, d), ignore=shutil.ignore_patterns("__pycache__"))
+        os.makedirs(os.path.join(tree, "tests"))
+        os.symlink(os.path.join(ROOT, "tests", "scenarios"), os.path.join(tree, "tests", "scenarios"))
+        spec = os.path.join(ROOT, "tests", "probes", m.name, a.bugs + ".py")
+        bugs = {f"{m.name}-bugs-{k}": v for k, v in step.prepare(m, tree, p, load(spec, f"bugs_{m.name}") if os.path.exists(spec) else None).items()}
+        steps["build of the planted bugs"] = build(tree)
+    before = runs.tree_digest()
+    if not runs.built():
+        steps["build"] = build()
+    for n, (rc, t) in together(steps).items():
+        if rc:
+            raise SystemExit(f"{n} failed:\n" + "\n".join([l for l in t.splitlines() if "error" in l][:12] or t.splitlines()[-12:]))
+    if "build" in steps:
+        runs.record_build(before)
+    runs.wait_room(14, 7500)
+    va = lambda ls: [int(l.split()[1], 16) for l in ls]
+    for n, ls in {**files, **bugs}.items():
+        path = os.path.join(work, n + ".txt")
+        write(path, ls)
+        extra = f"--extra=--probe Z:{path}" + (f" --frames {p.frame + 3}" if n in bugs else "")
+        runs.start(n, ["--hook", "shadow:camera_reset", "--only", f"^{scen}$", "-j", "1", extra], 2000, digest, tree=tree if n in bugs else ROOT,
+                   lines=va(ls), scenario=scen)
+    runs.start(f"{m.name}-hybrid", ["--hybrid", "--only", SHORT, "-j", "1"], 2000, digest)
+    with open(os.path.join(STATE, f"probe-{m.name}.json"), "w") as f:
+        json.dump({"probes": list(files), "bugs": list(bugs), "step": a.bugs, "hybrid": f"{m.name}-hybrid", "scenario": scen}, f)
+    print(f"all started after {time.time() - t0:.0f} s")
+    a.what, a.budget = m.name, max(20, a.budget - (time.time() - t0))
+    return cmd_wait(a)
+
+
+def probe_verdict(name):
+    m = module(name)
+    d = labels(m)
+    if not d:
+        return [f"{name}: `pb probe {name}` was never run"]
+    out, digest = [], runs.probe_digest(name)
+    ps = [Run(l) for l in d["probes"]]
+    for r in ps:
+        b = runs.probes_clean(r, digest)
+        out += b
+        print(f"{r.label}: {len(r['lines'])} probes, {'0 divergences, end state = pure' if not b else 'NOT CLEAN'}")
+    if d["bugs"]:
+        n, of, missed = land.bugs_verdict(m, d, ROOT)
+        print(f"planted bugs: {n} of {of} caught")
+        out += [f"planted bug not caught, {x}" for x in missed]
+    else:
+        out.append("no planted bugs tried")
+    r = Run(d["hybrid"])
+    b = runs.clean(r, digest)
+    print(f"short replaced run: {'PASS %d/%d' % runs.corpus_line(r) if not b else 'NOT CLEAN'}")
+    print(f"probes: {sum(len(r['lines']) for r in ps)}")
+    return out + b
+
+
+def cmd_shadow(a):
+    m, before = module(a.module), runs.tree_digest()
+    if not runs.built():
+        rc, t = together({"build": build()})["build"]
+        if rc:
+            raise SystemExit(t[-1500:])
+        runs.record_build(before)
+    names = [f"shadow:{f.name}" + (f"@{f.stride}" if f.stride > 1 else "") for f in m.functions if f.stride]
+    if not names:
+        raise SystemExit(f"{m.name}: no function with a shadow")
+    runs.wait_room(14, 6000)
+    n = len(glob.glob(os.path.join(STATE, "runs", f"{m.name}-shadow-*.json"))) + 1
+    r = runs.start(f"{m.name}-shadow-{n}", ["--hook", ",".join(names), "--only", a.only, "-j", "2"] + ([f"--frames={a.frames}"] if a.frames else []), 4000,
+                   runs.tree_digest(), cut=bool(a.frames), scenario=a.only)
+    if runs.wait([r], a.budget):
+        print(r.progress())
+        return runs.PENDING
+    for x in re.findall(r"^HOOK  shadow .*", r.log, re.M):
+        print(x)
+    return say((runs.cut_clean if a.frames else runs.clean)(r, runs.tree_digest()), "shadow: 0 divergences")
+
+
+# ---- gate ----
+def cmd_pure(a):
+    with runs.lock("pure", shared=True):
+        r = runs.pure_run()
+        if not r.d or r.rc not in (None, "0") or not r.texts():
+            if not runs.built():
+                raise SystemExit("rhost.exe is not of these sources: `pb check M` first")
+            runs.wait_room(20, 7500)
+            r = runs.start("pure", ["-j", "6"], 6600, runs.core_digest(), path=r.path)
+    a.what = "pure"
+    return cmd_wait(a)
+
+
+def cmd_gate(a):
+    if not runs.built():
+        raise SystemExit("rhost.exe is not of these sources: `pb check M` first")
+    if not runs.pure_run().d:
+        print("no pure run for this rhost core yet: `pb pure` too, before or after")
+    runs.wait_room(30, 12500)
+    runs.start("gate", ["--hybrid", "-j", "12"], 12500, runs.tree_digest())
+    a.what = "gate"
+    return cmd_wait(a)
+
+
+def cmd_wait(a):
+    if a.what in ("gate", "pure"):
+        rs = [Run("gate") if a.what == "gate" else runs.pure_run()]
+    else:
+        d = labels(module(a.what))
+        rs = [Run(l) for l in d["probes"] + d["bugs"] + [d["hybrid"]]] if d else []
+    if not rs or not all(r.d for r in rs):
+        raise SystemExit(f"{a.what}: nothing started")
+    left = runs.wait(rs, a.budget)
+    for r in left:
+        print(r.progress())
+        for x in r.failures()[:3] if "-bugs-" not in r.label else []:
+            print("   ", x)
+    if left:
+        print(f"PENDING: tools/port/pb wait {a.what}")
+        return runs.PENDING
+    if a.what == "pure":
+        return say(runs.clean(rs[0]), "pure run: %d/%d PASS" % runs.corpus_line(rs[0]))
+    if a.what == "gate":
+        bad, n, drawn = runs.gate_verdict()
+        return say(bad, f"gate: replaced corpus {n} PASS; drawing streams equal: {drawn}")
+    return say(probe_verdict(a.what), f"probe {a.what}: clean")
+
+
+def cmd_status(a):
+    for p in sorted(glob.glob(os.path.join(STATE, "runs", "*.json"))):
+        print(Run(os.path.basename(p)[:-5]).progress())
+    if runs.pure_run().d:
+        print(runs.pure_run().progress())
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sp = ap.add_subparsers(dest="cmd", required=True)
+
+    def cmd(name, fn, *pos, budget=False):
+        p = sp.add_parser(name)
+        for x in pos:
+            p.add_argument(x, **({"nargs": "+"} if x == "modules" else {}))
+        if budget:
+            p.add_argument("--budget", type=float, default=200, help="seconds to wait before PENDING")
+        p.set_defaults(fn=fn)
+        return p
+    cmd("rows", cmd_rows, "module")
+    cmd("check", cmd_check, "modules")
+    cmd("probe", cmd_probe, "module", budget=True).add_argument("--bugs", default="planted", help="the step that breaks the port: a module of tools/port, or none")
+    p = cmd("shadow", cmd_shadow, "module", budget=True)
+    p.add_argument("--only", required=True, help="regex over scenario names")
+    p.add_argument("--frames", type=int, help="stop there")
+    cmd("pure", cmd_pure, budget=True)
+    cmd("gate", cmd_gate, budget=True)
+    cmd("wait", cmd_wait, "what", budget=True)
+    cmd("status", cmd_status)
+    p = cmd("land", land.cmd_land, "modules")
+    p.add_argument("--from", dest="source", required=True, help="the worktree whose runs are the evidence")
+    p.add_argument("--into", default=ROOT, help="the checkout that gets the commits (default: this one)")
+    p.add_argument("--batch", type=int, help="its number (default: the last one of the README's table + 1)")
+    p.add_argument("--dry-run", action="store_true", help="every check, no commit")
+    a = ap.parse_args()
+    sys.exit(a.fn(a))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,5 @@
+{
+ "body": "Code page tables, arguments, environment, the handles, the exit list, the time zone. Not probed: the roads that end in __amsg_exit (no memory at start-up); they do not return.",
+ "note": "`--probe` over a made-up system (code pages, environment, start-up info); the roads into `__amsg_exit` are not probed (they never return)",
+ "progress": "what the CRT sets up before `WinMain` (code page tables, arguments, environment, handles, exit list, time zone), 22 fns: {probes} probes over a made-up system, 0 divergences; {bugs}. Not probed: the roads into `__amsg_exit`. Replaced {gate} PASS, drawing streams equal ({streams})."
+}

@@ -70,6 +70,9 @@ see the Windows layout too (`drive_c/chf-rhost` → `$CHF_EPHE/rhost-wine`, its 
 
 ## Port hooks (0.9, 2026-12-08; `rh_hooks.c`, trampoline + gates forked from DioramaEngine)
 
+**A new module: `tools/port/README.md`** (`pb check | probe | gate | land`). Its rows, gate sites and hook names go into `tools/rhost/ports/<module>.json`, never into
+`rh_hooks.c` / `rhost.py` (theirs: batches before 105). `build.sh` → `portreg.py` → `build/rhost/port_*.inc`.
+
 Every `src/*.c` is linked into rhost.exe with `-DCHF_RHOST` (`build.sh`): `src/retail_data.h` globals are absolute symbols
 at their retail VAs, so port and retail share one object. A row = name, VA, bytes popped, `pre` / `post` (shadow) / `rep`
 (replace), `fret` (st0 return). One name may own several rows (a copy, a `jmp` thunk: `rand` = `0x4c2900` + `j__rand
