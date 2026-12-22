@@ -23,7 +23,7 @@
   {"name": "dx_mesh_unlock_attributes", "va": "0x483ae0", "pops": 4, "call": "dx_mesh_unlock_attributes()", "entry": true, "steal": 5, "stride": 97},
   {"name": "dx_mesh_lock_indices", "va": "0x483c50", "pops": 8, "call": "dx_mesh_lock_indices((const dx_mesh *)(uintptr_t)f->ecx, a[0], a[1])", "stride": 97},
   {"name": "dx_mesh_lock_vertices", "va": "0x483c6f", "pops": 8, "call": "dx_mesh_lock_vertices((const dx_mesh *)(uintptr_t)f->ecx, a[0], a[1])", "stride": 97},
-  {"name": "dx_mesh_draw_subset", "va": "0x487547", "pops": 8, "call": "dx_mesh_draw_subset((const dx_mesh *)(uintptr_t)a[0], a[1])", "entry": true, "steal": 6, "stride": 97},
+  {"name": "dx_mesh_draw_subset", "va": "0x487547", "pops": 8, "call": "dx_mesh_draw_subset((const dx_mesh *)(uintptr_t)a[0], a[1])", "entry": true, "steal": 6, "stride": 9973},
   {"name": "dx_grow_dwords", "va": "0x48412b", "call": "dx_grow_dwords((uint32_t *)(uintptr_t)a[0], a[1], a[2], (uint32_t *)(uintptr_t)a[3])", "stride": 7},
   {"name": "dx_mesh16_resize", "va": "0x487aa7", "pops": 8, "call": "dx_mesh16_resize((dx_mesh *)(uintptr_t)f->ecx, a[0], a[1])", "stride": 0},
   {"name": "dx_mesh16_copy", "va": "0x488491", "pops": 4, "call": "dx_mesh16_copy((dx_mesh *)(uintptr_t)f->ecx, (const dx_mesh *)(uintptr_t)a[0])", "stride": 3},
