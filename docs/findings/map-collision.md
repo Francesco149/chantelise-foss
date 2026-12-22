@@ -39,6 +39,8 @@ Wall flag: map 17 (3-2, 10 `toumei`/`kabe` faces) had `0x9b27418` set on 637 sam
 faces (without the flag rule: 184 misses); maps 20 / 25 set it too.
 
 ## Player motion (measured) [RD 2026-12-08]
+From the code, with all cases: `../engine/heroine.md`. On the ground the push is 0.1 a tick (full speed on the 4th tick); the slow start measured here is the row "air" (0.03 a tick,
+friction 0.99): on that deck she counted as airborne.
 `rd play t25 "B U*60" --watch px,py,pz,vy` on map 25's deck (y 29.13): walk 0.3 / tick, from standing +0.03 / tick (0.03 ..
 0.3 at tick 10); jump: vy0 0.63, then per tick vy −= 0.03, y += vy, vy *= 0.95 (y steps 0.6, 0.54, 0.483 ..; apex +3.896 at tick
 14, back at the take-off height tick ~31; terminal fall 0.6 / tick); landing by the rule above. Used by `mesh.py` `Walk` (drop
