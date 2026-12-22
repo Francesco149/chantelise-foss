@@ -75,7 +75,7 @@ Plus the import thunks `0x47fb60` `0x4c2090` `0x4c2096`.
 
 **M15 codec** (15, 3827 B; **ported: `src/d3dx_codec.c`**): 49f40b 19 CCodec dtor; 49fbb2 35 x87 to truncation; 49fbd5 588 CCodec ctor; 49fe3d 123 colour-type conversion set-up; 49feb8 204 quantise the colour key; 49ff84 112 colour key -> 0; 49fff4 236 R8G8B8 encode; 4a00e0 291 A8R8G8B8 encode; 4a1d83 140 R8G8B8 decode; 4a1e0f 166 A8R8G8B8 decode; 4a2f04 28 R8G8B8 ctor; 4a3018 28 A8R8G8B8 ctor; 4a3b10 5 dtor thunk; 4a3e9e 28 del-dtor; 4a3fe8 1824 create by format.
 
-**M16 blt** (12, 3609 B): 49b339 10 CBlt ctor; 49b343 30 CBlt dtor; 49bc82 294 box 2x2, 8888, C; 49bda8 49 its caller (ptr `0x534230`); 49bec1 278 box 2x2, 8888, MMX; 49bfd7 56 choose C / MMX; 49cc57 312 same format, size: copy; 49cd8f 241 same size: convert; 49ce80 514 filter NONE; 49d082 516 filter POINT; 49d286 1027 filter BOX 2D; 49eaf4 282 Blt: tries each.
+**M16 blt** (12, 3609 B; **ported: `src/d3dx_blt.c`**): 49b339 10 CBlt ctor; 49b343 30 CBlt dtor; 49bc82 294 box 2x2, 8888, C; 49bda8 49 its caller (ptr `0x534230`); 49bec1 278 box 2x2, 8888, MMX; 49bfd7 56 choose C / MMX; 49cc57 312 same format, size: copy; 49cd8f 241 same size: convert; 49ce80 514 filter NONE; 49d082 516 filter POINT; 49d286 1027 filter BOX 2D; 49eaf4 282 Blt: tries each.
 
 **M17 blt filters** (8, 5738 B; **ported: `src/d3dx_filter.c`**): 49b361 13 triangle row ctor; 49b36e 9 triangle row dtor; 49b377 701 triangle weights; 49b634 76 row[] vector del-dtor; 49d6a9 1170 BOX 3D; 49dc3b 998 LINEAR 2D; 49e021 1841 LINEAR 3D; 49e752 930 TRIANGLE 2D.
 

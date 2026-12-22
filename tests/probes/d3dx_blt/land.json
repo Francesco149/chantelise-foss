@@ -1,5 +1,5 @@
 {
- "body": "draft",
- "note": "draft",
- "progress": "draft {probes} {bugs} {gate} {streams}"
+ "body": "The blitter of the linked D3DX 8.1 (module M16 of docs/findings/d3dx-map.md): CBlt's constructor and destructor, Blt and the ways it tries in turn (copy of the same format and size, conversion at the same size, NONE, POINT, BOX 2D), the 2 x 2 box filter of 8888 pixels in C and in plain C giving the MMX one's bytes, and the chooser between them. Not ported, gates into retail that the game never takes: the DXT copy 0x49baf4, the triangle 3D 0x49b680, the box filters of the other formats 0x49c03e 0x49c06f 0x49c1bf 0x49c2e3 0x49c432 0x49c585 0x49c6c4 0x49c75f 0x49c8ab 0x49c9cc 0x49cb18; the linear weights 0x49db3b are M17's gate. Not probed: POINT into a target of size 0 (retail divides by it).",
+ "note": "`--probe` between two made-up codecs over a made-up heap (every block refused in turn) with stand-ins for every callee: sizes 0 .. 17 in each ratio, odd / even halves, every format number around the 14 with a filter of their own, NaNs that signal; the box filters on random memory (backwards, into itself, ends over 2^31); the chooser with processors with and without MMX; every way of Blt answering success or failure; whole blts with retail's codecs",
+ "progress": "D3DX blitter (M16: Blt, copy, conversion, NONE, POINT, BOX 2D, the 2 x 2 box filter in C and MMX), 12 fns: {probes} probes, 0 divergences; {bugs}, 12 more planted by hand (roundings, operand order). Not ported: DXT copy, triangle 3D, box filters of other formats (never reached). Replaced {gate} PASS, drawing streams equal ({streams})."
 }
