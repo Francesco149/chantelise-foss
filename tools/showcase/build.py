@@ -142,7 +142,7 @@ def bar_svg(buckets):
 REPO = "https://github.com/Francesco149/chantelise-foss"
 CSS = """
 body{margin:0;background:#d4d0c8;font:12px/1.45 Verdana,Tahoma,Geneva,sans-serif;color:#000}
-#wrap{width:1200px;margin:10px auto;background:#fff;border:1px solid #808080}
+#wrap{max-width:1200px;margin:10px auto;background:#fff;border:1px solid #808080}
 #top{background:#000080;color:#fff;padding:6px 10px;border-bottom:3px solid #c0c0c0}
 #top h1{font:bold 20px Georgia,'Times New Roman',serif;margin:0}#top .sub{font-size:11px;color:#c0c8ff}
 #bar{background:#c0c0c0;border-bottom:1px solid #808080;padding:2px 10px;font-size:11px}
@@ -157,8 +157,8 @@ table.d th,table.d td{border:1px solid #a0a0a0;padding:2px 5px;vertical-align:to
 table.d th{background:#e8e8e8}table.d td:first-child{white-space:nowrap}td.ok{background:#d8f0d0}td.mid{background:#fff4c0}td.no{background:#f4d4d4}
 .warn{border:2px solid #b00000;background:#fff0f0;padding:6px 8px;margin:6px 0}
 .warn b.t{color:#b00000}
-table.shots{border-collapse:collapse}table.shots td{border:1px solid #a0a0a0;padding:3px;width:320px;vertical-align:top;font-size:10px}
-table.shots img{display:block;width:320px;height:240px;border:0}
+table.shots{border-collapse:collapse}table.shots td{border:1px solid #a0a0a0;padding:3px;width:33%;vertical-align:top;font-size:10px}
+table.shots img{display:block;width:100%;max-width:320px;height:auto;border:0}
 .dim{color:#666}.small{font-size:10px}code,tt{font:11px 'Courier New',monospace;background:#f2f2f2}
 ul{margin:4px 0 4px 18px;padding:0}li{margin:1px 0}
 .chart{width:100%;max-height:300px;border:1px solid #a0a0a0;background:#fafafa}.chart .bg{fill:#e0e0e0}.chart .ex{fill:#006000}
@@ -320,7 +320,7 @@ openrecet, OpenSummoners and DioramaEngine. Commits carry the model name.</li>
         ("log", "Timeline"), ("legal", "Legal / FAQ")))
     docs = "".join("<a href=\"%s/blob/master/%s\">%s</a>" % (REPO, f, t) for f, t in (
         ("README.md", "README"), ("docs/FRONT.md", "FRONT (open work)"), ("docs/PROGRESS.md", "PROGRESS"),
-        ("docs/plans/phase0-foundation.md", "Foundation plan"), ("docs/plans/libraries.md", "Library stage"), ("docs/findings/engine-overlap.md", "Engine overlap"),
+        ("docs/engine/README.md", "How the engine works"), ("docs/formats/README.md", "File formats"), ("docs/findings/engine-quirks.md", "Quirks of the original"), ("docs/plans/phase0-foundation.md", "Foundation plan"), ("docs/plans/libraries.md", "Library stage"), ("docs/findings/engine-overlap.md", "Engine overlap"),
         ("docs/game/walkthrough.md", "Walkthrough (agents)"), ("tools/drive/DRIVER.md", "rd driver card"),
         ("tools/rhost/README.md", "rhost")))
     page = """<!DOCTYPE html>

@@ -41,18 +41,23 @@
  ],
  [
   "D3DX8, libpng, zlib in C",
-  "not ported",
-  "Only D3DX8's matrix math is. The original code still does textures, fonts, models, images and decompression."
+  "begun",
+  "Of D3DX8 the matrix math and the base (vertex formats, buffers) are ported. The original code still does textures, fonts, models, images and decompression."
+ ],
+ [
+  "Documentation",
+  "first full version",
+  "How the engine works (10 documents), the file formats (8) and 45 recorded quirks of the original, written from the ported source and checked against it."
  ],
  [
   "Verification of the port",
   "partial",
-  "Some ported functions are reached by no test run: the end of one boss fight, one exchange screen, four lasting spells, a second prologue, some menu rows, the fishing gauge and others."
+  "Some ported functions are reached by no test run: the end of one boss fight, one exchange screen, four lasting spells, a second prologue, some menu rows, the fishing gauge, six map scripts and others. Those are checked on made-up inputs only, or not yet."
  ],
  [
   "Standalone (no original code executed)",
   "early",
-  "Game code blanked with the libraries still original: 2 short scenarios run through. No run without any original code, and no proof tool yet."
+  "With the game's own code blanked out and only the libraries left original, every one of the 14 runs that make up the 34 scenarios has reached its end in the same state as the untouched game. No run without any original code yet, and no proof tool."
  ],
  [
   "Playable build",
