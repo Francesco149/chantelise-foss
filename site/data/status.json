@@ -2,47 +2,57 @@
  [
   "Exe identity + unpack",
   "done",
-  "SteamStub 2.1 removed by our own unpacker (Steamless crashes on it); boots without Steam."
+  "SteamStub 2.1 removed by our own unpacker; the unpacked exe boots without Steam."
  ],
  [
-  "IDA export + Recettear crosswalk",
+  "Code export + Recettear comparison",
   "done",
   "2,334 functions; 1,332 matched to Recettear's exe."
  ],
  [
-  "rhost (retail inside our process)",
+  "Test harness (the original inside our process)",
   "working",
-  "Deterministic run to run; Windows real devices, Windows headless and wine headless end in the same state hash on every scenario."
+  "Deterministic run to run. On the 27 scenarios with Windows reference results, Windows and Wine agree on the end state."
  ],
  [
-  "rd (agent driver)",
+  "Agent driver",
   "working",
-  "Savestates, undo, named RAM, search, walk / chase / fight, on-screen text, pictures, verify, check."
+  "Savestates, undo, named memory values, search, walk / chase / fight, on-screen text, pictures."
  ],
  [
-  "Corpus gate",
+  "Regression gate",
   "working",
-  "7 scenarios \u00d7 4 host/device kinds: end state, state-hash series, framebuffer-hash chain."
+  "34 scenarios: end state and state-hash series; picture hashes where real devices are used. The other 7 have Wine references only."
  ],
  [
-  "Agent campaign",
-  "Chapter 1",
-  "4 legs, 75,104 frames (\u2248 21 min of game time at 60 fps)."
+  "Playthrough",
+  "to the credits",
+  "24 recorded legs, 619,043 frames (about 2.9 hours at 60 fps). Side content not played."
  ],
  [
-  "Shadow / replace hooks (per-function checks)",
-  "not started",
-  "Phase 0.9: the first ported function with an evidence line."
+  "Game code in C",
+  "ported",
+  "All but the frame clock (the harness supplies it), one 41-byte function and compiler leftovers."
  ],
  [
-  "C port of the game",
-  "0 functions",
-  "Nothing of the game is reimplemented yet."
+  "C runtime in C",
+  "mostly",
+  "Memory, strings, numbers, formatted text, files and start-up done; the rest in work."
  ],
  [
-  "Standalone exe (no retail code executed)",
-  "not started",
-  "Phase 0.10: skeleton + prover."
+  "D3DX8, libpng, zlib in C",
+  "not ported",
+  "Only D3DX8's matrix math is. The original code still does textures, fonts, models, images and decompression."
+ ],
+ [
+  "Verification of the port",
+  "partial",
+  "Some ported functions are reached by no test run: the end of one boss fight, one exchange screen, four lasting spells, a second prologue, some menu rows, the fishing gauge and others."
+ ],
+ [
+  "Standalone (no original code executed)",
+  "early",
+  "Game code blanked with the libraries still original: 2 short scenarios run through. No run without any original code, and no proof tool yet."
  ],
  [
   "Playable build",

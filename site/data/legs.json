@@ -12,7 +12,7 @@
  {
   "leg": "02",
   "scenario": "leg-02-town-terran1",
-  "title": "Ch1 town story (villagers, Aira, Elma) \u2192 world map \u2192 Terran Ruins 1-1: first damage taken, stage cleared",
+  "title": "Chapter 1 town story \u2192 world map \u2192 Terran Ruins 1-1 cleared",
   "from": "leg-01-plains",
   "start": 18069,
   "end": 26484,
@@ -22,7 +22,7 @@
  {
   "leg": "03a",
   "scenario": "leg-03a-terran",
-  "title": "Terran Ruins 1-2 Ruined Main Gate \u2192 1-3 Grand Staircase cleared \u2192 Hall",
+  "title": "Terran Ruins: Ruined Main Gate and Grand Staircase cleared \u2192 Hall",
   "from": "leg-02-town-terran1",
   "start": 26484,
   "end": 45447,
@@ -32,11 +32,211 @@
  {
   "leg": "03b",
   "scenario": "leg-03b-terran",
-  "title": "Hall \u2192 Cave \u2192 Terran Golem defeated (1500 HP) \u2192 back in town: Chapter 1 complete",
+  "title": "Hall \u2192 Cave \u2192 Terran Golem defeated \u2192 town: Chapter 1 complete",
   "from": "leg-03a-terran",
   "start": 45447,
   "end": 75104,
   "steps": 7,
   "date": "2026-12-06"
+ },
+ {
+  "leg": "04a",
+  "scenario": "leg-04-town-ignan",
+  "title": "Chapter 2 town story \u2192 Ignan Ruins 2-1 \u2192 Volcano Path",
+  "from": "leg-03b-terran",
+  "start": 75104,
+  "end": 101900,
+  "steps": 6,
+  "date": "2026-12-06"
+ },
+ {
+  "leg": "04b",
+  "scenario": "leg-04b-ignan",
+  "title": "Volcano Path and Lava Pools cleared \u2192 entrance to the ruins",
+  "from": "leg-04-town-ignan",
+  "start": 101900,
+  "end": 133180,
+  "steps": 4,
+  "date": "2026-12-07"
+ },
+ {
+  "leg": "05a",
+  "scenario": "leg-05-ignan",
+  "title": "Entrance to the Ruins cleared \u2192 Halls of Flame",
+  "from": "leg-04b-ignan",
+  "start": 133180,
+  "end": 155816,
+  "steps": 2,
+  "date": "2026-12-07"
+ },
+ {
+  "leg": "05b",
+  "scenario": "leg-05b-ignan",
+  "title": "Halls of Flame cleared \u2192 Mural Room",
+  "from": "leg-05-ignan",
+  "start": 155816,
+  "end": 181396,
+  "steps": 3,
+  "date": "2026-12-07"
+ },
+ {
+  "leg": "05c",
+  "scenario": "leg-05c-crab",
+  "title": "Volcanic Crab boss defeated \u2192 town: Chapter 2 complete",
+  "from": "leg-05b-ignan",
+  "start": 181396,
+  "end": 215649,
+  "steps": 4,
+  "date": "2026-12-07"
+ },
+ {
+  "leg": "06",
+  "scenario": "leg-06-town-aquan",
+  "title": "Chapter 3 town story \u2192 Wetlands cleared \u2192 Bridge",
+  "from": "leg-05c-crab",
+  "start": 215649,
+  "end": 242028,
+  "steps": 7,
+  "date": "2026-12-07"
+ },
+ {
+  "leg": "07",
+  "scenario": "leg-07-aquan",
+  "title": "Bridge and Spiral Corridor, Music Box chest \u2192 Underwater City",
+  "from": "leg-06-town-aquan",
+  "start": 242028,
+  "end": 273191,
+  "steps": 5,
+  "date": "2026-12-07"
+ },
+ {
+  "leg": "08",
+  "scenario": "leg-08-aquan",
+  "title": "Underwater City and Silent Church, lamp riddle, Silver Gauntlet \u2192 boss stage",
+  "from": "leg-07-aquan",
+  "start": 273191,
+  "end": 295070,
+  "steps": 7,
+  "date": "2026-12-07"
+ },
+ {
+  "leg": "08b",
+  "scenario": "leg-08b-jelly",
+  "title": "Electrojelly boss defeated \u2192 town, saved: Chapter 3 complete",
+  "from": "leg-08-aquan",
+  "start": 295070,
+  "end": 330941,
+  "steps": 7,
+  "date": "2026-12-07"
+ },
+ {
+  "leg": "09",
+  "scenario": "leg-09-town-zephyr",
+  "title": "Chapter 4 town story \u2192 Forest of Miasma \u2192 Emperor-Bug's Tomb",
+  "from": "save:da9f18de51aec3d2",
+  "start": 0,
+  "end": 14007,
+  "steps": 7,
+  "date": "2026-12-07"
+ },
+ {
+  "leg": "10",
+  "scenario": "leg-10-zephyr",
+  "title": "Save and refill in town \u2192 Emperor-Bug's Tomb cleared \u2192 Windmill Bridge",
+  "from": "leg-09-town-zephyr",
+  "start": 14007,
+  "end": 32739,
+  "steps": 7,
+  "date": "2026-12-07"
+ },
+ {
+  "leg": "11",
+  "scenario": "leg-11-zephyr",
+  "title": "The Windmill Bridge cleared \u2192 Engine Room",
+  "from": "leg-10-zephyr",
+  "start": 32739,
+  "end": 54749,
+  "steps": 2,
+  "date": "2026-12-07"
+ },
+ {
+  "leg": "12",
+  "scenario": "leg-12-zephyr",
+  "title": "Engine Room, hidden chest (Hallowed Charm) \u2192 The Tempest",
+  "from": "leg-11-zephyr",
+  "start": 54749,
+  "end": 83420,
+  "steps": 2,
+  "date": "2026-12-08"
+ },
+ {
+  "leg": "13",
+  "scenario": "leg-13-tempest",
+  "title": "The Tempest cleared \u2192 Mountain Summit",
+  "from": "leg-12-zephyr",
+  "start": 83420,
+  "end": 119196,
+  "steps": 2,
+  "date": "2026-12-08"
+ },
+ {
+  "leg": "14",
+  "scenario": "leg-14-wyvern",
+  "title": "Wyvern boss defeated \u2192 town, saved: Chapter 4 complete",
+  "from": "leg-13-tempest",
+  "start": 119196,
+  "end": 149900,
+  "steps": 6,
+  "date": "2026-12-08"
+ },
+ {
+  "leg": "15",
+  "scenario": "leg-15-town-ch5",
+  "title": "Chapter 5 preparation: shopping, new equipment, save",
+  "from": "save:2fd5b0f0cbd3f725",
+  "start": 0,
+  "end": 1562,
+  "steps": 5,
+  "date": "2026-12-08"
+ },
+ {
+  "leg": "16",
+  "scenario": "leg-16-palace",
+  "title": "Path to the Palace \u2192 Crystal Hall, Darkness Crystal \u2192 Sealed Door",
+  "from": "save:17667fb639ba7290",
+  "start": 0,
+  "end": 40275,
+  "steps": 8,
+  "date": "2026-12-08"
+ },
+ {
+  "leg": "17",
+  "scenario": "leg-17-door",
+  "title": "Sealed Door cleared, Rocket Glove \u2192 town, saved",
+  "from": "leg-16-palace",
+  "start": 40275,
+  "end": 73699,
+  "steps": 7,
+  "date": "2026-12-08"
+ },
+ {
+  "leg": "18",
+  "scenario": "leg-18-silhouette",
+  "title": "Final run: Shadow Elise defeated \u2192 The Showdown",
+  "from": "save:f831ca37a6967151",
+  "start": 0,
+  "end": 17658,
+  "steps": 6,
+  "date": "2026-12-08"
+ },
+ {
+  "leg": "19",
+  "scenario": "leg-19-showdown",
+  "title": "The Showdown and The Last Battle \u2192 ending, credits, cleared save",
+  "from": "leg-18-silhouette",
+  "start": 17658,
+  "end": 62941,
+  "steps": 9,
+  "date": "2026-12-08"
  }
 ]

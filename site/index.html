@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>chantelise-foss :: frame-accurate Chantelise engine reimplementation</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>chantelise-foss :: frame-accurate Chantelise engine reimplementation</title>
 <style>
 body{margin:0;background:#d4d0c8;font:12px/1.45 Verdana,Tahoma,Geneva,sans-serif;color:#000}
 #wrap{width:1200px;margin:10px auto;background:#fff;border:1px solid #808080}
@@ -27,14 +27,23 @@ ul{margin:4px 0 4px 18px;padding:0}li{margin:1px 0}
 .legend span{display:inline-block;width:10px;height:10px;border:1px solid #666;vertical-align:middle}
 .legend .ex{background:#006000}.legend .fz{background:#80c040}.legend .bg{background:#e0e0e0}
 #foot{border-top:1px solid #808080;background:#eeeee6;padding:4px 10px;font-size:10px;color:#444}
+@media (max-width:760px){
+body{-webkit-text-size-adjust:100%}#wrap{width:auto;margin:0;border:0;overflow-wrap:anywhere}
+#wrap>table,#wrap>table>tbody,#wrap>table>tbody>tr{display:block;width:100%}
+td.nav,td.main{display:block;width:auto;border-right:0}td.nav{border-bottom:1px solid #a0a0a0}
+td.nav a{display:inline-block;margin-right:10px}
+table.d td:first-child{white-space:normal}table.d{display:block;overflow-x:auto;overflow-wrap:normal}
+table.shots,table.shots tbody{display:flex;flex-wrap:wrap}table.shots tbody{width:100%}table.shots tr{display:contents}
+table.shots td{box-sizing:border-box;width:50%}table.shots img{width:100%;height:auto}
+}
 </style></head><body><div id="wrap">
 <div id="top"><h1>chantelise-foss</h1><span class="sub">an open-source, frame-accurate reimplementation of the
 <i>Chantelise &mdash; A Tale of Two Sisters</i> engine &nbsp;::&nbsp; preservation / reverse engineering</span></div>
-<div id="bar">last updated 2026-12-06 &nbsp;|&nbsp; phase 0 (foundation) &nbsp;|&nbsp; <b>not playable</b> &nbsp;|&nbsp;
+<div id="bar">last updated 2026-12-22 &nbsp;|&nbsp; porting &nbsp;|&nbsp; <b>not playable</b> &nbsp;|&nbsp;
 <a href="https://github.com/Francesco149/chantelise-foss">source on GitHub</a> &nbsp;|&nbsp; MIT (our code only)</div>
-<table cellspacing="0" cellpadding="0" width="100%"><tr><td class="nav"><b>this page</b><a href="#what">What is this?</a><a href="#status">Status</a><a href="#shots">Screenshots</a><a href="#legs">Agent campaign</a><a href="#how">Verification</a><a href="#found">Findings</a><a href="#overlap">Engine overlap</a><a href="#road">Roadmap</a><a href="#log">Timeline</a><a href="#legal">Legal / FAQ</a><b>docs</b><a href="https://github.com/Francesco149/chantelise-foss/blob/master/README.md">README</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/FRONT.md">FRONT (open work)</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/PROGRESS.md">PROGRESS</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/plans/phase0-foundation.md">Phase 0 plan</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/findings/engine-overlap.md">Engine overlap</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/game/walkthrough.md">Walkthrough (agents)</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tools/drive/DRIVER.md">rd driver card</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tools/rhost/README.md">rhost</a>
+<table cellspacing="0" cellpadding="0" width="100%"><tr><td class="nav"><b>this page</b><a href="#what">What is this?</a><a href="#status">Status</a><a href="#port">Port progress</a><a href="#shots">Screenshots</a><a href="#legs">The playthrough</a><a href="#how">Verification</a><a href="#found">Findings</a><a href="#overlap">Engine overlap</a><a href="#road">Roadmap</a><a href="#log">Timeline</a><a href="#legal">Legal / FAQ</a><b>docs</b><a href="https://github.com/Francesco149/chantelise-foss/blob/master/README.md">README</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/FRONT.md">FRONT (open work)</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/PROGRESS.md">PROGRESS</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/plans/phase0-foundation.md">Foundation plan</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/plans/libraries.md">Library stage</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/findings/engine-overlap.md">Engine overlap</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/docs/game/walkthrough.md">Walkthrough (agents)</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tools/drive/DRIVER.md">rd driver card</a><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tools/rhost/README.md">rhost</a>
 <b>siblings</b><a href="https://github.com/Francesco149/openrecet">openrecet</a><a href="https://github.com/Francesco149/OpenSummoners">OpenSummoners</a><a href="https://github.com/Francesco149/DioramaEngine">DioramaEngine</a>
-<b>numbers</b>functions: 2,334<br>Recettear twins: 1,332<br>ported: 0<br>scenarios: 7<br>agent frames: 75,104</td>
+<b>numbers</b>functions: 2,334<br>Recettear twins: 1,332<br>ported: 816<br>scenarios: 34<br>recorded frames: 619,043</td>
 <td class="main"><h2><a name="what"></a>What is this?</h2>
 <p><b>chantelise-foss</b> is an open-source C reimplementation, in progress, of the engine of <i>Chantelise &mdash; A Tale
 of Two Sisters</i> (EasyGameStation 2009; English release by Carpe Fulgur 2011, Steam). The goal is a drop-in
@@ -42,58 +51,95 @@ replacement for <tt>chantelise.exe</tt> that behaves like the original <b>frame 
 your own copy, and is fully documented. It is a preservation and reverse-engineering project. It ships no game assets
 and no decompiled code. Chantelise runs on the same engine as <i>Recettear</i>, so it builds on the sibling project
 <a href="https://github.com/Francesco149/openrecet">openrecet</a>.</p>
-<div class="warn"><b class="t">EARLY STATE &mdash; NOTHING PLAYABLE.</b> As of 2026-12-06 the project is in <b>Phase 0</b> (the verification
-foundation). <b>None of the game is reimplemented yet.</b> There is nothing to download or run as a player. So far
-the work is (1) a harness that runs the <i>original</i> exe deterministically inside our own process, (2) tools that let AI
-agents play the original inside that harness, and (3) recorded, re-verified playthroughs that the port will have to
-reproduce exactly. Everything shown on this page is the <i>original game</i> running under our harness, not our code.</div>
+<div class="warn"><b class="t">NOT PLAYABLE YET &mdash; NOT A FINISHED PORT.</b> As of 2026-12-22 the game&rsquo;s own code is
+rewritten in C, but the graphics, image and compression libraries built into the original exe (D3DX8, libpng, zlib) are
+not, a last part of the C runtime is still in work, and there is nothing to download or run as a player. The new code is
+tested by putting it in place of the original functions inside our test harness. The screenshots on this page are the
+<i>original game</i> running in that harness, not a build of ours.</div>
 
 <h2><a name="status"></a>Status by component</h2><table class="d"><tr><th>component</th><th>state</th><th>notes</th></tr>
-<tr><td>Exe identity + unpack</td><td class="ok"><b>done</b></td><td>SteamStub 2.1 removed by our own unpacker (Steamless crashes on it); boots without Steam.</td></tr>
-<tr><td>IDA export + Recettear crosswalk</td><td class="ok"><b>done</b></td><td>2,334 functions; 1,332 matched to Recettear&#x27;s exe.</td></tr>
-<tr><td>rhost (retail inside our process)</td><td class="ok"><b>working</b></td><td>Deterministic run to run; Windows real devices, Windows headless and wine headless end in the same state hash on every scenario.</td></tr>
-<tr><td>rd (agent driver)</td><td class="ok"><b>working</b></td><td>Savestates, undo, named RAM, search, walk / chase / fight, on-screen text, pictures, verify, check.</td></tr>
-<tr><td>Corpus gate</td><td class="ok"><b>working</b></td><td>7 scenarios × 4 host/device kinds: end state, state-hash series, framebuffer-hash chain.</td></tr>
-<tr><td>Agent campaign</td><td class="ok"><b>Chapter 1</b></td><td>4 legs, 75,104 frames (≈ 21 min of game time at 60 fps).</td></tr>
-<tr><td>Shadow / replace hooks (per-function checks)</td><td class="no"><b>not started</b></td><td>Phase 0.9: the first ported function with an evidence line.</td></tr>
-<tr><td>C port of the game</td><td class="no"><b>0 functions</b></td><td>Nothing of the game is reimplemented yet.</td></tr>
-<tr><td>Standalone exe (no retail code executed)</td><td class="no"><b>not started</b></td><td>Phase 0.10: skeleton + prover.</td></tr>
+<tr><td>Exe identity + unpack</td><td class="ok"><b>done</b></td><td>SteamStub 2.1 removed by our own unpacker; the unpacked exe boots without Steam.</td></tr>
+<tr><td>Code export + Recettear comparison</td><td class="ok"><b>done</b></td><td>2,334 functions; 1,332 matched to Recettear&#x27;s exe.</td></tr>
+<tr><td>Test harness (the original inside our process)</td><td class="ok"><b>working</b></td><td>Deterministic run to run. On the 27 scenarios with Windows reference results, Windows and Wine agree on the end state.</td></tr>
+<tr><td>Agent driver</td><td class="ok"><b>working</b></td><td>Savestates, undo, named memory values, search, walk / chase / fight, on-screen text, pictures.</td></tr>
+<tr><td>Regression gate</td><td class="ok"><b>working</b></td><td>34 scenarios: end state and state-hash series; picture hashes where real devices are used. The other 7 have Wine references only.</td></tr>
+<tr><td>Playthrough</td><td class="ok"><b>to the credits</b></td><td>24 recorded legs, 619,043 frames (about 2.9 hours at 60 fps). Side content not played.</td></tr>
+<tr><td>Game code in C</td><td class="ok"><b>ported</b></td><td>All but the frame clock (the harness supplies it), one 41-byte function and compiler leftovers.</td></tr>
+<tr><td>C runtime in C</td><td class="mid"><b>mostly</b></td><td>Memory, strings, numbers, formatted text, files and start-up done; the rest in work.</td></tr>
+<tr><td>D3DX8, libpng, zlib in C</td><td class="no"><b>not ported</b></td><td>Only D3DX8&#x27;s matrix math is. The original code still does textures, fonts, models, images and decompression.</td></tr>
+<tr><td>Verification of the port</td><td class="mid"><b>partial</b></td><td>Some ported functions are reached by no test run: the end of one boss fight, one exchange screen, four lasting spells, a second prologue, some menu rows, the fishing gauge and others.</td></tr>
+<tr><td>Standalone (no original code executed)</td><td class="mid"><b>early</b></td><td>Game code blanked with the libraries still original: 2 short scenarios run through. No run without any original code, and no proof tool yet.</td></tr>
 <tr><td>Playable build</td><td class="no"><b>no</b></td><td>Nothing to download. You cannot play Chantelise with this yet.</td></tr>
 </table>
-<h2><a name="shots"></a>Screenshots (original game, agent-driven, inside rhost)</h2>
-<p class="small dim">Frames rendered from the recorded agent runs (real Direct3D 8 on the reference Windows machine),
+<h2><a name="port"></a>Port progress</h2>
+<table class="d"><tr><th>part of the original exe</th><th>functions ported</th><th>code bytes ported</th></tr>
+<tr><td>game code (engine and game logic)</td><td>663 of 799 (83.0%)</td><td>490,994 of 493,295 (99.5%)</td></tr>
+<tr><td>built-in libraries (C runtime, D3DX8, libpng, zlib)</td><td>153 of 1,381 (11.1%)</td><td>29,132 of 321,036 (9.1%)</td></tr>
+</table><p class="small dim">A function counts as ported when our source cites it as its original
+(counted by <a href="https://github.com/Francesco149/chantelise-foss/blob/master/tools/showcase/build.py">tools/showcase/build.py</a>; thunks and functions under 8 bytes left out). The 136 game functions not counted take 2,301 bytes: by the
+project notes, the frame clock (the test harness supplies it), one 41-byte function still to do, and compiler leftovers.
+The library total is everything linked into the exe, including what the game never calls. Ported is not the same as
+verified: see the status table.</p>
+<h2><a name="shots"></a>Screenshots (original game, played by AI agents in the test harness)</h2>
+<p class="small dim">Frames rendered from the recorded playthroughs (&ldquo;leg&rdquo; and frame number under each),
 downscaled to 320&times;240 JPEG for documentation. The game and its art &copy; EasyGameStation / Carpe Fulgur.</p>
 <table class="shots">
-<tr><td><img src="img/leg01-f003623.jpg" alt="Meadow tutorial: the first sword combo on green slimes."><b>leg 01, f3623</b> &mdash; Meadow tutorial: the first sword combo on green slimes.</td><td><img src="img/leg01-f015934.jpg" alt="The Plains, Tutorial 3."><b>leg 01, f15934</b> &mdash; The Plains, Tutorial 3.</td><td><img src="img/leg01-f018069.jpg" alt="Cozy Town, right after the first save."><b>leg 01, f18069</b> &mdash; Cozy Town, right after the first save.</td></tr>
-<tr><td><img src="img/leg02-f022306.jpg" alt="Terran Ruins 1-1: the first hit ever taken (30 → 24 HP), used to validate the hp address."><b>leg 02, f22306</b> &mdash; Terran Ruins 1-1: the first hit ever taken (30 → 24 HP), used to validate the hp address.</td><td><img src="img/leg03-f029535.jpg" alt="Ruined Main Gate: surrounded by caterpillars."><b>leg 03a, f29535</b> &mdash; Ruined Main Gate: surrounded by caterpillars.</td><td><img src="img/leg03-f045046.jpg" alt="A one-stone wind spell (Thunderball, 178) on an eyeball out of sword reach."><b>leg 03a, f45046</b> &mdash; A one-stone wind spell (Thunderball, 178) on an eyeball out of sword reach.</td></tr>
-<tr><td><img src="img/leg03b-f055110.jpg" alt="The Cave: the winding map where straight-line chasing stalls."><b>leg 03b, f55110</b> &mdash; The Cave: the winding map where straight-line chasing stalls.</td><td><img src="img/leg03b-f073700.jpg" alt="Terran Golem: green-then-red cast, 488 damage."><b>leg 03b, f73700</b> &mdash; Terran Golem: green-then-red cast, 488 damage.</td><td><img src="img/leg03b-f075104.jpg" alt="Back in town after the boss: third equipment slot open."><b>leg 03b, f75104</b> &mdash; Back in town after the boss: third equipment slot open.</td></tr>
+<tr><td><img src="img/leg01-f003623.jpg" alt="Meadow tutorial: the first sword combo on green slimes."><b>leg 01, f3623</b> &mdash; Meadow tutorial: the first sword combo on green slimes.</td><td><img src="img/leg01-f018069.jpg" alt="Cozy Town, right after the first save."><b>leg 01, f18069</b> &mdash; Cozy Town, right after the first save.</td><td><img src="img/leg02-f022306.jpg" alt="Terran Ruins 1-1: the first hit ever taken (30 → 24 HP), used to validate the hp address."><b>leg 02, f22306</b> &mdash; Terran Ruins 1-1: the first hit ever taken (30 → 24 HP), used to validate the hp address.</td></tr>
+<tr><td><img src="img/leg03-f045046.jpg" alt="A one-stone wind spell (Thunderball, 178) on an eyeball out of sword reach."><b>leg 03a, f45046</b> &mdash; A one-stone wind spell (Thunderball, 178) on an eyeball out of sword reach.</td><td><img src="img/leg03b-f073700.jpg" alt="Terran Golem: green-then-red cast, 488 damage."><b>leg 03b, f73700</b> &mdash; Terran Golem: green-then-red cast, 488 damage.</td><td><img src="img/leg09-f003500.jpg" alt="Forest of Miasma, Chapter 4: a burst among caterpillars and mushrooms."><b>leg 09, f3500</b> &mdash; Forest of Miasma, Chapter 4: a burst among caterpillars and mushrooms.</td></tr>
+<tr><td><img src="img/leg11-f040000.jpg" alt="The Windmill Bridge."><b>leg 11, f40000</b> &mdash; The Windmill Bridge.</td><td><img src="img/leg14-f140900.jpg" alt="The Wyvern, boss of Chapter 4."><b>leg 14, f140900</b> &mdash; The Wyvern, boss of Chapter 4.</td><td><img src="img/leg15-f000400.jpg" alt="The town before Chapter 5."><b>leg 15, f400</b> &mdash; The town before Chapter 5.</td></tr>
+<tr><td><img src="img/leg15-f000900.jpg" alt="Shopping for the last chapter."><b>leg 15, f900</b> &mdash; Shopping for the last chapter.</td><td><img src="img/leg16-f016000.jpg" alt="The Crystal Hall, in leg 16 on the way through the palace."><b>leg 16, f16000</b> &mdash; The Crystal Hall, in leg 16 on the way through the palace.</td><td><img src="img/leg18-f012000.jpg" alt="The final run: the fight with a shadow Elise."><b>leg 18, f12000</b> &mdash; The final run: the fight with a shadow Elise.</td></tr>
+<tr><td><img src="img/leg19-f042000.jpg" alt="The Last Battle."><b>leg 19, f42000</b> &mdash; The Last Battle.</td><td><img src="img/leg19-f047495.jpg" alt="The final blow against the Archdevil."><b>leg 19, f47495</b> &mdash; The final blow against the Archdevil.</td><td><img src="img/leg19-f056331.jpg" alt="The ending, after the credits."><b>leg 19, f56331</b> &mdash; The ending, after the credits.</td></tr>
 </table>
-<h2><a name="legs"></a>The agent campaign</h2>
-<p>Agents (Claude Code subagents) play the original game through <tt>rd</tt>, following routes taken from the guides.
-Each <b>leg</b> starts from the previous leg's end state and has a task file of ordered goals written over named game state
-(e.g. <tt>map == 7 and boss_live == 2</tt>). A leg is accepted when <tt>rd check</tt> passes and a fresh replay of the
-inputs ends in the same state hash as the live session. It is then filed as a regression scenario that the port must
-reproduce. Total so far: <b>75,104 frames</b> (&asymp; 21 min at 60 fps).</p>
-<table class="d"><tr><th>leg</th><th>route</th><th>frames</th><th>goals</th><th>scenario</th><th>date</th></tr>
+<h2><a name="legs"></a>The playthrough</h2>
+<p>AI agents (Claude Code) played the original game from the first tutorial to the credits, following routes taken from
+player guides, through a driver tool of ours (<tt>rd</tt>: save and load anywhere, read the game&rsquo;s memory, search for
+inputs). Each <b>leg</b> starts where an earlier one ended and has ordered goals written over the game&rsquo;s state. It is
+accepted when the goals pass and a fresh replay of the recorded button presses ends in the same state as the live session.
+The recordings are now tests the port has to reproduce. Total: <b>619,043 frames</b> (&asymp; 2.9 hours at 60 fps). Some
+later legs start from an in-game save made by an earlier one, so their frame numbers restart. Side content (hidden chests,
+optional dungeons, fishing) has not been played.</p>
+<table class="d"><tr><th>leg</th><th>route</th><th>frames</th><th>goals</th><th>recording</th><th>date</th></tr>
 <tr><td>01</td><td>Meadow tutorial → Tutorials 1–3 → Cozy Town, first save</td><td>0&ndash;18,069</td><td>11</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-01-plains/trace.jsonl">leg-01-plains</a></td><td>2026-12-06</td></tr>
-<tr><td>02</td><td>Ch1 town story (villagers, Aira, Elma) → world map → Terran Ruins 1-1: first damage taken, stage cleared</td><td>18,069&ndash;26,484</td><td>9</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-02-town-terran1/trace.jsonl">leg-02-town-terran1</a></td><td>2026-12-06</td></tr>
-<tr><td>03a</td><td>Terran Ruins 1-2 Ruined Main Gate → 1-3 Grand Staircase cleared → Hall</td><td>26,484&ndash;45,447</td><td>5</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-03a-terran/trace.jsonl">leg-03a-terran</a></td><td>2026-12-06</td></tr>
-<tr><td>03b</td><td>Hall → Cave → Terran Golem defeated (1500 HP) → back in town: Chapter 1 complete</td><td>45,447&ndash;75,104</td><td>7</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-03b-terran/trace.jsonl">leg-03b-terran</a></td><td>2026-12-06</td></tr>
-</table><p class="small">Next: fix navigation on winding maps in the driver, then leg 4 (Chapter 2 town &rarr; Ignan Ruins).</p>
+<tr><td>02</td><td>Chapter 1 town story → world map → Terran Ruins 1-1 cleared</td><td>18,069&ndash;26,484</td><td>9</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-02-town-terran1/trace.jsonl">leg-02-town-terran1</a></td><td>2026-12-06</td></tr>
+<tr><td>03a</td><td>Terran Ruins: Ruined Main Gate and Grand Staircase cleared → Hall</td><td>26,484&ndash;45,447</td><td>5</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-03a-terran/trace.jsonl">leg-03a-terran</a></td><td>2026-12-06</td></tr>
+<tr><td>03b</td><td>Hall → Cave → Terran Golem defeated → town: Chapter 1 complete</td><td>45,447&ndash;75,104</td><td>7</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-03b-terran/trace.jsonl">leg-03b-terran</a></td><td>2026-12-06</td></tr>
+<tr><td>04a</td><td>Chapter 2 town story → Ignan Ruins 2-1 → Volcano Path</td><td>75,104&ndash;101,900</td><td>6</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-04-town-ignan/trace.jsonl">leg-04-town-ignan</a></td><td>2026-12-06</td></tr>
+<tr><td>04b</td><td>Volcano Path and Lava Pools cleared → entrance to the ruins</td><td>101,900&ndash;133,180</td><td>4</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-04b-ignan/trace.jsonl">leg-04b-ignan</a></td><td>2026-12-07</td></tr>
+<tr><td>05a</td><td>Entrance to the Ruins cleared → Halls of Flame</td><td>133,180&ndash;155,816</td><td>2</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-05-ignan/trace.jsonl">leg-05-ignan</a></td><td>2026-12-07</td></tr>
+<tr><td>05b</td><td>Halls of Flame cleared → Mural Room</td><td>155,816&ndash;181,396</td><td>3</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-05b-ignan/trace.jsonl">leg-05b-ignan</a></td><td>2026-12-07</td></tr>
+<tr><td>05c</td><td>Volcanic Crab boss defeated → town: Chapter 2 complete</td><td>181,396&ndash;215,649</td><td>4</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-05c-crab/trace.jsonl">leg-05c-crab</a></td><td>2026-12-07</td></tr>
+<tr><td>06</td><td>Chapter 3 town story → Wetlands cleared → Bridge</td><td>215,649&ndash;242,028</td><td>7</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-06-town-aquan/trace.jsonl">leg-06-town-aquan</a></td><td>2026-12-07</td></tr>
+<tr><td>07</td><td>Bridge and Spiral Corridor, Music Box chest → Underwater City</td><td>242,028&ndash;273,191</td><td>5</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-07-aquan/trace.jsonl">leg-07-aquan</a></td><td>2026-12-07</td></tr>
+<tr><td>08</td><td>Underwater City and Silent Church, lamp riddle, Silver Gauntlet → boss stage</td><td>273,191&ndash;295,070</td><td>7</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-08-aquan/trace.jsonl">leg-08-aquan</a></td><td>2026-12-07</td></tr>
+<tr><td>08b</td><td>Electrojelly boss defeated → town, saved: Chapter 3 complete</td><td>295,070&ndash;330,941</td><td>7</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-08b-jelly/trace.jsonl">leg-08b-jelly</a></td><td>2026-12-07</td></tr>
+<tr><td>09</td><td>Chapter 4 town story → Forest of Miasma → Emperor-Bug&#x27;s Tomb</td><td>0&ndash;14,007</td><td>7</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-09-town-zephyr/trace.jsonl">leg-09-town-zephyr</a></td><td>2026-12-07</td></tr>
+<tr><td>10</td><td>Save and refill in town → Emperor-Bug&#x27;s Tomb cleared → Windmill Bridge</td><td>14,007&ndash;32,739</td><td>7</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-10-zephyr/trace.jsonl">leg-10-zephyr</a></td><td>2026-12-07</td></tr>
+<tr><td>11</td><td>The Windmill Bridge cleared → Engine Room</td><td>32,739&ndash;54,749</td><td>2</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-11-zephyr/trace.jsonl">leg-11-zephyr</a></td><td>2026-12-07</td></tr>
+<tr><td>12</td><td>Engine Room, hidden chest (Hallowed Charm) → The Tempest</td><td>54,749&ndash;83,420</td><td>2</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-12-zephyr/trace.jsonl">leg-12-zephyr</a></td><td>2026-12-08</td></tr>
+<tr><td>13</td><td>The Tempest cleared → Mountain Summit</td><td>83,420&ndash;119,196</td><td>2</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-13-tempest/trace.jsonl">leg-13-tempest</a></td><td>2026-12-08</td></tr>
+<tr><td>14</td><td>Wyvern boss defeated → town, saved: Chapter 4 complete</td><td>119,196&ndash;149,900</td><td>6</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-14-wyvern/trace.jsonl">leg-14-wyvern</a></td><td>2026-12-08</td></tr>
+<tr><td>15</td><td>Chapter 5 preparation: shopping, new equipment, save</td><td>0&ndash;1,562</td><td>5</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-15-town-ch5/trace.jsonl">leg-15-town-ch5</a></td><td>2026-12-08</td></tr>
+<tr><td>16</td><td>Path to the Palace → Crystal Hall, Darkness Crystal → Sealed Door</td><td>0&ndash;40,275</td><td>8</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-16-palace/trace.jsonl">leg-16-palace</a></td><td>2026-12-08</td></tr>
+<tr><td>17</td><td>Sealed Door cleared, Rocket Glove → town, saved</td><td>40,275&ndash;73,699</td><td>7</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-17-door/trace.jsonl">leg-17-door</a></td><td>2026-12-08</td></tr>
+<tr><td>18</td><td>Final run: Shadow Elise defeated → The Showdown</td><td>0&ndash;17,658</td><td>6</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-18-silhouette/trace.jsonl">leg-18-silhouette</a></td><td>2026-12-08</td></tr>
+<tr><td>19</td><td>The Showdown and The Last Battle → ending, credits, cleared save</td><td>17,658&ndash;62,941</td><td>9</td><td><a href="https://github.com/Francesco149/chantelise-foss/blob/master/tests/scenarios/leg-19-showdown/trace.jsonl">leg-19-showdown</a></td><td>2026-12-08</td></tr>
+</table>
 <h2><a name="how"></a>How verification works</h2>
 <ul>
-<li><b>rhost</b>: the user's own <tt>chantelise.exe</tt> (unpacked) is loaded and run <b>inside our process</b>. One virtual
-clock tick per Present, scripted DirectInput 8, silent DirectSound, fixed heap / handles / stack, hermetic files, pinned CPUID
-and display modes. Same save + same input &rArr; same game-state hash.</li>
-<li><b>Headless devices</b>: fake D3D8 / DSound that answer like the reference adapter. Windows real devices, Windows
-headless and wine headless all end in the same state hash on every scenario.</li>
-<li><b>Corpus gate</b>: for every scenario, on 4 host/device kinds, the end state plus a series of state hashes and framebuffer
-hashes every 600 frames. Any change to the harness or (later) the port has to keep them.</li>
-<li><b>Porting loop</b> (from Phase 0.9): read the function, write the C port with retail data layouts, run it <i>beside</i>
-the original on every call (shadow) and <i>instead of</i> it (replace: same end state, same pixels). Each port commit
-carries an evidence line.</li>
-<li><b>Standalone</b> (the product): the exe's <tt>.text</tt> replaced by INT3, only the data sections of your copy used,
-every executed instruction ours, gated by the same corpus.</li>
+<li><b>Test harness</b> (<tt>rhost</tt>): the user&rsquo;s own <tt>chantelise.exe</tt> (unpacked) is loaded and run
+<b>inside our process</b>. One virtual clock tick per drawn frame, scripted input, silent sound, fixed memory layout and
+files, fixed processor and display identity. Same save + same input &rArr; same game-state hash (a fingerprint of the
+game&rsquo;s memory).</li>
+<li><b>Headless devices</b>: stand-ins for Direct3D 8 and DirectSound that answer like the reference graphics card, so
+tests run without a screen, on Windows or under Wine.</li>
+<li><b>Regression gate</b>: 34 recorded scenarios, each with a reference end state, a series of state hashes and, with real
+devices, picture hashes every 600 frames. Changes to the harness or the port have to keep them.</li>
+<li><b>Porting loop</b>: read the function, write it in C with the original data layouts, run it <i>beside</i> the original
+on each call and compare (where a second run is possible), then <i>instead of</i> it: same end state, same drawing
+commands. Each port commit states its evidence.</li>
+<li><b>Standalone</b> (the product, not reached yet): the original code blanked out, only the data of your copy used, every
+executed instruction ours, gated by the same scenarios. So far the game&rsquo;s own code has been blanked, with the libraries
+still original, on two short scenarios.</li>
 </ul>
 <h2><a name="found"></a>Selected findings so far</h2>
 <ul>
@@ -110,7 +156,7 @@ memory; D3D object pointers in game memory classified by type (<a href="https://
 <h2><a name="overlap"></a>One engine, two games</h2>
 <p>Both exes were exported by the same IDA pipeline and matched function by function. <b>1332</b> of Chantelise's
 2334 functions have a Recettear twin (52% of code bytes). The static libraries match almost completely. In the game code,
-<b>3.0%</b> of the bytes are identical and <b>24.4%</b> have a twin once codegen differences are allowed for. The rest is
+<b>2.9%</b> of the bytes are identical and <b>23.4%</b> have a twin once codegen differences are allowed for. The rest is
 Chantelise's own action-RPG half.</p>
 <svg viewBox="0 0 760 260" class="chart" role="img" aria-label="overlap per 64 KB of code">
 <rect x="32.0" y="20" width="46.0" height="200" class="bg"><title>0x400000: 125 fns, 64159 B</title></rect>
@@ -169,27 +215,27 @@ Chantelise's own action-RPG half.</p>
 <rect x="682.0" y="20.0" width="46.0" height="200.0" class="ex"/>
 <rect x="682.0" y="20.0" width="46.0" height="0.0" class="fz"/>
 <text x="705.0" y="236" class="lab">4d0</text>
-<line x1="420.0" x2="420.0" y1="10" y2="220" class="cut"/>
-<text x="420.0" y="14" class="lab l">game code ←  → static libs (D3DX8, libpng, zlib, CRT)</text>
+<line x1="426.9" x2="426.9" y1="10" y2="220" class="cut"/>
+<text x="426.9" y="14" class="lab l">game code ←  → static libs (D3DX8, libpng, zlib, CRT)</text>
 <text x="380" y="256" class="lab">VA (×64 KB)</text></svg>
 <p class="legend small"><span class="ex"></span> identical code &nbsp; <span class="fz"></span> same function, different codegen
 &nbsp; <span class="bg"></span> no Recettear twin</p>
-<h2><a name="road"></a>Roadmap (Phase 0)</h2>
-<table class="d"><tr><th>#</th><th>item</th><th>state</th></tr>
-<tr><td>0.1&ndash;0.3</td><td>repo, exe identity + unpack, IDA export + crosswalk</td><td class="ok">done</td></tr>
-<tr><td>0.4</td><td>archive reader verified against the exe's</td><td class="mid">extractor reads all 952 entries; port reader pending</td></tr>
-<tr><td>0.5&ndash;0.7</td><td>knowledge pack, rhost fork, headless devices, savestates, rd</td><td class="ok">done</td></tr>
-<tr><td>0.8</td><td>gates: state-hash series, fb-hash, per-scenario volatile, corpus bless/check</td><td class="mid">corpus works; hookbisect, undef record/feed pending</td></tr>
-<tr><td>0.9</td><td>retail data bindings, sysapi, call gates, first replace hook</td><td class="no">next after the driver work</td></tr>
-<tr><td>0.10</td><td>standalone skeleton, survey, prover</td><td class="no">not started</td></tr>
-<tr><td>0.11</td><td>game knowledge base + agent legs</td><td class="ok">Chapter 1 done</td></tr>
-<tr><td>0.12</td><td>CI, this page</td><td class="mid">page live; CI pending</td></tr>
+<h2><a name="road"></a>Roadmap</h2>
+<table class="d"><tr><th>step</th><th>what</th><th>state</th></tr>
+<tr><td>foundation</td><td>exe identity and unpacking, code export, comparison with Recettear</td><td class="ok">done</td></tr>
+<tr><td>foundation</td><td>deterministic test harness, headless devices, savestates, agent driver</td><td class="ok">done</td></tr>
+<tr><td>playthrough</td><td>the game played to the credits and recorded</td><td class="ok">done (side content not played)</td></tr>
+<tr><td>port 1</td><td>the game&rsquo;s own code</td><td class="ok">done but for small leftovers; some functions unverified</td></tr>
+<tr><td>port 2</td><td>the C runtime (memory, text, numbers, files, start-up)</td><td class="mid">mostly; the rest in work</td></tr>
+<tr><td>port 3</td><td>D3DX8 textures, fonts, models; libpng, zlib</td><td class="no">not started (the matrix math is done)</td></tr>
+<tr><td>standalone</td><td>first frame with no original code, the gate on it, the proof that none runs</td><td class="no">not reached</td></tr>
+<tr><td>tooling</td><td>finer divergence finding, continuous integration</td><td class="mid">this page builds automatically; the rest pending</td></tr>
 </table>
-<h2><a name="log"></a>Timeline</h2><table class="d"><tr><th>date</th><th>what</th></tr><tr><td>2026-12-06</td><td><b>Chapter 1 played by agents</b> &mdash; Legs 1–3: tutorial → town → Terran Ruins → Terran Golem, 75,104 frames, each leg re-verified (rd check + a fresh replay matching the live session) and filed as a regression scenario.</td></tr><tr><td>2026-12-06</td><td><b>Corpus gate</b> &mdash; Every scenario&#x27;s end state, state-hash series and framebuffer-hash chain blessed on four host / device combinations; device pointers in game memory classified by type so hashes stay comparable.</td></tr><tr><td>2026-12-05</td><td><b>rd: agents drive the game</b> &mdash; An agent-facing driver (savestates, undo, RAM names, search, on-screen text, pictures) on top of rhost; title, prologue and first dialogue scripted and filed as scenarios.</td></tr><tr><td>2026-12-05</td><td><b>rhost boots retail deterministically</b> &mdash; The original exe runs inside our host process with a virtual clock, scripted input and pinned host state: the same input gives the same state hash on Windows and under wine; fake (headless) D3D/DSound devices give the same hash as real ones.</td></tr><tr><td>2026-12-05</td><td><b>Project founded</b> &mdash; Exe identified and unpacked (SteamStub 2.1, boots without Steam); both exes exported with one IDA pipeline; engine overlap with Recettear measured; methodology carried over from openrecet, OpenSummoners and DioramaEngine.</td></tr></table>
+<h2><a name="log"></a>Timeline</h2><table class="d"><tr><th>date</th><th>what</th></tr><tr><td>2026-12-22</td><td><b>First runs with the game&#x27;s original code blanked</b> &mdash; Every byte of the original game code made unusable while the built-in libraries stay original: two short scenarios (the opening event and the title pages) run to the end in the same state as the untouched game.</td></tr><tr><td>2026-12-20</td><td><b>Most of the C runtime ported</b> &mdash; Batches 100 to 105: memory allocation, strings, numbers, formatted text, files and start-up, each batch passing a replaced run of all 34 scenarios with the same drawing commands.</td></tr><tr><td>2026-12-20</td><td><b>The game&#x27;s own code ported</b> &mdash; Port batches 1 to 99: engine and game logic in C, but for the frame clock (the harness supplies it) and small leftovers. Some functions are reached by no test run yet.</td></tr><tr><td>2026-12-08</td><td><b>First ported functions</b> &mdash; Random numbers, the logic step and the frame pacer rewritten in C and run in place of the originals over the whole playthrough (27 scenarios at the time): 0 divergences.</td></tr><tr><td>2026-12-08</td><td><b>Played to the credits by agents</b> &mdash; Legs 4–19: Chapters 2–5, the final run, the ending and the save after it. Every leg re-checked by a fresh replay and filed as a regression scenario.</td></tr><tr><td>2026-12-06</td><td><b>Chapter 1 played by agents</b> &mdash; Legs 1–3: tutorial → town → Terran Ruins → Terran Golem, 75,104 frames, each leg re-verified (goals checked and a fresh replay matching the live session) and filed as a regression scenario.</td></tr><tr><td>2026-12-06</td><td><b>Regression gate</b> &mdash; Every scenario&#x27;s end state, series of state hashes and picture hashes recorded as the reference on four combinations of system and devices; graphics pointers in game memory are told apart by type so hashes stay comparable.</td></tr><tr><td>2026-12-05</td><td><b>AI agents can drive the game</b> &mdash; A driver tool on top of the harness (savestates, undo, named memory values, search, on-screen text, pictures); title, prologue and first dialogue scripted and filed as scenarios.</td></tr><tr><td>2026-12-05</td><td><b>The test harness runs the original game deterministically</b> &mdash; The original exe runs inside our host process with a virtual clock, scripted input and fixed host state: the same input gives the same state hash on Windows and under Wine, with real and with stand-in (headless) graphics and sound.</td></tr><tr><td>2026-12-05</td><td><b>Project founded</b> &mdash; Exe identified and unpacked (SteamStub 2.1, boots without Steam); both exes exported with one IDA pipeline; engine overlap with Recettear measured; methodology carried over from openrecet, OpenSummoners and DioramaEngine.</td></tr></table>
 <h2><a name="legal"></a>Legal / FAQ</h2>
 <ul>
-<li><b>Can I play Chantelise with this?</b> No, not yet (see status). When it exists, you will need your own copy of the game.</li>
-<li><b>What is in the repo?</b> Our code (MIT), docs, and input recordings (button masks per frame) of the agent runs. No
+<li><b>Can I play Chantelise with this?</b> No, not yet (see status). When a build exists, you will need your own copy of the game.</li>
+<li><b>What is in the repo?</b> Our code (MIT), docs, and input recordings (which buttons were held on each frame) of the playthroughs. No
 game assets, no decompiled code, no saves, no crosswalk tables derived from the binaries.</li>
 <li><b>Who writes it?</b> AI agents (Claude) under the owner's direction, with the methodology carried over from
 openrecet, OpenSummoners and DioramaEngine. Commits carry the model name.</li>
