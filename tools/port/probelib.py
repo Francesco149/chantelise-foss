@@ -182,7 +182,7 @@ class System:
 
 # ---- the list ----
 class Probes:
-    """add(va, "arg,arg", pokes): arguments in hex, "-" = none, "@ecx,.." = thiscall"""
+    """add(va, "arg,arg", pokes): arguments in hex, "-" = none, "@ecx,.." = thiscall, "$edx,.." (behind ECX's) = a register argument in EDX"""
     def __init__(self, seed, frame=9000):
         self.random, self.frame, self.all = random.Random(seed), frame, []
 
