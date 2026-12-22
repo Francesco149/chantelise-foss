@@ -477,6 +477,7 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `d3dx_image.c` | D3DX8's picture file readers (BMP, TGA, PPM, DDS, DIB, the start of PNG) and the loader that tries them in turn |
 | `d3dx_jpeg.c` | D3DX8's JPEG reader as far as a picture that is none takes it: the game's BMP and TGA files are offered to it and refused |
 | `d3dx_xbuild.c` | D3DX8's last step of loading a model: faces, vertices and corners as read from an X file into a mesh (vertices copied where corners disagree, face normals, the buffers, which faces touch) |
+| `d3dx_skin.c` | D3DX8's skin mesh: the bones' vertices and weights into a table per vertex, and the mesh the game draws its animated models from: faces dealt into groups of bones that fit the shader's palette, four weights and bone numbers a vertex ([rendering.md](rendering.md#what-d3dx-makes-of-a-models-weights)) |
 | `d3dx_sprite.c` | D3DX8's sprite object, what the game's text is drawn with: its two state blocks, textured quads through a matrix |
 | `d3dx_font.c` | D3DX8's font object, the second text mode's: Windows draws a line into a bitmap, small textures carry it to the screen ([ui.md](ui.md#how-the-windows-font-draws)) |
 | `smallbits.c` | quad flush, render states, render target, popups and other small shared parts |

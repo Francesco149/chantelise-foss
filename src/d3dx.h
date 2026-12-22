@@ -145,7 +145,7 @@ DX_AT(dx_mesh, outer, 0x64); DX_AT(dx_mesh, cache_size, 0x68); DX_AT(dx_mesh, ca
 
 /* ---- ID3DXSkinMesh ---- */
 typedef struct dx_bone {                             /* 0x4834b7, 0x4834c4; an array has its count in the dword before it (0x483c05) */
-    uint32_t n, vertices, weights;
+    uint32_t n, vertices, weights;                   /* uint32_t [n] vertex numbers, float [n] */
 } dx_bone;
 DX_SIZE(dx_bone, 0xc);
 typedef struct dx_bone_set {                         /* 0x483483, 0x483493: 256 bits */
@@ -159,9 +159,9 @@ typedef struct dx_skin_mesh {                        /* 0x489efa, 0x483e6f, 0x48
     uint32_t influences;                             /* uint32_t [vertices]: how many each has */
     uint32_t bone_table, weight_table;               /* uint32_t, float [vertices][vertex_most], the four largest first */
     uint32_t mesh;                                   /* an owned reference */
-    uint32_t attribute_mask;                         /* filled by 0x4909d3 */
+    uint32_t n_attributes;                           /* how many attributes the mesh has (rows of its table, else the ids in use): 0x4909d3 */
     uint32_t unknown_24;
-    uint32_t face_most;                              /* the most influences a face has */
+    uint32_t face_most;                              /* the most different bones the three corners of a face have: 0x486385 */
     uint32_t valid, refs;
     uint32_t blend_matrices;                         /* D3DCAPS8.MaxVertexBlendMatrices */
     uint32_t mixed_processing;                       /* the caps were asked with software processing off */
@@ -170,7 +170,7 @@ typedef struct dx_skin_mesh {                        /* 0x489efa, 0x483e6f, 0x48
     uint32_t vertices, vertices_room, vertex_rest;   /* … bytes a vertex has after position (and normal) */
 } dx_skin_mesh;
 DX_SIZE(dx_skin_mesh, 0x54); DX_AT(dx_skin_mesh, n_bones, 8); DX_AT(dx_skin_mesh, vertex_most, 0xc); DX_AT(dx_skin_mesh, influences, 0x10);
-DX_AT(dx_skin_mesh, bone_table, 0x14); DX_AT(dx_skin_mesh, weight_table, 0x18); DX_AT(dx_skin_mesh, mesh, 0x1c); DX_AT(dx_skin_mesh, attribute_mask, 0x20);
+DX_AT(dx_skin_mesh, bone_table, 0x14); DX_AT(dx_skin_mesh, weight_table, 0x18); DX_AT(dx_skin_mesh, mesh, 0x1c); DX_AT(dx_skin_mesh, n_attributes, 0x20);
 DX_AT(dx_skin_mesh, face_most, 0x28); DX_AT(dx_skin_mesh, valid, 0x2c); DX_AT(dx_skin_mesh, refs, 0x30); DX_AT(dx_skin_mesh, blend_matrices, 0x34);
 DX_AT(dx_skin_mesh, mixed_processing, 0x38); DX_AT(dx_skin_mesh, indexed_blending, 0x3c); DX_AT(dx_skin_mesh, matrices, 0x40);
 DX_AT(dx_skin_mesh, matrices_room, 0x44); DX_AT(dx_skin_mesh, vertices, 0x48); DX_AT(dx_skin_mesh, vertices_room, 0x4c); DX_AT(dx_skin_mesh, vertex_rest, 0x50);
