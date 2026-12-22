@@ -518,6 +518,9 @@ def make(build):
         small_mesh(d, some_faces(n, 12), 12, attributes=room(d, D32([1, 0, 1, 0][:n])), flags=ATTR)
         place, fa, vmap = room(d, D32([NONE] * (n + 2))), room(d, D32(listed + [GONE])), room(d, junk(64))
         probe(0x489072, "@%x,%x,%x,%x,0" % (MESH, place, fa, vmap), d)
+    d = world()                                                # none listed, by the low WORD alone: the whole DWORD is written anew, the first one too
+    small_mesh(d, some_faces(3, 12), 12, attributes=room(d, D32([0, 1, 0])), flags=ATTR)
+    probe(0x489072, "@%x,%x,%x,%x,0" % (MESH, room(d, D32([NONE] * 5)), room(d, D32([0x5FFFF] * 3 + [GONE])), room(d, junk(64))), d)
     for attrs in ([0, 1, 0], [1, 0, 1], [0, 0, 1], [1, 1, 0]):  # a table without attribute 0: the search for it ends at the table's size, not at a 0 behind
         d = world()
         d.update(mem((HEAP, b"\x3b" * 0x200)))
