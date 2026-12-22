@@ -24,14 +24,15 @@ API int f_Lock(u *o, u from, u n, u *data, u flags)
 }
 API int f_Unlock(u *o) { HASHED(0x24, (u)o, o[4]); o[4]--; return answer(); }
 /* the heap: a DWORD read before it is written is some 0x3b......, which as an index or a pointer points at no memory. The room between a block's
- * end and the next block is filled too, with other bytes: what reaches past a block reads and overwrites something known */
+ * end and the next block is filled too, with bytes that differ at every address: what reaches past a block reads and overwrites something known */
 OWN u c_new(u n)
 {
     HASHED(0x2f, n);
     if (++F(NEWS) == F(NEW_FAILS_AT)) return 0;
     u at = F(HEAP_TOP), m = n > 0x1800 ? 0x1800 : n, room = (m + 31) & ~15u;
     F(HEAP_TOP) = at + room;
-    for (u i = 0; i < room; i++) ((volatile b *)at)[i] = i % 4 == 3 ? 0x3b : (i < m ? 0xc3 : 0x5e) + i;
+    for (u i = 0; i < m; i++) ((volatile b *)at)[i] = i % 4 == 3 ? 0x3b : 0xc3 + i;
+    for (u i = at + m; i < at + room; i++) *(volatile b *)i = i % 4 == 3 ? 0x3b : (b)(i * 0x9du ^ i >> 6);
     return at;
 }
 OWN void c_delete(u p) { HASHED(0x30, p); }
