@@ -839,3 +839,6 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
   gates and hooks behind: `g_gate.mark` / `unwind` / `leave`. Never run: `leave` (the port's error exit back into retail's reader).
 - `d3dx_asmout` (M11): 14 fns, 4,483 bytes: 4,194 probes, 0 divergences; 758 of 776 changes caught, 18 without effect; shadow on `leg-01-plains`: the destructors, 0 divergences. `Probes.through` / `^VA`: retail
   code that is not ported runs around ported callees (whole shaders through retail's parser).
+- `d3dx_image` (M13): 11 fns, 6,645 bytes: 4,673 probes, 0 divergences; 2,994 of 3,035 changes caught, 41 without effect; shadow on `intro-event`, `leg-01-plains`: 0 divergences. What a modder's picture file may be:
+  `formats/images-fonts.md`, quirks 46, 47.
+- The junk under a probe's port half covers the game's stack too: 7 changes of `d3dx_image` had gone unnoticed because retail's half leaves the same words in the frame the port's buffer lies in.

@@ -56,7 +56,7 @@ def tree_digest(root=None):
 def probe_digest(name, root=None):
     """… and what a module's probes depend on besides"""
     root = root or ROOT
-    other = [f"tools/port/{f}" for f in ("README.md", "MUTATE.md", "BRIEF.md", "pb", "land.py", "runs.py", "checks.py")]
+    other = [f"tools/port/{f}" for f in ("README.md", "MUTATE.md", "BRIEF.md", "sweep.sh", "pb", "land.py", "runs.py", "checks.py")]
     return tree_digest(root) + "-" + digest(root, (f"tests/probes/{name}", "tools/port"), skip=(*other, f"tests/probes/{name}/land.json", f"tests/probes/{name}/mutants.py"))      # mutants.py: reasons, read by the verdict only
 
 
