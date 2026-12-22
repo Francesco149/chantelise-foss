@@ -167,6 +167,9 @@ _pops = {}
 SEH_PROLOG4 = {}   # __SEH_prolog4 VA → extra bytes beyond the plain prolog4 (MSVC6 Chantelise: none found yet)
 
 
+EH_PROLOG = 0x4C3558   # __EH_prolog: `mov eax, handler; call`; pushes the state, the handler, fs:0 and ebp where its return address was: 0x10 (2026-12-22)
+
+
 def callee_pops(funcs, va):
     if va in _pops:
         return _pops[va]
@@ -249,7 +252,9 @@ def main():
                     pend = 0
                     v = nxt
                     continue
-                if m:
+                if m and int(m.group(1), 16) == EH_PROLOG:
+                    d += 0x10
+                elif m:
                     d -= callee_pops(funcs, int(m.group(1), 16))
                 elif v in extra_pops:
                     d -= extra_pops[v]
