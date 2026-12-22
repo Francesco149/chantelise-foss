@@ -116,3 +116,6 @@ or `[chantelise]` (differs / Chantelise-only). Port notes, test counts and stubs
     531-byte overflow, which is code-read. Recettear: same D3DX, not checked.
 49. `[chantelise]` D3DX's font takes a tile's place on the screen as an unsigned number (`0x4a5d1e`..`0x4a5d42`): a Windows-font string that begins left of or above the screen loses every 64 x 16 tile whose corner is outside, instead of being cut
     at the edge. Only with `fontmode1` / `fontmode2`. Probed (retail = port). Recettear: same D3DX, not checked.
+50. `[chantelise]` D3DX's loading of a whole `.x` file (`FUN_00492e98`, `FUN_00492ace`): a `FrameTransformMatrix` moves only what stands behind it in its frame, and nothing at the top level; a frame whose last child is a `{name}` reference fails
+    the whole load (`0x492dae` → `0x492e19`); a mesh without materials takes another mesh's. For whoever makes a map: `docs/formats/models.md`. Probed (retail = port) on made-up objects; what the real `d3dxof.dll` answers a reference is
+    not checked. Recettear: same D3DX, not checked.
