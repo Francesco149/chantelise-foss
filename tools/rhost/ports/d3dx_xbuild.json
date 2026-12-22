@@ -3,9 +3,9 @@
  "sources": ["src/d3dx_xbuild.c", "src/d3dx_xbuild.h"],
  "headers": ["d3dx_xbuild.h"],
  "functions": [
-  {"name": "dx_face_corner", "va": "0x494d62", "call": "dx_face_corner((const dx_xface *)(uintptr_t)a[0], a[1], (const dx_xvertex *)(uintptr_t)a[2])", "stride": 997},
-  {"name": "dx_floats_to_colour", "va": "0x494d8c", "call": "dx_floats_to_colour((const float *)(uintptr_t)a[0])", "stride": 997},
-  {"name": "dx_same_attributes", "va": "0x495224", "call": "dx_same_attributes((const dx_xvertex *)(uintptr_t)a[0], (const dx_xvertex *)(uintptr_t)a[1])", "stride": 101},
+  {"name": "dx_face_corner", "va": "0x494d62", "call": "dx_face_corner((const dx_xface *)(uintptr_t)a[0], a[1], (const dx_xvertex *)(uintptr_t)a[2])", "stride": 331},
+  {"name": "dx_floats_to_colour", "va": "0x494d8c", "call": "dx_floats_to_colour((const float *)(uintptr_t)a[0])", "stride": 101},
+  {"name": "dx_same_attributes", "va": "0x495224", "call": "dx_same_attributes((const dx_xvertex *)(uintptr_t)a[0], (const dx_xvertex *)(uintptr_t)a[1])", "stride": 1},
   {"name": "dx_xvertices_push", "va": "0x4952a8", "call": "dx_xvertices_push((uint32_t *)(uintptr_t)a[0], (const dx_xvertex *)(uintptr_t)a[1], (uint32_t *)(uintptr_t)a[2], (uint32_t *)(uintptr_t)a[3])", "stride": 0},
   {"name": "dx_xvertex_attributes", "va": "0x4954f8", "call": "dx_xvertex_attributes((dx_xface *)(uintptr_t)a[0], a[1], (const uint32_t *)(uintptr_t)a[2], (const uint32_t *)(uintptr_t)a[3], (uint32_t *)(uintptr_t)a[4], (uint32_t *)(uintptr_t)a[5], (uint32_t *)(uintptr_t)a[6])", "stride": 0},
   {"name": "dx_xmesh_build", "va": "0x495890", "call": "dx_xmesh_build(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], a[12], a[13])", "stride": 0}
