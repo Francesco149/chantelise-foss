@@ -83,6 +83,9 @@ lines say which rows of the name a run reached. `--hook shadow:NAME[@N]` (every 
 feed `corpus --verify` / `--hybrid`.
 
 - **`--probe FILE`** calls functions by hand on a live state, retail against port; **`--mutants LIST`** runs those probes against every planted change of a port file (`tools/port/MUTATE.md`).
+  **A half may end in an exit:** `ExitProcess(code)` (the import, or a stand-in's jump to the address a line writes with `VA=exit`: stdcall, one argument) leaves that half back to the loop;
+  x87 stack, SEH list, hook stacks, gate contexts put back. How a half ended (returned / exited with which code) is compared always, `.noeax` rows too, and the state as after a return; no EAX / st0
+  after an exit. `probe-exits N` = probes in which retail did not return. A raised software exception (code < 0xc0000000) that no handler of the half takes is a third end (`raised`); a fault stays fatal. `probelib.py`: `Fakes(fail=(0x4c2fbf, noreturn()))`, `EXIT`.
 - **Stack-neutral trampoline:** the call site jumps to a stub that writes nothing below ESP and switches to a hook stack:
   main thread `[.., 0x587f0000)` when ESP is in retail's `[0x58800000, 0x59000000)`; the loader workers (serialized, DEFER)
   `[.., 0x593f0000)` when in `[0x59400000, 0x59800000)`; elsewhere (already on a hook stack) it stays, 0x40 below ESP.

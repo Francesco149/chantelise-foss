@@ -1,8 +1,8 @@
 /* rh_mutants.h — part of rh_hooks.c (included once, at the probe loop: it uses the hook table, the gates and probe_set / probe_undo there) */
 /* ---- --mutants LIST: the port was built from a source holding every planted change, each active while chf_mut is its number (tools/port/mutate.py,
  * MUTATE.md). LIST = lines "NUMBER VA,VA..": the probes of those functions, one after the other until the first difference. A probe's retail half runs once
- * (then chf_mut = 0 against it: the baseline), after that the port alone. A mutant that faults, exits or uses 0.5 s of processor is put back here and
- * counts as caught; after each catch the baseline runs again: if it no longer holds, the process ends and the driver starts another. Several processes
+ * (then chf_mut = 0 against it: the baseline), after that the port alone. A mutant that faults or uses 0.5 s of processor is put back here and
+ * counts as caught (one that exits comes back by probe_half: a difference unless retail exits with the same code); after each catch the baseline runs again: if it no longer holds, the process ends and the driver starts another. Several processes
  * share the list through files made in LIST.claims: a mutant claimed without a result line took its process down. ---- */
 volatile int32_t chf_mut;
 void (*rh_mutant_out)(const char *why);
@@ -57,18 +57,19 @@ static DWORD WINAPI mutant_watch(void *u)
 /* probe m with change mut (0: none) → 1 a difference, 0 none */
 static int __attribute__((noinline)) mutant_probe(mprobe *m, int32_t mut, char *why, size_t whyn)
 {
-    static hframe fr; static uint32_t top, wtop; static int gcs; static void *seh; static int d; static long sk, dv;
+    static void *base, *limit;
+    static hframe fr; static uint32_t top, wtop; static int gcs; static void *seh; static int d, hd; static long sk, dv;
     g_mg.beat++;
-    const int n = probe_set(m->args, m->va, &fr, m->line);
+    probe_set(m->args, m->va, &fr, m->line);
     if (m->kept) fr = m->fr;
     fr.aux[1] = (uint32_t)g_threads_created; fr.aux[2] = rh_handles_next(); fr.aux[3] = rh_dev_events();
-    top = g_hook_top; wtop = g_whook_top; gcs = g_gc_n; seh = ((NT_TIB *)NtCurrentTeb())->ExceptionList;
+    top = g_hook_top; wtop = g_whook_top; gcs = g_gc_n; hd = g_hd; seh = ((NT_TIB *)NtCurrentTeb())->ExceptionList; base = ((NT_TIB *)NtCurrentTeb())->StackBase; limit = ((NT_TIB *)NtCurrentTeb())->StackLimit;
     __asm__ volatile("mov %%esp, %0" : "=m"(g_mg.esp));
     if (__builtin_setjmp(g_mg.jb) == 0) {
         chf_mut = mut; g_mg.seq++; g_mg.on = 1; rh_mutant_out = mutant_out;
         if (!m->kept) {                              /* its first run: retail and port */
             sk = fr.h->skipped; dv = fr.h->diverge;
-            probe_retail(&fr, m->va, n);
+            probe_retail(&fr);
             m->fr = fr;
             post_gen(&fr);
             g_mg.on = 0; rh_mutant_out = 0;
@@ -76,15 +77,17 @@ static int __attribute__((noinline)) mutant_probe(mprobe *m, int32_t mut, char *
             if (!d) m->kept = rh_probe_keep();
             goto out;
         }
-        const uint32_t r = fr.r_eax; const double st = fr.r_st0;
-        d = rh_probe_again(m->kept, run_gen, &fr, why, whyn);
+        const uint32_t r = fr.r_eax, exited = fr.exited, code = fr.code; const double st = fr.r_st0;
+        d = rh_probe_again(m->kept, run_half, &fr, why, whyn);
+        if (!same_end(&fr, exited, code, why, whyn)) d = 1;
         if (!d && host_effects(&fr)) { d = 1; snprintf(why, whyn, "threads, handles or devices made"); }
+        else if (exited) ;
         else if (!d && !fr.h->noeax && fr.r_eax != r) { d = 1; snprintf(why, whyn, "eax retail %08x port %08x", r, fr.r_eax); }
         else if (!d && fr.h->fret && memcmp(&fr.r_st0, &st, 8)) { d = 1; snprintf(why, whyn, "st0 retail %.17g port %.17g", st, fr.r_st0); }
         g_mg.on = 0; rh_mutant_out = 0;
     } else {
-        ((NT_TIB *)NtCurrentTeb())->ExceptionList = seh;
-        g_hook_top = top; g_whook_top = wtop; g_gc_n = gcs;
+        ((NT_TIB *)NtCurrentTeb())->ExceptionList = seh; ((NT_TIB *)NtCurrentTeb())->StackBase = base; ((NT_TIB *)NtCurrentTeb())->StackLimit = limit;
+        g_hook_top = top; g_whook_top = wtop; g_gc_n = gcs; g_hd = hd; rh_probe_exit = 0;
         rh_probe_broken();
         d = 1; snprintf(why, whyn, "%s", g_mg.why);
     }

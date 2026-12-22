@@ -1,0 +1,5 @@
+{
+ "body": "setlocale and its chain down to the system's list of locales (names, abbreviations, Windows 95's missing ones), GetStringType / LCMapString / CompareString over narrow texts, tolower, wctomb, mbtowc, _setmode, _chsize, the environment as it is changed, texts without regard to case, itoa. The narrow environment's roads into __amsg_exit are probed: a half may end in an exit.",
+ "note": "`--probe` over a made-up system (code pages, seven locales and two odd ones, a file, an environment); the callbacks of `EnumSystemLocales` are `.entry`",
+ "progress": "the C runtime's texts by locale (setlocale's whole chain, code page conversions, the changed environment, `_chsize`), 47 fns: {probes} probes over a made-up system, 0 divergences; {bugs}. Replaced {gate} PASS, drawing streams equal ({streams})."
+}
