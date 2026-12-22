@@ -223,8 +223,8 @@ static void verify(void)
  * made with HEAP_NO_SERIALIZE, one list of files), the archive's decoder keeps all its state in globals, so the original can break when both threads come to one
  * of them at once. Our trampoline has state of its own that is one per process. So here only one of the two runs the game's code at a time:
  *   - the main thread gives its turn away where it waits anyway: Sleep, WaitMessage, a message box, the window's own loops, and between two frames;
- *   - the loader gives it back at the next port function it enters once the main thread wants it, unless a function of the C runtime, of D3DX or of the archive
- *     is under way (rh_hooks.c hook_enter): those are never interrupted.
+ *   - the loader gives it back at the next port function it enters once the main thread wants it, unless a function of the C runtime, of the archive's decoder,
+ *     of D3DX's shader assembler or of its letters' caches is under way (rh_hooks.c hook_enter): those are never interrupted.
  * What one of them sees of the other is always something the original's threads could show each other too; what is left out is the broken part.
  * One loader at a time, in the order they were started (they share the handle at 0x9dc0f80 and the loader's stack). */
 volatile LONG rh_main_waits;
@@ -232,6 +232,7 @@ static struct { CRITICAL_SECTION cs; CONDITION_VARIABLE cv; volatile DWORD owner
 static CRITICAL_SECTION g_one_loader;
 static rh_ctx g_ctx[2];                              /* the main thread's, the loader's */
 static volatile LONG g_loaders;
+static char g_held_by[200], g_wait_for[200];         /* where the loader was when it gave the turn back; that of the longest wait */
 static double g_wait_most, g_wait_all;               /* the main thread's waits during the present load */
 static void turn_take(void)
 {
@@ -247,12 +248,13 @@ static void turn_take(void)
     LeaveCriticalSection(&T.cs);
     WakeAllConditionVariable(&T.cv);
     rh_ctx_load(&g_ctx[loader]);
-    if (!loader) { const double d = now_ms() - t; g_wait_all += d; if (d > g_wait_most) g_wait_most = d; }
+    if (!loader) { const double d = now_ms() - t; g_wait_all += d; if (d > g_wait_most) { g_wait_most = d; memcpy(g_wait_for, g_held_by, sizeof g_wait_for); } }
 }
 static int turn_drop(void)                           /* whatever its depth; → the depth, for turn_back */
 {
     const int d = T.depth;
     if (T.owner != GetCurrentThreadId()) return 0;
+    if (GetCurrentThreadId() != g_main_tid) rh_hooks_where(g_held_by, sizeof g_held_by);
     rh_ctx_save(&g_ctx[GetCurrentThreadId() != g_main_tid]);
     EnterCriticalSection(&T.cs);
     T.depth = 0; T.owner = 0;
@@ -263,15 +265,12 @@ static int turn_drop(void)                           /* whatever its depth; → 
 static void turn_back(int d) { if (d) { turn_take(); T.depth = d; } }
 static void turn_give(void) { if (T.depth > 1) T.depth--; else turn_drop(); }
 void rh_loader_yield(void) { if (GetCurrentThreadId() != g_main_tid) turn_back(turn_drop()); }
-/* between two frames, while the pacer only looks at the clock: the loader gets a turn, if it wants one */
+/* the last 3 ms before a frame the pacer only looks at the clock, over and over: while something is being loaded, a millisecond of that is the loader's */
 static void turn_offer(void)
 {
     if (!g_loaders) return;
-    const uint32_t was = T.loader_turns;
     const int d = turn_drop();
-    EnterCriticalSection(&T.cs);
-    if (T.loader_waits && T.loader_turns == was) SleepConditionVariableCS(&T.cv, &T.cs, 1);
-    LeaveCriticalSection(&T.cs);
+    Sleep(1);
     turn_back(d);
 }
 
@@ -286,8 +285,10 @@ static DWORD WINAPI loader_thread(LPVOID p)
     const uint32_t f0 = g_frame; const double t = now_ms();
     g_wait_most = g_wait_all = 0;
     const DWORD r = rh_on_work_stack((void *)j.fn, j.arg);
-    rh_log("loader %08x: %.0f ms, %u frames drawn meanwhile, the main thread waited %.0f ms for it, %.1f at most (frame %u)\n",
-           (uint32_t)(uintptr_t)j.fn, now_ms() - t, g_frame - f0, g_wait_all, g_wait_most, g_frame);
+    FILETIME ft[4] = { { 0 } };
+    GetThreadTimes(GetCurrentThread(), &ft[0], &ft[1], &ft[2], &ft[3]);
+    rh_log("loader %08x: %.0f ms (%lu of the processor), %u frames drawn meanwhile, the main thread waited %.0f ms for it, %.1f at most (before%s) (frame %u)\n",
+           (uint32_t)(uintptr_t)j.fn, now_ms() - t, (ft[2].dwLowDateTime + ft[3].dwLowDateTime) / 10000, g_frame - f0, g_wait_all, g_wait_most, g_wait_for, g_frame);
     InterlockedDecrement(&g_loaders);
     turn_give();
     LeaveCriticalSection(&g_one_loader);
@@ -412,6 +413,7 @@ static BOOL WINAPI my_PeekMessageA(LPMSG m, HWND w, UINT lo, UINT hi, UINT how)
             uint16_t cw; __asm__ volatile("fnstcw %0" : "=m"(cw));
             const double n = now_ms();
             rh_log("frame %u scene=%d map=%d %.2f fps cw=%04x\n", g_frame, (int)G32(DAT_SCENE), (int)G32(0x9b272dcu), (g_frame - told) * 1000.0 / (n - t), cw);
+            if (g_loaders) rh_log("  the loader, %u turns:%s\n", T.loader_turns, g_held_by);
             told = g_frame; t = n;
         }
         if (O.frames && g_frame >= O.frames) quit("frames", 0);
@@ -461,6 +463,7 @@ int rh_fs_post(void (*port)(void *), void *u, char *why, size_t n) { (void)port;
 uint32_t rh_handles_next(void) { return 0; }
 uint32_t rh_dev_events(void) { return 0; }
 uint32_t g_va_input = VA_INPUT, g_va_tick = VA_TICK;
+volatile int chf_mut;                                /* tools/port/mutate.py builds this exe too, with planted changes in src/: always 0, none is on */
 
 int main(int argc, char **argv)
 {

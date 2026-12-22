@@ -302,9 +302,9 @@ static uint32_t __cdecl __attribute__((used)) hook_enter(void)
     if (top - g_e_esp >= 4 + sizeof f->a) memcpy(f->a + 16, (const void *)(uintptr_t)(g_e_esp + 4 + 16 * 4), sizeof f->a - 16 * 4);
     h->calls++;
 #ifdef RH_PRODUCT
-    /* the C runtime (the single-threaded one: its heap and files have no lock), D3DX and the archive's decoder (all of its state is global) finish before
-     * the other thread gets its turn */
-    f->whole = (g_hd > 1 && g_hf[g_hd - 2].whole) || h->va >= RT_LIB_LO || (h->va >= 0x42fd40u && h->va < 0x430740u);
+    /* what keeps its state in globals and has no lock is finished before the other thread gets its turn: the C runtime (the single-threaded one), the archive's
+     * decoder, D3DX's shader assembler and its letters' caches. The rest of D3DX keeps answers in globals that are the same whoever asks */
+    f->whole = (g_hd > 1 && g_hf[g_hd - 2].whole) || h->va >= 0x4c2090u || (h->va >= 0x496d59u && h->va < 0x49968au) || (h->va >= 0x4a5500u && h->va < 0x4a5e34u) || (h->va >= 0x42fd40u && h->va < 0x430740u);
     if (h->va == 0x45a180u) g_frame++;   /* frame_draw */
     if (rh_main_waits && !f->whole) rh_loader_yield();
 #endif
