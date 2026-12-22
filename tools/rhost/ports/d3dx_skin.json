@@ -4,7 +4,7 @@
  "headers": ["d3dx_skin.h"],
  "functions": [
   {"name": "dx_bone_set_ctor", "va": "0x483483", "call": "(uint32_t)(uintptr_t)dx_bone_set_ctor((dx_bone_set *)(uintptr_t)f->ecx)", "entry": true, "steal": 5, "stride": 197},
-  {"name": "dx_bone_set_count", "va": "0x483493", "call": "dx_bone_set_count((const dx_bone_set *)(uintptr_t)f->ecx)", "stride": 997},
+  {"name": "dx_bone_set_count", "va": "0x483493", "call": "dx_bone_set_count((const dx_bone_set *)(uintptr_t)f->ecx)", "stride": 97},
   {"name": "dx_bone_ctor", "va": "0x4834b7", "call": "(uint32_t)(uintptr_t)dx_bone_ctor((dx_bone *)(uintptr_t)f->ecx)", "entry": true, "steal": 6, "stride": 7},
   {"name": "dx_bone_dtor", "va": "0x4834c4", "call": "dx_bone_dtor((dx_bone *)(uintptr_t)f->ecx)", "ret": "void", "entry": true, "steal": 6, "stride": 7},
   {"name": "dx_bones_delete", "va": "0x483c05", "pops": 4, "call": "dx_bones_delete((dx_bone *)(uintptr_t)f->ecx, a[0])"},
@@ -39,7 +39,7 @@
   {"name": "dx_skin16_release", "va": "0x489ee2", "pops": 4, "call": "dx_skin16_release((dx_skin_mesh *)(uintptr_t)a[0])", "entry": true, "steal": 7},
   {"name": "dx_skin16_ctor", "va": "0x489efa", "call": "(uint32_t)(uintptr_t)dx_skin16_ctor((dx_skin_mesh *)(uintptr_t)f->ecx)"},
   {"name": "dx_create_skin_mesh", "va": "0x48c43f", "pops": 16, "call": "dx_create_skin_mesh(a[0], a[1], a[2], (uint32_t *)(uintptr_t)a[3])"},
-  {"name": "dx_bone_set_union", "va": "0x48f7a1", "pops": 8, "call": "dx_bone_set_union((dx_bone_set *)(uintptr_t)f->ecx, (const dx_bone_set *)(uintptr_t)a[0], (const dx_bone_set *)(uintptr_t)a[1])", "stride": 997},
+  {"name": "dx_bone_set_union", "va": "0x48f7a1", "pops": 8, "call": "dx_bone_set_union((dx_bone_set *)(uintptr_t)f->ecx, (const dx_bone_set *)(uintptr_t)a[0], (const dx_bone_set *)(uintptr_t)a[1])", "stride": 97},
   {"name": "dx_skin_limit_weights", "va": "0x48f7f3", "pops": 8, "call": "dx_skin_limit_weights((dx_skin_mesh *)(uintptr_t)f->ecx, a[0], a[1])"},
   {"name": "dx_skin_attribute_count", "va": "0x4909d3", "pops": 8, "call": "(uint32_t)(uintptr_t)dx_skin_attribute_count((dx_skin_mesh *)(uintptr_t)f->ecx, (uint32_t *)(uintptr_t)a[0], (uint32_t *)(uintptr_t)a[1])"},
   {"name": "dx_skin16_to_indexed_blended", "va": "0x490a55", "pops": 40, "call": "dx_skin16_to_indexed_blended((dx_skin_mesh *)(uintptr_t)a[0], a[1], a[2], a[3], a[4], (uint32_t *)(uintptr_t)a[5], (uint32_t *)(uintptr_t)a[6], a[7], (uint32_t *)(uintptr_t)a[8], (uint32_t *)(uintptr_t)a[9])", "entry": true, "steal": 5, "stride": 0}
