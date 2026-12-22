@@ -65,7 +65,7 @@ Plus the import thunks `0x47fb60` `0x4c2090` `0x4c2096`.
 
 **M10 asm front** (7, 5763 B): 493190 100 **D3DXAssembleShader**; 496d59 169 CAssembler ctor; 496e02 143 CAssembler dtor; 496fc7 1815 classify an opcode / register word; 497ebf 1304 lexer; 498d0e 1013 byacc parser; 4991c7 1219 Assemble.
 
-**M11 asm emit** (14, 4483 B): 4976de 169 write mask; 497787 161 swizzle; 497828 929 register + modifiers; 497c72 214 debug token TEXT; 497d48 375 debug tokens FILE / LINE; 4983d7 2188 grammar action (by rule); 4a5143 16 stack ctor; 4a5153 14 stack dtor; 4a5161 110 stack push; 4a51cf 52 stack pop; 4a5203 8 stack: take the error; 4a520b 19 string list ctor; 4a521e 49 string list dtor; 4a524f 179 string list push.
+**M11 asm emit** (14, 4483 B; **ported: `src/d3dx_asmout.c`**): 4976de 169 write mask; 497787 161 swizzle; 497828 929 register + modifiers; 497c72 214 debug token TEXT; 497d48 375 debug tokens FILE / LINE; 4983d7 2188 grammar action (by rule); 4a5143 16 stack ctor; 4a5153 14 stack dtor; 4a5161 110 stack push; 4a51cf 52 stack pop; 4a5203 8 stack: take the error; 4a520b 19 string list ctor; 4a521e 49 string list dtor; 4a524f 179 string list push.
 
 **M12 texture** (15, 5633 B): 493302 36 format -> descriptor; 493326 117 format distance; 49339b 226 nearest supported format; 49347d 49 16-bit PNG codes -> D3DFMT; 4934ae 223 **D3DXLoadSurfaceFromMemory**; 493660 810 check requirements (edx = usage); 49398a 40 **D3DXCheckTextureRequirements**; 4939b2 102 **D3DXCreateTexture**; 493a18 422 **D3DXLoadSurfaceFromSurface**; 493c44 740 **D3DXFilterTexture** (mip levels); 493f28 1651 texture from memory, all three kinds; 49459b 64 **D3DXCreateTextureFromFileInMemoryEx**; 49ec0e 105 Unlock; 49ec93 5 dtor; 49ec98 1043 Lock.
 
@@ -126,7 +126,7 @@ Vtables are `.rdata`: in the standalone their slots still hold retail VAs; the p
 | CFont (ID3DXFont) | 0x50 | `0x4d77dc` (11) | `0x496294` `0x4960ce` | +4 refs, +8 HFONT, +0xc LOGFONTA, +0x48 cache, +0x4c device |
 | glyph cache, one a device | 0xb0 | list `0x9e9fe60`, next +0xac | `0x4a53ea` `0x4a5435` | refs, device, +8 current, +0xc sprite, +0x10 textures[8], +0x30 surfaces[8], +0x50 dynamic, +0x54 format, +0x58 64 x 16, +0x60 begun, +0x64 / 68 state blocks, +0x6c DC, +0x70 bitmap header, +0x98 DIB, +0xa0 its bits |
 | CSprite (ID3DXSprite) | 0x20 | `0x4d7808` (10) | `0x496d3b` `0x4962af` | +4 refs, +8 device, +0xc begun, +0x10 / 14 state blocks, +0x18 blends by source alpha, +0x1c clips transformed vertices (or a pure device) |
-| CAssembler | 0x3e8 | | `0x496d59` `0x496e02` | 7 DWORD stacks from +0x14, errors +0x84, +0x98 failed, +0x9c / a0 bytes of code / of debug tokens, +0xa4 error count, +0xac pixel shader, +0xb0 debug, +0xb4 version, +0xb8 .. c4 source, +0xc8 token[256], +0x1c8 / 1cc opcode / its modifiers, +0x1d0 line, +0x1d4 file[256], +0x2d4 / 2d8 the last debug line / file, +0x3d8 inside a statement, +0x3dc its line, +0x3e0 / 3e4 errors name another line; `0x9e9fe38` = the current one |
+| CAssembler | 0x3e8 | | `0x496d59` `0x496e02` | list of names +0, 7 DWORD stacks from +0x14 (the names' lines, integers, floats, parameter tokens, opcodes, `def` tokens, code), errors +0x84, +0x98 failed, +0x9c / a0 bytes of the `def` tokens / of the code, +0xa4 error count, +0xac pixel shader, +0xb0 debug, +0xb4 version, +0xb8 .. c4 source, +0xc8 token[256], +0x1c8 / 1cc opcode / its modifiers, +0x1d0 line, +0x1d4 file[256], +0x2d4 / 2d8 the last debug line / file, +0x3d8 inside a statement, +0x3dc its line, +0x3e0 / 3e4 errors name another line; `0x9e9fe38` = the current one |
 
 Data: format table `0x4d7078` .. `*0x533510` (43 rows of 36 B: format, kind, bits, bits that are no colour (luminance of a bump map, lockable ..), A R G B bits, may be chosen; `0x4d7050` = the unknown format), kind table `0x4d7688` (5 x 5); dither tables `0x534238` (flat 0.5) and `0x5342b8` (4 x 4);
 texcoord sizes `0x4d6298`; DDS formats `0x533d68`; parser tables `0x533588`..; box pointers `0x534230` / `34`; X template ids `0x4d6518`..; vertex-cache answer `0x9e9f248`...
@@ -210,6 +210,25 @@ ConvertToBlendedMesh `0x48fd7a`, GenerateSkinnedMesh `0x48f982`, UpdateSkinnedMe
 - M17, M16: the linear weights `0x49db3b` take the target size in EBX, the source size in EDI, wrap on the stack (`gcr1`, `src/gate.h`); they leave the FPU's control word in `0x9e9fe3c`, its
   high half whatever lay on the stack. The filters answer E_FAIL for "not my case", TRIANGLE also when its weights find no memory; BOX 3D cuts an odd source even in the codec itself.
 - M19: with +0x1c 0 the sprite draws untransformed vertices (FVF 0x142) under matrices of its own, else 0x144.
+
+### The grammar's rules
+
+What `0x4983d7` is called with (byacc's rule + 1; tables `0x533520`..). 0, 1 (the whole text), 6 .. 9, 11, 12 (lists), 45, 46 (a float as it is) do nothing but the check for a stack that ran dry.
+
+| rule | reads | the action |
+|---|---|---|
+| 4, 5 | `vs.a.b`, `ps.a.b` | the version token's number |
+| 10 | `def c#, x, y, z, w` | to `0x497bc9` |
+| 13 .. 17 | an instruction of 0 .. 4 parameters | opcode, then parameters, the modifiers or-ed into the first; vs: `sub` becomes `add` of the negated |
+| 18, 19 | a destination, with `.mask` | the write mask |
+| 20 .. 22 | a source: plain, `-`, `INT -` | the source modifier (the INT is not looked at) |
+| 23, 24 | a source's register, with `.swizzle` | the swizzle |
+| 25, 26 | a name, `name[..]` | the register's token (`0x497828`) |
+| 27 .. 30 | inside brackets: `a0.x`, a number, either `+ ..` | the constant offset and the relative bit |
+| 31 | the word `def` | the statement's line |
+| 32 .. 41 | an opcode word (odd: with `+`) | opcode and modifiers on their stack, FILE / LINE tokens |
+| 42 .. 44, 47 | a `def`'s number with a sign | to float |
+| 48 .. 50 | an identifier, an integer, a float | copied / `atoi` / `sscanf`, on their stacks |
 
 ## 7. Open
 
