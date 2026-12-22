@@ -242,9 +242,7 @@ static int is_free(const dx_valence *lists, uint32_t face)
 /* FUN_0048c0f2: place[face] = its new number, then face_at[new number] = face. Faces in no range keep what `place` held (0xffff: none). */
 uint32_t dx_vcache_order(const dx_mesh *mesh, dx_valence *lists, uint32_t *place, uint32_t *face_at, uint32_t cache_size)
 {
-    dx_fifo cache;
-    cache.size = cache_size;
-    cache.entries = 0;
+    dx_fifo cache = { .size = cache_size };          /* no entries yet: the first range's init allocates them */
     uint32_t result = 0;
     const int32_t longest = (int32_t)(cache_size - mesh->cache_restart);
     dx_edge now, branch = { NONE, 0xffffffffu };

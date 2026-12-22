@@ -345,9 +345,9 @@ def make(build):
     # behind the last range one that is none of the mesh's: nobody may read it
     rows = lambda rs, n: b"".join(W(k, first, count, 0, 0) for k, (first, count) in enumerate(list(rs) + [(0, n)]))
 
-    def order_probe(faces, rs, cache_size, restart, holes=0.0, fail=0, real=False, n_faces=None, spare=0):
+    def order_probe(faces, rs, cache_size, restart, holes=0.0, fail=0, real=False, n_faces=None, spare=0, twice=False):
         n = len(faces)
-        adj = within(adjacency(R, faces, holes=holes), rs)
+        adj = within(adjacency(R, faces, twice=twice, holes=holes), rs)
         room = max([c for f, c in rs], default=0) + spare
         owned = {f for first, c in rs for f in range(first, first + c)}
         place = [R.choice([f, FREE, 0x1234FFFF, R.randrange(n), 0x50000 + f]) if f not in owned else R.getrandbits(32) for f in range(n)]
@@ -371,6 +371,13 @@ def make(build):
     for k in range(30):
         faces = shape(R, 24)
         order_probe(faces, ranges_of(R, len(faces)), R.choice([4, 12]), 7, real=True)
+    # two faces neighbours over more than one edge (the driver never hands that over): lists that count one neighbour twice
+    for faces in ([(0, 1, 2), (2, 1, 0)], [(0, 1, 2), (1, 0, 3), (2, 1, 0)], [(0, 1, 2), (0, 2, 1), (0, 1, 2), (0, 2, 1)]):
+        for cache_size, restart in ((12, 0), (12, 7), (3, 0)):
+            order_probe(faces, [(0, len(faces))], cache_size, restart, twice=True)
+    for k in range(60):
+        faces = [tuple(R.randrange(4) for c in range(3)) for q in range(R.randrange(2, 16))]
+        order_probe(faces, ranges_of(R, len(faces)), R.randrange(1, 17), R.randrange(0, 8), twice=True)
     for fail in (1, 2):
         for rs in ([(0, 8)], [(0, 4), (4, 4)]):
             order_probe(strip(8), rs, 12, 7, fail=fail)
