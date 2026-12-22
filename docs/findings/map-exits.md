@@ -10,8 +10,8 @@ Confirmed = seen live; code = read from the decompile only (lead).
   Zephyran 4-1..4-8, 31..38 Sealed Palace 5-1..5-8, 39..44 Familiar Forest 7-1..7-6). Each block: map / minimap /
   `startpos:x:y:z` / fog / lights.
 - Map record `0x9c5b01c + 6968·map`, +0 = **script key** (`mapscript`): 0..4, 6..16, 18..24, 26..47 (gaps = cut
-  stages; confirmed live). The field tick calls `0x4406b0`: `switch (mapscript)` → one script per stage (some inline,
-  some fns: 0 `0x447eb0` town, 1 `0x4494b0` Plains, 2 `0x449b80`, 3 `0x44a010`, 8 `0x447600` Terran boss, 9 `0x44ad80`).
+  stages; confirmed live). The field tick calls `0x4406b0`: `switch (mapscript)` → one script per stage, each a function reached by a
+  tail jump (14 of them IDA did not see: `src/rooms.c`, `tools/ida/missed.tsv`; the whole table: `map_tick()` in `src/fieldsys.c`): 0 `0x447eb0` town, 1 `0x4494b0` Plains, 2 `0x449b80`, 3 `0x44a010`, 8 `0x447600` Terran boss, 9 `0x44ad80`.
 - Exits are **hardcoded in the script**: a coordinate threshold (Terran: `pz > N` forward, `pz < −M` back) or a door
   point (within 4 of (x, z) + the attack bit `0x10` of the pad struct `*(0x9c48eb0)+4`).
 - **Forward exit** opens on `clear` (`0x9dbe614`): set when no actor is live (loop over actor +0x424, = `count(actor) == 0`),

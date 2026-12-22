@@ -1,4 +1,4 @@
-/* lastmaps.h — the map scripts no recorded leg runs (names: leads): checked by rhost's --probe */
+/* lastmaps.h — map scripts no recorded leg runs (names: leads; six more of them are in rooms.h): checked by rhost's --probe */
 #pragma once
 #include <stdint.h>
 
