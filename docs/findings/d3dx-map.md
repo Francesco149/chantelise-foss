@@ -210,6 +210,11 @@ ConvertToBlendedMesh `0x48fd7a`, GenerateSkinnedMesh `0x48f982`, UpdateSkinnedMe
 - M17, M16: the linear weights `0x49db3b` take the target size in EBX, the source size in EDI, wrap on the stack (`gcr1`, `src/gate.h`); they leave the FPU's control word in `0x9e9fe3c`, its
   high half whatever lay on the stack. The filters answer E_FAIL for "not my case", TRIANGLE also when its weights find no memory; BOX 3D cuts an odd source even in the codec itself.
 - M19: with +0x1c 0 the sprite draws untransformed vertices (FVF 0x142) under matrices of its own, else 0x144.
+- M12: `0x4934ae` never writes the dither field of the source side it builds on its stack, so the source's codec takes whatever the stack held and keeps the
+  matching dither table (`0x534238` or `0x5342b8`) in a freed block. That is the difference once seen between the real device and the headless one: what
+  their calls leave on the stack differs. The port's source side lies in retail's frame (`g_gate.buf`), so it gets the same dword.
+- M12, M18: the game reaches volumes and cubes nowhere; `0x49358d` and `0x493bbe` stay gates. `0x493660` takes the usage in EDX (`gce`, `src/gate.h`).
+  A card of largest width 0 gets no mip level at all (the count of the width's bits is a `while` loop).
 
 ### The grammar's rules
 
