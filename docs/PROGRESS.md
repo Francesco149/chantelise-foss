@@ -876,3 +876,6 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
   equal (1,083 samples / 14 runs), 21.2 min; pure run of the new rhost core 34/34, 12.6 min.
 - rhost is linked at `0x100000`, not `0x200000`: with 25 modules its last sections had reached `0x400000`, where the game is mapped over them (found by M9's agent; in the gated build `9243977` only `.eh_frame`, which nothing
   reads, was hit). `build.sh` refuses such a build now.
+- `d3dx_xtop` (M9): 6 fns, 3,759 bytes: 1,533 probes, 0 divergences; 764 of 772 changes caught, 8 without effect; shadow on `intro-event`, `leg-01-plains`: the two material functions, 893 calls, 0 divergences; replaced on
+  `title-newgame`: 23 files, 754 objects walked, 101 joins. How a file's frames, meshes and materials become one mesh, and what fails a load: `formats/models.md`, quirk 50.
+- `spdelta.py` did not know what D3DX's math jumps (`0x47fdd7` ..) pop: 2 of 2,553 gate rows it can judge lay 8 bytes too deep (`0x481665`, `0x486e7f`): only where dead stack comes to lie.
