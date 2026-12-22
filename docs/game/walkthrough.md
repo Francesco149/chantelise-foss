@@ -198,7 +198,8 @@ Room (boss) → Colliseum (hidden).
    0x446dd0.
    [RD leg05b] Two sunken lava pits flank the arrival ramp (x ±10..25, z > 12.85): lava = 1 dmg + knock-out (repeatable);
    enemies knocked in die at once (knight 221 → 0, f156327 — the cheap knight kill). Knight (type 36, 250 hp; facing f32
-   actor +1052 = atan2(dx, dz)): front sword hits **do** land (5 / 4 / 16 per combo; the back-only rule did not hold).
+   actor +1052 = atan2(dx, dz)): front sword hits **do** land (5 / 4 / 16 per combo; the back-only rule did not hold: by the code
+   the *way of the blow*, so where Elise faces, is measured against the knight's facing, not where she stands; the same on every map, [combat.md](../engine/combat.md#her-sword)).
    Eyeball fire (hazard kind 14) 1–2 per hit at Def 43, but 4 converging killed Elise from 17 hp in 3 ticks. Type 44
    (93.75 hp) = translucent wall ghoul (picture f177700, lead). East stairs up: (8, 49) → (33, 55) → (42, 81), h 22.5
    (west mirrored). Winged Boots lap done (9 checkpoints, a direction held every tick, gap at x −13..2 jumped): 0x446dd0

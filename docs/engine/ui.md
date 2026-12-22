@@ -29,7 +29,7 @@ batch at `0x539d88`. `quad_flush()` (`0x405e00`) draws the batch with the textur
 
 - The caller binds the texture and must flush before binding another. The batch is not checked for overflow; it has room for some 1400 quads.
 - Because the array is scaled in place, it cannot be used for a second call.
-- Variants: `quad_add_mirrored()` (`0x4058d0`), `quad_add_whole()` (`0x405bc0`: the texture rectangle not half a texel short), `quad_add_pixels()` (`0x405910`: real pixels), and `quad_turned()` (`0x407160`:
+- Variants: `quad_add_mirrored()` (`0x4058d0`), `quad_add_whole()` (`0x405bc0`: the whole texture rectangle shifted by half a texel, not only its left and top edge), `quad_add_pixels()` (`0x405910`: real pixels), and `quad_turned()` (`0x407160`:
   a square by its middle, half its side and an angle; drawn at once, so the batch must be empty).
 
 `draw_states()` (`0x47d2e0`) is what nearly every screen calls first: fog off, alpha blending, texture × colour; point filter at 640 pixels, linear above.
@@ -113,9 +113,9 @@ space, of two-byte letters and of `~`.
 
 **Traps:**
 
-- `~` is replaced **in the caller's string** by the two bytes of the wide tilde: the byte behind it is lost. The game's texts have a space there.
+- `~` is replaced **in the caller's string** by the two bytes of the wide tilde: the byte behind it is lost ([engine-quirks.md](../findings/engine-quirks.md) 30). The game's texts have a space there.
 - A two-byte code below `0x883f` that is not in the list takes a cache record before it is found to have no glyph. The first time nothing is drawn; the next time the stale record is found and drawn with
-  whatever width it had *(read, not tried)*.
+  whatever width it had ([engine-quirks.md](../findings/engine-quirks.md) 45; read, not tried).
 - A code whose record in `fontidx.bin` is all zeros asks for a texture of no width; if Direct3D refuses it, all later glyphs take the slow way *(read, not tried)*.
 
 ### The Windows font (`font.c`)
@@ -182,7 +182,7 @@ goes to `0x9b272ac` and the field's state is reset. Then a new game goes to scen
 The box also has a form with two stories to choose from (an "earth ruins" and a "forest" one, in Japanese; it would set `0x9b2741c` to 1 or 2). It needs the box open on another item than 1, and only item 1 opens it.
 
 **Options:** MUSIC, SE, VOICE (0..9), Message Speed (Slow, Normal, Fast), Chante's Advice (ON, OFF); left and right change them. Confirm and cancel both write `save.dat` and go back. Moving MUSIC sets the volume at once,
-VOICE plays sound 456. "Advice" off silences the fairy's remark about a spell just cast. Her other hints pass `notice()` (`0x46ec70`), which by a slip looks at the number of the hint *before*, not of the new one: the first hint numbered 200 or more on a map still comes, and after it none of any number until the next map.
+VOICE plays sound 456. "Advice" off silences the fairy's remark about a spell just cast. Her other hints pass `notice()` (`0x46ec70`), which by a slip looks at the number of the hint *before*: the first hint numbered 200 or more on a map still comes, and after it none of any number until the next map ([engine-quirks.md](../findings/engine-quirks.md) 28).
 
 **Jukebox:** 27 pieces, five rows shown, no going round. The table at `0x5319d8` gives each the music box it needs (1, 2 or 3) and its number; without the box: 362. Until one is chosen the title's music goes on.
 
@@ -190,7 +190,7 @@ VOICE plays sound 456. "Advice" off silences the fairy's remark about a spell ju
 
 **Doing nothing.** On the main menu the idle counter runs; from 3930 the menu no longer listens, at 3960 (66 seconds) the opening movie starts. When it ends or is broken off the counter is 0 again. Only confirm, up and down reset it.
 
-A quirk: coming back from a page, the hand's x is looked up by row instead of by item. With the extra rows it can stand some pixels off until the next move.
+A quirk: back from the jukebox the hand stands some pixels off until the next move ([engine-quirks.md](../findings/engine-quirks.md) 42).
 
 ## The pause menu (scene 9)
 
@@ -276,9 +276,9 @@ The same five as on the title, not going round. Confirm and cancel both close th
 | numbers | where they arise | below |
 | **health** | bar round 536, 20; figures at 456, 0 | 2 units a point up to 200 wide, then in proportion; now / most. At a fifth or less it flashes red |
 | equipment | under it, y 32 | 2 to 5 places with icons (`equip_box_draw()`, `0x4072a0`); a spent pendant is dark |
-| practice clock | 224, 4 | minutes : seconds : hundredths (really 99ths), while `0x9b272b0` is 1 |
+| practice clock | 224, 4 | minutes : seconds : hundredths (really 99ths: [engine-quirks.md](../findings/engine-quirks.md) 43), while `0x9b272b0` is 1 |
 | a catch | 270, 384 | its length in cm, from tick 60 of holding it up; "New Record!" |
-| **map** | 8, 8, 144 × 144 | half a unit a world unit, she in the middle as an arrow, up always the same way. Red points: living actors that fall inside it, but not kinds 12, 24, 25 (purple slime, two mushrooms). Pale blue: hidden chests that have appeared, dimmer in state 2 |
+| **map** | 8, 8, 144 × 144 | half a pixel a world unit, she in the middle as an arrow, up always the same way. Red points: living actors that fall inside it, but not kinds 12, 24, 25 (the purple slime, two hermits). Pale blue: hidden chests that have appeared, dimmer in state 2 |
 | "Game Over" | 64, down to 96 | after her death (`0x9b273e8` counts) |
 
 From the health on, all is left out while the tutorial's stage `0x9b272a8` is 0 or 1. Health, clock and map slide up out of the picture with the bars. If `0x52764c` is 0 there is no HUD at all; it is 1 in the exe and nothing writes it.
@@ -390,7 +390,7 @@ It is the world map at 0.7 of its size, with the plains' entry leading to the th
 | Sealed Palace | 4, 5, 6, 7, 8, 9, 10 |
 
 In all 141. Prices and hint lines for the forest (3, 4, 5, 6) are in the exe, but the place cannot be listed.
-Entering fills her health up, as the world map does. On leaving, the screen's nine pictures are not released: that happens at the next shop or world map *(read, not tried: many visits in a row should fill the table of 160 textures)*.
+Entering fills her health up, as the world map does. On leaving, the screen's nine pictures are not released: that happens on leaving the next shop or the world map *(read, not tried: many visits in a row should fill the table of 160 textures: [engine-quirks.md](../findings/engine-quirks.md) 29)*.
 
 ## The world map (scene 8) and the forest's gate
 
@@ -416,7 +416,7 @@ place `0x9e88928`, row `0x9e8892c`, list `0x9e88930` / `0x9e88934`; `0x9e88920` 
 | font editor, `font_debug_menu()` (`0x4064a0`) | the same | face, size, weight and six colour values, rows 30 to 38 of the grid. It listens to the pad while the game does too. Only the Windows font changes; the colours are read by nothing else |
 | flag editor (`scene_update()`, drawn by `dbg_draw()`) | `0x9dc0fcc`, and the one above to see it | the slot's bytes from `+0x379c`, 16 a row, 128 rows; the pad moves (`0x9dc0fd4`, `0x9dc0fd8`), confirm flips bit 0. The game gets no buttons meanwhile |
 
-No instruction in the exe writes either switch. To reach them set the two words to 1 in the running game, with a debugger or a mod. The flag page is only right for its first 32 rows: on the pages after it shows the bytes 1, 2 or 3 further on instead of 512 a page, while confirm flips the right ones.
+No instruction in the exe writes either switch. To reach them set the two words to 1 in the running game, with a debugger or a mod. The flag page is only right for its first 32 rows: on the pages after it shows the bytes 1, 2 or 3 further on instead of 512 a page, while confirm flips the right ones ([engine-quirks.md](../findings/engine-quirks.md) 31).
 
 Further variables that only `tables_load()` sets, to "off", and that a mod can use: `0x9b275c0` (1: every item on sale, a million coins), `0x9b275bc` (1: the three fish lists shown on the map), `0x9b275c4` (2 to 5: so many equipment places, −1 off; it is written into the slot), `0x9b27608` (the map any choice on the world map leads to,
 −1 off). The save bytes `+0x379c` to `+0x379f` do much the same for one slot.

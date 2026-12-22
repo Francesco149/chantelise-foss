@@ -143,7 +143,7 @@ from how it moves.
 | kind | placed by | what it is | HP | solid | behaviour |
 |---|---|---|---|---|---|
 | 0 | marker `tree` | tree | − | yes | gives an earth stone once |
-| 1 | marker `kusa` | grass | − | no | only strong attacks; by its object number, a wind stone, money or nothing |
+| 1 | marker `kusa` | grass | − | no | only strong attacks; by its object number: every third a wind stone, every third 10 coins, else nothing |
 | 2 | marker `kusa_02` | another plant | − | yes | gives an earth stone once |
 | 3 | marker `taimatu` | torch | 5 | yes | burns (effects 18..20); struck down it gives a fire stone and the flame dies |
 | 4 | marker `taru` | barrel | 3 | yes | broken, it gives a water stone, or the item listed for it |
@@ -154,7 +154,7 @@ from how it moves.
 | 11 | kind 19 | drawbridge *(guess)* | − | yes | state 1 turns down (to −1.13 rad) |
 | 12 | kind 28 | a thing that rolls away *(guess)* | − | yes | state 1: rolls from tick 192, falls from 225, gone at 325 |
 | 13 | kind 28 | a turning thing | − | yes | state 1 turns ever faster |
-| 14 | marker `shokudai` | candlestick | 3 | yes | broken |
+| 14 | marker `shokudai` | candlestick | 3 | yes | broken; gives nothing |
 | 15 | kind 22 | a single sliding door | − | yes | state 1 slides to x = −10 |
 | 16, 17 | kind 38 | two things that turn for ever, against each other | − | no | |
 | 18, 19 | kind 36 | another pair of sliding doors | − | yes | like 9 and 10 |
@@ -165,11 +165,11 @@ A sliding door or other thing in state 1 or a hidden one (3) is not solid; an op
 
 ### Hitting them
 `things()` in `hits.c`: only objects in state 0; the doors and moving scenery (kinds 5, 6, 9..13, 18, 19) are left out. The sword (shot kinds 2, 3, 4, 22) and shot kind 25 count as
-strong: grass and chests answer only to them (chests also to the rolling attack, 27). Shot kinds 2 and 3 take 1 HP, 4 and 22 take 2, anything else 5. At 0 a chest goes to state 2, a
+strong: grass and chests answer only to them (chests also to her fishing float, 27; the charged blows open none). Shot kinds 2 and 3 take 1 HP, 4 and 22 take 2, anything else 5. At 0 a chest goes to state 2, a
 crystal is removed, the rest go to state 1.
 
-The stones are the magic stones of [heroine.md](heroine.md). Plants, trees, torches and barrels give something once, and not in the town, at kind 42, or early in the tutorial (`map_kind_1_open()`, a misleading name). A **barrel** with a row in
-the list at `0x5274a4` (kind, object number, item) drops that item, once until the lists of the found are emptied.
+The stones are the magic stones of [heroine.md](heroine.md#magic). Plants, trees, torches and barrels give something once, and not in the town, at kind 42, or early in the tutorial (`map_kind_1_open()`, a misleading name). A **barrel** with a row in
+the list at `0x5274a4` (kind, object number, item) drops that item, once until the lists of the found are emptied: five barrels, with Egg Toast or Roast Chicken.
 
 ## Map scripts
 
@@ -223,14 +223,14 @@ and its conditions are not described.
 | 5 | unused | | | | |
 | 6 | Hall (5) | `0x44a630` | `0x44a7a0` **porting** | | |
 | 7 | Cave (6) | `0x44a9a0` | `0x44ab20` **porting** | | |
-| 8 | Deepest Caverns (7) | `0x4474d0` | `0x447600` `golem_tick()` | boss (golem) | the golem rises at tick 970 (on a first visit after a scene; later the clock starts at 930); z held ≥ −85. *Chest:* both arms' counters (+0x5fc) reach 160 |
+| 8 | Deepest Caverns (7) | `0x4474d0` | `0x447600` `golem_tick()` | boss (Terran Golem) | the golem rises at tick 970 (on a first visit after a scene; later the clock starts at 930); z held ≥ −85. *Chest:* both arms' counters (+0x5fc) reach 160 |
 | 9 | Insect King's Lair (8) | `0x44ad00` | `0x44ad80` `map_tick_9()` | not in the story | up to 30 more enemies come; z held ≥ −83. *Chest:* 600 ticks of wading |
 | 10 | The Mountain Path (9) | `0x44eb60` | `0x44ed30` `nest_hall_tick()` | all gone | a nest keeps 3 bees about; on: above y 20, z > (x + 2) × 0.43 + 100; back: z < −91: world map. *Chest:* her sword strikes a wall near each of five places |
 | 11 | Volcano Path (10) | `0x44f020` | `0x44f1b0` **porting** | | |
 | 12 | Lava Pools (11) | `0x44f460` | `0x44f600` `worm_hall_tick()` | all gone but the red slimes | red slimes come up from nine holes, two from each at most (every 180 ticks, under 6 about); on: z > 106; back: z < −112. *Chest:* cleared with the four barrels whole, then break one |
-| 13 | Entrance to the Ruins (12) | `0x44f9c0` | `0x44fbe0` `ambush_tick()` | all gone but the big mushrooms (kind 24), after the ambush | when the rest are dead and she nears the middle, one more enemy drops in; doors; on: z > 140; back: z < −100. *Chest:* the kind-24 mushrooms all dead |
+| 13 | Entrance to the Ruins (12) | `0x44f9c0` | `0x44fbe0` `ambush_tick()` | all gone but the hermits (kind 24), after the ambush | when the rest are dead and she nears the middle, one more enemy drops in; doors; on: z > 140; back: z < −100. *Chest:* the kind-24 hermits all dead |
 | 14 | Halls of Flame (13) | `0x450020` | `0x4501a0` `nine_marks_tick()` | all gone | on: z > 248; back: z < −15. *Chest:* pass nine places without ever letting go of the pad or dropping below y 20 |
-| 15 | Mural Room (14) | `0x44df40` | `0x44e070` `crab_tick()` | boss (crab) | first visit: a scene. *Chest:* all four of the crab's holes used |
+| 15 | Mural Room (14) | `0x44df40` | `0x44e070` `crab_tick()` | boss (Volcanic Crab) | first visit: a scene. *Chest:* all four of the crab's holes used |
 | 16 | Colliseum (15) | `0x44afc0` | `0x44b020` **porting** | | |
 | 17 | unused | | | | |
 | 18 | Wetlands (16) | `0x450460` | `0x4505f0` `far_shore_tick()` | all gone | on: z > 310; back: 47 < x < 70, z < −108: world map. *Chest:* come within 15 of (48, 287) without having waded, not from the far end |
@@ -238,22 +238,22 @@ and its conditions are not described.
 | 20 | Spiral Corridor (18) | `0x450d20` | `0x450ec0` **porting** | | first visit: a scene |
 | 21 | Underwater City (19) | `0x451160` | `0x4512f0` `ledge_path_tick()` | all gone | she is kept on the ledges on the west side; on: z > 201; back: z < −108. *Chest:* visit eight places, then kill what appears |
 | 22 | Silent Church (20) | `0x451780` | `0x451970` `spirit_room_tick()` | all gone but the spirits | door opens, its invisible floor with it; on: −4 < x < 4, 58 < z < 68; back: z < −68. *Chest:* break all candlesticks, then kill the spirit that comes |
-| 23 | Guardian of the Ruins (21) | `0x44e700` | `0x44e7c0` `stone_lord_tick()` | boss (jellyfish) | first visit: a scene. *Chest:* three times get over the beam of one of its arms without being hit |
+| 23 | Guardian of the Ruins (21) | `0x44e700` | `0x44e7c0` `stone_lord_tick()` | boss (Electrojelly) | first visit: a scene. *Chest:* three times get over the beam of one of its arms without being hit |
 | 24 | Waterways (22) | `0x451c50` | `0x451d90` **porting** | | the camera does not lift itself (`0x9b275f8` = 0) |
 | 25 | unused | | | | |
 | 26 | Forest of Miasma (23) | `0x452150` | `0x4522d0` `nest_bridge_tick()` | all gone | a nest keeps 4 bees about; on: x < −73, z > 0; back: z < −73: world map. *Chest:* 120 ticks in her state 16 (holding up a catch) |
 | 27 | Emperor-Bug's Tomb (24) | `0x4525b0` | `0x452740` **porting** | | |
 | 28 | The Windmill Bridge (25) | `0x452980` | `0x452bb0` `terraces_tick()` | all gone | doors open; on: z > 139 above y 28; back: z < −170. *Chest:* reach within 12 of (0, 84) without having been below y 25 (not from the far end) |
-| 29 | Engine Room (26) | `0x452e60` | `0x453180` `garden_tick()` | all gone but the big mushrooms (kind 25) | on: x > 72; back: z < −125. *Chest:* no kind-25 mushroom left |
+| 29 | Engine Room (26) | `0x452e60` | `0x453180` `garden_tick()` | all gone but the hermit (kind 25) | on: x > 72; back: z < −125. *Chest:* the kind-25 hermit dead |
 | 30 | The Tempest (27) | `0x453350` | `0x4534e0` **porting** | | |
-| 31 | Mountain Summit (28) | `0x453710` | `0x453840` `tempest_tick()` | boss (wyvern) | first visit: a long opening. *Chest:* both of its two other actors destroyed |
+| 31 | Mountain Summit (28) | `0x453710` | `0x453840` `tempest_tick()` | boss (Aeolian Wyvern) | first visit: a long opening. *Chest:* both of its two other actors destroyed |
 | 32 | Floating Gardens (29) | `0x44b0f0` | `0x44b150` `map_tick_32()` | ends itself when all gone | enemies keep coming while their callers live; then the "cleared" sequence, in the story too. *Chest:* visit 13 places |
 | 33 | (30, no name in the lists) | `0x453f10` | `0x453f50` `wyvern_tick()` | | no fight: a chain of story scenes under the red moon, then the town |
 | 34 | Path to the Palace (31) | `0x4542d0` | `0x454480` `cloister_tick()` | all gone; the invisible walls go | on: z > 73; back: z < −422: world map. *Chest:* pass seven places |
 | 35 | Crystal Hall (32) | `0x4547f0` | `0x454980` `crates_tick()` | all gone | on: z > 161; back: z < −132. *Chest:* every crystal broken while one barrel stands, then break it |
 | 36 | Sealed Door (33) | `0x454ba0` | `0x454db0` `palace_gate_tick()` | all gone; in the story a scene then opens the doors and `0x9dbe614` stays 0 | on: z > 85, to kind 40 first and to kind 37 once its scenes are seen; back: z < −133. *Chest:* once cleared, go past z 68 and back past z −67 (not on a first story pass) |
 | 37 | The Silhouette (34) | `0x455540` | `0x4558b0` `shades_tick()` | all gone | a fight in phases, then on by itself. *Chest:* the three townspeople among them die (actor kinds 58, 60, 61) |
-| 38 | The Showdown (35) | `0x455d40` | `0x455f70` `last_stair_tick()` | boss | scenes before it; on by itself. *Chest:* the rolling attack hits |
+| 38 | The Showdown (35) | `0x455d40` | `0x455f70` `last_stair_tick()` | boss (Archdevil) | scenes before it; on by itself. *Chest:* her fishing float hits the Archdevil, a hand or anything else alive |
 | 39 | The Last Battle (36) | `0x4566d0` | `0x4567e0` `showdown_tick()` | the last fight | three phases, then the staff roll. *Chest:* stand on three places |
 | 40 | (37, no name in the lists) | `0x457940` | `0x457990` `ascent_tick()` | | no fight: scenes, then kind 37 |
 | 41 | The Lonely Ship (38) | `0x44b2b0` | `0x44b350` **porting** | | |
@@ -262,18 +262,18 @@ and its conditions are not described.
 | 44 | Forest, the Second (41) | `0x44c9f0` | `0x44cb70` **porting** | | |
 | 45 | (42, no name in the lists) | `0x44cd60` | `0x44ceb0` **porting** | | a story scene |
 | 46 | Cave (43) | `0x44d100` | `0x44d280` **porting** | | |
-| 47 | Rat Hole (44) | `0x44d450` | `0x44d990` `map_tick_48()` | boss | then to kind 42. *Chest:* be caught and held fast three times (`0x9c48f58` = 500) |
+| 47 | Rat Hole (44) | `0x44d450` | `0x44d990` `map_tick_48()` | boss (Reginald Drisby) | then to kind 42. *Chest:* be caught and held fast three times (`0x9c48f58` = 500) |
 
-The names of the places are the game's (the world map's lists). The bosses' names here are short descriptions.
+The names of the places are the game's (the world map's lists). What the bosses do: [minds.md](minds.md#bosses).
 
 ## Chests
 
-- **The hidden chest** (object kind 8), one in most places: invisible until the kind's condition. Opened, it gives the item listed for the kind in the code (money if it was had before,
+- **The hidden chest** (object kind 8), one in most places: invisible until the kind's condition. Opened, it gives the item listed for the kind in the code (a Thankful Statue if it was had before,
   slot `+0x3738` = 2). The item rises out of it and is hers 120 ticks later without her doing anything; then `map_done()` (`0x446c10`) sets slot `+0x3738` of the kind to 2: the
   world map shows the place as cleared ("Clear!").
 - **A chest built into a map** (kind 7, marker `takara`): five in the game, in the places of kinds 3, 8, 11, 20 and 27. Opened, it stays open: slot `+0x36d4` by map number
   (`found_hidden()`, a misleading name).
-- In a dungeon run a chest of either kind gives that floor's prize instead (`chest_opened()`, `0x437ef0`).
+- In a dungeon run a chest of either kind gives [that floor's prize](#the-survival-dungeon) instead (`chest_opened()`, `0x437ef0`).
 
 When all six hidden chests of a ruin's first six stages are taken (the palace: kinds 34..39), `map_done()` sets the "got through" byte of the sixth, which lists the seventh stage (kind
 9, 16, 24, 32 or 41).
@@ -298,8 +298,7 @@ Scene 8 (`worldmap.c`; the lists drawn by `map_list_draw()`, `maplists.c`). `wor
 
 **Choosing.** The town and the forest are entered at once. A ruin or the plains opens a list: the story (from its first stage) or one stage for practice. The first stage is always
 listed, a later one once the one before it has its `+0x3a70` byte. Choosing a stage sets Practice Mode (`0x9b272b0`); the plains' three entries are the three parts of the tutorial on map 1. While `+0x37af` is set (she
-is played by Elma) only the third can be chosen there. The Survival Dungeon is one entry: 60 floors of maps drawn by `worldmap_shuffle()` (`0x477430`), with boss floors at
-10, 20, 30, 40, 50 and 60.
+is played by Elma) only the third can be chosen there. The Survival Dungeon is one entry: [below](#the-survival-dungeon).
 
 Then `chosen()` empties the lists of the killed and found, sets `g_map`, opens the fade and starts the scene loader.
 
@@ -307,3 +306,27 @@ Then `chosen()` empties the lists of the killed and found, sets `g_map`, opens t
 hidden chests of all the 35 places in the list at `0x529e28` (the ruins and the palace) are taken.
 
 **Coming back.** A continued game starts by slot `+0x3630`: 1 the town, 2 the forest's rest area, else the world map.
+
+## The Survival Dungeon
+
+Sixty floors, each one of the other places' maps with its enemies, in one go. It is open once the Zephyran boss is beaten (slot `+0x37ba`). The run is Practice Mode (`0x9b272b0` = 1) with `0x9b272b8` = 1;
+`0x9b272bc` is the floor, counted from 0.
+
+**Which maps.** `worldmap_shuffle()` (`0x477430`) mixes three of each of 24 kinds (2 to 4, 6, 7, 9 to 14, 16, 18 to 22, 24, 26 to 30, 32), then sets the bosses:
+
+| floor | place | first time its chest gives |
+|---|---|---|
+| 10, 30 | one of the four ruins' bosses, drawn; never the same twice | Wind Emblem; Food Emblem |
+| 20 | the Rat Hole (Drisby in one of three other looks) | Omega Ferromin |
+| 40 | another of the four, in its dark look | TH Shield |
+| 50 | the Rat Hole (a fourth look) | Star Glove |
+| 60 | the wyvern's place, with the Gold Wyvern | (no chest appears: [engine-quirks.md](../findings/engine-quirks.md) 39) |
+
+Every other chest, and these from the second time on, gives a Thankful Statue.
+
+**What is different.** All enemies have 1.3 + 0.0627 × `0x9b272bc` times their table's health, and their blows the same factor (`actor_hp_scale()`, 5.0 on the last floor). A floor's rules stand still for its first 120 ticks, the
+way on leads to the next floor drawn, there is no way back. Her health and stones go from floor to floor, the clock `0x9b272b4` runs through. Equipment can be changed in the pause menu.
+
+**After a boss** (`lord_gone()`, `0x44d7d0`): some 450 to 610 ticks after its death the chest appears, and the merchant at x 28, z −8 ([ui.md](ui.md#the-shops)). 240 ticks after the chest is opened the next floor begins. After the last floor an event is played, and the world map follows.
+
+**The record.** When she falls, or after floor 60, the run goes into the ten best (slot `+0x4248`): by floor, then by time. Food bought from the merchant doubles in price as everywhere, but that count is cleared when a run begins.

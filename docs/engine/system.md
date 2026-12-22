@@ -59,7 +59,7 @@ the present parameters at `0x9e6dc48`. Recovery of a lost device is part of `fra
 is a key (the DirectInput scan code at byte `0x52bdc7` + number); 0 is nothing. From 40 on it is a pad switch, 22 per pad: up, right, down, left (hat, or left stick past ±500),
 16 buttons, 2 triggers (the Z axis under −900, over 900). Rows 0 and 1 are player 1, rows 2 and 3 player 2; keys are read from rows 0 and 1 only. The right stick (past ±900)
 always presses `0x200` / `0x400`, whatever is bound; since every row reads every pad, it does so for both players. A quirk: buttons 6 and 7 work from a key only if button 5 is on
-a key (or nothing) in the same row.
+a key (or nothing) in the same row ([engine-quirks.md](../findings/engine-quirks.md) 32).
 
 **Edges and autorepeat** are made by `scene_update()`, not by the poll. Each player has a record of 10 bytes at `0x9e6d7f8`:
 
@@ -94,7 +94,7 @@ changes while a scene or map loads. In the field the first line that fits wins, 
 |---|---|
 | title | 0 title; in the jukebox the chosen piece (`title_bgm_select()`) |
 | text crawl | 24 night |
-| fortune teller | 22 church |
+| the priest's screen | 22 church |
 | world map | 3 map01 |
 | shop | 2 shop |
 | staff roll | 21 staff, then 20 ed01 when the roll is done |
@@ -203,7 +203,7 @@ decompression buffers, models and the archive's index. The port must hand out th
 
 **Video.** Textures are recorded in 16-byte records (texture, width, height, group); every live one is also listed at `0x9e0cf38` (160 places, `tex_link()`; a message box when
 they are full). A loader tags its textures with a group number, and `tex_free_group()` (`0x45e2a0`) releases a group on leaving: 1 what every scene uses (letters, HUD, the
-sisters, fish), 2 title, 3 field, 6 staff roll, 7 shop and fortune teller, 8 event, 10 world map, 11 the map (its actors too), 12 pause menu, 13 crawl. The textures of the `.x`
+sisters, fish), 2 title, 3 field, 6 staff roll, 7 shop and church, 8 event, 10 world map and church, 11 the map (its actors too), 12 pause menu, 13 crawl. The textures of the `.x`
 models are not in the list: the map's are at `0x9e4f1b8`.
 
 **Files.** `read_asset()` (`0x45e2e0`) takes a loose file if there is one, else the packed archive (`data_stream_read()`, `0x430070`); the model textures (`texture_load()`), the

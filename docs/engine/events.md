@@ -133,9 +133,9 @@ applies.
 | `showdown_tick()` | ticks 30, 60 of the opening; tick 60 of the next phase | (5,16), (5,17), (5,18) (0) | |
 | the same | after the last boss has fallen and burnt | (5,19) (0) | |
 | the same, the parting | ticks 120, 230, 300 | (6,1), (6,2) (0), (6,3) (4) | |
-| kind 45 (`0x44ceb0`, porting; read from the original) | tick 191 | (7,2) (0) | `+0x37fd` |
-| `round_opens()` (Rat Hole) | first time, tick 230 | (7,3) (0) | `+0x37fe` |
-| `lord_gone()` (survival dungeon, last floor) | tick 450 after the boss falls | (9,6), or (9,7) if `+0x37f0` and not `+0x37f5` (0) | sets `+0x37f4` |
+| kind 45 (`0x44ceb0`, porting; read from the original) | tick 191 | (7,2) (0) | `+0x37fd` (also set in the Survival Dungeon: [engine-quirks.md](../findings/engine-quirks.md) 38) |
+| `round_opens()` (Rat Hole) | first time, tick 230 | (7,3) (0) | `+0x37fe` (the same) |
+| `lord_gone()` (survival dungeon, last floor) | tick 450 after the boss falls | (9,6), or (9,7) if `+0x37f0` and not `+0x37f5` (0): it never is, [engine-quirks.md](../findings/engine-quirks.md) 39 | sets `+0x37f4` |
 
 ### After a boss (`boss.c`)
 
@@ -157,7 +157,7 @@ Run by the kind's ending tick, not in Practice Mode. `t` counts ticks since the 
 | `staff_roll_tick()` | the roll came from the story | (6,4), then (6,5) (1) |
 | the title menu, page 5 (`titlemenu.c`) | the player picks one of 65 entries (table at `0x531ab8`) | that one (1), over the title |
 
-The menu's list is (1,1)..(9,2) in order, the chapter cards (n,0) left out. No story caller was found for (4,5): only the menu starts it. (6,0) and (9,5) are started by neither.
+The menu's list is (1,1)..(9,2) in order, the chapter cards (n,0) left out. No story caller was found for (4,5), and the one of (9,7) is never reached: only the menu starts these. (6,0) and (9,5) are started by neither.
 
 ## Speech bubbles in the field
 
@@ -201,11 +201,6 @@ Scene 3, entered by the last fight's script or from the title menu. `staff_roll_
 
 ## The priest's hints
 
-Scene 11, opened at the church door (`map_teller_tick()`, `0x477800`, `teller.c`; the port calls him a fortune teller). It is the world map's list of places with a price in **maximum
-HP** for each stage's hint on where its hidden chest is.
+Scene 11, opened at the church door (`map_teller_tick()`): the world map's list of places with a price in **maximum HP** for each stage's hint on where its hidden chest is. The screen, the prices and
+the rules are in [ui.md](ui.md#the-church-scene-11).
 
-- Button 1 on the map opens the place's list; button 2 closes it, or leaves for the town.
-- On a hint not yet bought: if her maximum HP (slot `+0x0c`) is not above the price, he refuses; else a yes / no box. Yes takes the price from the maximum and sets the byte at
-  `+0x41e8` + 8 × place + (stage − 1), and the hint stays readable.
-
-The places listed are the third tutorial on the plains and the ruins and palace reached so far (`worldmap_init()` with 1): never the Familiar Forest.

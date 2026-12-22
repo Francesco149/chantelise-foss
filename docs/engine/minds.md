@@ -27,13 +27,13 @@ So to predict an enemy: read its kind and state, and in state 0 the second clock
 
 As the places are taken from the camera, ordinary enemies gather before her *in the picture*; turning the camera makes them walk.
 
-**The common rhythm:** `due()` with 160 ticks, w 0 to 63, c = 100. The clock stands still during the attack. So the first attack comes 101 to 160 ticks after it wakes or was last staggered, the next ones 160 ticks (± 59) of walking after the last. A w of 60 to 63 (1 in 16) never comes true: that round has no attack.
+**The common rhythm:** `due()` with 160 ticks, w 0 to 63, c = 100. The clock stands still during the attack. So the first attack comes 101 to 160 ticks after it wakes or was last staggered, the next ones 160 ticks (± 59) of walking after the last. A w of 60 to 63 (1 in 16) never comes true: that round has no attack ([engine-quirks.md](../findings/engine-quirks.md) 36).
 
 ## Small enemies
 
 ### Harmless slimes
 Kinds 11, 12. `ai_41c470()` (`0x41c470`). Never attack. Every round: pick a random point 8 from her, stand 30 ticks, then three small hops towards it, about 3 far together; next round after 110 to 173 ticks. The purple one stands only 10 ticks, comes 10 far and takes 60 to 123.
-It has 10 HP, defence 160 and magic defence 500, and it is the only kind on which a hit that lands can do 0; all others lose at least 1.
+The purple one has 10 HP, defence 160 and magic defence 500, and it is the only kind on which a hit that lands can do 0; all others lose at least 1.
 
 ### Hopping slimes
 Kinds 1, 13, 20, 27, 40. `ai_hopper()` (`0x41e260`).
@@ -94,7 +94,7 @@ Kinds 21, 87, 88, 89. `ai_426800()` (`0x426800`). State 0: runs in a wavy line a
 There is a state 2 in which it curls up against her sword (blows 2, 3, 4, 22, 25 in the air); nothing sets it.
 
 ### Knights
-Kinds 36, 78. `ai_426450()` (`0x426450`). **The sword from the front half does 0** and makes them raise the guard (state 4, 20 ticks); her spells do 0 from any side.
+Kinds 36, 78. `ai_426450()` (`0x426450`). **The sword going against their front half does 0** (where she faces counts, not where she stands) and makes them raise the guard (state 4, 20 ticks); her spells do 0 from any side.
 
 | state | what | next |
 |---|---|---|
@@ -238,7 +238,7 @@ Kinds 47 with the horns 48, 49; dark 90 to 92, gold 93 to 95 (dungeon). HP 2000,
 **Any hit on the body while it flies, even for 1, brings it down.** Hits on the horns do not. On the ground:
 
 1. State 0: 60 ticks towards her. The fifth time it takes off instead: so **four rounds**.
-2. State 3, always: three fireballs (72) on 45, ahead and to both sides; 70. (The code first draws among four attacks and then overwrites the draw: the gust of its wings, state 5, never comes.)
+2. State 3, always: three fireballs (72) on 45, ahead and to both sides; 70. (The code first draws among four attacks and then overwrites the draw: the gust of its wings, state 5, never comes: [engine-quirks.md](../findings/engine-quirks.md) 23.)
 3. Then by her place: within 10 and 45° of the front: the head (state 4: 17 on 50, radius 7; 80). Within 10 elsewhere: the roar (state 1: 28 on 60, radius 10; 160). Beyond 20: the breath (state 2: 90 clouds, 47, on 130 to 219, turning after her until 159; 340). Between 10 and 20: nothing.
 
 **By HP** (+0xa90), below 66 % and 33 %: the fireballs in flight are faster (0.8, 1, 1.5), those on the ground spread wider (22°, 27°, 63°), the breath too (± 11°, 18°, 22°). Weak against earth (the gold one has no element). Both horns broken open the chest; each may leave a Wyvern Horn (1 in 20; a Black or Gold Horn for certain from the others).
@@ -263,7 +263,7 @@ Kind 66; "it" here. HP 5000, magic defence 600. `ai_4278c0()` (`0x4278c0`), scri
 | red | 1, 1, 2 trails of fire (59) that follow her |
 | blue | 1, 3, 5 blocks of ice (58) over her head, 20 ticks apart |
 
-At half HP a second one joins (`0x9dbe768`). **They share the lowest HP**, set each tick. So the last blow on one leaves the other at 0 and standing: one more hit. The fight ends when no actor is left. Struck by the balls, the ice and the trail, once each: the chest.
+At half HP a second one joins (`0x9dbe768`). **They share the lowest HP**, set each tick. So the last blow on one leaves the other at 0 and standing: one more hit ([engine-quirks.md](../findings/engine-quirks.md) 37). The fight ends when no actor is left. Struck by the balls, the ice and the trail, once each: the chest.
 Chante drops two stones every 240 ticks, from tick 1800 on every 180, from 2400 every 120, from 3000 every 60, while fewer than 30 lie.
 
 ### Archdevil
@@ -286,7 +286,7 @@ Kind 62 (HP 7500), hands 63 and 64 (750 each), part 65. `ai_423ff0()` (`0x423ff0
 | 2, 3 | 55 on tick 1, 60 in all; eight drops (54) on 30, 90 in all |
 | 4, 5 | calls the hands (180); they go to both sides of its front, and when both are there each fires 20 times (49, three times the harm) on 15 to 91; it waits 240, and 1200 at most for them |
 | 6, 7 | eight waves in all directions on 80 (73; below half HP 74); 250 |
-| 8 | red bombs (96) one after another on 1, 17 .. 81: **six**. The code counts to ten, but the state ends on 90 |
+| 8 | red bombs (96) one after another on 1, 17 .. 81: **six**. The code counts to ten, but the state ends on 90 ([engine-quirks.md](../findings/engine-quirks.md) 35) |
 
 The bombs follow a path that turns after her (0.2 a tick, 1.8°), sinking from 8 in 640 ticks, and burst on the ground or 3 from her. **Below half HP** it reddens, and its own shots do × 1.5 (not the hands' nor the bombs').
 
@@ -332,7 +332,7 @@ What he ate last stays his element; before that he has none. **Toppling:** only 
 ## Oddities
 
 - The clock of kinds 50 and 54 counts by two in state 1, so their attack clip never begins.
-- The villager of the town who walks (kind 57) starts after 10 ticks × his dealt place; dealt 0 he never does.
+- The villager of the town who walks (kind 57) starts after 10 ticks × his dealt place; dealt 0 he never does ([engine-quirks.md](../findings/engine-quirks.md) 44).
 - States 2 and 3 of the skeletons, 2 of the porcupines and 5 of the wyvern have code but no way in.
 - The crab draws a random way to walk and overwrites it.
 - With both hands gone when the Archdevil calls them, retail works on an unset pointer. It cannot happen: a dead hand keeps its record.

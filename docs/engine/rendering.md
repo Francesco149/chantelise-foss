@@ -184,7 +184,7 @@ The colour goes in through `ADDSIGNED`: texture + colour − 0.5, so **grey `0x7
 |---|---|
 | her | grey 96 + 32 × (how much sun reaches her, `0x9c48ef0`), + a red-yellow pulse under Super Armor, + blue-green after healing |
 | the fairy | the same grey; `0x7f7f7f` when drawn as light |
-| actors | `0x7f7f7f`; kind 66 black, with `MODULATE`: a silhouette. That operation is not put back: the opaque sprites after it in the actors' array are drawn at half brightness until one flashes *(a quirk, read from the code, not seen in play)* |
+| actors | `0x7f7f7f`; kind 66 black, with `MODULATE`: a silhouette. That operation is not put back: the opaque sprites after it in the actors' array are drawn at half brightness until one flashes ([engine-quirks.md](../findings/engine-quirks.md) 33) |
 | hit | operation `ADD` with white: a white silhouette |
 | poisoned | red and blue raised, green kept low: purple |
 
@@ -268,7 +268,7 @@ The first keeps the frame's depth buffer; the other two are used without one.
 
 ## Two-dimensional drawing
 
-`quad_add(to, from, record, colour)`: `to` is x, y, width, height on 640 × 480; `from` left, top, right, bottom in texels. It appends six vertices of 32 bytes to a batch at `0x539d88` (room for 8544, not checked): position already on the screen with z = 0 and 1/w = 1, diffuse, specular (0), texture coordinate; format `0x1c4`.
+`quad_add(to, from, record, colour)`: `to` is x, y, width, height on 640 × 480; `from` left, top, right, bottom in texels. It appends six vertices of 32 bytes to a batch at `0x539d88` (room for 8544 vertices, 1424 quads; not checked): position already on the screen with z = 0 and 1/w = 1, diffuse, specular (0), texture coordinate; format `0x1c4`.
 `quad_flush()` draws the batch in one call. **The record only gives the texture's size**; the texture itself must be bound by the caller, and one batch has one texture and one set of states.
 
 - Scaling: × real width / 640; x and y are then cut to whole pixels, width and height are not. `quad_add()` moves the texture's left and top edge in by half a texel, not the right and low ones; `quad_add_whole()` (`0x405bc0`) moves all four by half a texel. No half-pixel shift of the vertices.
@@ -422,7 +422,7 @@ None is batched, all loose quads go by `DrawPrimitiveUP`. On the processor: posi
 
 For anyone who wants to draw more or fewer frames than ticks. The original runs one frame a tick, or one for two or three with `fps`.
 
-**It draws random numbers** (the same `rand()` as the logic):
+**It draws random numbers** (the same `rand()` as the logic: [engine-quirks.md](../findings/engine-quirks.md) 34):
 
 | where | how many |
 |---|---|
