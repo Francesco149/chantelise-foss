@@ -198,6 +198,11 @@ static void push(uint32_t e, uint32_t o)
     F(X(o) + 8) = (float)(L(X(o) + 8) - pz);
 }
 
+/* FUN_00478c50: how deep a point lies in the view (0x9e88978: the view matrix; its third column) */
+static long double depth_in_view(float x, float y, float z)
+{
+    return L(0x9e88980u) * x + L(0x9e88990u) * y + L(0x9e889a0u) * z + L(0x9e889b0u);
+}
 /* the point to aim at (+0x3e0), and how far it is (the sort's key, lead) */
 static void eye(uint32_t e)
 {
@@ -213,8 +218,8 @@ static void eye(uint32_t e)
     if (k == 6) copy3(to, e + 0x70c);
     if ((k == 49 || k == 92 || k == 95) && HOLDER(e) != -1) copy3(to, e + 0x6f4);
     if ((k == 48 || k == 91 || k == 94) && HOLDER(e) != -1) copy3(to, e + 0x700);
-    const uint32_t a[3] = { x, y, z };
-    F(e + 0x440) = (float)g_gate.callf(0x42decb, 0x478c50u, 3, a);
+    const union { uint32_t w[3]; float f[3]; } at = { { x, y, z } };
+    F(e + 0x440) = (float)depth_in_view(at.f[0], at.f[1], at.f[2]);
 }
 
 static void dies(uint32_t site, uint32_t e)
