@@ -19,11 +19,13 @@ static void mutant_out(const char *why)
     mutant_back();
 }
 static void mutant_divert(CONTEXT *c) { g_mg.on = 0; rh_mutant_out = 0; c->Eip = A(mutant_back); c->Esp = ((g_mg.esp - 4096u) & ~15u) - 4u; c->EFlags &= ~0x500u; }
+int rh_probe_in_copy(uint32_t va);
 static LONG CALLBACK mutant_veh(EXCEPTION_POINTERS *e)
 {
     const DWORD c = e->ExceptionRecord->ExceptionCode;
     if (!g_mg.on || GetCurrentThreadId() != g_mg.tid || c < 0xc0000000u || c == 0xe06d7363u) return EXCEPTION_CONTINUE_SEARCH;
-    snprintf(g_mg.why, sizeof g_mg.why, "exception %08lx at %08lx", c, e->ContextRecord->Eip);
+    const uint32_t at = c == 0xc0000005u ? (uint32_t)e->ExceptionRecord->ExceptionInformation[1] : 0;
+    snprintf(g_mg.why, sizeof g_mg.why, "exception %08lx at %08lx%s", c, e->ContextRecord->Eip, at && rh_probe_in_copy(at) ? ", in the copy of the state" : "");
     mutant_divert(e->ContextRecord);
     return EXCEPTION_CONTINUE_EXECUTION;
 }

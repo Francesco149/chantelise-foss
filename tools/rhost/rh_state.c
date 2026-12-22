@@ -452,10 +452,13 @@ void rh_probe_save(void)
     if (frame == g_frame && n2 == g_pb_n && !memcmp(r2, g_pb_r, (size_t)n2 * 8)) { g_pb_meta = rh_heap_meta_save(); pb_track_start(); return; }   /* the last probe was undone: the copy stands */
     frame = g_frame; g_pb_n = n2; memcpy(g_pb_r, r2, (size_t)n2 * 8);
     for (int i = 0; i < g_pb_n; i++) tot += g_pb_r[i][1] - g_pb_r[i][0];
-    if (tot > g_pb_cap) { free(g_pb); g_pb_cap = tot + (16u << 20); g_pb = malloc(g_pb_cap); }
+    DWORD old;
+    if (tot > g_pb_cap) { if (g_pb) VirtualFree(g_pb, 0, MEM_RELEASE); g_pb_cap = tot + (16u << 20); g_pb = VirtualAlloc(0, g_pb_cap, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE); }
+    else VirtualProtect(g_pb, g_pb_cap, PAGE_READWRITE, &old);
     if (!g_pb) rh_fatal("probe: no memory for the state");
     g_pb_tot = tot; rh_log("probe-state frame=%u bytes=%u esp=%08x\n", g_frame, (unsigned)g_pb_tot, g_gesp);
     for (int i = 0; i < g_pb_n; i++) { size_t l = g_pb_r[i][1] - g_pb_r[i][0]; memcpy(g_pb + o, (void *)(uintptr_t)g_pb_r[i][0], l); o += l; }
+    if (O.mutants) VirtualProtect(g_pb, g_pb_cap, PAGE_READONLY, &old);      /* a mutant's stray write faults: this is a 20th of all addresses, and a copy that is wrong looks like a page changed unseen */
     memcpy(g_pb_dead, (void *)(uintptr_t)(g_gesp - PROBE_DEAD), PROBE_DEAD);
     g_pb_meta = rh_heap_meta_save();
     pb_track_start();
@@ -470,6 +473,7 @@ void rh_probe_restore(void)
     rh_heap_meta_restore(g_pb_meta); rh_heap_meta_free(g_pb_meta);
 }
 
+int rh_probe_in_copy(uint32_t va) { return va - (uint32_t)(uintptr_t)g_pb < g_pb_cap; }
 /* --mutants (rh_hooks.c): retail's half of a probe never changes from one mutant to the next, so its outcome is kept and the port run alone against it */
 typedef struct { pb_set ret; uint16_t cw; } pb_kept;
 void *rh_probe_keep(void)
