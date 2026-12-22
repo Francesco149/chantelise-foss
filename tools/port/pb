@@ -128,6 +128,13 @@ def cmd_probe(a):
     from probelib import write
     t0, m = time.time(), module(a.module)
     scen, end, who = "leg-01-plains", [], f"{os.path.basename(ROOT)} {a.module}"
+    d = labels(m)
+    going = [r for r in (Run(l) for l in d["probes"] + d["bugs"] + [d["hybrid"]]) if r.d and r.rc is None] if d else []
+    if going:                                                 # their scratch must stay: a second call joins them
+        if d["step"] != a.bugs or any(r["digest"] != runs.probe_digest(m.name) for r in going):
+            raise SystemExit(f"{m.name}: runs of another state are still going: `pb wait {m.name}`, or `tools/job stop` " + " ".join(r["job"] for r in going))
+        a.what = m.name
+        return cmd_wait(a)
     if a.bugs != "none" and not runs.turn(who, a.budget):
         print(f"PENDING: tools/port/pb probe {a.module}")
         return runs.PENDING
