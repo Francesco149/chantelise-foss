@@ -128,7 +128,7 @@ extern uint32_t g_va_tick;   /* rhost.c: rh_call_tick's target */
 #include "crt_num.h"
 #include "crt_fmt.h"
 #include "crt_stdio.h"
-#include "crt_init.h"
+#include "port_headers.inc"   /* the port modules of tools/rhost/ports/ (portreg.py writes the port_*.inc) */
 #include "actorspawn.h"
 #include "fieldbits.h"
 #include "effects.h"
@@ -177,7 +177,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
        H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
-       H_M_CRT_ISCTYPE, H_M_CRT_SETMBCP, H_M_CRT_SYSTEM_CP, H_M_CRT_CP_LCID, H_M_CRT_SET_SBCS, H_M_CRT_SET_SB_UP_LOW, H_M_CRT_INIT_MBCTABLE, H_M_CRT_WINCMDLN, H_M_CRT_SETENVP, H_M_CRT_SETARGV, H_M_CRT_PARSE_CMDLINE, H_M_CRT_ENVIRONMENT, H_M_CRT_IOINIT, H_M_CRT_INITSTDIO, H_M_CRT_ONEXIT, H_M_CRT_ATEXIT, H_M_CRT_ONEXITINIT, H_M_CRT_GETENV, H_M_CRT_TZSET_ONCE, H_M_CRT_TZSET, H_M_CRT_ISINDST, H_M_CRT_CVTDATE,
+#include "port_enum.inc"
        H_M_CRT_FOPEN, H_M_CRT_FSOPEN, H_M_CRT_OPENFILE, H_M_CRT_GETSTREAM, H_M_CRT_FCLOSE, H_M_CRT_FREAD, H_M_CRT_FWRITE, H_M_CRT_FTELL, H_M_CRT_FSEEK, H_M_CRT_FGETS, H_M_CRT_FREEBUF, H_M_CRT_FLUSH, H_M_CRT_FILBUF, H_M_CRT_FLSBUF, H_M_CRT_GETBUF, H_M_CRT_SOPEN, H_M_CRT_CLOSE, H_M_CRT_READ, H_M_CRT_WRITE, H_M_CRT_LSEEK, H_M_CRT_ISATTY, H_M_CRT_ALLOC_OSFHND, H_M_CRT_SET_OSFHND, H_M_CRT_FREE_OSFHND, H_M_CRT_GET_OSFHANDLE, H_M_CRT_DOSMAPERR, H_M_CRT_TIME,
        H_M_CRT_OUTPUT, H_M_CRT_WRITE_CHAR, H_M_CRT_WRITE_MULTI_CHAR, H_M_CRT_WRITE_STRING, H_M_CRT_INT_ARG, H_M_CRT_SHORT_ARG, H_M_CRT_INT64_ARG, H_M_CRT_AULLDIV, H_M_CRT_AULLREM, H_M_CRT_SPRINTF, H_M_CRT_SSCANF, H_M_CRT_INPUT, H_M_CRT_HEXTODEC, H_M_CRT_FGETC, H_M_CRT_UN_INC, H_M_CRT_WHITEOUT, H_M_CRT_UNGETC,
        H_M_CRT_ATOF, H_M_CRT_ABSTRACT_CW, H_M_CRT_HW_CW, H_M_CRT_CONTROL87, H_M_CRT_CONTROLFP, H_M_CRT_CEIL, H_M_CRT_FLOOR, H_M_CRT_FRND, H_M_CRT_SETDEFAULTPRECISION, H_M_CRT_CTRLFP, H_M_CRT_FORCDECPT, H_M_CRT_CROPZEROS, H_M_CRT_POSITIVE, H_M_CRT_CFTOE, H_M_CRT_CFTOF, H_M_CRT_CFTOG, H_M_CRT_CFTOE_G, H_M_CRT_CFTOF_G, H_M_CRT_CFLTCVT, H_M_CRT_SHIFT, H_M_CRT_CFLTCVT_INIT, H_M_CRT_FLTIN, H_M_CRT_ZERO_TAIL, H_M_CRT_INC_MAN, H_M_CRT_ROUND_MAN, H_M_CRT_COPY_MAN, H_M_CRT_FILL_ZERO_MAN, H_M_CRT_IS_ZERO_MAN, H_M_CRT_SHR_MAN, H_M_CRT_LD12CVT, H_M_CRT_LD12TOD, H_M_CRT_FPTOSTR, H_M_CRT_FLTOUT, H_M_CRT_DTOLD, H_M_CRT_STRGTOLD12, H_M_CRT_ADDL, H_M_CRT_ADD12, H_M_CRT_SHL12, H_M_CRT_SHR12, H_M_CRT_MTOLD12, H_M_CRT_I10_OUTPUT, H_M_CRT_LD12MUL, H_M_CRT_MULTTENPOW12,
@@ -810,25 +810,7 @@ static const gsite G_SITES[] = {
     { 0x45c208u, 0x45c1d0u, 0x0 }, { 0x40158eu, 0x401540u, 0x0 }, { 0x4011e2u, 0x4011a0u, 0x0 }, { 0x41c634u, 0x41c5f0u, 0x8 },
     { 0x41c6e1u, 0x41c5f0u, 0x8 }, { 0x41c7aeu, 0x41c5f0u, 0x8 }, { 0x41e320u, 0x41e260u, 0x14 }, { 0x41e354u, 0x41e260u, 0x14 },
     { 0x40442bu, 0x4043f0u, 0x44 }, { 0x404454u, 0x4043f0u, 0x44 }, { 0x404521u, 0x404480u, 0x18 },
-    /* batch 105 */
-    { 0x4c8139u, 0x4c80dbu, 0x8 }, { 0x4c8dbau, 0x4c8daeu, 0x28 }, { 0x4c8df6u, 0x4c8daeu, 0x28 }, { 0x4c8f36u, 0x4c8daeu, 0x28 },
-    { 0x4c9001u, 0x4c8fedu, 0x51c }, { 0x4c9087u, 0x4c8fedu, 0x51c }, { 0x4c90abu, 0x4c8fedu, 0x538 }, { 0x4c90d3u, 0x4c8fedu, 0x558 },
-    { 0x4c917du, 0x4c9172u, 0x0 }, { 0x4c9467u, 0x4c945eu, 0x0 }, { 0x4c94c3u, 0x4c94b6u, 0xc }, { 0x4c94f0u, 0x4c94b6u, 0xc },
-    { 0x4c9504u, 0x4c94b6u, 0xc }, { 0x4c9525u, 0x4c94b6u, 0x10 }, { 0x4c9533u, 0x4c94b6u, 0x10 }, { 0x4c9553u, 0x4c94b6u, 0xc },
-    { 0x4c9581u, 0x4c956fu, 0x18 }, { 0x4c9592u, 0x4c956fu, 0x18 }, { 0x4c95b6u, 0x4c956fu, 0x18 }, { 0x4c95c5u, 0x4c956fu, 0x2c },
-    { 0x4c95d5u, 0x4c956fu, 0x18 }, { 0x4c95ecu, 0x4c956fu, 0x18 }, { 0x4c97d7u, 0x4c97bcu, 0x18 }, { 0x4c97ebu, 0x4c97bcu, 0x18 },
-    { 0x4c9817u, 0x4c97bcu, 0x18 }, { 0x4c984fu, 0x4c97bcu, 0x18 }, { 0x4c9858u, 0x4c97bcu, 0x18 }, { 0x4c9871u, 0x4c97bcu, 0x18 },
-    { 0x4c987bu, 0x4c97bcu, 0x18 }, { 0x4c988au, 0x4c97bcu, 0x18 }, { 0x4c989du, 0x4c97bcu, 0x18 }, { 0x4c98bfu, 0x4c97bcu, 0x18 },
-    { 0x4c98dbu, 0x4c97bcu, 0x18 }, { 0x4c7ab3u, 0x4c7aa7u, 0x54 }, { 0x4c7ac1u, 0x4c7aa7u, 0x54 }, { 0x4c7b00u, 0x4c7aa7u, 0x54 },
-    { 0x4c7b43u, 0x4c7aa7u, 0x54 }, { 0x4c7ba6u, 0x4c7aa7u, 0x54 }, { 0x4c7bffu, 0x4c7aa7u, 0x54 }, { 0x4c7c0du, 0x4c7aa7u, 0x54 },
-    { 0x4c7c44u, 0x4c7aa7u, 0x54 }, { 0x4cd691u, 0x4cd66fu, 0x4 }, { 0x4cd6aau, 0x4cd66fu, 0x4 }, { 0x4cd6bcu, 0x4cd66fu, 0x4 },
-    { 0x4c2678u, 0x4c2671u, 0x4 }, { 0x4c2697u, 0x4c2671u, 0x0 }, { 0x4c26a6u, 0x4c2671u, 0x4 }, { 0x4c26e2u, 0x4c26deu, 0x0 },
-    { 0x4c26f5u, 0x4c26f0u, 0x0 }, { 0x4c2706u, 0x4c26f0u, 0x0 }, { 0x4cfb1bu, 0x4cfafdu, 0xc }, { 0x4cfb5bu, 0x4cfafdu, 0xc },
-    { 0x4ce585u, 0x4ce57cu, 0x0 }, { 0x4ce5b4u, 0x4ce591u, 0x14 }, { 0x4ce5c9u, 0x4ce591u, 0x14 }, { 0x4ce65eu, 0x4ce591u, 0x14 },
-    { 0x4ce698u, 0x4ce591u, 0x14 }, { 0x4ce6e3u, 0x4ce591u, 0x14 }, { 0x4ce6f0u, 0x4ce591u, 0x1c }, { 0x4ce733u, 0x4ce591u, 0x14 },
-    { 0x4ce761u, 0x4ce591u, 0x14 }, { 0x4ce78cu, 0x4ce591u, 0x14 }, { 0x4ce888u, 0x4ce7efu, 0xc }, { 0x4ce8d7u, 0x4ce7efu, 0xc },
-    { 0x4ce906u, 0x4ce7efu, 0xc }, { 0x4ce91bu, 0x4ce7efu, 0x38 },
-    { 0x4c8f61u, 0x4c8f47u, -0x4 }, { 0x4c8f76u, 0x4c8f47u, -0x4 },   /* tail jumps into the system */
+#include "port_sites.inc"
     /* batch 104 */
     { 0x4c234bu, 0x4c2341u, 0x0 }, { 0x4c2321u, 0x4c2321u, 0x0 }, { 0x4c2338u, 0x4c2321u, 0x0 }, { 0x4c70dfu, 0x4c6fa0u, 0x18 },
     { 0x4c714eu, 0x4c7110u, 0x10 }, { 0x4c2189u, 0x4c216fu, 0x8 }, { 0x4c2191u, 0x4c216fu, 0xc }, { 0x4c2199u, 0x4c216fu, 0x10 },
@@ -2127,7 +2109,11 @@ static const gsite G_SITES[] = {
     { 0x426578u, 0x426450u, 0x14 }, { 0x4265a0u, 0x426450u, 0x14 }, { 0x4265d5u, 0x426450u, 0x14 },
 };
 /* where a function's offsets count from: its entry ESP, or (push ebp; mov ebp, esp; and esp, -8: MSVC's frame for doubles) the aligned base */
-static uint32_t gate_base(uint32_t fn, uint32_t entry) { return fn == 0x46ce40u || fn == 0x438480u ? (entry - 4) & ~7u : entry; }
+static uint32_t gate_base(uint32_t fn, uint32_t entry)
+{
+#include "port_bases.inc"
+    return fn == 0x46ce40u || fn == 0x438480u ? (entry - 4) & ~7u : entry;
+}
 static uint32_t b_gate_call(uint32_t site, uint32_t callee, uint32_t ecx, int n, const uint32_t *a)
 {
     char what[16]; snprintf(what, sizeof what, "0x%06x", site);
@@ -2145,6 +2131,7 @@ static double b_gate_callf(uint32_t site, uint32_t callee, int n, const uint32_t
 }
 static char *b_gate_buf(uint32_t fn)
 {
+#include "port_bufs.inc"
     if (fn == 0x4664c0u || fn == 0x45fc30u || fn == 0x460690u || fn == 0x4612c0u || fn == 0x41b0c0u || fn == 0x430070u || fn == 0x4678c0u || fn == 0x4064a0u || fn == 0x45ada0u) return (char *)(uintptr_t)(gc_ctx((int)fn, "buf") - 0x100u);   /* sub esp,100h first */
     /* batch 4: each function's locals (the lowest one the port uses) */
     uint32_t d = fn == 0x45e2e0u || fn == 0x45e1b0u || fn == 0x460750u || fn == 0x45e6d0u ? 0x200u : fn == 0x47b5e0u ? 0x104u : fn == 0x458f20u ? 0x100u : fn == 0x40b5f0u ? 0x2cu
@@ -2324,28 +2311,7 @@ static void run_gen(void *u)
     case 0x426450u: ai_426450((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x426a50u: ai_426a50((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x427600u: ai_427600((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
-    case 0x4c80dbu: r = (uint32_t)crt_isctype((int32_t)a[0], (int32_t)a[1]); break;
-    case 0x4c8daeu: r = (uint32_t)crt_setmbcp((int32_t)a[0]); break;
-    case 0x4c8f47u: r = crt_system_cp(a[0]); break;
-    case 0x4c8f91u: r = crt_cp_lcid(a[0]); break;
-    case 0x4c8fc4u: r = f->eax; crt_set_sbcs(); break;
-    case 0x4c8fedu: r = f->eax; crt_set_sb_up_low(); break;
-    case 0x4c9172u: r = f->eax; crt_init_mbctable(); break;
-    case 0x4c945eu: r = crt_wincmdln(); break;
-    case 0x4c94b6u: r = f->eax; crt_setenvp(); break;
-    case 0x4c956fu: r = f->eax; crt_setargv(); break;
-    case 0x4c9608u: r = f->eax; crt_parse_cmdline((uint8_t *)(uintptr_t)a[0], (uint32_t *)(uintptr_t)a[1], (uint8_t *)(uintptr_t)a[2], (int32_t *)(uintptr_t)a[3], (int32_t *)(uintptr_t)a[4]); break;
-    case 0x4c97bcu: r = crt_environment(); break;
-    case 0x4c7aa7u: r = crt_ioinit(); break;
-    case 0x4cd66fu: r = f->eax; crt_initstdio(); break;
-    case 0x4c2671u: r = crt_onexit(a[0]); break;
-    case 0x4c26deu: r = (uint32_t)crt_atexit(a[0]); break;
-    case 0x4c26f0u: r = f->eax; crt_onexitinit(); break;
-    case 0x4cfafdu: r = crt_getenv((uint8_t *)(uintptr_t)a[0]); break;
-    case 0x4ce57cu: r = f->eax; crt_tzset_once(); break;
-    case 0x4ce591u: r = f->eax; crt_tzset(); break;
-    case 0x4ce7efu: r = (uint32_t)crt_isindst((int32_t *)(uintptr_t)a[0]); break;
-    case 0x4ce99bu: r = f->eax; crt_cvtdate((int32_t)a[0], (int32_t)a[1], (int32_t)a[2], (int32_t)a[3], (int32_t)a[4], (int32_t)a[5], (int32_t)a[6], (int32_t)a[7], (int32_t)a[8], (int32_t)a[9], (int32_t)a[10]); break;
+#include "port_dispatch.inc"
     case 0x4c2341u: r = crt_fopen((uint8_t *)(uintptr_t)a[0], (uint8_t *)(uintptr_t)a[1]); break;
     case 0x4c2321u: r = crt_fsopen((uint8_t *)(uintptr_t)a[0], (uint8_t *)(uintptr_t)a[1], (int32_t)a[2]); break;
     case 0x4c6fa0u: r = crt_openfile((uint8_t *)(uintptr_t)a[0], (uint8_t *)(uintptr_t)a[1], (int32_t)a[2], (crt_file *)(uintptr_t)a[3]); break;
@@ -3397,28 +3363,7 @@ static hook_t H[H_N] = {
     [H_AI_426450] = { "ai_426450", 0x426450u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_426A50] = { "ai_426a50", 0x426a50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_AI_427600] = { "ai_427600", 0x427600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_CRT_ISCTYPE] = { "crt_isctype", 0x4c80dbu, 0, pre_fs, post_gen, rep_gen },
-    [H_M_CRT_SETMBCP] = { "crt_setmbcp", 0x4c8daeu, 0, pre_fs, post_gen, rep_gen },
-    [H_M_CRT_SYSTEM_CP] = { "crt_system_cp", 0x4c8f47u, 0, pre_fs, post_gen, rep_gen },
-    [H_M_CRT_CP_LCID] = { "crt_cp_lcid", 0x4c8f91u, 0, pre_fs, post_gen, rep_gen },
-    [H_M_CRT_SET_SBCS] = { "crt_set_sbcs", 0x4c8fc4u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_CRT_SET_SB_UP_LOW] = { "crt_set_sb_up_low", 0x4c8fedu, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_CRT_INIT_MBCTABLE] = { "crt_init_mbctable", 0x4c9172u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_CRT_WINCMDLN] = { "crt_wincmdln", 0x4c945eu, 0, pre_fs, post_gen, rep_gen },
-    [H_M_CRT_SETENVP] = { "crt_setenvp", 0x4c94b6u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_CRT_SETARGV] = { "crt_setargv", 0x4c956fu, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_CRT_PARSE_CMDLINE] = { "crt_parse_cmdline", 0x4c9608u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_CRT_ENVIRONMENT] = { "crt_environment", 0x4c97bcu, 0, pre_fs, post_gen, rep_gen },
-    [H_M_CRT_IOINIT] = { "crt_ioinit", 0x4c7aa7u, 0, pre_fs, post_gen, rep_gen },
-    [H_M_CRT_INITSTDIO] = { "crt_initstdio", 0x4cd66fu, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .entry = 1 },
-    [H_M_CRT_ONEXIT] = { "crt_onexit", 0x4c2671u, 0, pre_fs, post_gen, rep_gen },
-    [H_M_CRT_ATEXIT] = { "crt_atexit", 0x4c26deu, 0, pre_fs, post_gen, rep_gen },
-    [H_M_CRT_ONEXITINIT] = { "crt_onexitinit", 0x4c26f0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .entry = 1 },
-    [H_M_CRT_GETENV] = { "crt_getenv", 0x4cfafdu, 0, pre_fs, post_gen, rep_gen },
-    [H_M_CRT_TZSET_ONCE] = { "crt_tzset_once", 0x4ce57cu, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_CRT_TZSET] = { "crt_tzset", 0x4ce591u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_CRT_ISINDST] = { "crt_isindst", 0x4ce7efu, 0, pre_fs, post_gen, rep_gen },
-    [H_M_CRT_CVTDATE] = { "crt_cvtdate", 0x4ce99bu, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+#include "port_rows.inc"
     [H_M_CRT_FOPEN] = { "crt_fopen", 0x4c2341u, 0, pre_fs, post_gen, rep_gen },
     [H_M_CRT_FSOPEN] = { "crt_fsopen", 0x4c2321u, 0, pre_fs, post_gen, rep_gen },
     [H_M_CRT_OPENFILE] = { "crt_openfile", 0x4c6fa0u, 0, pre_fs, post_gen, rep_gen },

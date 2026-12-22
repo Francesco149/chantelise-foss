@@ -11,6 +11,7 @@ mkdir -p "$B"
 # one build at a time, nothing half-written ever visible (several agents call rhost.py at once)
 exec 9>"$B/.build.lock"; flock 9
 python3 "$H/gen_dev.py" "$H/rh_dev.c" > "$B/rh_dev_gen.h.tmp" && mv "$B/rh_dev_gen.h.tmp" "$B/rh_dev_gen.h"
+python3 -B "$H/portreg.py" gen "$B"   # tools/rhost/ports/*.json -> the port_*.inc of rh_hooks.c
 S=$ROOT/src
 # -fno-strict-aliasing: port code reads one retail field as int and as float (2026-12-17: gcc moved a float load over the int 0 stored there).
 # -ffloat-store: a stored float is read back rounded (by default gcc went on with the unrounded st0; retail reloads). Not
