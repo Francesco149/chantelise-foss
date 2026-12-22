@@ -151,7 +151,7 @@ class System:
         assert len(self.code) < CODE_END - CODE_SYSTEM, f"{source}: {len(self.code)} bytes"
         self.sym = {}
         for line in run("i686-w64-mingw32-nm", out + ".exe").splitlines():
-            a, kind, n = line.split()
+            a, kind, n = line.split(None, 2) if line[:1] != " " else ("0", "U", "")      # undefined: the linker script's own names
             if kind == "T" and n[1:3] in ("f_", "c_"):
                 self.sym[n[1:].split("@")[0]] = int(a, 16)
         self.pokes = put({}, CODE_SYSTEM, self.code)
