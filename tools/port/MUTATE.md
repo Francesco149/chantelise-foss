@@ -29,7 +29,7 @@ macros with `uintptr_t` (`W`, `AT` ..). Not made: another variable or an unrelat
 A change that does not compile is dropped; one that gives the same machine code as the original (`same code`: no effect, proven by the compiler) or as another mutant (`same as another`) is not run.
 A static helper or macro belongs to every retail function that reaches it: its probes are theirs.
 
-## How it runs (`rhost --probe FILE --mutants LIST --mutant-part K/N`, `rh_hooks.c`)
+## How it runs (`rhost --probe FILE --mutants LIST --mutant-part K/N`, `rh_mutants.h`)
 - For each mutant its functions' probes until the first difference; the probe that caught last goes to the front.
 - Retail's half of a probe runs once: its outcome is kept, then the port alone runs against it. That first run is also the baseline (`chf_mut` = 0: retail against port, then the port again); a probe
   that fails it is `BAD`, listed, not used. Every probe gets its baseline, also those no mutant needed.

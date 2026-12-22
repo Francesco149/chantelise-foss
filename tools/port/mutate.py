@@ -6,7 +6,7 @@
     mutate.py --again DIR --probe FILE [FILE..] that run's survivors against new probes, added to its results
     mutate.py --report DIR [--all]              the report of a run again
 
-Every change ("mutant") is planted in one copy of the source, active only while the dword chf_mut (rh_hooks.c) is its number; 0 = the source as it is.
+Every change ("mutant") is planted in one copy of the source, active only while the dword chf_mut (rh_mutants.h) is its number; 0 = the source as it is.
 Importable: gen(src, out) → the mutants; run(out, probes) → the results; report(out) → the text."""
 import argparse, bisect, collections, concurrent.futures as cf, hashlib, json, os, re, shlex, shutil, subprocess, sys, time
 
