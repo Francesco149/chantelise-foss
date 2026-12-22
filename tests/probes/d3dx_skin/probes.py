@@ -86,12 +86,12 @@ def make(build):
         d.update(mem((MESH, W(*[x[q] for q in range(28)]))))
         return d
 
-    def bones(d, lists, spare=0):
+    def bones(d, lists, spare=0, spare_n=0):
         """lists: [(vertices, weights as bits)] → the array (its count before it)"""
         rows = b""
         for vs, ws in lists:
             rows += W(len(vs), room(d, D32(list(vs))), room(d, D32(list(ws)))) if vs else W(0, 0, 0)
-        return room(d, W(len(lists)) + rows + W(*[0, 0, 0] * spare)) + 4
+        return room(d, W(len(lists)) + rows + W(*[spare_n, 0, 0] * spare)) + 4
 
     def weight(odd=.2):
         if R.random() < odd:
@@ -191,15 +191,14 @@ def make(build):
         x = dtor_skin(d, every)
         probe(0x489E12, "@%x,%x" % (SKIN, flags), world(), d, x)
 
-    for k, iid in enumerate([0, 1] + [2] * 2 + [3, 4, 5, 6] * 2):
-        u = [0, 0, 0xC0, 0x46000000]
-        s = [0x82A53844, 0x409EF322, 0x2E99E9A2, 0x9D060411]
-        if iid == 0: g = u
-        elif iid == 1: g = s
-        elif iid == 2: g = [R.getrandbits(32) for q in range(4)]
-        else:
-            g = list(u if k & 1 else s)
-            g[iid - 3] ^= 1 << R.randrange(32)
+    u = [0, 0, 0xC0, 0x46000000]
+    s = [0x82A53844, 0x409EF322, 0x2E99E9A2, 0x9D060411]
+    ids = [u, s] + [[R.getrandbits(32) for q in range(4)] for k in range(2)]
+    for own in (u, s):                                       # all but one dword right
+        for q in range(4):
+            for bit in (0, R.randrange(1, 32)):
+                ids.append([x ^ (1 << bit if j == q else 0) for j, x in enumerate(own)])
+    for g in ids:
         d = mem((S5, D32(g)), (IID_UNKNOWN, D32(u)), (IID_SKIN, D32(s)))
         probe(0x485829, "%x,%x,%x" % (SKIN, S5, OUT), skin(vtable=VT_SKINP), world(), d)
     probe(0x485829, "%x,%x,%x" % (SKIN, IID_SKIN, OUT), skin(vtable=VT_SKINP), world())
@@ -229,13 +228,20 @@ def make(build):
         d = {}
         lists = [([R.getrandbits(20) for q in range(R.randrange(0, 9))], None) for k in range(n)]
         lists = [(v, [R.getrandbits(32) for q in v]) for v, x in lists]
-        at = bones(d, lists, spare=2)
+        at = bones(d, lists, spare=2, spare_n=7)
         for b in (0, 1, n - 1, n, n + 1, 0xFFFFFFFF, 0x80000000):
             b &= 0xFFFFFFFF
             d2 = dict(d)
             probe(0x4858CD, "%x,%x" % (SKIN, b), d2, skin(bones=at, n_bones=n))
             d2 = dict(d)
             probe(0x4858EA, "%x,%x,%x,%x" % (SKIN, b, BUFS, BUFS + 0x60), d2, skin(bones=at, n_bones=n), mem((BUFS, W(*[0x66666666] * 48))))
+    # the vertices copied over the object's own pointer to the bones: the weights come from the bones it then names
+    for k in range(4):
+        d = {}
+        other = bones(d, [([1, 2], [R.getrandbits(32), R.getrandbits(32)])])
+        at = bones(d, [([other], [R.getrandbits(32)])])
+        probe(0x4858EA, "%x,0,%x,%x" % (SKIN, SKIN + 4, BUFS), d, skin(bones=at, n_bones=1), mem((BUFS, W(*[0x66666666] * 8))))
+
     for k in range(50):
         d = {}
         n = R.choice([0, 1, 2, 5])
@@ -259,7 +265,7 @@ def make(build):
     def init_probe(va, args, n=3, nv=7, have=0, w={}, options=0x220):
         d = {}
         mesh(d, nv)
-        k = dict(bones=have, blend=0x99, mixed=0x98, indexed=0x97, refs=9, n_bones=0x55)
+        k = dict(bones=have, blend=0x99, mixed=0x98, indexed=0x97, refs=9, n_bones=0x55, mesh=MESH if va == 0x483E6F else 0x31313130)
         probe(va, args, world(**{**w, "options": options}), d, skin(**k))
 
     for n in (0, 1, 2, 5, 30, 60, 0x1000000):
@@ -453,7 +459,7 @@ def make(build):
         del a["format"]
         a.update(over)
         a.setdefault("w", {})
-        a["w"] = {"format": R.choice([0x112, 0x152, 0x102, 0x142, 0x1118, 2, 0x212, 0x10112]), "va": R.choice([1, 2, 3, 5]), "vb": R.choice([0, 1, 3]),
+        a["w"] = {"format": R.choice([0x112, 0x152, 0x102, 0x142, 0x1118, 2, 0x212, 0x10112, 0x113, 0x1011F]), "va": R.choice([1, 2, 3, 5]), "vb": R.choice([0, 1, 3]),
                   "mul": R.choice([1, 3, 7]), "add": R.randrange(5), **a["w"]}
         convert(**a)
 
@@ -474,6 +480,45 @@ def make(build):
                 some(0, nf=3, nv=5, nb=nb, most=2, palette=palette, indexed=1, blend=4)
     for nf in (6, 14, 24):                                    # one face a group, up to the growth's next steps
         some(0, nf=nf, nv=3 * min(nf, 8), nb=3, most=1, palette=4, attributes=list(range(nf)), faces=[(3 * (q % 8), 3 * (q % 8) + 1, 3 * (q % 8) + 2) for q in range(nf)], indexed=1, blend=4)
+    # a guess of no groups at all (the sum wraps with such a palette): the groups' array grows from nothing; the combinations' table then gets no memory
+    for k, nf in enumerate((1, 2, 3)):
+        for fails in (6, 7, 8, 9, 10):
+            some(0, nf=nf, nv=4, nb=2, most=1, palette=0xFFFFFFFF, attributes=[0] * nf, indexed=1, blend=4, given=(), lists=None, w=dict(new_fails_at=fails))
+    # the guess is 1.2 bones and a palette less 1, over the palette: a little over 1.2 is a group more here
+    for nb in (174, 184):
+        some(0, nf=1, nv=3, nb=nb, most=1, palette=4, indexed=1, blend=4, given=())
+    # sets that are moved when the array grows: several of them, their bones apart
+    for nb, palette, nf in ((10, 4, 8), (10, 4, 12), (16, 6, 9), (20, 8, 10)):
+        lists = [([], [])] * nb
+        for q in range(nf):
+            lists[(q * 3 + 1) % nb] = (lists[(q * 3 + 1) % nb][0] + [q], lists[(q * 3 + 1) % nb][1] + [0x3F800000])
+        some(0, nf=nf, nv=nf, nb=nb, palette=palette, faces=[(q, q, q) for q in range(nf)], attributes=list(range(nf)), lists=lists, indexed=1, blend=4, given=())
+    for k in range(2):                                        # ... the last bones of the 256
+        nb, nf = 256, 4
+        lists = [([], [])] * nb
+        for q, b in enumerate((255, 248, 250, 3)):
+            lists[b] = ([q], [0x3F800000])
+        some(0, nf=nf, nv=nf, nb=nb, palette=300, faces=[(q, q, q) for q in range(nf)], attributes=list(range(nf)), lists=lists, indexed=1, blend=4, given=())
+    # no face after the last: eight faces fill the block of their groups' numbers, and the dword behind it says "not placed"
+    for k in range(3):
+        nf = 8
+        d = {}
+        mesh(d, 3, [(0, 1, 2)] * nf, [5] * (nf + 1))
+        lists = [([0, 1], [0x3F800000] * 2), ([2], [0x3F800000])]
+        inf, bt, wt, m = tables(d, 3, lists)
+        x = skin(bones=bones(d, lists), n_bones=2, vertex_most=m, influences=inf, bone_table=bt, weight_table=wt, valid=4)
+        probe(0x490A55, "%x,220,0,8,0,%x,%x,0,0,%x" % (SKIN, OUT, OUT + 4, OUT + 12), world(), d, x, mem((HEAP + 0x20 + 0x20 + 0x100 + 0x20, W(0xFFFFFFFF))),
+              {**jump(0x48FC31, sym["c_optimize"])})
+    # tables that name a bone the object does not count
+    for k in range(6):
+        d = {}
+        nf, nv = 3, 5
+        mesh(d, nv, face_list(nf, nv), [0] * nf)
+        lists = influences(nv, 4, 2)
+        inf, bt, wt, m = tables(d, nv, lists)
+        x = skin(bones=bones(d, lists), n_bones=R.choice([1, 2, 3]), vertex_most=m, influences=inf, bone_table=bt, weight_table=wt, valid=4)
+        probe(0x490A55, "%x,220,0,8,0,%x,%x,0,0,%x" % (SKIN, OUT, OUT + 4, OUT + 12), world(), d, x, {**jump(0x48FC31, sym["c_optimize"])})
+
     for bits in ((0, 31), (32, 63), (64, 95), (96, 127), (128, 159), (160, 191), (192, 223), (224, 255)):
         nb = max(bits) + 1
         lists = [([], [])] * nb

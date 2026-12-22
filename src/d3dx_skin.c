@@ -388,9 +388,8 @@ uint32_t dx_skin_tables(dx_skin_mesh *self)
     self->weight_table = p;
     if (bone_table == 0 || p == 0) {
         DELETE(0x486103, bone_table);
-        p = self->weight_table;
         self->bone_table = 0;
-        DELETE(0x48610e, p);
+        DELETE(0x48610e, self->weight_table);
         self->weight_table = 0;
         return DX_E_OUTOFMEMORY;
     }
@@ -469,7 +468,6 @@ uint32_t dx_skin_max_face_influences(dx_skin_mesh *self, uint32_t *out)
             if (n > self->face_most) self->face_most = n;
         }
         COM(0x4864af, MESH(self->mesh)->ib, 0x30);
-        indices = 0;
         DELETE(0x4864b7, list);
         self->valid |= SKIN_KNOWS_FACE_MOST;
     }
@@ -588,14 +586,10 @@ uint32_t dx_skin16_to_indexed_blended(dx_skin_mesh *self, uint32_t options, uint
     uint32_t n_groups = 0, left = n_faces, indices = 0, vbuf = 0, mesh = 0;
     uint32_t room = (uint32_t)(long long)(((long double)self->n_bones * 1.2 + (long double)palette) - 1.0) / palette;
     uint32_t groups, face_sets, group_of, map;
-    {
-        uint32_t p = NEW(0x490b99, room << 5);
-        if (p != 0) gc4(0x490bb7, 0x483be3u, p, sizeof(dx_bone_set), room, 0x483483u);
-        groups = p;
-        p = NEW(0x490bd5, n_faces << 5);
-        if (p != 0) gc4(0x490bf4, 0x483be3u, p, sizeof(dx_bone_set), n_faces, 0x483483u);
-        face_sets = p;
-    }
+    groups = NEW(0x490b99, room << 5);
+    if (groups != 0) gc4(0x490bb7, 0x483be3u, groups, sizeof(dx_bone_set), room, 0x483483u);
+    face_sets = NEW(0x490bd5, n_faces << 5);
+    if (face_sets != 0) gc4(0x490bf4, 0x483be3u, face_sets, sizeof(dx_bone_set), n_faces, 0x483483u);
     group_of = NEW(0x490c0c, n_faces << 2);
     if (groups == 0 || face_sets == 0 || group_of == 0) goto no_memory;
     filled(group_of, n_faces << 2);
@@ -619,10 +613,8 @@ uint32_t dx_skin16_to_indexed_blended(dx_skin_mesh *self, uint32_t options, uint
         do {
             uint32_t begun = 0;
             if (n_groups >= room) {                          /* more groups than the guess: 1.2 times as much room */
-                const double larger = (double)((long double)room * 1.2);
-                uint32_t w[2];
-                __builtin_memcpy(w, &larger, 8);
-                room = (uint32_t)(long long)g_gate.callf(0x490d1a, 0x4c38abu, 2, w);            /* ceil */
+                const union { double d; uint32_t w[2]; } larger = { (double)((long double)room * 1.2) };
+                room = (uint32_t)(long long)g_gate.callf(0x490d1a, 0x4c38abu, 2, larger.w);     /* ceil */
                 uint32_t p = NEW(0x490d2b, room << 5);
                 if (p != 0) gc4(0x490d4e, 0x483be3u, p, sizeof(dx_bone_set), room, 0x483483u);
                 if (p == 0) goto no_memory;
@@ -637,9 +629,8 @@ uint32_t dx_skin16_to_indexed_blended(dx_skin_mesh *self, uint32_t options, uint
                 groups = p;
             }
             for (f = 0; f < n_faces; f++) {
-                dx_bone_set joined;
+                dx_bone_set joined;                          /* all of it written by the union */
                 if (W(group_of + 4 * f) != NONE) continue;
-                for (uint32_t i = 0; i < 8; i++) joined.bits[i] = 0;
                 dx_bone_set_union(&joined, SET(groups + 32 * n_groups), SET(face_sets + 32 * f));
                 if (dx_bone_set_count(&joined) > palette) continue;
                 if (begun == 0) {
