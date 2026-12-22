@@ -5,12 +5,12 @@
  "functions": [
   {"name": "dx_target_row_ctor", "va": "0x49b361", "call": "(uint32_t)(uintptr_t)dx_target_row_ctor((dx_target_row *)(uintptr_t)f->ecx)", "entry": true, "steal": 6, "stride": 97},
   {"name": "dx_target_row_dtor", "va": "0x49b36e", "call": "dx_target_row_dtor((dx_target_row *)(uintptr_t)f->ecx)", "ret": "void", "entry": true},
-  {"name": "dx_triangle_weights", "va": "0x49b377", "call": "dx_triangle_weights(a[0], a[1], a[2])", "stride": 7},
-  {"name": "dx_target_rows_delete", "va": "0x49b634", "pops": 4, "call": "dx_target_rows_delete((dx_target_row *)(uintptr_t)f->ecx, a[0])", "stride": 7},
-  {"name": "dx_box_3d", "va": "0x49d6a9", "call": "dx_box_3d((const dx_blt *)(uintptr_t)f->ecx)", "stride": 3},
-  {"name": "dx_linear_2d", "va": "0x49dc3b", "call": "dx_linear_2d((const dx_blt *)(uintptr_t)f->ecx)", "stride": 3},
-  {"name": "dx_linear_3d", "va": "0x49e021", "call": "dx_linear_3d((const dx_blt *)(uintptr_t)f->ecx)", "stride": 3},
-  {"name": "dx_triangle_2d", "va": "0x49e752", "call": "dx_triangle_2d((const dx_blt *)(uintptr_t)f->ecx)", "stride": 3}
+  {"name": "dx_triangle_weights", "va": "0x49b377", "call": "dx_triangle_weights(a[0], a[1], a[2])"},
+  {"name": "dx_target_rows_delete", "va": "0x49b634", "pops": 4, "call": "dx_target_rows_delete((dx_target_row *)(uintptr_t)f->ecx, a[0])"},
+  {"name": "dx_box_3d", "va": "0x49d6a9", "call": "dx_box_3d((const dx_blt *)(uintptr_t)f->ecx)"},
+  {"name": "dx_linear_2d", "va": "0x49dc3b", "call": "dx_linear_2d((const dx_blt *)(uintptr_t)f->ecx)"},
+  {"name": "dx_linear_3d", "va": "0x49e021", "call": "dx_linear_3d((const dx_blt *)(uintptr_t)f->ecx)"},
+  {"name": "dx_triangle_2d", "va": "0x49e752", "call": "dx_triangle_2d((const dx_blt *)(uintptr_t)f->ecx)"}
  ],
  "gates": [
   ["0x49b370", "0x49b36e", "0x0"], ["0x49b430", "0x49b377", "0x4c"], ["0x49b4d5", "0x49b377", "0x4c"], ["0x49b64f", "0x49b634", "0xc"],
