@@ -25,12 +25,21 @@ static void drop(uint32_t site, uint32_t e, int32_t kind)
     const uint32_t a[7] = { OWNER, W(e + 0x3e0), W(e + 0x3e4), W(e + 0x3e8), (uint32_t)kind, 1, ONE };
     gcn(site, 0x446880u, 7, a);                      /* bits_spawn */
 }
+static uint32_t area(uint32_t map_kind)
+{
+    switch (map_kind) {
+    case 2: case 3: case 4: case 6: case 7: case 9: return 0;
+    case 10: case 11: case 12: case 13: case 14: case 16: return 1;
+    case 18: case 19: case 20: case 21: case 22: case 24: return 2;
+    case 26: case 27: case 28: case 29: case 30: case 32: return 3;
+    default: return 4;
+    }
+}
 /* what an actor leaves: its own item, one in 30 the area's best, else by the area's six odds */
 static void drops(uint32_t e)
 {
     static const uint16_t odds[5][6] = { { 300, 200, 200, 800, 1000, 2000 }, { 500, 200, 100, 800, 1000, 2000 }, { 800, 500, 300, 200, 800, 1000 },
                                          { 1000, 800, 500, 300, 200, 1000 }, { 1000, 1000, 800, 500, 200, 200 } };
-    static const uint8_t area[31] = { 0, 0, 0, 4, 0, 0, 4, 0, 1, 1, 1, 1, 1, 4, 1, 4, 2, 2, 2, 2, 2, 4, 2, 4, 3, 3, 3, 3, 3, 4, 3 };
     const int32_t own = I(e + 0xacc);
     if (own != -1) { drop(0x42a6af, e, own); return; }
     if (roll(30) == 0 || (LUCKY != 0 && roll(30) == 0)) {
@@ -39,8 +48,7 @@ static void drops(uint32_t e)
         drop(0x42a6af, e, LUCKY != 0 ? best + 1 : best);
         return;
     }
-    const uint32_t k = W(0x9c5b01cu + 6968u * W(0x9b272dcu)) - 2;
-    const uint16_t *o = odds[k <= 30 ? area[k] : 4];
+    const uint16_t *o = odds[area(W(0x9c5b01cu + 6968u * W(0x9b272dcu)))];
     for (int i = 0; i != 6; i++) if (roll(o[i]) == 0) { drop(0x42a6af, e, 103 + i); return; }
 }
 
