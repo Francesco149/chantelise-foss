@@ -284,7 +284,7 @@ static void emit(uint32_t site, dx_assembler *self, uint32_t token)
 
 /* a comment token carrying `tag` and the bytes, the last DWORD filled with zeros. Its length (bits 16 .. 30, in DWORDs) counts the tag.
  * site: retail's four calls, for the header, the tag, the whole DWORDs, the rest */
-static void emit_comment(dx_assembler *self, const uint32_t site[4], uint32_t tag, const uint8_t *bytes, uint32_t n)
+static uint32_t emit_comment(dx_assembler *self, const uint32_t site[4], uint32_t tag, const uint8_t *bytes, uint32_t n)
 {
     emit(site[0], self, ((((n + 3) >> 2) + 1) << 16 & 0x7fff0000u) | 0xfffeu);
     emit(site[1], self, tag);
@@ -298,15 +298,17 @@ static void emit_comment(dx_assembler *self, const uint32_t site[4], uint32_t ta
         memcpy(&last, bytes, n);
         emit(site[3], self, last);
     }
+    return n;                                             /* bytes of the last, partial DWORD */
 }
 
-/* FUN_00497c72: with debug information and no file name given, the whole source text goes into the code. (Retail then tests for a tail of exactly four
- * bytes, to add a zero DWORD; a tail is at most three.) */
+/* FUN_00497c72: with debug information and no file name given, the whole source text goes into the code. Retail then adds a zero DWORD after a last
+ * part of exactly four bytes: never, it is at most three */
 void dx_debug_source(dx_assembler *self)
 {
     if (!self->debug) return;
     static const uint32_t site[4] = { 0x497cb8, 0x497cc5, 0x497ce3, 0x497d1e };
-    emit_comment(self, site, 0x54584554u /* 'TEXT' */, (const uint8_t *)(uintptr_t)self->source, self->end - self->source);
+    if (emit_comment(self, site, 0x54584554u /* 'TEXT' */, (const uint8_t *)(uintptr_t)self->source, self->end - self->source) == 4)
+        emit(0x497d39, self, 0);
 }
 
 /* FUN_00497d48: before an instruction's tokens; also where the statement's line is kept */

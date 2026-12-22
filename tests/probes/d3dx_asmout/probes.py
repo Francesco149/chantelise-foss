@@ -8,6 +8,9 @@ OBJ = S1                                                  # the assembler, 0x3e8
 TEXT, NAMES, SRC = S3, S4, S5                             # the object's texts, names waiting, a source text
 AT = lambda k: AR + 0x80 * k                              # the arrays of the stacks: 0 names, 1 .. 7 stacks, 8 errors
 HEAP = BUF
+SHADER, BIG = X + 0x4700, X + 0xA700                      # whole shaders: the text, the allocator's blocks
+OURS = [0x4976de, 0x497787, 0x497828, 0x497c72, 0x497d48, 0x4983d7, 0x4a5143, 0x4a5153, 0x4a5161, 0x4a51cf, 0x4a5203, 0x4a520b, 0x4a521e, 0x4a524f]
+GAME = [0x4d1280, 0x4d1790, 0x4d1f2c, 0x4d2830, 0x4d329c, 0x4d37ac, 0x4d3f48, 0x4d484c]      # the game's vertex shaders, read where they are
 # offsets in the assembler
 STACK = [0] + [0x14 + 0x10 * k for k in range(7)] + [0x84]
 NAMES_, LINES, INTS, FLOATS, PARAMS, OPCODES, CONSTANTS, CODE, ERRORS = range(9)
@@ -82,6 +85,99 @@ class Obj:
             img[o:o + len(b)] = b
         put(d, OBJ, bytes(img))
         return d
+
+
+# ---- shader texts of our own, for the whole assembler ----
+def shaders():
+    head = "vs.1.1\n"
+    vs = [
+        head + "nop\nmov r0, v0\nadd r1, r0, c1\nsub r2, r1, c2\nsub r2, r1, -c2\nmad r3, r0, r1, r2\nmul r4, r3, v1\nrcp r5.x, r4.w\nrsq r6.y, r4.x\n",
+        head + "dp3 r0, v0, c0\ndp4 r0.x, v0, c1\nmin r1, r0, c2\nmax r2, r0, c3\nslt r3, r0, c4\nsge r4, r0, c5\n",
+        head + "exp r0, r1.x\nlog r0, r1.y\nlit r2, r0\ndst r3, r0, r1\nfrc r4.xy, r0\nm4x4 oPos, v0, c0\nm4x3 r0, v0, c4\n",
+        head + "m3x4 r0, v0, c0\nm3x3 r1, v3, c8\nm3x2 r2.xy, v0, c11\nexpp r3.x, r0.w\nlogp r4.x, r0.w\n",
+        head + "mov oPos, v0\nmov oFog, c0.x\nmov oFog.x, c0.y\nmov oPts, c0.y\nmov oD0, v5\nmov oD1.xyz, v6\nmov oT0, v7\nmov oT3.xy, v7\n",
+        head + "mov a0.x, r1.x\nmov r0, c[a0.x]\nmov r0, c[a0.x + 9]\nmov r0, c[9 + a0.x]\nmov r0, c[a0.x + 3 + 4]\nmov r0, c[3 + 4 + a0.x]\nmov r0, c[2 + 3]\nmov r0, c[5]\n",
+        head + "mov r0.x, v0\nmov r0.y, v0.x\nmov r0.z, v0.yz\nmov r0.w, v0.zzzz\nmov r0.xyz, v0.wzyx\nmov r0.yw, v0.rgba\nmov r0.rgba, v0.abg\nmov r1, -v0.y\n",
+        head + "def c0, 1.0, 2.5, -3.0, 4e1\ndef c1, 0, 1, -2, +3\ndef c95, +1.5, - 0.5, 1.e-3, .5\nmov r0, c0\n",
+        head + "def c0, 4294967295, 16777217, -16777217, 1e40\ndef c1, 1.5f, 2f, 3, 4\nmov oPos, c0\n",
+        "vs.1.0\nmov oPos, v0\n", "vs.2.0\nmov oPos, v0\n", "vs . 1 . 1\n// c\n; c\n/* c\n */\nmov oPos, v0 // end\n",
+        head + "#line 40\nmov r0, v0\n#line 7 \"a.vsh\"\nmov r1, v1\nmov r2, v2\n#line 7 \"a.vsh\"\nmov r3, v3\n#line 90 \"dir\\\\b.vsh\"\nmov r4, v4\n",
+        head + "".join("mov r%d, c%d\n" % (k % 12, k) for k in range(40)),
+    ]
+    ps = [
+        "ps.1.1\ntex t0\ntex t1\nmul r0, t0, v0\nadd_x2 r0, r0, t1\nmul_sat r0.rgb, r0, c0\n+mov r0.a, t0\n",
+        "ps.1.0\ntexcoord t0\ntexkill t1\ntexbem t1, t0\ntexbeml t2, t0\ntexreg2ar t1, t0\ntexreg2gb t2, t0\n",
+        "ps.1.2\ntexm3x2pad t1, t0_bx2\ntexm3x2tex t2, t0_bx2\ntexm3x3pad t1, t0\ntexm3x3tex t3, t0\ntexm3x3spec t3, t0, c0\ntexm3x3vspec t3, t0\n",
+        "ps.1.3\ntexm3x2depth t2, t0\ntexdp3 t1, t0\ntexreg2rgb t1, t0\ntexm3x3 t3, t0\ntexdp3tex t1, t0\n",
+        "ps.1.1\nlrp r0, t0, r1, c0\ncnd r0, r0.a, r1, c1\ncmp r0, t0, r1, c2\ndp3_x4 r1, t0_bx2, v0_bx2\nsub_d2 r0, r0, -r1\nmad_d4_sat r0, 1 - r0, r1_bias, -r1_bx2\n",
+        "ps.1.4\ntexld r0, t0\ntexcrd r1.rgb, t1\nbem r0.rg, t0, r1\nphase\ntexld r2, r0_dz\ntexld r3, t0_dw\nmul_x8 r0, r2_x2, r3_bias\nadd_d8 r0, -r0_x2, 1-r1\ntexdepth r5\ntexkill r0\nmov r0, r1.z\n",
+        "ps.1.4\ntexld r0, t0_db\ntexld r1, t0_da\ndef c0, 1, 1, 1, 1\n",
+        "ps.1.1\ndef c0, 1, 1, 1, 1\ndef c1, -0.5, 0.25, 2, -2\nmul r0, v0, c0\nmov r0, -c1\nmov r0, 1-c1\n",
+        "ps.1.4\ndef c0, 1, 1, 1, 1\n" + "".join("mov r%d, c%d\n" % (k % 6, k % 8) for k in range(24)),
+    ]
+    bad = [
+        "", "\n\n", "vs", "vs.1", "vs.1.1", "ps.1.1\n", "vs.1.1\nmov", "vs.1.1\nmov r0,", "vs.1.1\nmov r0 v0\nmov r1, v1\n", "mov r0, v0\n", "vs.1.1\nfoo r0\n",
+        "vs.256.0\nmov r0, v0\n", "ps.1.300\nmov r0, v0\n", "vs.1.1\nmov q0, v0\n", "vs.1.1\nmov r0.q, v0\n", "vs.1.1\nmov r0.yx, v0.xyzwx\n", "vs.1.1\nmov r0, v0.q\n",
+        "vs.1.1\nmov r9999999, v0\n", "vs.1.1\nmov r0, c[9999]\n", "vs.1.1\nmov r0, c[8000 + 200]\n", "vs.1.1\nmov r0, c[a0.x + 9999]\n", "vs.1.1\nmov r0, c[a0]\n",
+        "vs.1.1\nmov r0, c[a0.y]\n", "vs.1.1\nmov r0, c[r0]\n", "vs.1.1\nmov r0, c[a0.x + a0.x]\n", "vs.1.1\nmov r0, v[a0.x]\n", "vs.1.1\nmov r0, v[5]\n",
+        "vs.1.1\nmov r0, 1 - v0\n", "vs.1.1\n+mov r0, v0\n", "vs.1.1\n+nop\n+add r0, r0, r0\n+sub r0, r0, r0\n+mad r0, r0, r0, r0\n", "vs.1.1\nmov_x2 r0, v0\n",
+        "vs.1.1\nmov r0, v0_bx2\n", "ps.1.1\nmov r0, c[a0.x]\n", "ps.1.1\nmov r0, c[t0 + 1]\n", "ps.1.4\nmov r0, -c0\nmov r0, 1-c0\nmov r0, c0_bias\nmov r0, -c0_bx2\n",
+        "ps.1.4\nmov r0, -r0_dz\nmov r0, -r1_dw\nmov r0, 1 - r0_bx2\n", "ps.1.1\nmov r0, 1 - r0_x2\nmov r0, 0 - r0\nmov r0, 7 - r1\n", "ps.1.1\nmov r0, oPos\nmov oT0, r0\n",
+        "vs.1.1\ndef v0, 1, 2, 3, 4\n", "vs.1.1\ndef c[a0.x], 1, 2, 3, 4\n", "vs.1.1\ndef c0, 1, 2, 3\n", "vs.1.1\nmov r0, v0\ndef c0, 1, 2, 3, 4\n",
+        "vs.1.1\n#line 100 \"z.vsh\"\nmov q0, v0\nmov r0.q,\nv0\n", "vs.1.1\nmov\nr0.q\n,\nv9z\n\n\n", "vs.1.1\n/* never ends", "vs.1.1\n#define x 1\n",
+        "vs.1.1\nmov r0, v0 v0\n", "vs.1.1\n)))\n(((\n", "vs.1.1\nvs.1.1\n", "vs.1.1\nmov r0, v0\nps.1.1\n",
+    ]
+    return vs, ps, bad
+
+
+def whole(P, R, system):
+    sym = system.sym
+    base = {**system.pokes, **jump(0x4C2132, sym["c_new"]), **jump(0x4C20EC, sym["c_delete"])}
+
+    def env(fail=0, ever=0):
+        return {**base, H: SEED, FS: i(BIG), FS + 4: "0", FS + 8: i(fail), FS + 12: i(ever), **mem((S1, W(0x11111111, 0x22222222, 0x33333333)))}
+
+    def assemble(text, flags, length=None, at=None, outs=(S1, S1 + 4, S1 + 8), **e):
+        d = env(**e)
+        if at is None:
+            at, data = SHADER, text if isinstance(text, bytes) else text.encode("latin1")
+            d.update(mem((SHADER, data + b"\0" * (4 - len(data) % 4))))
+            length = len(data) if length is None else length
+        P.through(0x4983D7, 0x493190, "%x,%x,%x,%x,%x,%x" % ((at, length, flags) + outs), OURS, d)
+
+    vs, ps, bad = shaders()
+    for t in vs + ps + bad:
+        for flags in [2, 3]:
+            assemble(t, flags)
+    for t in vs[:3] + vs[-1:] + ps[:2] + bad[:4] + bad[14:16]:                 # with the runtime's validator, and without places for results
+        for flags in [0, 1]:
+            assemble(t, flags)
+        assemble(t, 3, outs=(0, 0, 0))
+        assemble(t, 2, outs=(0, S1 + 4, 0))
+    import checks
+    x = checks.Exe()
+    for va in GAME:
+        n = x.read(va, 4000).index(b"\0")
+        for flags in [2, 3, 0]:
+            assemble(None, flags, length=n, at=va)
+    # the driver called by itself, with a file name and a line of the caller's, on an assembler with names already waiting: each allocation refused in turn
+    # (once, and from then on). A name whose copy finds no memory is lost; with nothing under it retail reads a null pointer, so the spare ones
+    spare, names, out = SHADER - 0x400, SHADER - 0x1000, SHADER - 0x100
+    def driver(text, flags, file=None, line=0, **e):
+        d = env(**e)
+        data = text.encode("latin1")
+        d.update(mem((SHADER, data + b"\0" * (4 - len(data) % 4)), (OBJ, b"\0" * 0x3e8), (spare, b"r0\0\0"), (names, W(*[spare] * 200))))
+        d.update(mem((OBJ, W(names, 200, 208, 0, 400)), (0x9E9FE38, W(OBJ)), (out, W(0x11111111, 0x22222222, 0x33333333))))
+        if file is not None:
+            d.update(mem((SHADER - 0x200, file.encode("latin1") + b"\0" * (4 - len(file) % 4))))
+        P.through(0x4983D7, 0x4991C7, "@%x,%x,%x,%x,%x,%x,%x,%x,%x" % (OBJ, SHADER, len(data), 0 if file is None else SHADER - 0x200, line, flags, out, out + 4, out + 8), OURS, d)
+
+    for t in vs[:2] + ps[:1] + bad[10:14]:
+        for file, line in [(None, 0), ("caller.vsh", 17), ("", 0)]:
+            driver(t, 3, file, line)
+    for t, flags in [(vs[7], 3), (vs[12], 3), (vs[13], 3), (bad[13], 3), (ps[0], 2), (ps[-1], 3)]:
+        for n in list(range(1, 20)) + [21, 23, 26, 30, 35, 42]:
+            driver(t, flags, "f.vsh" if n % 3 else None, fail=n, ever=n % 2)
 
 
 def make(build):
@@ -409,4 +505,5 @@ def make(build):
         m = R.choice([0, 1, 16])
         o.set(FLOATS, words(m), R.choice([m, m + 1]))
         rule(50, o, **failing())
+    whole(P, R, system)
     return P
