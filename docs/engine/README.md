@@ -16,31 +16,33 @@ How Chantelise (`chantelise.exe`, v1.16) works, read from the C port in `src/`. 
 
 File formats are in [../formats/](../formats/).
 
-**What is certain.** The order of calls, the addresses, sizes and numbers come from the ported code, which is compared with the original. What a thing *is* (a name) is often our
-reading; where it matters it is marked *(name is a guess)*. "Her" means the heroine. Times are in **ticks**, one logic step, 60 a second.
+**What is certain.** The order of calls, the addresses, sizes and numbers come from the ported code, which is compared with the original (the few parts no recorded run reaches:
+the list in [../FRONT.md](../FRONT.md)). What a thing *is* (a name) is often our reading; where it matters it is marked *(name is a guess)*. "Her" means the heroine. Times are in
+**ticks**, one logic step, 60 a second.
 
 ## From the exe's entry to the first frame
 
 The exe starts in the Microsoft C runtime's entry at 0x4c2ec9 (library). It sets up the heap, files, command line and environment (`crt_heap.c`, `crt_init.c`), runs the static
-constructors, then calls WinMain. The constructors are `statics_init()` (`0x4c2ceb`): the empty texture records and model slots that exist as C++ objects, each registered with `atexit`.
+constructors, then calls WinMain. The constructors are `statics_init()` (`0x4c2ceb`): the arrays of empty texture records and model slots that exist as C++ objects (each array's
+destructor goes to `atexit`), the font object and a few constants.
 
 WinMain is `win_main()` (`0x4662a0`, `window.c`). In order:
 
 | # | call | what it does |
 |---|---|---|
-| 1 | Windows `timeGetDevCaps`, `timeBeginPeriod` | finer timer |
-| 2 | `world_reset()` (`0x457c40`) | first globals, the queued quads, the title's camera |
+| 1 | Windows `timeGetDevCaps`, `timeBeginPeriod` | the finest timer the machine has |
+| 2 | `world_reset()` (`0x457c40`) | first globals, the 2D quad batch, the title's flying bits and its camera |
 | 3 | `rng_seed()` (`0x45d530`) | seeds `rand()` with `time()` |
 | 4 | (path) | builds the path of `chante.ini` beside the exe |
 | 5 | `settings_load()` (`0x4643f0`) | reads `chante.ini` |
-| 6 | `window_make()` (`0x464a40`) | registers the class, creates the window |
-| 7 | `device_make()` (`0x464c90`) | Direct3D 8 and its device; on failure a message box and exit |
+| 6 | `window_make()` (`0x464a40`) | registers the class, creates the window; on failure the program ends without a word |
+| 7 | `device_make()` (`0x464c90`) | Direct3D 8 and its device; a message box and exit if Direct3D or the desktop's mode cannot be had (that no *device* could be made is not noticed here) |
 | 8 | (inline) | sets the x87 precision to 53 bits (the device left it at 24) |
-| 9 | `samples_reset()` (`0x457d00`) | clears the debug text grid (the function's name is wrong) |
+| 9 | `samples_reset()` (`0x457d00`) | clears the debug text grid (the name is wrong) |
 | 10 | `input_make()` (`0x464fd0`) | DirectInput keyboard and up to 4 pads |
 | 11 | `slots_reset()` (`0x466470`), `model_slots_init()` (`0x431280`) | glyph cache; the 3D model slots |
 | 12 | `storage_open()` (`0x42fd70`) | the archive's indices |
-| 13 | `glyph_files()` (`0x466670`) | only if `0x9e6f6e0` is set; no writer of it is known (a font-making tool) |
+| 13 | `glyph_files()` (`0x466670`) | a font-making tool; only if `0x9e6f6e0` is set, and nothing in the exe sets it |
 | 14 | `font_files_load()` (`0x466590`) | `fontdata.bin`, `fontidx.bin` |
 | 15 | `tables_load()` (`0x4619a0`) | the text tables: maps, items, fish, clips, lines |
 | 16 | `sound_make()` (`0x47b2d0`) | DirectMusic, the music and every sound effect |
@@ -48,18 +50,20 @@ WinMain is `win_main()` (`0x4662a0`, `window.c`). In order:
 | 18 | `save_load()` (`0x4648b0`) | `save.dat`, or a blank one |
 | 19 | `load_title_assets()` (`0x45f950`), `title_menu_init()` (`0x47c4f0`) | the title scene |
 
-Then the message loop. On the way out: `settings_save()`, `all_drop()` (`0x465330`: textures, device, input, sound). `save.dat` is not written at exit.
+Then the message loop. On the way out (also after row 7's message box): `settings_save()`, `all_drop()` (`0x465330`: textures, device, input, sound). `save.dat` is not written at
+exit.
 
 ## Threads
 
-The game logic and all drawing run on the main thread. Other threads only load files, so that the screen keeps moving: each is started with `CreateThread`, loads one set of assets,
-closes its own handle and clears a flag (`loader.c`, `inputpoll.c`). The device is created multithreaded for this.
+The game logic and all drawing run on the main thread. The threads the game itself starts only load, so that the screen keeps moving: each is started with `CreateThread`, loads
+one set of assets, closes its own handle and clears a flag (`loader.c`, `inputpoll.c`). They create textures and meshes on the same device, which is asked for with the
+multithreaded flag (only in its first form, hardware vertices: [system.md](system.md#device)).
 
 | started by | thread body | loads | the game meanwhile |
 |---|---|---|---|
-| `loader_start_scene()` | `loader_scene()` (`0x458880`) | the assets of the scene in `0x9b27284` | only `scene_timers()` |
-| `loader_start_map()` | `loader_map()` (`0x458960`) | a map | only `scene_timers()` |
-| `loader_start_event()` | `loader_event()` (`0x4589b0`) | an event script and its pictures | the field goes on in its reduced tick |
+| `loader_start_scene()` | `loader_scene()` (`0x458880`) | the assets of the scene in `0x9b27284`; for the field also `map_start()` | only `scene_timers()` |
+| `loader_start_map()` | `loader_map()` (`0x458960`) | a map, then resets the field (`map_start()`) | only `scene_timers()` |
+| `loader_start_event()` | `loader_event()` (`0x4589b0`) | an event script and its pictures | the field goes on in its reduced tick; the title and the staff roll stand still |
 | `loader_start_shop()`, `loader_start_exchange()`, `loader_start_dungeon()` | `loader_shop()`, `loader_exchange()`, `loader_dungeon()` | those menus | the field goes on in its reduced tick |
 
 Flags and details: [system.md](system.md#the-loader-threads).
@@ -69,25 +73,26 @@ Flags and details: [system.md](system.md#the-loader-threads).
 ```
 for (;;) {
     if (a window message waits)   PeekMessage, GetMessage, Translate, Dispatch    (WM_QUIT leaves)
-    else if (window not an icon)  pacer_tick()
+    else if (window not minimised) pacer_tick()
     else                          WaitMessage()
 }
 ```
 
 `pacer_tick()` (`0x4661a0`, `pacer.c`) is called as often as the loop turns:
 
-1. Takes the `fps` setting (`g_pace_mode`, 0..2) and reads the clock in ms (`0x465f30` (unported): `QueryPerformanceCounter`, else `timeGetTime`).
+1. Takes the `fps` setting (`g_pace_mode`, meant to be 0..2; not checked) and reads the clock in ms (`0x465f30` (unported): `QueryPerformanceCounter`, else `timeGetTime`).
 2. Adds three times the elapsed ms to an accumulator. The period is 50, 100 or 150 of these units (16.7, 33.3 or 50 ms).
-3. Not due yet: sleeps 5 ms if more than about 7 ms are left, less near the end, not at all in the last 3.3 ms, and returns.
-4. Due: keeps only the remainder `acc % period` (a late frame is **not** caught up), runs `app_step()` **mode + 1 times**, then `app_render()` once.
+3. Not due yet: sleeps 5 ms if more than 6.7 ms are left, 1 to 4 ms nearer the end, not at all in the last 3.3 ms, and returns.
+4. Due: keeps only the remainder `acc % period` (whole periods that were missed are **not** caught up), runs `app_step()` **mode + 1 times**, then `app_render()` once.
 
-So the logic always runs 60 steps a second (when the machine keeps up), drawn at 60, 30 or 20 frames. `app_step()` (`0x466030`, `app.c`) is one tick:
+So the logic runs 60 steps a second at every setting, drawn at 60, 30 or 20 frames; a machine that cannot keep up plays slower. `app_step()` (`0x466030`, `app.c`) is one tick:
 
 1. `input_poll()` (`0x465850`): pads and keyboard into the buttons.
 2. `scene_update()` (`0x459170`): the game.
 3. `audio_update()` (`0x47b790`): sound requests and music.
 
-`app_render()` (`0x466040`) is `frame_draw()`. The word at `0x9e6f684` can stop the steps while drawing goes on; no code is known to set it.
+`app_render()` (`0x466040`) is `frame_draw()`, if there is a device. The word at `0x9e6f684` is a stop switch for steps *and* drawing (0 run, 1 stopped, 2 one more round, then
+1); nothing in the exe sets it.
 
 ## One tick: `scene_update()`
 
@@ -95,129 +100,151 @@ So the logic always runs 60 steps a second (when the machine keeps up), drawn at
 
 | # | what | note |
 |---|---|---|
-| 1 | play time of the save slot + 1 | every scene but the title |
-| 2 | `font_stats()` (`0x4664c0`) | ages the glyph cache |
-| 3 | **if a scene or map loader runs** (`0x9dc0fdc`): `scene_timers()`, return | nothing else happens |
+| 1 | play time of the save slot + 1 | every scene but the title; also while loading and in the pause menu |
+| 2 | `font_stats()` (`0x4664c0`) | ages the glyph cache by a tick |
+| 3 | **if a scene or map loader runs** (`0x9dc0fdc`): `scene_timers()`, return | nothing else happens; the input edges are not made either |
 | 4 | button edges and autorepeat from the held bits | [system.md](system.md#input) |
-| 5 | debug flag editor | its switch `0x9dc0fcc` has no writer |
+| 5 | an editor for the save's flags | debugging; nothing sets its switch `0x9dc0fcc` |
 | 6 | `movie_poll()`: a movie plays: button `0x10` ends it; return | |
-| 7 | button `0x100` (not on the title): `pause_request()` | opens or closes the pause menu; refused in the crawl, staff roll, events, fades and some states of hers |
-| 8 | a pending map restart (`0x9dc102c`) | |
-| 9 | pause counter reached 3: scene becomes 9 (pause) or 2, its loader starts | |
-| 10 | `font_debug_menu()` | |
-| 11 | back-to-title request (`0x9dc1028`): waits for the fade, return | no writer known besides the clear |
-| 12 | **warp request** (`0x9dc0fec`): waits for the fade to close, then `loader_start_map()` and (unless told not to) `fade_open()`; return | the game stands still |
-| 13 | the **scene handler** (below); while the pause counter runs, only the pause menu instead | |
-| 14 | `fade_tick()`, `scene_timers()`, the tick counter `0x9b273ac` + 1 | |
+| 7 | button `0x100` (not on the title): `pause_request()` | opens or closes the pause menu; refused in the crawl, the staff roll, events, fades and cross-fades, while she fishes (her states 12..18) or has fallen, and in a new game's first 800 ticks on a map |
+| 8 | a map restart the pause menu asked for (`0x9dc102c`) | on the second tick: a warp to the same map |
+| 9 | pause counter at 3: scene becomes 9 (pause) or 2, its loader starts | the tick goes on |
+| 10 | `font_debug_menu()` | debugging; does nothing (switch `0x9dc0fc8`) |
+| 11 | back-to-title request (`0x9dc1028`): waits for the fade, return | nothing sets it |
+| 12 | **warp request** (`0x9dc0fec`): until the fade has closed only `fade_tick()`; then `g_map` changes, `loader_start_map()` and (unless told not to) `fade_open()`; return | the game stands still |
+| 13 | the **scene handler** (below); while the pause counter is not 0 only `pause_menu_tick()`, and that only in scene 9 | so the game also stands still while the menu blurs in and out |
+| 14 | `fade_tick()`, `scene_timers()`, the tick counter `0x9b273ac` + 1 | not reached by a tick that returned above |
 
 ### Scenes
 
-The scene number is `g_scene` (`0x9b27284`). Each has a logic handler here, a draw call in `frame_draw()` and a loader in `loader_scene()`.
+The scene number is `g_scene` (`0x9b27284`). Most have a logic handler here, a draw call in `frame_draw()` and a loader in `loader_scene()`.
 
 | scene | what | tick | draw | entered from |
 |---|---|---|---|---|
-| 0 | title (and events over it) | `title_menu_tick()` | `title_screen_draw()` | boot, pause menu, ending |
+| 0 | title (and events over it) | `title_menu_tick()` | `title_screen_draw()` | boot, pause menu, the end of the staff roll, the window's menu |
 | 1 | the field: every playable map | `field_step()`, `bubble_tick()`, or a menu (below) | the field | title, world map, shop, ... |
-| 2 | "Return to Town / Load Game / Title" menu | `over_tick()` | the pause path (`leave_menu_draw()`) | only through `scene_left()`, whose one caller is `over_tick()` itself: probably unreachable |
-| 3 | staff roll | `staff_roll_tick()` | `staff_draw()` | the last map's script, the title menu |
-| 4, 7 | nothing | | | no writer known |
-| 5 | an event script, then the title | `ending_tick()` | `event_draw()` | no writer known |
+| 2 | "Return to Town / Load Game / Title" menu | `over_tick()` | the pause path (`leave_menu_draw()`) | never: its flag `0x9dc101c` is set in `scene_left()`, whose one caller is `over_tick()` itself |
+| 3 | staff roll | `staff_roll_tick()` | `staff_draw()` | the last fight's script (`showdown_tick()`), the title menu |
+| 4, 7 | nothing (their loaders still load pictures) | | | never |
+| 5 | an event script, then the title | `ending_tick()` | `event_draw()` | never |
 | 6 | the shop | `shop_tick()` | `shop_draw()` | the town's script |
-| 8 | world map | `worldmap_tick()` | `scene_8_draw()` | map scripts, pause menu, a continued save |
+| 8 | world map | `worldmap_tick()` | `scene_8_draw()` | map scripts, pause menu, a continued save, a practice map done or lost |
 | 9 | pause menu | `pause_menu_tick()` | `pause_menu_draw()` | the pause button, where `pause_request()` allows it |
-| 10 | the text crawl (prologue) | `prologue_tick()` | `prologue_draw()` | the first map's script, a second scenario's |
+| 10 | the text crawl (prologue) | `prologue_tick()` | `prologue_draw()` | the plains' script in a new game (map 1, tick 1); a second scenario's, which no menu starts |
 | 11 | fortune teller's screen | `map_teller_tick()` | `map_teller_draw()` | the town's script |
 
-While an event is running (`0x9b2728c`), scenes 0, 1 and 3 run `evt_tick()` in place of their own handler. The flag is 2 while the event loads and 1 when it runs; `evt_tick()` returning nonzero ends it.
+While an event is running (`0x9b2728c`), scenes 0, 1 and 3 run `evt_tick()` in place of their own handler. The flag is 2 while the event loads (then `evt_tick()` does not run
+yet) and 1 when it runs; `evt_tick()` returning nonzero ends it. In scenes 0 and 3 it is drawn as `event_draw()` over `staff_draw()`, or alone if its script has full-screen
+pictures.
 
-**What switches scenes:** a handler writes `g_scene`, calls `fade_close()` or `fade_open()` (the fade is a state machine of its own, `fade.c`) and starts `loader_start_scene()`. The usual shape is: close the
-fade, wait for `fade_done()`, change, load, open.
+**What switches scenes:** the handler itself. The usual shape: `fade_close()`, wait for `fade_done()`, free the old scene's textures, write `g_scene` (and `g_map`),
+`loader_start_scene()`, `fade_open()`. The fade is a state machine of its own (`fade.c`) that does not move while the loader runs, so the picture opens after the load. The crawl
+hands back to the field without a loader: the map stayed in memory.
 
-**The field's sub-states**, tested in this order; the first one set runs in place of the field. Each first runs the reduced field tick `field_tick()` (`0x440690`: `player_tail()`,
-`actors_tick()`, `objects_tick()`, `effects_tick()`, `field_kind_tick()`), so the world stays alive behind it:
+**The field's sub-states**, tested in this order; the first one that is not 0 runs in place of the field (2 = loading, 1 = running). Each first runs the reduced field tick
+`field_tick()` (`0x440690`: `player_tail()`, `actors_tick()`, `objects_tick()`, `effects_tick()`, `field_kind_tick()`), so the world stays alive behind it; her own tick, the AI,
+the shots and the map script stand still:
 
 | flag | handler | what |
 |---|---|---|
 | `0x9b27290` | `shop_tick()` | shop opened over the field |
 | `0x9b27294` | `exchange_tick()` | exchange list |
-| `0x9b27298` | `shop_started()` → `map_teller_tick()` | max-HP grid; no code is known to set this flag |
+| `0x9b27298` | `shop_started()` → `map_teller_tick()` | the fortune teller's screen over the field; nothing sets this flag |
 | `0x9b2729c` | `dungeon_tick()` | the dungeon gate's menu |
 | `0x9b2728c` | `evt_tick()` | event |
 
 The free field is `field_step()` (`0x440890`, `fieldstep.c`), then `bubble_tick()` (`0x4076a0`):
 
 1. Four hold counters: while one runs, only its own small job (`scene_lift()`, `scene_arrival()`, `scene_map()`, `actors_animate()`), then step 6.
-2. The "map cleared" and "she fell" sequences; the map's clock.
-3. Slow motion (`0x9b27414`): two ticks of three are dropped entirely.
-4. `map_tick()` (the map kind's script, a table by kind; only while her HP is above 0), `fall_check()`, `her_tick()`, `actors_run()` (not once the map is cleared), `shots_tick()`, `actors_clips()`,
-   `objects_tick()`. In a dungeon run (`0x9b272b8`) this step is left out for the first 120 ticks.
+2. The "map cleared" and "she fell" sequences (either can change the scene); the map's clock `0x9b272b4`, unless one of them runs.
+3. Slow motion (`0x9b27414`, ticks left): two ticks of three end here, effects included.
+4. `map_tick()` (the map kind's script, a table by kind; only while her HP is above 0), `fall_check()`, `her_tick()`, `actors_run()` (not once the map is cleared),
+   `shots_tick()`, `actors_clips()`, `objects_tick()`. In a dungeon run (`0x9b272b8`) this step is left out for a map's first 120 ticks.
 5. The pickups, the number popups' timers.
-6. `effects_tick()`, `field_kind_tick()` (boss endings), and debug rows that draw one `rand()` each tick.
+6. `effects_tick()`, `field_kind_tick()` (boss endings), and debug rows, one of which draws a `rand()`: changing them changes every random number after.
 
 ## One frame: `frame_draw()`
 
-`frame_draw()` (`0x45a180`, `framedraw.c`). If a movie plays, it returns at once. If the device was lost, it only tries to recover (below). Otherwise, in the order of the calls:
+`frame_draw()` (`0x45a180`, `framedraw.c`). If a movie plays, it returns at once. If the device is lost, it only tries to recover (below). Otherwise, in the order of the calls:
 
 | # | call | when |
 |---|---|---|
 | 1 | render target / clear (see below) | |
 | 2 | cull mode off; `BeginScene` | |
-| 3 | **the scene** (table above); not drawn while a scene or map loader runs or the pause menu is up | |
-| 4 | `pause_wash()` (`0x459960`): `pause_blur()`, then the after-image effect | after any scene; the field calls it itself |
-| 5 | `pause_menu_draw()` or `leave_menu_draw()` | pause counter 4..12 |
-| 6 | `fade_over_draw()` (`0x459790`) | while a fade runs |
-| 7 | `loading_draw()` (`0x458cb0`) | while a loader runs |
-| 8 | `player_rings_draw()` (`0x40ade0`) | scene 1 |
-| 9 | cull mode on; `dbg_draw()` (its switch `0x9dc0fc8` has no writer); `counter_draw()` (frame rate, when `0x9b27628` is 0) | |
+| 3 | **the scene** (table above); not drawn while a scene or map loader runs or the pause counter is 4..12 | |
+| 4 | `pause_wash()` (`0x459960`): `pause_blur()` (the pause menu's background and the cross-fade), then the after-image | always; the field has already called it itself, so not twice |
+| 5 | `pause_menu_draw()` or `leave_menu_draw()` | pause counter 4..12 and no scene loader running |
+| 6 | `fade_over_draw()` (`0x459790`) | shows while a fade runs or stands closed |
+| 7 | `loading_draw()` (`0x458cb0`) | shows while any loader runs |
+| 8 | `player_rings_draw()` (`0x40ade0`): the magic circle, into a small texture | scene 1, while one is asked for |
+| 9 | cull mode on; `dbg_draw()` (nothing sets its switch `0x9dc0fc8`); `counter_draw()` (frame rate, when `0x9b27628`, `dispfps`, is 0) | |
 | 10 | unbind the texture; `EndScene`; **`Present`** | |
 
-**The field** (scene 1, step 3) is:
+**The field** (scene 1, step 3) clears the target with the map's sky colour, then:
 
-1. `camera_set()` (`0x4413c0`): `camera_tick()` (unless paused), view and projection, then `field_draw()`.
+1. `camera_set()` (`0x4413c0`): `camera_tick()` (not while the pause counter or the fourth hold counter runs), view and projection, then `field_draw()`.
 2. `hud_draw()` (`0x4079f0`).
 3. `pause_wash()`.
 4. Then, by sub-state:
    - a menu over the field: `item_box_draw()`, then `shop_draw()` / `exchange_draw()` / `map_teller_draw()` / `dungeon_drawn()`;
-   - the free field: `speech_draw()`, `item_box_draw()`;
+   - the free field: `speech_draw()`, `item_box_draw()` (neither while an event loads);
    - a running event: `event_draw()`. If its script has full-screen pictures, steps 1 to 3 are left out (and `pause_wash()` comes after `event_draw()`, as for other scenes).
 
-**`field_draw()`** (`0x434000`, `fielddraw.c`): sky model, `sun_draw()`, fog and lights, `map_draw()`, `walkers_draw_0()` (map objects, first pass), `shadows_draw()`, `walkers_draw_1()`,
-`actors_draw()`, `drops_draw()`, `map_draw_clear()` (see-through map parts), `flat_actors_draw()`, `water_draw()`, `party_draw()`, `effects_draw()`, `flare_draw()`.
-More in [rendering.md](rendering.md).
+**`field_draw()`** (`0x434000`, `fielddraw.c`): sky model, `sun_draw()`, fog and lights, `map_draw()`, `walkers_draw_0()` (map objects, first pass), `shadows_draw()`,
+`walkers_draw_1()`, `actors_draw()` (the solid actors, 3D and 2D, the sisters, spirits, fish), `drops_draw()`, `map_draw_clear()` (see-through map parts), `flat_actors_draw()`
+(see-through 2D actors), `water_draw()` (and the map objects' last two passes), `party_draw()` (the fairy's shine, see-through 3D actors), `effects_draw()` (shots too),
+`flare_draw()`. More in [rendering.md](rendering.md).
 
-**Drawing also advances things.** The camera (`camera_tick()`), the light's pulse, the water's picture frame and some HUD and effect counters step in the draw path: once a *frame*, not once a tick.
+**Drawing also advances things.** The camera (`camera_tick()`), the light's pulse, the water's picture frame and some HUD and effect counters step in the draw path: once a
+*frame*, not once a tick, so with `fps` 1 or 2 they run at half or a third of the speed. A few places there also call `rand()` (the shaking camera, for one), so the random
+numbers of the game depend on the frames drawn.
 
-**Step 1, the target.** Three counters send the frame into a texture instead of the back buffer: the after-image `0x9dc1010`, the cross-fade `0x9dc100c` at 2, and the pause counter at 2
-(the picture the pause menu blurs; off if `0x9b277b4` is set). While the pause counter is 3..12 nothing is cleared. Otherwise the back buffer is cleared outside the field (and behind a loader);
-inside the field, the scene step clears it with the map's sky colour.
+**Step 1, the target.** Three counters send the frame into a texture instead of the back buffer: the after-image `0x9dc1010` while it runs, the cross-fade `0x9dc100c` at 2, and
+the pause counter `0x9dc1014` at 2 (the picture the pause menu blurs; off if `0x9b277b4`, `pfnouse`, is set). The texture is cleared to black. Else, while the pause counter is
+3..12 nothing is cleared; otherwise the back buffer is, except in the field, which clears it itself in step 3 (or here to black while it loads). The counters step in ticks: with
+`fps` 1 or 2 a frame can miss the 2.
 
-**Lost device.** `Present` returning `D3DERR_DEVICELOST` sets `0x52a168` to 0. Later frames call `TestCooperativeLevel`; on "not reset" the game releases its default-pool objects (`screen_release()`),
-calls `Reset` with the saved present parameters, remakes the fonts and shared textures and reloads the scene's textures.
+**Lost device.** `Present` returning `D3DERR_DEVICELOST` sets `0x52a168` to 0. That frame and the later ones call `TestCooperativeLevel`; on "not reset" the game releases its
+font, render targets, the field and every texture (`screen_release()`), calls `Reset` with the saved present parameters, remakes the fonts and shared textures and reloads the
+scene's assets, on the main thread. The logic keeps running meanwhile.
 
-After drawing, `frame_draw()` counts frames and computes the frame rate.
+After drawing (or trying to recover), `frame_draw()` counts frames and computes the frame rate.
+
+## What lives how long
+
+| reset | by | what |
+|---|---|---|
+| never by the game | `save_load()` reads it, the options write it | options and unlocks: the tail of the file block ([system.md](system.md#saving-and-loading)) |
+| with its slot | `save_slot_fresh()` (`0x4647b0`): a slot deleted or never used | the live slot: play time, highest HP, money, items, story flags, best times. A fresh one has 30 HP and 500 coins |
+| at a new game or a continue (tick 30 of leaving the title), when the world map or a menu made from it (fortune teller, dungeon gate) opens, on being sent back to the town, on a restart from the pause menu | `slot_reset_437690()` (`0x437690`) | HP back to the highest, the held stones gone, equipment effects worked out again |
+| when a place is chosen on the world map, at a new game or a continue | `map_state_reset()` (`0x437710`) | who was killed and what was found on which map (lists of pairs at `0x5dbc24` and `0x5ddc98`): until then a killed actor stays away when she walks back into a map. Also emptied by a restart and at each map of a dungeon run |
+| at every map start | `map_start()` (`0x437740`, `mapstart.c`) | nearly all else of the field: her place and state, actors, shots, effects, pickups, map objects, the script's phase `0x9b27394` and clock `0x9b27398`. **Not** her HP and stones: they go from map to map |
+
+`map_start()` runs on the loader thread after the files are loaded; it ends with the map kind's own set-up (`mapscripts.c`). Of a map only what goes into the slot's flags is
+saved (chests, open ways, best times). A new game is just an empty slot chosen: map 1 (the plains), scene 1, and `0x9b2741c` = 1 until the town's first scenes are over.
 
 ## The big blocks of memory
 
-The game allocates little. Almost all state is static arrays in the exe's data section (about 161 MB, mostly the collision meshes), at fixed addresses.
+The game allocates little. Almost all state is static arrays in the exe's data section (161 MB, 156 of them the collision meshes), at fixed addresses.
 
 | address | stride × count | what | owner |
 |---|---|---|---|
 | `0x9c4e140` | `0xc820` bytes | `save.dat` in memory: 3 slots of 17068 bytes, then the options | `save.c` |
 | `0x9c3c368` | 17068 × 3, `0xc820` bytes | the **live** slots the game plays on | `save.c`; every subsystem |
-| `0x9c48b88` | 988 bytes | **the heroine** and the fairy: position `0x9c48d90`, HP `0x9c48f44`, held stones `0x9c48dc4`; starts where the live slots end | `hertick.c` |
-| `0x9c48f64` | 988 × 10 | her helpers: spells that fly on their own (name is a guess) | `hertick.c`, `helperfly.c` |
-| `0x57fd30` | `0xb20` × 128 | **actors**: enemies and characters | `actor.c`, `actorrun.c`, `ai.c` |
+| `0x9c48b88` | 988 bytes | **the heroine** and her sister the fairy: position `0x9c48d90`, HP `0x9c48f44`, held stones `0x9c48dc4`; starts where the live slots end | `hertick.c` |
+| `0x9c48f64` | 988 × 10 | the spirits her spells call up (models `xfile/syoukan/`: wind, stone, fire, aqua) | `hertick.c`, `helperfly.c` |
+| `0x57fd30` | `0xb20` × 128 | **actors**: enemies and characters; kind +0x420, state +0x424 (0 free) | `actor.c`, `actorrun.c`, `ai.c` |
 | `0x9cb0008` | 276 × 512 | **shots** | `shots.c`, `shottick.c` |
-| `0x9d2e5c8` | 144 × 4096 | **effects** | `effects.c`, `effecttick.c` |
+| `0x9d2e598` | 144 × 4096 | **effects**; kind +0x30 (0 free) | `effects.c`, `effecttick.c` |
 | `0x9cd2808` | 128 × 512 | pickups: stones, coins | `fieldstep.c` |
-| `0x9ce2808` | 484 × 8 | the fish in the water (name is a guess; `effecttick.c` calls them lying stones) | `effecttick.c`, `hertick.c` |
+| `0x9ce2808` | 484 × 8 | the fish in the water: a record holds a row number of `fish.txt` (`effecttick.c` calls them stones) | `effecttick.c`, `hertick.c` |
 | `0x9ce3728` | 668 × 100 | **map objects**: doors, lifts, gates | `mapobj.c` |
 | `0x9c3be38` | 28 × 32 | number popups | `smallbits.c`, `huddraw.c` |
-| `0x9c5af18` | 6968 × 50 (what fits before the next block) | **map records**, from `idx/stage.idx`; kind at +0x104; `0x9c5af10` points at the current one; map number `g_map` (`0x9b272dc`) | `tables.c` |
-| `0x5e1490` | `0x2f8020` × 50 | **collision meshes** (up to 20480 triangles of 152 bytes each) | `ground.c` |
-| `0x9b27800` | 20568 × 55 | animation clips of the 2D characters | `tables.c`, `actor.c` |
+| `0x9c5af18` | 6968 × 50 (what fits before the next block; the game has 45, count at `0x9b273b0`) | **map records**, from `idx/stage.idx`; `0x9c5af10` points at the current one. The map *number* `g_map` (`0x9b272dc`) is the place in that file, the *kind* (+0x104) names the script | `tables.c` |
+| `0x5e1490` | `0x2f8020` × 50 | **collision meshes** of the current map (count at `0x9aa1b70`; up to 20480 triangles of 152 bytes each) | `ground.c` |
+| `0x9b27800` | 20568 × 55 | animation clips of the 2D characters (from each one's file name on; its picture's name lies 32 bytes before) | `tables.c`, `actor.c` |
 | `0x5249f8` | 100 a kind | actor kind table (in the exe) | actors |
-| `0x9e8bc78` | 596 × 128 | items, from `item.txt` | `tables.c` |
+| `0x9e8bc70` | 596 × 128 | items, from `item.txt` | `tables.c` |
 | `0x5109a8` | 820 × 100 | fish, from `fish.txt` | `tables.c` |
 | `0x9e57130` | 256 × 300 | lines of `serif.txt` | `tables.c` |
 | `0x9dc7478` | 12 a command | the parsed event script: handler, a, b | `event.c` |
@@ -228,14 +255,16 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `0x539d88` | 32-byte vertices, count at `0x57c98c` | the 2D quad batch | `quads.c` |
 | `0x9e6d7f8` | 10 × 2 | button records of two players | `inputpoll.c`, `scene.c` |
 | `0x9e9f018`, `0x9e9eb94` | 27, 289 pointers | music and sound-effect segments | `soundstart.c`, `audio.c` |
-| `0x9dbf1b0` | 80 × 60 | debug text grid (written every tick, normally never drawn) | `pacer.c` |
+| `0x9dbf1b0` | 80 × 60 | debug text grid (written every tick, never drawn) | `pacer.c` |
 
 ## How to read the source
 
-- **One module** is a `.c` file in `src/` with a `.h` of the same name. Every function has a comment with the original's address, `FUN_00xxxxxx`. A bare `0x4xxxxx` is a callee by address.
+- **One module** is a `.c` file in `src/` with a `.h` of the same name. A function of the original has a comment with its address, `FUN_00xxxxxx`; a
+  `static` one without is, as a rule, a piece of the next such function, split off for reading. A bare `0x4xxxxx` is a callee by address.
 - **Gates.** `gc0(site, callee)`, `gc1(site, callee, a0)` ... `gct3`, `gcf1` (`gate.h`) mean "call the function at `callee`"; `site` is the address of the call instruction in the
-  original. `gct*` passes `this` (thiscall), `gcf1` returns a float. The test harness binds each site to the port's function, so most callees are ported C: search `src/` for the callee's
-  address to find it. Older modules have their own table of calls (`g_scene_calls`, `g_loader_calls`, `g_audio_calls`, `g_pacer_calls`, `g_app_calls`): same idea. Host builds bind them to nothing.
+  original. `gct*` passes `this` (thiscall), `gcf1` returns a float, `gcn` takes an array. The test harness binds each site to the port's function, so most callees are ported C:
+  search `src/` for the callee's address to find it. Older modules have their own table of calls (`g_scene_calls`, `g_loader_calls`, `g_audio_calls`, `g_pacer_calls`,
+  `g_app_calls`): same idea. Host builds bind them to nothing.
 - **Callees you will meet everywhere:**
 
 | address | function | address | function |
@@ -252,14 +281,15 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `0x4806e0` | `mat_mul()` | `0x481733` | `mat_perspective()` |
 
 - **Raw memory.** `I(a)`, `W(a)`, `F(a)`, `B(a)` are "the int / dword / float / byte at address `a`". Each file `#define`s names over them. The layouts are the original's.
-- **`RETAIL_GLOBAL`, `RETAIL_STATIC`** (`retail_data.h`): `RETAIL_STATIC(0x9b27398, int32_t, s_stage_t, );` declares a variable that *is* the memory at that address. In a host build it is
-  an ordinary variable with the initialiser. The same address may have a different name in another file.
+- **`RETAIL_GLOBAL`, `RETAIL_STATIC`** (`retail_data.h`): `RETAIL_STATIC(0x9b27398, int32_t, s_stage_t, );` declares a variable that *is* the memory at that address. In a host
+  build it is an ordinary variable with the initialiser. The same address may have a different name in another file.
 - **Floating point** (`x87.h`): the original is MSVC 6 x87 code. `long double` marks a value the original keeps in a register; a store to `float` rounds; `x87_fsin()`, `x87_fcos()`,
   `x87_fsqrt()` are the instructions, not the C library. Keep the types when you change code.
 - **COM** (`com.h`): Direct3D, DirectInput and DirectMusic are called by vtable byte offset: `COM_FN(com_fn3, dev, 0xc8)(dev, state, value)` is `SetRenderState`. On the device:
-  `0x3c` Present, `0x88` BeginScene, `0x8c` EndScene, `0x90` Clear, `0x94` SetTransform, `0xc8` SetRenderState, `0xf4` SetTexture, `0xfc` SetTextureStageState, `0x120` DrawPrimitiveUP,
-  `0x130` SetVertexShader. The device pointer is at `0x9e6f69c`.
-- **`sysapi.h`**: OS calls (time, sleep, threads, message boxes, fonts, reading the ini) go through `g_sys`, so a test harness can replace them.
+  `0x3c` Present, `0x88` BeginScene, `0x8c` EndScene, `0x90` Clear, `0x94` SetTransform, `0xc8` SetRenderState, `0xf4` SetTexture, `0xfc` SetTextureStageState, `0x120`
+  DrawPrimitiveUP, `0x130` SetVertexShader. The device pointer is at `0x9e6f69c`.
+- **OS calls** go through `g_sys` (`sysapi.h`: time, sleep, threads, message boxes, fonts, reading the ini) so that a test harness can replace them, or, where the system may call
+  the game back (`window.c`, `soundstart.c`, `hostbits.c`), through a gate on the exe's import table: `SYS(site, 0x4d11c4, ..)`.
 - **The 2D screen is 640 × 480.** `quad_add()` scales by the real width / 640.
 
 ## Every source file
@@ -285,7 +315,7 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `soundstart.c` | DirectMusic setup and teardown |
 | `movie.c` | polling the DirectShow player |
 | `hostbits.c` | movie start, D3DX text, about box, glyph-file maker |
-| `loader.c` | scene, map and event loader threads |
+| `loader.c` | scene, map and event loader threads; the lists of killed and found |
 | `save.c` | `save.dat` |
 | `archive.c` | the packed archive, its two decompressors |
 | `assets.c` | texture records and each scene's asset lists |
@@ -294,7 +324,7 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `gate.c` | host-build stub of the call gate |
 | `sysapi.c` | OS calls bound to Windows |
 | `dbgdraw.c` | the debug text overlay |
-| `crt.c` | small C library functions |
+| `crt.c` | `rand()` |
 | `crt_init.c` | C runtime start-up |
 | `crt_heap.c` | MSVC 6's small-block heap |
 | `crt_stdio.c` | C files |
@@ -312,7 +342,7 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `ai.c` | the AI of each actor kind |
 | `ailord.c` | the AI of the first round's lord |
 | `airare.c` | five rarely met AIs |
-| `boss.c` | what happens when a boss is beaten |
+| `boss.c` | what happens when a boss is beaten; shake and cross-fade requests |
 
 [heroine.md](heroine.md)
 
@@ -321,7 +351,7 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `hertick.c` | her tick: input, actions, stones, the fairy |
 | `herwalk.c` | carrying out her step: bodies, ledges, walls |
 | `herstep.c` | where she may go, what she aims at |
-| `helperfly.c` | how the four helpers fly and strike |
+| `helperfly.c` | how the four kinds of spirit fly and strike; a fish put into the water |
 | `spellcast.c` | setting off a spell |
 | `fieldcam.c` | the camera |
 
@@ -335,7 +365,7 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `hits.c` | what a shot or blow meets |
 | `fieldhp.c` | damage, healing, growth, numbers, the item bag |
 | `effects.c` | the effect records, spawning |
-| `effecttick.c` | the tick of effects and lying stones |
+| `effecttick.c` | the tick of the effects and of the fish |
 
 [maps.md](maps.md)
 
@@ -358,8 +388,8 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `plains.c` | the plains' script |
 | `meadow.c` | the first map's lessons |
 | `ruins.c` | the first ruin's rooms |
-| `caverns.c` | rooms of the later ruins and their bosses' stages |
-| `lastmaps.c` | the remaining map scripts |
+| `caverns.c` | rooms of the later ruins and the palace, the bosses' stages, the last fight |
+| `lastmaps.c` | rarely met map scripts: the hidden maps, the way to the dungeon, its keeper |
 
 [events.md](events.md)
 
@@ -385,7 +415,7 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `shopdraw.c` | the shop's drawing |
 | `shops.c` | window frame, exchange and fortune teller screens |
 | `teller.c` | equipment box, fortune teller's tick |
-| `screens.c` | fade, frame counter, world map picture, two pause pages, texture release |
+| `screens.c` | fade over the frame, frame counter, world map picture, three pause pages' input, release of all textures |
 | `huddraw.c` | the HUD |
 | `overlay.c` | loading sign, item notice, speech bubble, staff roll picture, shared textures |
 | `font.c` | the Windows fonts |
@@ -410,12 +440,13 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `fade.c` | the screen fade's state |
 | `posing.c` | posing an animated model |
 | `skinning.c` | keyframes, skinned meshes |
-| `skinforms.c` | the skinned mesh without the vertex shader |
+| `skinforms.c` | making a skinned mesh in each of its forms; drawing it without the vertex shader; a movie's end |
 | `xfile.c` | loading `.x` models |
 | `d3dxmath.c` | D3DX8's matrix and vector functions |
 | `smallbits.c` | quad flush, render states, render target, popups and other small shared parts |
 
 ## Not in `src/`
 
-The game's own code is ported but for 14 map scripts (`map_tick()`; in work). Most of the libraries linked into the exe are not: D3DX8's textures, fonts, models and shaders, libpng, zlib and others (see the project's README). The port runs inside the test harness;
-there is no stand-alone game yet. Findings from the reverse engineering, older than the port: [../findings/](../findings/).
+The game's own code is ported but for 14 map scripts (`map_tick()`; in work) and the clock `0x465f30` (unported). Most of the libraries linked into the exe are not: D3DX8's
+textures, fonts, models and shaders, libpng, zlib and others (see the project's README). The port runs inside the test harness; there is no stand-alone game yet. Findings from
+the reverse engineering, older than the port: [../findings/](../findings/).
