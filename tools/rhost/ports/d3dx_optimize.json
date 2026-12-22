@@ -1,0 +1,43 @@
+{
+ "title": "ID3DXMesh::Optimize and OptimizeInplace of the linked D3DX 8.1, 16-bit indices: compaction, attribute sort and table, vertex splits, face and vertex order, the clone",
+ "sources": ["src/d3dx_optimize.c", "src/d3dx_optimize.h"],
+ "headers": ["d3dx_optimize.h"],
+ "functions": [
+  {"name": "dx_compare_attributes", "va": "0x483740", "call": "(uint32_t)dx_compare_attributes((const uint32_t *)(uintptr_t)a[0], (const uint32_t *)(uintptr_t)a[1])", "entry": true, "steal": 6, "stride": 7},
+  {"name": "dx_compact_faces", "va": "0x4845ac", "call": "dx_compact_faces((dx_mesh *)(uintptr_t)f->ecx, (uint32_t *)(uintptr_t)a[0], (uint32_t *)(uintptr_t)a[1], (uint32_t *)(uintptr_t)a[2])", "pops": 12},
+  {"name": "dx_vertex_order", "va": "0x484692", "call": "dx_vertex_order((dx_mesh *)(uintptr_t)f->ecx, (const uint32_t *)(uintptr_t)a[0], (uint32_t *)(uintptr_t)a[1])", "pops": 8},
+  {"name": "dx_attribute_ids", "va": "0x484714", "call": "dx_attribute_ids((dx_mesh *)(uintptr_t)f->ecx, (uint32_t *)(uintptr_t)a[0], (uint32_t *)(uintptr_t)a[1])", "pops": 8, "stride": 0},
+  {"name": "dx_remap_face", "va": "0x484bbe", "call": "dx_remap_face((dx_mesh *)(uintptr_t)f->ecx, a[0], (const uint32_t *)(uintptr_t)a[1], (const uint32_t *)(uintptr_t)a[2])", "pops": 12, "ret": "void", "stride": 7},
+  {"name": "dx_swap_faces", "va": "0x484cbf", "call": "dx_swap_faces((dx_mesh *)(uintptr_t)f->ecx, a[0], a[1])", "pops": 8, "ret": "void", "stride": 7},
+  {"name": "dx_sort_attributes", "va": "0x489072", "call": "dx_sort_attributes((dx_mesh *)(uintptr_t)f->ecx, (uint32_t *)(uintptr_t)a[0], (uint32_t *)(uintptr_t)a[1], (uint32_t *)(uintptr_t)a[2], a[3])", "pops": 16, "stride": 0},
+  {"name": "dx_split_shared_vertices", "va": "0x48946b", "call": "dx_split_shared_vertices((dx_mesh *)(uintptr_t)f->ecx, (uint32_t *)(uintptr_t)a[0], (uint32_t *)(uintptr_t)a[1])", "pops": 8, "stride": 0},
+  {"name": "dx_permute_faces", "va": "0x489820", "call": "dx_permute_faces((dx_mesh *)(uintptr_t)f->ecx, (uint32_t *)(uintptr_t)a[0], (const uint32_t *)(uintptr_t)a[1])", "pops": 8},
+  {"name": "dx_mesh16_optimize_core", "va": "0x48d405", "call": "dx_mesh16_optimize_core((dx_mesh *)(uintptr_t)f->ecx, a[0], (const uint32_t *)(uintptr_t)a[1], (uint32_t *)(uintptr_t)a[2], (uint32_t *)(uintptr_t)a[3], (uint32_t *)(uintptr_t)a[4], a[5], a[6])", "pops": 28, "stride": 0},
+  {"name": "dx_mesh16_optimize_clone", "va": "0x48fc31", "call": "dx_mesh16_optimize_clone((dx_mesh *)(uintptr_t)f->ecx, a[0], (const uint32_t *)(uintptr_t)a[1], (uint32_t *)(uintptr_t)a[2], (uint32_t *)(uintptr_t)a[3], (uint32_t *)(uintptr_t)a[4], a[5], (uint32_t *)(uintptr_t)a[6])", "pops": 28, "stride": 0},
+  {"name": "dx_mesh16_optimize", "va": "0x48dca8", "call": "dx_mesh16_optimize((dx_mesh *)(uintptr_t)a[0], a[1], (const uint32_t *)(uintptr_t)a[2], (uint32_t *)(uintptr_t)a[3], (uint32_t *)(uintptr_t)a[4], (uint32_t *)(uintptr_t)a[5], (uint32_t *)(uintptr_t)a[6])", "pops": 28, "entry": true, "steal": 5, "stride": 0},
+  {"name": "dx_mesh16_optimize_inplace", "va": "0x48de4a", "call": "dx_mesh16_optimize_inplace((dx_mesh *)(uintptr_t)a[0], a[1], (const uint32_t *)(uintptr_t)a[2], (uint32_t *)(uintptr_t)a[3], (uint32_t *)(uintptr_t)a[4], (uint32_t *)(uintptr_t)a[5])", "pops": 24, "entry": true, "steal": 10, "stride": 0}
+ ],
+ "gates": [
+  ["0x48474a", "0x484714", "0x38"], ["0x4847cb", "0x484714", "0x38"], ["0x4847ee", "0x484714", "0x38"], ["0x484835", "0x484714", "0x34"],
+  ["0x4890a1", "0x489072", "0x30"], ["0x4890e4", "0x489072", "0x30"], ["0x489102", "0x489072", "0x30"], ["0x489110", "0x489072", "0x30"],
+  ["0x48920c", "0x489072", "0x30"], ["0x4893ca", "0x489072", "0x30"], ["0x4893d2", "0x489072", "0x34"], ["0x4893da", "0x489072", "0x38"],
+  ["0x4893ee", "0x489072", "0x30"], ["0x489457", "0x489072", "0x30"], ["0x4894a6", "0x48946b", "0x5c"], ["0x4894b5", "0x48946b", "0x60"],
+  ["0x48959e", "0x48946b", "0x5c"], ["0x4895ac", "0x48946b", "0x60"], ["0x4895b5", "0x48946b", "0x64"], ["0x489606", "0x48946b", "0x5c"],
+  ["0x489626", "0x48946b", "0x5c"], ["0x489646", "0x48946b", "0x5c"], ["0x4896b1", "0x48946b", "0x5c"], ["0x4896b9", "0x48946b", "0x60"],
+  ["0x4896c1", "0x48946b", "0x64"], ["0x4896c9", "0x48946b", "0x68"], ["0x48983a", "0x489820", "0x14"], ["0x4898fb", "0x489820", "0x14"],
+  ["0x48d4ad", "0x48d405", "0x180"], ["0x48d4db", "0x48d405", "0x180"], ["0x48d4ea", "0x48d405", "0x184"], ["0x48d4f9", "0x48d405", "0x188"],
+  ["0x48d535", "0x48d405", "0x180"], ["0x48d5c0", "0x48d405", "0x180"], ["0x48d5fa", "0x48d405", "0x180"], ["0x48d63c", "0x48d405", "0x180"],
+  ["0x48d653", "0x48d405", "0x180"], ["0x48d6be", "0x48d405", "0x180"], ["0x48d749", "0x48d405", "0x180"], ["0x48d75f", "0x48d405", "0x180"],
+  ["0x48d7d2", "0x48d405", "0x180"], ["0x48d7ea", "0x48d405", "0x180"], ["0x48d828", "0x48d405", "0x180"], ["0x48d83f", "0x48d405", "0x180"],
+  ["0x48d858", "0x48d405", "0x180"], ["0x48d876", "0x48d405", "0x180"], ["0x48d996", "0x48d405", "0x180"], ["0x48da10", "0x48d405", "0x17c"],
+  ["0x48da18", "0x48d405", "0x180"], ["0x48da20", "0x48d405", "0x184"], ["0x48da28", "0x48d405", "0x188"], ["0x48da30", "0x48d405", "0x18c"],
+  ["0x48da38", "0x48d405", "0x190"], ["0x48da49", "0x48d405", "0x17c"], ["0x48da5b", "0x48d405", "0x17c"], ["0x48da6a", "0x48d405", "0x17c"],
+  ["0x48da77", "0x48d405", "0x17c"], ["0x48da81", "0x48d405", "0x17c"], ["0x48fc95", "0x48fc31", "0x1c"], ["0x48fcaf", "0x48fc31", "0x1c"],
+  ["0x48fcd8", "0x48fc31", "0x20"], ["0x48fce7", "0x48fc31", "0x20"], ["0x48fd01", "0x48fc31", "0x20"], ["0x48fd24", "0x48fc31", "0x20"],
+  ["0x48fd3b", "0x48fc31", "0x20"], ["0x48fd5d", "0x48fc31", "0x20"], ["0x48fd63", "0x48fc31", "0x20"], ["0x48dd30", "0x48dca8", "0x20"],
+  ["0x48dd4a", "0x48dca8", "0x20"], ["0x48dd81", "0x48dca8", "0x20"], ["0x48dda7", "0x48dca8", "0x20"], ["0x48ddb1", "0x48dca8", "0x20"],
+  ["0x48ddd1", "0x48dca8", "0x20"], ["0x48ddf4", "0x48dca8", "0x20"], ["0x48de0b", "0x48dca8", "0x20"], ["0x48de2d", "0x48dca8", "0x20"],
+  ["0x48de33", "0x48dca8", "0x20"], ["0x48de76", "0x48de4a", "0xc"], ["0x48dea1", "0x48de4a", "0xc"], ["0x48deb4", "0x48de4a", "0xc"]
+ ],
+ "static": {"args": {"0x484714": 2, "0x4834e3": 2, "0x489072": 4, "0x48946b": 2, "0x489820": 2, "0x48d405": 7, "0x488491": 1, "0x48ca91": 4, "0x4896db": 2, "0x4833df": 3, "0x484844": 4, "0x4848e2": 4, "0x4c3577": 4, "0x4c238f": 3}, "com_args": {"0x48d75f": 1, "0x48d828": 1, "0x48da5b": 1, "0x48da6a": 1, "0x48da77": 1, "0x48da81": 1, "0x48fd3b": 1, "0x48fd5d": 1, "0x48fd63": 1, "0x48dda7": 1, "0x48de0b": 1, "0x48de2d": 1, "0x48de33": 1, "0x48deb4": 1, "0x48d876": 5}, "own": ["0x4845ac", "0x484692", "0x484bbe", "0x484cbf", "0x4851d4", "0x48533c"]}
+}
