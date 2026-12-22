@@ -231,7 +231,9 @@ void rh_pin_report(char *buf, size_t n);
 /* rh_hooks.c */
 void rh_hooks_install(void);
 void rh_probe_boundary(void);
-extern void (*rh_mutant_out)(const char *why);     /* set while a mutant runs: a fatal error or an exit ends the mutant, not the run (does not return then) */
+extern const char *rh_probe_line;                  /* the probe being run, for a crash's log */
+extern void (*rh_mutant_out)(const char *why);     /* set while a mutant runs: a fatal error ends the mutant, not the run (does not return then) */
+extern void (WINAPI *rh_probe_exit)(uint32_t code); /* set while a probe's half runs: ExitProcess ends that half (does not return then) */
 void rh_probe_save(void);
 void rh_probe_poke(uint32_t va);                    /* a dword the probe is about to write */
 void rh_probe_restore(void);

@@ -160,6 +160,7 @@ struct hframe {
     double r_st0;                        /* … and st0 (fret) */
     int cmp;                             /* this call is compared */
     uint32_t aux[20];                     /* per-hook scratch (pre → post) */
+    uint32_t exited, code;               /* --probe: this half did not return: 1 ExitProcess(code), 2 raised code and nobody took it (3: marked nested by a handler) */
 };
 
 enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK, H_LOAD_METER, H_DBG_TEXT, H_SCENE, H_AUDIO, H_LOADER_SCENE, H_LOADER_EVENT, H_LOADER_MAP,
@@ -250,6 +251,7 @@ static void diverged(hook_t *h, const char *fmt, ...)
 #define HOOK_TOP 0x587f0000u             /* the main thread's hook stack grows down from here */
 #define RETAIL_STACK_LO 0x58800000u      /* retail's main-thread stack in use: [RETAIL_STACK_LO, MAIN_STACK_HI) */
 #define MAIN_STACK_HI 0x59000000u
+#define MAIN_STACK_LO 0x58000000u        /* .. and where it could reach down to (rhost.c), 64 KB of it a guard */
 #define WHOOK_TOP 0x593f0000u            /* the loader workers' (serialized: DEFER) hook stack */
 #define WRETAIL_LO 0x59400000u           /* the workers' retail stack in use: [WRETAIL_LO, WORK_HI) */
 #define WORK_HI 0x59800000u
@@ -2945,18 +2947,78 @@ static void run_gen(void *u)
     gc_pop();
     f->r_eax = r;
 }
+/* ---- a probe's half (retail's or the port's) may end in ExitProcess instead of a return: probe_half runs it, and an exit comes back here with its code.
+ * The way out: retail's import (my_ExitProcess) or the address a probe line writes with VA=exit, which a stand-in jumps to as to a stdcall function of
+ * one argument. The state stays as the exit left it, the x87 control word too: compared like a return's. A software exception (code < 0xc0000000)
+ * that no handler of the half takes ends it too; a fault does not (a probe with a bad pointer must not pass because both sides crash). While a half
+ * runs, the thread's stack limits hold the game's stack and ours: handlers may lie on either. ---- */
+void (WINAPI *rh_probe_exit)(uint32_t code);
+const char *rh_probe_line;
+static int g_probing;                                /* between probe_set and probe_undo: 1 + the arguments' count */
+static struct { void *jb[5]; uint32_t tid, exited, code, top, wtop; int gcs, hd; void *seh, *base, *limit; uint16_t cw; } g_px;
+static void __attribute__((noreturn, noinline)) probe_left(void)
+{
+    __asm__ volatile("cld\n\tfnstcw %0\n\tfninit\n\tfldcw %0" : "+m"(g_px.cw));
+    __builtin_longjmp(g_px.jb, 1);
+}
+static void WINAPI probe_exit(uint32_t code)
+{
+    if (!rh_probe_exit || GetCurrentThreadId() != g_px.tid) rh_fatal("--probe: an exit (%u) outside a probe's halves", code);
+    rh_probe_exit = 0; g_px.exited = 1; g_px.code = code;
+    probe_left();
+}
+static EXCEPTION_DISPOSITION __cdecl probe_raised(EXCEPTION_RECORD *r, void *frame, CONTEXT *c, void *d)
+{
+    if (!rh_probe_exit || (r->ExceptionFlags & 6) || r->ExceptionCode >= 0xc0000000u || r->ExceptionCode == EXCEPTION_BREAKPOINT || r->ExceptionCode == EXCEPTION_SINGLE_STEP) return ExceptionContinueSearch;
+    rh_probe_exit = 0; g_px.exited = r->ExceptionFlags & 0x10 ? 3 : 2; g_px.code = r->ExceptionCode;
+    probe_left();
+}
+static void __attribute__((noinline)) probe_half(hframe *f, void (*run)(void *))
+{
+    static hframe *s;                                /* nothing here may live in a register over the jump */
+    struct { void *before, *handler; } volatile last;    /* on fs:0's list below all of the half's */
+    NT_TIB *tib = (NT_TIB *)NtCurrentTeb();
+    s = f; f->exited = f->code = 0;
+    g_px.tid = GetCurrentThreadId(); g_px.top = g_hook_top; g_px.wtop = g_whook_top; g_px.gcs = g_gc_n; g_px.hd = g_hd;
+    g_px.seh = tib->ExceptionList; g_px.base = tib->StackBase; g_px.limit = tib->StackLimit;
+    if (A(tib->StackBase) < MAIN_STACK_HI) tib->StackBase = (void *)MAIN_STACK_HI;
+    if (A(tib->StackLimit) > MAIN_STACK_LO + 0x10000u) tib->StackLimit = (void *)(MAIN_STACK_LO + 0x10000u);
+    last.before = g_px.seh; last.handler = (void *)probe_raised; tib->ExceptionList = (void *)&last;
+    if (__builtin_setjmp(g_px.jb) == 0) { rh_probe_exit = probe_exit; run(f); }
+    else {
+        g_hook_top = g_px.top; g_whook_top = g_px.wtop; g_gc_n = g_px.gcs; g_hd = g_px.hd;
+        s->exited = g_px.exited; s->code = g_px.code;
+    }
+    rh_probe_exit = 0;
+    tib = (NT_TIB *)NtCurrentTeb();
+    tib->ExceptionList = g_px.seh; tib->StackBase = g_px.base; tib->StackLimit = g_px.limit;
+}
+static void run_half(void *u) { probe_half(u, run_gen); }
+static int same_end(const hframe *f, uint32_t exited, uint32_t code, char *why, size_t whyn)   /* the port's end against retail's */
+{
+    char r[32] = "returned", p[32] = "returned";
+    if (f->exited == exited && f->code == code) return 1;
+    if (exited) snprintf(r, sizeof r, exited == 1 ? "exited with %u" : "raised %x", code);
+    if (f->exited) snprintf(p, sizeof p, f->exited == 1 ? "exited with %u" : "raised %x", f->code);
+    snprintf(why, whyn, "retail %s, port %s", r, p);
+    return 0;
+}
 static void post_gen(hframe *f)
 {
     if (f->aux[0] && host_effects(f)) { char why[64]; rh_fs_post(NULL, NULL, why, sizeof why); f->aux[0] = 0; }
     if (!f->aux[0]) { f->h->skipped++; return; }
     uint32_t r = f->r_eax;
     const double st = f->r_st0;
-    char why[256];
-    int d = rh_fs_post(run_gen, f, why, sizeof why);
+    const uint32_t exited = f->exited, code = f->code;
+    char why[256], end[96] = "";
+    int d = rh_fs_post(g_probing ? run_half : run_gen, f, why, sizeof why);
     const double pst = f->r_st0;
-    f->r_st0 = st;
+    const int ends = same_end(f, exited, code, end, sizeof end);
+    f->r_st0 = st; f->exited = exited; f->code = code;
     if (d < 0) { f->h->skipped++; return; }
-    if (d) diverged(f->h, "%s", why);
+    if (!ends) diverged(f->h, "%s", end);
+    else if (d) diverged(f->h, "%s", why);
+    else if (exited) ;                               /* no result to compare */
     else if (!f->h->noeax && f->r_eax != r) diverged(f->h, "eax retail %08x port %08x", r, f->r_eax);
     else if (f->h->fret && memcmp(&pst, &st, 8)) diverged(f->h, "st0 retail %.17g port %.17g", st, pst);
     f->r_eax = r;
@@ -4098,18 +4160,18 @@ void rh_hooks_report(void)
 }
 
 /* ---- --probe FILE: code no scenario reaches. A line "FRAME VA ARG,ARG,.. VA=DWORD VA=DWORD .." (hex; - = no arguments) = at that frame's boundary: write those
- * dwords, call retail's function with the arguments, put the state back as it was, call the port's, compare everything (a VA inside .text = a callee stubbed on both sides: what starts threads or
+ * dwords (exit instead of a number: the address to jump to for an end like ExitProcess(argument)), call retail's function with the arguments, put the state back as it was, call the port's, compare everything (a VA inside .text = a callee stubbed on both sides: what starts threads or
  * frees textures; the full-state
  * shadow's compare); then undo it all. The run's own end state must still equal the pure one: a probe leaves nothing. ---- */
 extern uint32_t g_gesp;
 static struct { uint32_t at, was; } g_ptext[1024]; static int g_nptext;
-/* the probe after its frame and VA: arguments into fr (→ how many), the state put aside, the dwords written */
-static int probe_set(char *p, uint32_t va, hframe *fr, const char *line)
+/* the probe after its frame and VA: arguments into fr, the state put aside, the dwords written */
+static void probe_set(char *p, uint32_t va, hframe *fr, const char *line)
 {
     memset(fr, 0, sizeof *fr);
     for (int i = 0; i < H_N; i++) if (H[i].va == va) fr->h = &H[i];
     if (!fr->h || !fr->h->post) rh_fatal("--probe: %08x has no shadow row", va);
-    int n = 0;
+    int n = 0;                                       /* arguments */
     while (*p == ' ') p++;
     if (*p == '@') { fr->ecx = strtoul(p + 1, &p, 16); if (*p == ',') p++; }   /* this */
     if (*p == '-') p++;                              /* no arguments */
@@ -4130,27 +4192,30 @@ static int probe_set(char *p, uint32_t va, hframe *fr, const char *line)
             g_ptext[g_nptext].at = at; g_ptext[g_nptext++].was = G32(at);
         }
         else rh_probe_poke(at);
-        G32(at) = strtoul(p, &p, 16);
+        if (!strncmp(p, "exit", 4)) { G32(at) = A(probe_exit); p += 4; }
+        else G32(at) = strtoul(p, &p, 16);
     }
+    g_probing = n + 1; rh_probe_line = line;
     fr->esp = g_gesp - 4u * (uint32_t)n - 4u;
-    return n;
 }
 static void probe_undo(void)
 {
+    g_probing = 0; rh_probe_line = NULL;
     rh_probe_restore();
     while (g_nptext) { g_nptext--; G32(g_ptext[g_nptext].at) = g_ptext[g_nptext].was; }
 }
-static void probe_retail(hframe *fr, uint32_t va, int n)
+static void run_retail(void *u)
 {
-    pre_fs(fr);
-    fr->r_eax = gate_call(va, g_gesp, fr->ecx, fr->a, n);
+    hframe *fr = u;
+    fr->r_eax = gate_call(fr->h->va, g_gesp, fr->ecx, fr->a, g_probing - 1);
     if (fr->h->fret) __asm__ volatile("fstpl %0" : "=m"(fr->r_st0));
 }
+static void probe_retail(hframe *fr) { pre_fs(fr); probe_half(fr, run_retail); }
 
 #include "rh_mutants.h"                              /* --mutants LIST: the probes against every planted change */
 void rh_probe_boundary(void)
 {
-    static FILE *f; static char line[32768]; static int held, done; static long n_ok, n_bad, n_skip;
+    static FILE *f; static char line[32768]; static int held, done; static long n_ok, n_bad, n_skip, n_exit;
     if (O.mutants) { probe_mutants(); return; }
     if (done) return;
     if (!f && !(f = fopen(O.probe, "r"))) rh_fatal("--probe: cannot read %s", O.probe);
@@ -4158,6 +4223,7 @@ void rh_probe_boundary(void)
         if (!held && !fgets(line, sizeof line, f)) {
             done = 1; fclose(f);
             rh_log("probe-result compared=%ld diverge=%ld skipped=%ld\n", n_ok + n_bad, n_bad, n_skip);
+            if (n_exit) rh_log("probe-exits %ld: retail did not return\n", n_exit);
             return;
         }
         char *p = line;
@@ -4167,9 +4233,10 @@ void rh_probe_boundary(void)
         if (frame < g_frame) continue;
         const uint32_t va = strtoul(p, &p, 16);
         hframe fr;
-        const int n = probe_set(p, va, &fr, line);
+        probe_set(p, va, &fr, line);
         const long sk = fr.h->skipped, dv = fr.h->diverge;
-        probe_retail(&fr, va, n);
+        probe_retail(&fr);
+        n_exit += fr.exited != 0;
         post_gen(&fr);
         if (fr.h->skipped != sk) { n_skip++; rh_log("probe SKIP %s: %s\n", fr.h->name, line); }
         else if (fr.h->diverge != dv) { n_bad++; rh_log("probe DIVERGE %s: %s\n", fr.h->name, line); }
