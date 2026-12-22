@@ -85,7 +85,7 @@ def classify(da, db, va, a, b):
 
 def is_det(v):
     # DEV quarter 0x40000000..0x50000000: ours only under --headless; real-device runs mark it ext in the bitmap (checked first)
-    return (0x200000 <= v < 0xC100000) or (0x20000000 <= v < 0x59800000) or (0x5A000000 <= v < 0x5A001000)
+    return (0x100000 <= v < 0xC100000) or (0x20000000 <= v < 0x59800000) or (0x5A000000 <= v < 0x5A001000)
 
 
 def diff(pa, pb, show=40, out=sys.stdout):

@@ -874,3 +874,5 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
 - A probe that never comes back is named after 120 s and ends the run (`rh_hooks.c` `probe_watch`): one had held a run without a word.
 - **Gate of the merged tree** (`9243977`: M3 M6 M18, the four tables, our own bytes where a jump has no room; retail's left: 32 functions, 10,394 bytes): replaced corpus **34/34 PASS on one tree**, drawing streams
   equal (1,083 samples / 14 runs), 21.2 min; pure run of the new rhost core 34/34, 12.6 min.
+- rhost is linked at `0x100000`, not `0x200000`: with 25 modules its last sections had reached `0x400000`, where the game is mapped over them (found by M9's agent; in the gated build `9243977` only `.eh_frame`, which nothing
+  reads, was hit). `build.sh` refuses such a build now.

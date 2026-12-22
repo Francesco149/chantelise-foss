@@ -1,7 +1,7 @@
 /* retail_map.h — map chantelise.unpacked.exe at its fixed ImageBase inside a
  * host process WITHOUT running its entry point ("retail as a library").
  * Wine/Windows populate low addresses early, so a plain VirtualAlloc at
- * 0x400000 fails. Instead the host links at 0x200000 WITHOUT ASLR
+ * 0x400000 fails. Instead the host links at 0x100000 WITHOUT ASLR
  * (-Wl,--disable-dynamicbase) and carries RETAIL_HOLE_DEFINE, a giant .bss
  * that the PE loader reserves for us; retail_map() then VirtualProtect()s it
  * RWX and copies retail's sections in. */
@@ -12,7 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Host exes link at a low base (-Wl,--image-base,0x200000) and carry this
+/* Host exes link at a low base (-Wl,--image-base,0x100000) and carry this
  * bss hole so the PE loader reserves the retail range for us before wine (or
  * Windows) puts heaps / mapped files there. */
 #define RETAIL_HOLE_DEFINE \

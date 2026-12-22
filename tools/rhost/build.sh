@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Build rhost.exe into build/rhost/ (forked from openrecet's). Every src/*.c port object is linked in, built with
 # -DCHF_RHOST (src/retail_data.h: retail globals are absolute symbols at their VAs) and the port's x87 flags.
-# Host links at 0x200000 without ASLR so retail's 0x400000.. range stays ours.
+# Host links at 0x100000 without ASLR so retail's 0x400000.. range stays ours; all it holds but .bss must end below that (checked at the end).
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); H=$ROOT/tools/rhost; B=$ROOT/build/rhost
 CC=${RHOST_CC:-i686-w64-mingw32-gcc}
 # --no-insert-timestamp: the same sources give the same bytes, so a rebuild keeps the content-addressed bin\<sha>
-LDF=(-Wl,--image-base,0x200000 -Wl,--large-address-aware -Wl,--disable-dynamicbase -Wl,--no-insert-timestamp -static-libgcc)
+LDF=(-Wl,--image-base,0x100000 -Wl,--large-address-aware -Wl,--disable-dynamicbase -Wl,--no-insert-timestamp -static-libgcc)
 mkdir -p "$B"
 # one build at a time, nothing half-written ever visible (several agents call rhost.py at once)
 exec 9>"$B/.build.lock"; flock 9
@@ -41,5 +41,13 @@ for n in rhost rh_heap rh_files rh_state rh_trace rh_hooks rh_sa rh_handles rh_s
 done
 printf '%s\0' "${pairs[@]}" | xargs -0 -P "${RHOST_JOBS:-12}" -n 2 $CC -std=gnu11 -O2 -Wall -Wno-unused-function -Wno-format-truncation -I"$H" -I"$B" -I"$S" -DCHF_RHOST -c -o
 $CC "${LDF[@]}" -o "$B/rhost.exe.tmp" "${HOST_OBJS[@]}" "${PORT_OBJS[@]}" -luser32 -lgdi32 -lole32 -lws2_32 -lwinmm
+# what lies at 0x400000 and above is overwritten when the game is mapped (2026-12-23: 25 modules reached it from 0x200000, unnoticed until .rdata did)
+python3 - <(${CC%gcc}objdump -h "$B/rhost.exe.tmp") <(${CC%gcc}nm "$B/rhost.exe.tmp") <<'PY'
+import re, sys
+for n, size, at in re.findall(r"^ *\d+ (\S+) +([0-9a-f]{8})  ([0-9a-f]{8})", open(sys.argv[1]).read(), re.M):
+    if n != ".bss" and int(at, 16) < 0xbe8b000 and int(at, 16) + int(size, 16) > 0x400000: sys.exit(f"build: {n} reaches the game at 0x400000")
+hole = int(re.search(r"^([0-9a-f]+) \w _?g_retail_hole$", open(sys.argv[2]).read(), re.M)[1], 16)
+if not (hole <= 0x400000 and hole + 0xbd00000 >= 0xbe8b000): sys.exit(f"build: the room kept for the game starts at {hole:#x}")
+PY
 mv "$B/rhost.exe.tmp" "$B/rhost.exe"
 echo "built $B/rhost.exe"
