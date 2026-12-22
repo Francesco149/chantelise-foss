@@ -82,6 +82,7 @@ typedef struct {
     int survey;                 /* --standalone-survey: every unhooked --funcs entry traps, counted (rh_sa.c) */
     const char *funcs;          /* --funcs FILE: IDA's entries ("va size" lines) */
     const char *probe;          /* --probe FILE: functions called by hand on a live state, retail against port (rh_hooks.c) */
+    const char *mutants; uint32_t mutant_part, mutant_parts;   /* --mutants LIST, --mutant-part K/N: the probes against each planted change (tools/port/MUTATE.md) */
     uint32_t hook_after;        /* --hook-after F: shadows only count calls before frame F (reach a late divergence / hang fast) */
     uint32_t survey_cap;        /* --survey-cap N: hits counted per entry before it is left off (1000) */
 } rh_opts_t;
@@ -228,9 +229,13 @@ void rh_pin_report(char *buf, size_t n);
 /* rh_hooks.c */
 void rh_hooks_install(void);
 void rh_probe_boundary(void);
+extern void (*rh_mutant_out)(const char *why);     /* set while a mutant runs: a fatal error or an exit ends the mutant, not the run (does not return then) */
 void rh_probe_save(void);
 void rh_probe_poke(uint32_t va);                    /* a dword the probe is about to write */
 void rh_probe_restore(void);
+void *rh_probe_keep(void);                         /* retail's outcome of the probe just compared, for rh_probe_again */
+int rh_probe_again(const void *kept, void (*port)(void *), void *u, char *why, size_t whyn);   /* the port alone against it: 0 equal, 1 not */
+void rh_probe_broken(void);                        /* the port did not come back: before rh_probe_restore */
 uint64_t rh_dev_stream_hash(void);                  /* --headless: every state and draw call the device got, with vertices and matrices */
 void rh_hooks_report(void);
 

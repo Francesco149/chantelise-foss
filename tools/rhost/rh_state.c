@@ -231,7 +231,7 @@ static uint32_t g_fs_r[MAXR][2]; static int g_fs_n, g_fs_live; static void *g_fs
 static uint8_t *g_pb; static size_t g_pb_cap, g_pb_tot; static uint32_t g_pb_r[MAXR][2]; static int g_pb_n; static void *g_pb_meta;
 static int g_pb_on;                                  /* between rh_probe_save and rh_probe_restore */
 typedef struct { uint32_t *at, n, cap; uint8_t *b; } pb_set;   /* blocks (offsets into g_pb, ascending), with their contents */
-static pb_set g_pb_pre, g_pb_ret;
+static pb_set g_pb_pre, g_pb_ret; static uint16_t g_pb_cwret;
 static void pb_add(pb_set *s, uint32_t o, const uint8_t *from, uint32_t l)
 {
     if (s->n == s->cap) {
@@ -253,9 +253,66 @@ static __attribute__((target("sse2"))) int pb_same(const uint8_t *a, const uint8
     for (; i < l; i++) if (a[i] != b[i]) return 0;
     return 1;
 }
-/* every block: LIVE = its place in the state, O = its offset in the copy, L = its length */
-#define PB_EACH(LIVE, O, L, ...) { uint32_t ro_ = 0; for (int i_ = 0; i_ < g_pb_n; i_++) { const uint32_t rl_ = g_pb_r[i_][1] - g_pb_r[i_][0]; \
-    for (uint32_t k_ = 0; k_ < rl_; k_ += PB_BLK) { uint8_t *LIVE = (uint8_t *)(uintptr_t)(g_pb_r[i_][0] + k_); const uint32_t O = ro_ + k_, L = rl_ - k_ < PB_BLK ? rl_ - k_ : PB_BLK; __VA_ARGS__ } ro_ += rl_; } }
+/* Which pages were written since rh_probe_save: under wine the Linux kernel knows (soft-dirty bits: /proc/PID/clear_refs, pagemap bit 55; it sees the
+ * system's own writes too). A pass then looks at those pages instead of 207 MB: 0.1 s → a few ms. PID = the process whose command line names this
+ * run's directory and whose page map notices a write of ours. On Windows, or if anything is refused: every page. */
+static uint8_t *g_pb_mark; static uint32_t g_pb_nmark; static int g_pb_track = -1; static HANDLE g_pb_map, g_pb_clear;
+static int pb_clear(void) { DWORD n; return WriteFile(g_pb_clear, "4", 1, &n, 0) && n == 1; }
+static int pb_map(uint32_t pg, uint32_t n, uint64_t *to) { OVERLAPPED o; DWORD got; memset(&o, 0, sizeof o); o.Offset = pg * 8; return ReadFile(g_pb_map, to, n * 8, &got, &o) && got == n * 8; }
+static int pb_ours(void)                             /* the page map is this process's: a page of ours, clean, then written */
+{
+    static uint8_t room[2 * PB_BLK]; volatile uint8_t *p = (uint8_t *)(((uintptr_t)room + PB_BLK - 1) & ~(uintptr_t)(PB_BLK - 1)); uint64_t a = 0, b = 0;
+    *p = 1;
+    return pb_clear() && pb_map((uint32_t)(uintptr_t)p / PB_BLK, 1, &a) && (*p = 2) && pb_map((uint32_t)(uintptr_t)p / PB_BLK, 1, &b) && !(a >> 55 & 1) && (b >> 55 & 1);
+}
+static int pb_find_self(void)
+{
+    WIN32_FIND_DATAA d; HANDLE h; int ok = 0;
+    if (!GetProcAddress(GetModuleHandleA("ntdll.dll"), "wine_get_version") || !O.rundir || (h = FindFirstFileA("Z:\\proc\\*", &d)) == INVALID_HANDLE_VALUE) return 0;
+    do {
+        static char b[65536]; char p[64]; DWORD n = 0; const size_t want = strlen(O.rundir);
+        if (d.cFileName[0] < '1' || d.cFileName[0] > '9' || strlen(d.cFileName) > 10) continue;
+        snprintf(p, sizeof p, "Z:\\proc\\%s\\cmdline", d.cFileName);
+        HANDLE f = CreateFileA(p, GENERIC_READ, 7, 0, OPEN_EXISTING, 0, 0);
+        if (f == INVALID_HANDLE_VALUE) continue;
+        if (!ReadFile(f, b, sizeof b, &n, 0)) n = 0;
+        CloseHandle(f);
+        int named = 0; for (DWORD i = 0; i + want <= n && !named; i++) named = !memcmp(b + i, O.rundir, want);
+        if (!named) continue;
+        snprintf(p, sizeof p, "Z:\\proc\\%s\\pagemap", d.cFileName); g_pb_map = CreateFileA(p, GENERIC_READ, 7, 0, OPEN_EXISTING, 0, 0);
+        snprintf(p, sizeof p, "Z:\\proc\\%s\\clear_refs", d.cFileName); g_pb_clear = CreateFileA(p, GENERIC_WRITE, 7, 0, OPEN_EXISTING, 0, 0);
+        if (g_pb_map != INVALID_HANDLE_VALUE && g_pb_clear != INVALID_HANDLE_VALUE && pb_ours()) ok = 1;
+        else { if (g_pb_map != INVALID_HANDLE_VALUE) CloseHandle(g_pb_map); if (g_pb_clear != INVALID_HANDLE_VALUE) CloseHandle(g_pb_clear); }
+    } while (!ok && FindNextFileA(h, &d));
+    FindClose(h);
+    return ok;
+}
+static void pb_track_start(void)                     /* the state equals the copy now */
+{
+    if (g_pb_track < 0) { g_pb_track = pb_find_self(); rh_log("probe-state written pages: %s\n", g_pb_track ? "from the kernel" : "by compare"); }
+    if (g_pb_track && !pb_clear()) g_pb_track = 0;
+}
+static const pb_set *g_pb_also;                      /* looked at in any case: what retail wrote and the port did not */
+static void pb_marks(void)                           /* g_pb_mark[block]: written since */
+{
+    static uint64_t buf[4096]; uint32_t k = 0;
+    if (!g_pb_track) return;
+    if (g_pb_nmark < g_pb_tot / PB_BLK + MAXR) { g_pb_nmark = (uint32_t)(g_pb_tot / PB_BLK) + MAXR; free(g_pb_mark); if (!(g_pb_mark = malloc(g_pb_nmark))) rh_fatal("probe: no memory"); }
+    for (int i = 0; i < g_pb_n; i++)
+        for (uint32_t pg = g_pb_r[i][0] / PB_BLK, end = (g_pb_r[i][1] + PB_BLK - 1) / PB_BLK; pg < end; ) {
+            const uint32_t n = end - pg < 4096 ? end - pg : 4096;
+            if (!pb_map(pg, n, buf)) { g_pb_track = 0; rh_log("probe-state the kernel's page map failed: by compare\n"); return; }
+            for (uint32_t q = 0; q < n; q++) g_pb_mark[k++] = (uint8_t)(buf[q] >> 55 & 1);
+            pg += n;
+        }
+    for (uint32_t q = 0; g_pb_also && q < g_pb_also->n; q++) {
+        uint32_t ro = 0, b = 0, o = g_pb_also->at[q];
+        for (int i = 0; i < g_pb_n; i++) { const uint32_t rl = g_pb_r[i][1] - g_pb_r[i][0]; if (o < ro + rl) { g_pb_mark[b + (o - ro) / PB_BLK] = 1; break; } ro += rl; b += (rl + PB_BLK - 1) / PB_BLK; }
+    }
+}
+/* every block that may have been written: LIVE = its place in the state, O = its offset in the copy, L = its length */
+#define PB_EACH(LIVE, O, L, ...) { uint32_t ro_ = 0, b_ = 0; pb_marks(); for (int i_ = 0; i_ < g_pb_n; i_++) { const uint32_t rl_ = g_pb_r[i_][1] - g_pb_r[i_][0]; \
+    for (uint32_t k_ = 0; k_ < rl_; k_ += PB_BLK, b_++) { if (g_pb_track && !g_pb_mark[b_]) continue; uint8_t *LIVE = (uint8_t *)(uintptr_t)(g_pb_r[i_][0] + k_); const uint32_t O = ro_ + k_, L = rl_ - k_ < PB_BLK ? rl_ - k_ : PB_BLK; __VA_ARGS__ } ro_ += rl_; } }
 static const uint8_t *pb_find(const pb_set *s, uint32_t o)     /* a block's contents in the set, else 0 */
 {
     uint32_t lo = 0, hi = s->n;
@@ -346,6 +403,7 @@ int rh_fs_post(void (*port)(void *), void *u, char *why, size_t whyn)
     }
     if (!g_pb_on) FS_COPY_OUT(g_ret);
     uint16_t cw_ret; __asm__ volatile("fnstcw %0" : "=m"(cw_ret));
+    g_pb_cwret = cw_ret;
     void *meta_ret = rh_heap_meta_save();
     if (g_pb_on) pb_to_pre();
     else FS_COPY_IN(g_pre);
@@ -391,7 +449,7 @@ void rh_probe_save(void)
     const int n2 = state_ranges(r2);
     __asm__ volatile("fnstcw %0" : "=m"(g_pb_cw));
     g_pb_on = 1; g_pb_npoked = 0; g_pb_known = 0;
-    if (frame == g_frame && n2 == g_pb_n && !memcmp(r2, g_pb_r, (size_t)n2 * 8)) { g_pb_meta = rh_heap_meta_save(); return; }   /* the last probe was undone: the copy stands */
+    if (frame == g_frame && n2 == g_pb_n && !memcmp(r2, g_pb_r, (size_t)n2 * 8)) { g_pb_meta = rh_heap_meta_save(); pb_track_start(); return; }   /* the last probe was undone: the copy stands */
     frame = g_frame; g_pb_n = n2; memcpy(g_pb_r, r2, (size_t)n2 * 8);
     for (int i = 0; i < g_pb_n; i++) tot += g_pb_r[i][1] - g_pb_r[i][0];
     if (tot > g_pb_cap) { free(g_pb); g_pb_cap = tot + (16u << 20); g_pb = malloc(g_pb_cap); }
@@ -400,6 +458,7 @@ void rh_probe_save(void)
     for (int i = 0; i < g_pb_n; i++) { size_t l = g_pb_r[i][1] - g_pb_r[i][0]; memcpy(g_pb + o, (void *)(uintptr_t)g_pb_r[i][0], l); o += l; }
     memcpy(g_pb_dead, (void *)(uintptr_t)(g_gesp - PROBE_DEAD), PROBE_DEAD);
     g_pb_meta = rh_heap_meta_save();
+    pb_track_start();
 }
 void rh_probe_restore(void)
 {
@@ -409,4 +468,48 @@ void rh_probe_restore(void)
     __asm__ volatile("fnclex\n\tfldcw %0" : : "m"(g_pb_cw));
     memcpy((void *)(uintptr_t)(g_gesp - PROBE_DEAD), g_pb_dead, PROBE_DEAD);
     rh_heap_meta_restore(g_pb_meta); rh_heap_meta_free(g_pb_meta);
+}
+
+/* --mutants (rh_hooks.c): retail's half of a probe never changes from one mutant to the next, so its outcome is kept and the port run alone against it */
+typedef struct { pb_set ret; uint16_t cw; } pb_kept;
+void *rh_probe_keep(void)
+{
+    pb_kept *k = calloc(1, sizeof *k);
+    if (!k) rh_fatal("probe: no memory");
+    for (uint32_t i = 0; i < g_pb_ret.n; i++) pb_add(&k->ret, g_pb_ret.at[i], g_pb_ret.b + (size_t)i * PB_BLK, PB_BLK);
+    k->cw = g_pb_cwret;
+    if (g_pb_track) {                                /* once a probe: no page changed that the kernel did not name */
+        uint32_t ro = 0, b = 0;
+        for (int i = 0; i < g_pb_n; i++) { const uint32_t rl = g_pb_r[i][1] - g_pb_r[i][0];
+            for (uint32_t q = 0; q < rl; q += PB_BLK, b++) if (!g_pb_mark[b] && !pb_same((uint8_t *)(uintptr_t)(g_pb_r[i][0] + q), g_pb + ro + q, rl - q < PB_BLK ? rl - q : PB_BLK)) rh_fatal("probe: %08x changed, unseen by the kernel's page map", g_pb_r[i][0] + q);
+            ro += rl; }
+    }
+    return k;
+}
+static int pb_moved(void) { static uint32_t r2[MAXR][2]; return state_ranges(r2) != g_pb_n || memcmp(r2, g_pb_r, (size_t)g_pb_n * 8) != 0; }
+int rh_probe_again(const void *kept, void (*port)(void *), void *u, char *why, size_t whyn)
+{
+    const pb_kept *k = kept; const pb_set was = g_pb_ret;
+    uint32_t first = 0, fv_r = 0, fv_p = 0;
+    pb_pre();
+    g_fs_inport = 1;
+    port(u);
+    g_fs_inport = 0;
+    uint16_t cw; __asm__ volatile("fnstcw %0" : "=m"(cw));
+    if (pb_moved()) { snprintf(why, whyn, "pages committed or freed"); rh_probe_broken(); return 1; }
+    g_pb_ret = k->ret; g_pb_also = &k->ret;
+    const long diff = pb_diff(&first, &fv_r, &fv_p);
+    g_pb_ret = was; g_pb_also = 0;
+    if (diff) snprintf(why, whyn, "%ld dwords; %08x retail=%08x port=%08x", diff, first, fv_r, fv_p);
+    else if (cw != k->cw) snprintf(why, whyn, "x87 control word retail=%04x port=%04x", k->cw, cw);
+    return diff || cw != k->cw;
+}
+void rh_probe_broken(void)
+{
+    g_fs_inport = g_fs_live = g_pb_known = 0;
+    if (!pb_moved()) return;
+    static uint32_t r2[MAXR][2]; const int n2 = state_ranges(r2);
+    for (int i = 1; i < n2; i++) for (uint32_t a = r2[i][0]; a < r2[i][1]; a += PB_BLK) if (pb_off(a) == ~0u) VirtualFree((void *)(uintptr_t)a, PB_BLK, MEM_DECOMMIT);
+    for (int i = 1; i < g_pb_n; i++) VirtualAlloc((void *)(uintptr_t)g_pb_r[i][0], g_pb_r[i][1] - g_pb_r[i][0], MEM_COMMIT, PAGE_READWRITE);
+    if (pb_moved()) rh_fatal("probe: the state's ranges cannot be put back");
 }
