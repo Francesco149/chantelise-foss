@@ -135,7 +135,13 @@ void *rh_redirect_target(uint32_t va)
     if (va == VA_TICK) {   /* WinMain's port calls the tick through a gate: that is the host's hook (the first), not the pacer's port behind it */
         for (int i = 0; i < g_nredir; i++) if (g_redir[i].va == va) return g_redir[i].hook;
     }
-    for (int i = g_nredir - 1; i >= 0; i--) if (g_redir[i].va == va) return g_redir[i].hook;
+    static uint16_t ix[8192]; static int seen;       /* every gate asks: hashed; the latest redirect of a VA wins */
+    for (; seen < g_nredir; seen++) {
+        uint32_t k = g_redir[seen].va * 0x9e3779b1u >> 19;
+        while (ix[k] && g_redir[ix[k] - 1].va != g_redir[seen].va) k = (k + 1) & 8191u;
+        ix[k] = (uint16_t)(seen + 1);
+    }
+    for (uint32_t k = va * 0x9e3779b1u >> 19; ix[k]; k = (k + 1) & 8191u) if (g_redir[ix[k] - 1].va == va) return g_redir[ix[k] - 1].hook;
     return NULL;
 }
 int redirect_calls(uint32_t va, void *hook)

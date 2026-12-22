@@ -2116,11 +2116,23 @@ static uint32_t gate_base(uint32_t fn, uint32_t entry)
 }
 static uint32_t b_gate_call(uint32_t site, uint32_t callee, uint32_t ecx, int n, const uint32_t *a)
 {
-    char what[16]; snprintf(what, sizeof what, "0x%06x", site);
-    for (size_t i = 0; i < sizeof G_SITES / sizeof *G_SITES; i++)
-        if (G_SITES[i].site == site) return gate_call(gate_to(callee), gate_base(G_SITES[i].fn, gc_ctx((int)G_SITES[i].fn, what)) - (uint32_t)G_SITES[i].off, ecx, a, n);
-    rh_fatal("gate: site %s not in G_SITES", what);
-    return 0;
+    enum { N = sizeof G_SITES / sizeof *G_SITES, SLOTS = 32768 };
+    _Static_assert(N * 2 < SLOTS, "a larger table");
+    static uint16_t ix[SLOTS]; static int built;     /* site -> row + 1, hashed (2026-12-22: the search through all rows was half of a replaced run) */
+    if (!built) {
+        for (int i = 0; i < N; i++) {
+            uint32_t k = G_SITES[i].site * 0x9e3779b1u >> 17;
+            while (ix[k] && G_SITES[ix[k] - 1].site != G_SITES[i].site) k = (k + 1) & (SLOTS - 1);
+            if (!ix[k]) ix[k] = (uint16_t)(i + 1);   /* the first row of a site counts */
+        }
+        built = 1;
+    }
+    uint32_t k = site * 0x9e3779b1u >> 17;
+    while (ix[k] && G_SITES[ix[k] - 1].site != site) k = (k + 1) & (SLOTS - 1);
+    if (!ix[k]) rh_fatal("gate: site 0x%06x not in G_SITES", site);
+    const gsite *g = &G_SITES[ix[k] - 1];
+    if (!g_gc_n || g_gc_kind[g_gc_n - 1] != g->fn) { char what[16]; snprintf(what, sizeof what, "0x%06x", site); gc_ctx((int)g->fn, what); }     /* fatal: names the site */
+    return gate_call(gate_to(callee), gate_base(g->fn, g_gc_esp[g_gc_n - 1]) - (uint32_t)g->off, ecx, a, n);
 }
 static double b_gate_callf(uint32_t site, uint32_t callee, int n, const uint32_t *a)
 {
