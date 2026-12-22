@@ -77,7 +77,7 @@ Plus the import thunks `0x47fb60` `0x4c2090` `0x4c2096`.
 
 **M16 blt** (12, 3609 B): 49b339 10 CBlt ctor; 49b343 30 CBlt dtor; 49bc82 294 box 2x2, 8888, C; 49bda8 49 its caller (ptr `0x534230`); 49bec1 278 box 2x2, 8888, MMX; 49bfd7 56 choose C / MMX; 49cc57 312 same format, size: copy; 49cd8f 241 same size: convert; 49ce80 514 filter NONE; 49d082 516 filter POINT; 49d286 1027 filter BOX 2D; 49eaf4 282 Blt: tries each.
 
-**M17 blt filters** (8, 5738 B): 49b361 13 triangle row ctor; 49b36e 9 triangle row dtor; 49b377 701 triangle weights; 49b634 76 row[] vector del-dtor; 49d6a9 1170 BOX 3D; 49dc3b 998 LINEAR 2D; 49e021 1841 LINEAR 3D; 49e752 930 TRIANGLE 2D.
+**M17 blt filters** (8, 5738 B; **ported: `src/d3dx_filter.c`**): 49b361 13 triangle row ctor; 49b36e 9 triangle row dtor; 49b377 701 triangle weights; 49b634 76 row[] vector del-dtor; 49d6a9 1170 BOX 3D; 49dc3b 998 LINEAR 2D; 49e021 1841 LINEAR 3D; 49e752 930 TRIANGLE 2D.
 
 **M18 font** (19, 2942 B): 493158 28 CFont del-dtor; 4931f4 111 **D3DXCreateFontIndirect**; 4932cf 51 **D3DXCreateFont**; 4960ce 58 CFont dtor; 496108 94 CFont init; 4961ce 38 DrawTextA; 49627c 24 Release; 496294 27 CFont ctor; 4a53ea 75 cache ctor; 4a5435 249 cache dtor; 4a552e 28 cache del-dtor; 4a554a 141 Begin; 4a55d7 48 End; 4a5682 186 create its 8 textures; 4a573c 35 deselect font; 4a575f 12 cache release; 4a576b 321 cache init (DIB, DC); 4a58ac 1299 DrawText; 4a5dbf 117 get or make a cache.
 

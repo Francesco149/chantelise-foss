@@ -819,3 +819,11 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
 - Batch 106: `crt_text` (with `crt_locale.c`: setlocale and the locale names, string types, case, wide characters; 47 fns, 8,310 bytes, 11,151 probes, 2,346 of 2,374 changes caught, 28 without
   effect) and `crt_start` (`start`, `exit`, the exit lists, message box, exception filter; 19 fns, 1,777 bytes, 938 probes, 555 of 565, 10 without effect), 0 divergences. A probe may now end in
   `ExitProcess`: how it ended is compared like the rest. rhost calls the exe's entry, where the hook stands: the port's `start` runs the whole program in a replaced run.
+- **Gate of the merged tree** (`a653556`: `rooms`, `d3dx_core`, batch 106, the game's code blanked with `--standalone-lib`): replaced corpus **34/34 PASS on one tree**, drawing streams equal
+  (1,083 samples / 14 runs), 25.5 min, at most 4.2 GB.
+- Batch 107: `crt_end` (what `exit()` does to the open files, `_snprintf`, `_vsnprintf`, scanf's float and double; 13 fns, 720 bytes; 464 probes, 0 divergences, 181 of 181 changes caught; no run
+  reaches them: rhost ends a run itself) and `imports` (the linker's jumps to `Direct3DCreate8`, `DirectInput8Create`, `DirectXFileCreate`; 15 probes). **With it every C function of the C runtime
+  that can run is ported**; what cannot is listed with the reason from the exe in `plans/libraries.md`.
+- `--standalone-lib` blanks the libraries too, but for `tools/rhost/still_retail.tsv`: 258 functions, 77,510 bytes, all but 747 of them D3DX's. Tried on `title-newgame`, `pause-pages`, `shop`,
+  `leg-01-plains`: = pure; with `_ftol` taken off the list the run stops at `0x4c23e4` and names it.
+- A mutant's run did not find a function's variable arguments on the stack (the first run left them there, later ones did not): `crt_snprintf`, the first that looks, showed it.

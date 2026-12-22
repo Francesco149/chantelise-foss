@@ -13,7 +13,7 @@ Order: each step leaves fewer gates from `src/` into the libraries.
 1. (batches 101, 102) CRT, pure: strings, numbers in and out, memory, time arithmetic. No system call: `--probe` with made-up arguments, exhaustively where the domain allows.
 2. (batch 100) CRT, heap: malloc / free / new / delete over the small-block heap. rhost fixes the heap's place, not its policy: the port must hand out the same addresses.
 3. (batches 103, 104) CRT, stdio: fopen .. fclose, fread, fseek, fgets, sprintf / sscanf over it.
-4. CRT, start: what is set up before `WinMain` (batch 105); `start`, `exit`, `setlocale`, string types, case, wide characters (batch 106). Left: `docs/FRONT.md` "The C runtime"; and what is no
+4. CRT, start: what is set up before `WinMain` (batch 105); `start`, `exit`, `setlocale`, string types, case, wide characters (batch 106); the open files at the end, `_snprintf` (batch 107). Left: what is no
    C function: `_ftol`, `_alloca_probe`, `_setjmp3` / `longjmp`, `__EH_prolog`, `__NLG_Notify`, the vector constructor iterators (their callers are C: the port needs them only where retail
    code still calls them).
 5. D3DX by the modules of `docs/findings/d3dx-map.md` section 6 (M1 .. M19, 80,605 bytes reached): M1 + the shared struct header alone; then M2 M5 M10 M11 M13 M14 M15 M17 M19 side by

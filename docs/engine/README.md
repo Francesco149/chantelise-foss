@@ -342,6 +342,8 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `crt.c` | `rand()` |
 | `crt_init.c` | C runtime start-up |
 | `crt_start.c` | the exe's entry, `exit` and what runs at it, the runtime's error box, the exception filter |
+| `crt_end.c` | what `exit` does to the files still open; printf into a text of limited size; scanf's float and double |
+| `imports.c` | the linker's jumps to the three system functions that make Direct3D, DirectInput and the X file reader |
 | `crt_text.c`, `crt_locale.c` | character types, case and wide characters through Windows; `setlocale` and the names of locales |
 | `crt_heap.c` | MSVC 6's small-block heap |
 | `crt_stdio.c` | C files |
@@ -462,6 +464,7 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `xfile.c` | loading `.x` models |
 | `d3dxmath.c` | D3DX8's matrix and vector functions |
 | `d3dx_core.c` | D3DX8's base: vertex formats and their conversion, buffers, bounding sphere, the questions to the processor |
+| `d3dx_filter.c` | D3DX8's scaling of pictures: box with depth, linear, triangle (the one that makes the smaller copies of the game's textures) |
 | `smallbits.c` | quad flush, render states, render target, popups and other small shared parts |
 
 ## Not in `src/`

@@ -6,25 +6,23 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 - The game is played to the credits inside rhost: 34 scenarios, all blessed.
 - **The game's own code is ported** but for the clock `0x465f30` (rhost's) and compiler leftovers (`tools/port/no_row.tsv`: 52 halves of static destructors that only `exit()` runs, ..).
   `tools/port/check_all_ported.py` (in `pb check`) looks for code IDA made no function of (`tools/ida/missed.tsv`): that hid 14 map scripts until 2026-12-22 (now `src/rooms.c`).
-- **`--standalone-lib`**: the game's range all INT3, the libraries retail's: every one of the 14 runs of the corpus has ended as pure retail (12 on 2026-12-22 morning, leg-08b-jelly and
-  leg-14-wyvern after `rooms`); one gate over all of them on one tree: due with the next landing.
-- The C runtime: batches 100 .. 106 merged; the port's `start` takes retail's place in a replaced run. **Left to port (batch 107, ~600 bytes): what runs at the program's end**
-  (`__endstdio` `0x4cd714`, `0x4c690b`, `_flsall`, `_fflush`, `_commit`, `_fcloseall`; `0x4cebfd` puts the exception filter back) and `_fassign`, `_snprintf`, `_vsnprintf`.
-  Can never run, so a trap that names itself: `plans/libraries.md` "What of the C runtime cannot run".
-- D3DX8 (`findings/d3dx-map.md`): **M1 `d3dx_core` ported and probed** (34 fns, 2026-12-22), `src/d3dx.h` = every class and struct. In work, one worktree each: M2 M5 M15 M17. No standalone run
+- **`--standalone-lib`**: the game's range all INT3, the libraries retail's: **34/34 as pure retail on one tree** (`a653556`, 2026-12-22 09:52, 1,083 drawing samples equal). Since then the
+  libraries are blanked too but for `tools/rhost/still_retail.tsv` (258 functions, 77,510 bytes; `check_all_ported.py` counts): tried on 4 scenarios, the whole gate is due.
+- **The C runtime: every C function that can run is ported** (batches 100 .. 107); the port's `start` takes retail's place in a replaced run. Not ported: what cannot run (`plans/libraries.md`
+  "What of the C runtime cannot run") and the compiler's own helpers (747 bytes: `_ftol`, `_alloca_probe`, `_setjmp3`, ..), which go with their last D3DX caller.
+- D3DX8 (`findings/d3dx-map.md`): **M1 `d3dx_core` ported and probed** (34 fns, 2026-12-22), `src/d3dx.h` = every class and struct. M17 `d3dx_filter` too. In work, one worktree each: M2, then M5 M15. No standalone run
   yet: `corpus --check --standalone` and `prove_no_retail_code.py` do not exist here.
 - Documentation: `docs/engine/` (10 files) and `docs/formats/` (8), written from `src/` and checked; open: the renames of `engine/NAMES.md`.
-- `pb gate` = 14 runs, ~25 min, 6.6 GB (`--heads`). Last: 34/34 on `03b83bf` + `_isctype`.
+- `pb gate` = 14 runs, ~25 min, 6.6 GB (`--heads`). Last: 34/34 on `a653556`, 25.5 min, at most 4.2 GB in use.
 
 ## ★ Next
-1. **Gate** what is merged since the last one: `rooms`, `crt_text`, `crt_start`, `d3dx_core`: `pb pure` (rhost's core changed), then `pb gate` (now with the game's code blanked), ALONE.
-   Then batch 107 (above), and `pb probe crt_init` once more (two probes took the place of 8 reasons in its `mutants.py`).
+1. **Gate** what is merged since the last one: the blanked libraries, `gcr1`, `crt_end`, `imports`, `d3dx_filter` (+ what lands meanwhile): `pb pure` (rhost's core changed), then `pb gate`, ALONE.
    Memory: all runs share `chf.slice` (9 GB, `tools/job.py`); at most two module agents, none beside a gate (the machine ran out on 2026-12-22, 08:51).
-2. **D3DX8** in the map's order, each module one agent with `tools/port/BRIEF.md`: M2 M5 M15 M17 (running) M10 M11 M13 M14 M19, then M3 M4 M8 M12 M16, then M6 M7 M9 M18. The bodies of the PNG,
+2. **D3DX8** in the map's order, each module one agent with `tools/port/BRIEF.md`: M2 M5 M15 (begun) M10 M11 M13 M14 M19, then M3 M4 M8 M12 M16, then M6 M7 M9 M18. The bodies of the PNG,
    JPEG and inflate readers never run: a trap that names itself.
 3. **The standalone's first frame** (step 6), then its gate record and the proof (models: `../DioramaEngine/tools/standalone/`, `../OpenSummoners/tools/standalone/`).
-   On the way: the message loop's tick on the port's own call, the clock over `g_sys`, code addresses handed to the system (window procedure, threads, exit list, exception
-   filter), CPUID answers from `rh_pin.c` `CPUID_REF`; `0x483c8e` (3 bytes) is too short for the standalone's entry jump.
+   With `--standalone-lib` most of the way is done: window procedure, threads, exit list, exception filter, the loop's tick run on the port's code already. When `still_retail.tsv` has nothing left:
+   CPUID answers from `rh_pin.c` `CPUID_REF`, what lies between the functions (tables of jumps) blanked too.
 4. The rename pass (`engine/NAMES.md`), when no module is in work.
 
 ## Ported, not verified (no run reaches them; each needs a scenario or a probe)

@@ -36,8 +36,8 @@
  ],
  [
   "C runtime in C",
-  "mostly",
-  "Start-up, exit, memory, strings, numbers, formatted text, files and locale names done; the locale's set-up, some mathematics and error exits left."
+  "ported",
+  "Every function of it that can run in this game: start-up, exit, memory, strings, numbers, formatted text, files. Only the compiler's own helper routines (747 bytes) still run as original code; they go with the last library code that calls them."
  ],
  [
   "D3DX8, libpng, zlib in C",
@@ -57,7 +57,7 @@
  [
   "Standalone (no original code executed)",
   "early",
-  "With the game's own code blanked out and only the libraries left original, every one of the 14 runs that make up the 34 scenarios has reached its end in the same state as the untouched game. No run without any original code yet, and no proof tool."
+  "With the game's own code blanked out and only the libraries left original, all 34 scenarios end in the same state, with the same picture hashes, as the untouched game. No run without any original code yet, and no proof tool."
  ],
  [
   "Playable build",
