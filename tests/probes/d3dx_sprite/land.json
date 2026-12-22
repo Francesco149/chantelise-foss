@@ -1,0 +1,5 @@
+{
+ "body": "ID3DXSprite of the linked D3DX 8.1 (module M19 of docs/findings/d3dx-map.md), the thing ID3DXFont draws the game's text with: D3DXCreateSprite, constructor, init, destructors, Begin, End, Draw, DrawTransform, and the other methods of its vtable (QueryInterface, AddRef which buffers and fonts share, GetDevice, OnLostDevice, OnResetDevice). Not probed: a D3D call that fails and leaves the caps, creation parameters, viewport or level description unwritten (retail reads them all the same: its own stack).",
+ "note": "`--probe`: a made-up device, texture, heap and vtable (`tests/probes/d3dx_sprite/system.c`), every call and argument hashed, what a pointer on the stack points at by its content; what draws or makes device objects cannot run twice (stride 0): probes and the replaced runs",
+ "progress": "D3DX sprite (M19: ID3DXSprite), 15 fns: {probes} probes, 0 divergences; {bugs}. Replaced {gate} PASS, drawing streams equal ({streams})."
+}

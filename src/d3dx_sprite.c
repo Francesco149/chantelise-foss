@@ -251,9 +251,8 @@ static int has_alpha(int32_t format)
     case 21: case 25: case 26: case 28: case 29: case 40: case 41: case 51: case 52:      /* A8R8G8B8, A1R5G5B5, A4R4G4B4, A8, A8R3G3B2, A8P8, P8, A8L8, A4L4 */
     case 0x32545844: case 0x33545844: case 0x34545844: case 0x35545844:                   /* DXT2 .. DXT5 */
         return 1;
-    default:
-        return 0;
     }
+    return 0;
 }
 /* FUN_00496968: the part `rect` (left, top, right, bottom in texels; 0: all of level 0) as two triangles, its size in pixels, through `transform`
  * (0: none) by D3DXVec3TransformCoord. Vertices with rhw are moved half a pixel up and left and their z is dropped; the others go through the
