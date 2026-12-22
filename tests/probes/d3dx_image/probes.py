@@ -701,7 +701,7 @@ def make(build):
         png(1, prior=0x17, channels=3, chan_junk=c)
         png(5, prior=0x1c, channels=c, chan_junk=c)
     # the counts and the gamma table as an earlier call might have left them
-    for junk in (1, 2, 5):
+    for junk in (1, 2, 5, 0x01000002):                      # a high byte too: a count zeroed one byte off keeps it
         for valid in (0, 8, 0x10, 0x18):
             png(3, pal=8, trns=3, valid=valid, junk=junk, file_g=0)
             png(3, pal=8, trns=3, valid=valid, junk=junk)
