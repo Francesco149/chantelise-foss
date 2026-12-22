@@ -81,7 +81,7 @@ Plus the import thunks `0x47fb60` `0x4c2090` `0x4c2096`.
 
 **M18 font** (19, 2942 B): 493158 28 CFont del-dtor; 4931f4 111 **D3DXCreateFontIndirect**; 4932cf 51 **D3DXCreateFont**; 4960ce 58 CFont dtor; 496108 94 CFont init; 4961ce 38 DrawTextA; 49627c 24 Release; 496294 27 CFont ctor; 4a53ea 75 cache ctor; 4a5435 249 cache dtor; 4a552e 28 cache del-dtor; 4a554a 141 Begin; 4a55d7 48 End; 4a5682 186 create its 8 textures; 4a573c 35 deselect font; 4a575f 12 cache release; 4a576b 321 cache init (DIB, DC); 4a58ac 1299 DrawText; 4a5dbf 117 get or make a cache.
 
-**M19 sprite** (10, 2692 B): 493174 28 CSprite del-dtor; 493263 108 **D3DXCreateSprite**; 4962af 64 CSprite dtor; 4962ef 117 CSprite init; 49638a 43 End; 49643d 24 Release; 496455 1084 Begin; 496891 215 Draw; 496968 979 DrawTransform; 496d3b 30 CSprite ctor.
+**M19 sprite** (10, 2692 B; **ported: `src/d3dx_sprite.c`**, with the other slots of its vtable `0x4963f9` `0x49499e` `0x496364` `0x4963b5` `0x4963f4`): 493174 28 CSprite del-dtor; 493263 108 **D3DXCreateSprite**; 4962af 64 CSprite dtor; 4962ef 117 CSprite init; 49638a 43 End; 49643d 24 Release; 496455 1084 Begin; 496891 215 Draw; 496968 979 DrawTransform; 496d3b 30 CSprite ctor.
 
 ### Not reached
 
