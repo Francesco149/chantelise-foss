@@ -80,16 +80,15 @@ C u c_app(u cinfo) { h(0x24); h(cinfo); h(AT(cinfo + 0x178)); return answer(); }
 C u c_com(u cinfo) { h(0x25); h(cinfo); h(AT(cinfo + 0x178)); return answer(); }
 C u c_reg(u tag, u esi, u ebx, u ecx, u arg)
 {
-    h(tag);
-    if (tag == 0x30) { h(esi); h(ecx & 0xff); h(arg); }          /* SOF */
-    else if (tag == 0x31) h(ebx);                                /* DHT, DQT */
-    else h(esi);
+    h(tag); h(esi);
+    if (tag == 0x30) { h(ecx & 0xff); h(arg); }                  /* SOF */
+    else if (tag <= 0x35) h(ebx);                                /* parms, setup: ESI alone, EBX is their caller's */
     return answer();
 }
 #define REG(name, tag) NAKED void c_##name(void) { __asm__("pushl 4(%esp)\n\tpushl %ecx\n\tpushl %ebx\n\tpushl %esi\n\tpushl $" #tag "\n\tcall _c_reg\n\taddl $20, %esp\n\tret"); }
 REG(sof, 0x30)
 REG(dht, 0x31)
-REG(dqt, 0x31)
+REG(dqt, 0x32)
 REG(dac, 0x33)
 REG(soi, 0x34)
 REG(sos, 0x35)
@@ -105,7 +104,15 @@ C u c_markers(u cinfo) { h(0x55); h(cinfo); u c = AT(cinfo + 0x18c); h(AT(c + 0x
 C void c_reset_err(u cinfo) { h(0x56); h(cinfo); u c = AT(cinfo + 0x18c); block(c, 6); h(AT(cinfo + 0x8c)); }
 C void c_reset_marker(u cinfo) { h(0x57); h(cinfo); u c = AT(cinfo + 0x18c); block(c, 6); h(AT(cinfo + 0x8c)); }
 C void c_whole(u cinfo) { h(0x58); h(cinfo); block(cinfo, 106); h(*(volatile b *)0x5356e0); }
-C void c_mem(u cinfo) { h(0x59); h(cinfo); block(cinfo, 106); AT(cinfo + 4) = 0x1234567; }
+/* a memory manager that also scribbles where the constructor clears after it */
+C void c_mem(u cinfo)
+{
+    h(0x59); h(cinfo); block(cinfo, 106);
+    AT(cinfo + 4) = 0x1234567; AT(cinfo + 8) = 0x81818181; AT(cinfo + 0x14) = 0x82828282;
+    for (u at = 0x8c; at <= 0xc4; at += 4) AT(cinfo + at) = 0x83000000 + at;
+}
+/* alloc_small for a whole read: the size as asked, a chunk full of what was there */
+C u c_small(u cinfo, u pool, u size) { h(cinfo); h(pool); return chunk(0x61, size); }
 C void c_destroy(u cinfo) { h(0x5a); h(cinfo); h(AT(cinfo + 4)); }
 C void c_self(u cinfo) { h(0x5b); h(cinfo); h(AT(cinfo + 4)); h(AT(cinfo + 0x10)); AT(cinfo + 4) = 0x777; AT(cinfo + 0x10) = 0x888; }
 C void c_close(u cinfo, u info) { h(0x5c); h(cinfo); h(info); h(AT(info - 8)); h(AT(F(3) + 0x40)); h(AT(F(3) + 0x44)); }
@@ -118,7 +125,7 @@ C u c_fill(u cinfo)
     h(0x60); h(cinfo);
     u k = F(21); F(21) = k + 1;
     u s = AT(cinfo + 0x14); h(AT(s)); h(AT(s + 4));
-    if (F(22) >> (k & 31) & 1) return 0xaabbcc00u;
+    if (F(22) >> (k & 31) & 1) return 0xaabbcd00u;
     AT(s) = F(23); AT(s + 4) = F(24);
     return 0xaabbcc01u;
 }

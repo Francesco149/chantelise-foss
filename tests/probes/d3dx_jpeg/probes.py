@@ -45,7 +45,7 @@ def make(build):
         add(0x4a7bf6, i(ERR), {**noise(ERR, 36, k)})
         add(0x4a7be5, i(CINFO), {CINFO: i(ERR), **noise(ERR, 34, k)})
     for data, size in ((0x12345678, 0x40), (0, 0), (DATA, 0xfffffffe), (0xffffffff, 1)):
-        for src in (SRC, SRC + 0x14):
+        for src in (SRC, SRC + 0x14, SRC + 0x100):
             add(0x499e4a, i(CINFO), {CINFO + 0x14: i(src), **noise(src, 9, 2), src + 0x1c: i(data), src + 0x20: i(size)})
     add(0x49a85c, "-")
 
@@ -213,12 +213,15 @@ def make(build):
     # ---- first_marker ----
     BYTES = S4
 
-    def first(data, left, fails=0, refill=(0, 2), dead=False, **f):
-        d = {**cinfo(dead, o14=SRC, o178=0x999), **sy(F22=fails, F23=BYTES + 0x20 + refill[0], F24=refill[1], **f), **noise(SRC, 9, 2)}
+    def first(data, left, fails=0, refill=(0, 2), dead=False, at_=CINFO, **f):
+        d = {**sy(F22=fails, F23=BYTES + 0x20 + refill[0], F24=refill[1], **f), **noise(SRC, 9, 2), **noise(ERR, 34, 1)}
+        d.update(noise(at_, 106))
+        d.update(mem((ERR, W(at("die" if dead else "err"), at("emit"), at("say")))))
+        d.update({at_: i(ERR), at_ + 0x14: i(SRC), at_ + 0x178: "999"})
         d.update(mem((BYTES, bytes(data).ljust(0x20, b"\x11")), (BYTES + 0x20, bytes([0xff, 0xd8, 0x12, 0xff, 0xd8, 0x34, 0x56, 0x78]))))
         d.update(mem((SRC, W(BYTES, left))))
         d[SRC + 0x0c] = i(at("fill"))
-        add(0x4a764d, i(CINFO), d)
+        add(0x4a764d, i(at_), d)
 
     for data in ((0xff, 0xd8), (0xff, 0xd9), (0xfe, 0xd8), (0, 0), (0x42, 0x4d), (0xd8, 0xff), (0xff, 0xff), (0x7f, 0xd8), (0xff, 0x58)):
         for left in (0, 1, 2, 3, 100, 0x80000000, 0xffffffff):
@@ -228,6 +231,11 @@ def make(build):
             for refill in ((0, 1), (0, 2), (1, 1), (3, 0), (0, 0)):
                 first((0xff, 0xd8), left, fails=fails, refill=refill)
                 first((0, 0xd8), left, fails=fails, refill=refill, dead=True)
+
+    ODD = AR + 0x100                                        # a cinfo whose address has bit 8: the BOOL lies over it
+    assert ODD & 0x100
+    for data, left, fails in (((0xff, 0xd8), 5, 0), ((0xff, 0xd8), 0, 1), ((0xff, 0xd8), 1, 1), ((0xff, 0xd8), 1, 0)):
+        first(data, left, fails=fails, at_=ODD)
 
     # ---- read_markers ----
     STUBS = {**to(0x4a764d, "first"), **to(0x4a7576, "next"), **to(0x4a648c, "sof"), **to(0x4a6f46, "dht"), **to(0x4a71da, "dqt"), **to(0x4a6def, "dac"),
@@ -315,6 +323,11 @@ def make(build):
         for mask in (0, 1, 2, 6, 0xe, 0x1e, 0x3e, 0x7e, 0xfe, 0x3fe, 0xfffffffe, 0xffffffff):
             load(data, pokes={**sy(F1=mask), **HEAP, **noise(CHUNKS, 64)})
 
+    # the sizes asked of alloc_small, and what the reader itself writes into what it gets
+    for data in (BMP, b"\xff\xd8\xff\xd9"):
+        for want in (0, 1):
+            load(data, want=want, pokes={**sy(), **to(0x4b4e06, "small"), **noise(CHUNKS, 64, 9)})
+
     # past the header, with the decoder stood in for
     DECODER = {**to(0x4a61ad, "header"), **to(0x4a633d, "start"), **to(0x49465c, "usemmx"), **to(0x4b4f90, "sarray"), **to(0x4a62b9, "read"), **to(0x4a6106, "finish"), **to(0x4C2132, "new")}
 
@@ -322,6 +335,8 @@ def make(build):
         sizes = width * comps * 4 if 0 < comps <= 4 and width <= 16 else 0
         assert sizes <= 0x100 and height <= 4
         load(BMP, want=want, pokes={**sy(F3=new, F4=rows, F5=comps, F6=width, F7=height, F8=line, F14=mmx, F18=step), **DECODER, ROWPTR: i(ROW), **noise(ROW, 24, 7), **noise(PIXELS, 64, 8)})
+        if width == 5 and height == 3 and line == 0:
+            load(BMP, want=want, pokes={**sy(F3=new, F4=rows, F5=comps, F6=width, F7=height, F18=step), **DECODER, **to(0x4b4e06, "small"), ROWPTR: i(ROW), **noise(ROW, 24, 7), **noise(PIXELS, 64, 8), **noise(AR + 0x200, 32, 9)})
 
     for comps in (1, 3):
         for width in (0, 1, 2, 3, 4, 5, 7, 8, 9, 13):

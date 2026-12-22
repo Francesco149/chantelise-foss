@@ -383,7 +383,7 @@ uint32_t dx_jpeg_read_markers(uint32_t cinfo)
             g_gate.esi = cinfo;                      /* CL = progressive, the stack argument = arithmetic coding */
             ok = (uint8_t)gct1(0x4a77ad, 0x4a648cu, m == 0xc2 || m == 0xca, m >= 0xc9);
         } else if (m == 0xc4) {
-            ok = (uint8_t)gcr0(0x4a7779, 0x4a6f46u, cinfo, 0);                    /* DHT */
+            ok = (uint8_t)gcr0(0x4a7779, 0x4a6f46u, cinfo, cinfo);                /* DHT */
         } else if (m == 0xcc) {
             ok = (uint8_t)gcr0(0x4a7799, 0x4a6defu, 0, cinfo);                    /* DAC */
         } else if (m == 0xd8) {
@@ -402,7 +402,7 @@ uint32_t dx_jpeg_read_markers(uint32_t cinfo)
             W(W(cinfo + C_ERR) + ERR_PARM) = W(cinfo + C_UNREAD);
             gc2(0x4a7832, W(W(cinfo + C_ERR) + ERR_EMIT), cinfo, 1);
         } else if (m == 0xdb) {
-            ok = (uint8_t)gcr0(0x4a783a, 0x4a71dau, cinfo, 0);                    /* DQT */
+            ok = (uint8_t)gcr0(0x4a783a, 0x4a71dau, cinfo, cinfo);                /* DQT */
         } else if (m == 0xdc) {
             ok = (uint8_t)gc1(0x4a7889, 0x4a74dau, cinfo);                        /* DNL: skipped */
         } else if (m == 0xdd) {
@@ -534,7 +534,7 @@ void dx_jpeg_input_controller_init(uint32_t cinfo)
  * lists (0x40, 0x44), total_space_allocated (0x48). A pool: next, bytes_used, bytes_left, a word never written, the bytes */
 #define MAX_ALLOC_CHUNK 1000000000u
 #define MIN_SLOP 50u
-/* FUN_004b4df1: out_of_memory: JERR_OUT_OF_MEMORY with where it happened */
+/* out_of_memory (0x4b4df1, its EAX and EDX are cinfo and the place): JERR_OUT_OF_MEMORY with where it happened */
 static void out_of_memory(uint32_t site, uint32_t cinfo, uint32_t which)     /* site: alloc_small's call of it */
 {
     report1(site, cinfo, 0x35, which);
