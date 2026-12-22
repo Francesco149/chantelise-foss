@@ -201,11 +201,11 @@ def cmd_shadow(a):
         if rc:
             raise SystemExit(t[-1500:])
         runs.record_build(before)
-    names = [f"shadow:{f.name}" + (f"@{f.stride}" if f.stride > 1 else "") for f in m.functions if f.stride]
+    names = [f"shadow:{f.name}" + (f"@{f.stride}" if f.stride > 1 else "") for f in m.functions if f.stride and (f.steal or not f.entry)]
     if not names:
         raise SystemExit(f"{m.name}: no function with a shadow")
     runs.wait_room(0, 6000)
-    n = len(glob.glob(os.path.join(STATE, "runs", f"{m.name}-shadow-*.json"))) + 1
+    n = re.sub(r"\W+", "_", a.only).strip("_") + (f"-{a.frames}" if a.frames else "")       # the same run again takes the old one's place
     r = runs.start(f"{m.name}-shadow-{n}", ["--hook", ",".join(names), "--only", a.only, "-j", "2"] + ([f"--frames={a.frames}"] if a.frames else []), 4000,
                    runs.tree_digest(), cut=bool(a.frames), scenario=a.only)
     if runs.wait([r], a.budget):
