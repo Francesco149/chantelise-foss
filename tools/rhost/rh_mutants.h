@@ -61,7 +61,10 @@ static int __attribute__((noinline)) mutant_probe(mprobe *m, int32_t mut, char *
     static hframe fr; static uint32_t top, wtop; static int gcs; static void *seh; static int d, hd; static long sk, dv;
     g_mg.beat++;
     probe_set(m->args, m->va, &fr, m->line);
-    if (m->kept) fr = m->fr;
+    if (m->kept) {
+        fr = m->fr;
+        for (int i = 0; i < g_probing - 1; i++) G32(fr.esp + 4 + 4 * (uint32_t)i) = fr.a[i];      /* where retail's half had them: a variadic function's port reads them there */
+    }
     fr.aux[1] = (uint32_t)g_threads_created; fr.aux[2] = rh_handles_next(); fr.aux[3] = rh_dev_events();
     top = g_hook_top; wtop = g_whook_top; gcs = g_gc_n; hd = g_hd; seh = ((NT_TIB *)NtCurrentTeb())->ExceptionList; base = ((NT_TIB *)NtCurrentTeb())->StackBase; limit = ((NT_TIB *)NtCurrentTeb())->StackLimit;
     __asm__ volatile("mov %%esp, %0" : "=m"(g_mg.esp));

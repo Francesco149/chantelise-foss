@@ -63,7 +63,7 @@ def probe_digest(name, root=None):
 def core_digest(root=None):
     """what the drawing stream of a pure retail run depends on: the scenarios and rhost without its hooks and port objects"""
     root = root or ROOT
-    skip = {f"tools/rhost/{f}" for f in ("README.md", "rh_hooks.c", "rh_sa.c", "rh_state.c", "rh_snap.c", "rh_live.c", "build.sh", "rhost.py", "portreg.py",
+    skip = {f"tools/rhost/{f}" for f in ("README.md", "rh_hooks.c", "rh_mutants.h", "rh_sa.c", "rh_state.c", "rh_snap.c", "rh_live.c", "build.sh", "rhost.py", "portreg.py",
                                          "check_gates.py", "check_eax.py", "streams.py")}
     skip |= {f for f in files(root, "tools/rhost/ports", "tools/rhost/win")}
     return digest(root, ("tools/rhost", "tests/scenarios"), skip=skip)
