@@ -4,11 +4,17 @@
 #pragma once
 #include <stdint.h>
 
+/* what a jump that leaves gates behind must have undone (mark / unwind): tools/rhost's own, opaque to the port */
+typedef struct port_mark { uint32_t w[4]; } port_mark;
+
 typedef struct port_gate {
     uint32_t (*call)(uint32_t site, uint32_t callee, uint32_t ecx, int n, const uint32_t *a);   /* ecx: thiscall's this */
     double (*callf)(uint32_t site, uint32_t callee, int n, const uint32_t *a);                  /* … a callee returning in st0 */
     char *(*buf)(uint32_t fn);   /* fn's local buffer (retail's frame under rhost) */
-    uint32_t ebx, edi;           /* what the next call finds in EBX and EDI (0 again once it is made): gcr1 */
+    uint32_t ebx, edi, esi;      /* what the next call finds in EBX, EDI and ESI (0 again once it is made): gcr0, gcr1 */
+    void (*mark)(port_mark *);   /* before a setjmp of the port's */
+    void (*unwind)(const port_mark *);   /* after it has been jumped back to: the gates and hooks entered since are gone */
+    void (*leave)(uint32_t esp); /* before a jump into a frame of retail's at esp (its _setjmp3's buffer): those below it are gone */
 } port_gate;
 extern port_gate g_gate;
 
@@ -42,6 +48,13 @@ static inline uint32_t gct3(uint32_t site, uint32_t callee, uint32_t ecx, uint32
 }
 static inline uint32_t gct1(uint32_t site, uint32_t callee, uint32_t ecx, uint32_t a0) { return g_gate.call(site, callee, ecx, 1, &a0); }
 static inline uint32_t gct0(uint32_t site, uint32_t callee, uint32_t ecx) { return g_gate.call(site, callee, ecx, 0, 0); }   /* thiscall, no args */
+/* a callee that takes its argument in a register: EBX and / or ESI */
+static inline uint32_t gcr0(uint32_t site, uint32_t callee, uint32_t ebx, uint32_t esi)
+{
+    g_gate.ebx = ebx;
+    g_gate.esi = esi;
+    return g_gate.call(site, callee, 0, 0, 0);
+}
 /* a callee with a calling convention of its own: more arguments in EBX and EDI (what the linker's code generation makes of a static function) */
 static inline uint32_t gcr1(uint32_t site, uint32_t callee, uint32_t ebx, uint32_t edi, uint32_t a0)
 {

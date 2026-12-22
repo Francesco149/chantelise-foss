@@ -161,6 +161,7 @@ struct hframe {
     int cmp;                             /* this call is compared */
     uint32_t aux[20];                     /* per-hook scratch (pre → post) */
     uint32_t exited, code;               /* --probe: this half did not return: 1 ExitProcess(code), 2 raised code and nobody took it (3: marked nested by a handler) */
+    uint32_t top, wtop;                  /* the hook stacks' tops when it was entered: b_leave */
 };
 
 enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK, H_LOAD_METER, H_DBG_TEXT, H_SCENE, H_AUDIO, H_LOADER_SCENE, H_LOADER_EVENT, H_LOADER_MAP,
@@ -283,6 +284,7 @@ static uint32_t __cdecl __attribute__((used)) hook_enter(void)
     memset(f, 0, sizeof *f);
     f->h = h; f->esp = g_e_esp; f->ret = G32(g_e_esp);
     f->eax = g_e_eax; f->ecx = g_e_ecx; f->edx = g_e_edx;
+    f->top = g_hook_top; f->wtop = g_whook_top;
     memcpy(f->a, (const void *)(uintptr_t)(g_e_esp + 4), sizeof f->a);
     h->calls++;
     if (h->mode == 2) {
@@ -440,8 +442,8 @@ static uint32_t __attribute__((noinline)) gate_call(uint32_t fn, uint32_t sp, ui
 {
     g_gate_calls++;
     rh_sa_gate(fn);
-    uint32_t here, old = g_hook_top, wold = g_whook_top, r, ebx = g_gate.ebx, edi = g_gate.edi;   /* gcr1's */
-    g_gate.ebx = g_gate.edi = 0;
+    uint32_t here, old = g_hook_top, wold = g_whook_top, r, ebx = g_gate.ebx, edi = g_gate.edi, esi = g_gate.esi;   /* gcr0's, gcr1's */
+    g_gate.ebx = g_gate.edi = g_gate.esi = 0;
     __asm__ volatile("mov %%esp, %0" : "=r"(here));
     sp = below_me(sp, here);
     uint32_t top = sp - 4u * (uint32_t)n;
@@ -449,13 +451,28 @@ static uint32_t __attribute__((noinline)) gate_call(uint32_t fn, uint32_t sp, ui
     if (here <= HOOK_TOP && here > HOOK_TOP - 0x100000u) g_hook_top = (here - 512) & ~15u;
     else if (here <= WHOOK_TOP && here > WHOOK_TOP - 0x100000u) g_whook_top = (here - 512) & ~15u;
     __asm__ volatile(
-        "mov %%esp, %%esi\n\t"
+        "push %%ebp\n\t"                   /* the callee keeps EBP: our ESP waits there, ESI is free for an argument */
+        "mov %%esp, %%ebp\n\t"
         "mov %%eax, %%esp\n\t"
         "call *%%edx\n\t"
-        "mov %%esi, %%esp\n\t"
-        : "=a"(r), "+c"(ecx), "+d"(fn), "+b"(ebx), "+D"(edi) : "0"(top) : "esi", "memory", "cc");
+        "mov %%ebp, %%esp\n\t"
+        "pop %%ebp\n\t"
+        : "=a"(r), "+c"(ecx), "+d"(fn), "+b"(ebx), "+S"(esi), "+D"(edi) : "0"(top) : "memory", "cc");
     g_hook_top = old; g_whook_top = wold;
     return r;
+}
+
+/* ---- a jump that leaves gates and hooks behind (a longjmp): what they would have undone on their way out ----
+ * The port's own setjmp: mark before it, unwind after landing. */
+static void b_mark(port_mark *m) { m->w[0] = (uint32_t)g_hd; m->w[1] = (uint32_t)g_gc_n; m->w[2] = g_hook_top; m->w[3] = g_whook_top; }
+static void b_unwind(const port_mark *m) { g_hd = (int)m->w[0]; g_gc_n = (int)m->w[1]; g_hook_top = m->w[2]; g_whook_top = m->w[3]; }
+/* … a jump into a frame of retail's (made by retail's _setjmp3, nobody marked): every hook and gate context entered below it on the same retail stack */
+static void b_leave(uint32_t esp)
+{
+    const uint32_t lo = esp >= RETAIL_STACK_LO && esp < MAIN_STACK_HI ? RETAIL_STACK_LO : esp >= WRETAIL_LO && esp < WORK_HI ? WRETAIL_LO : 0;
+    if (!lo) return;                                 /* a frame of the port's: unwind's */
+    while (g_hd && g_hf[g_hd - 1].esp >= lo && g_hf[g_hd - 1].esp < esp) { g_hd--; g_hook_top = g_hf[g_hd].top; g_whook_top = g_hf[g_hd].wtop; }
+    while (g_gc_n && g_gc_esp[g_gc_n - 1] >= lo && g_gc_esp[g_gc_n - 1] < esp) g_gc_n--;
 }
 
 /* ---- the port's OS / CRT bindings: what retail's imports would hand retail ---- */
@@ -4084,6 +4101,7 @@ static void bind_port(void)
     g_audio_calls.call = b_audio_call; g_audio_calls.buf = b_audio_buf;
     g_loader_calls.call = b_loader_call;
     g_gate.call = b_gate_call; g_gate.callf = b_gate_callf; g_gate.buf = b_gate_buf; g_sys.CreateThread = b_create_thread;
+    g_gate.mark = b_mark; g_gate.unwind = b_unwind; g_gate.leave = b_leave;
     g_sys.MessageBoxA = b_msgbox; g_sys.wsprintfA = b_wsprintf; g_sys.PostMessageA = b_post; g_sys.GetPrivateProfileIntA = b_ini;
     g_sys.CreateCompatibleDC = b_ccdc; g_sys.CreateFontA = b_font; g_sys.SelectObject = b_selobj; g_sys.DeleteObject = b_delobj;
     if (!O.no_pin) g_sys.cpuid = rh_pin_cpuid;

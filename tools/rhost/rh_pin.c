@@ -3,7 +3,7 @@
  * memory or takes different code paths on them. Each gets ONE reference answer here
  * (docs/plans/phase0-foundation.md "Carried over" #10, DioramaEngine's host pins). `--no-pin` = the host's.
  *
- *   CPUID           the 10 `cpuid` sites (all in the static D3DX8 / its CPU probe 0x494637..0x4a4a85) become
+ *   CPUID           the 11 `cpuid` sites (the static D3DX8's CPU probe 0x494637..0x4a4a85, libjpeg's 0x4b48a6) become
  *                   `int3; nop`; a VEH answers from CPUID_REF and steps over. Reference = an MMX-only
  *                   GenuineIntel part (no SSE / SSE2 / 3DNow!, no extended leaves): D3DX8 then runs its
  *                   x87 / MMX paths, which give the same bits on every host. Its SSE paths use
@@ -28,7 +28,8 @@
 
 /* ---- CPUID ---- */
 static const uint32_t CPU_SITES[] = { 0x494643, 0x494706, 0x494714, 0x494757, 0x49478e,
-                                      0x4a49d9, 0x4a49e4, 0x4a4a00, 0x4a4a1b, 0x4a4a2d };
+                                      0x4a49d9, 0x4a49e4, 0x4a4a00, 0x4a4a1b, 0x4a4a2d,
+                                      0x4b48c3 };            /* libjpeg's own MMX probe */
 #define N_SITES (sizeof CPU_SITES / sizeof CPU_SITES[0])
 /* leaf, eax, ebx, ecx, edx */
 static const uint32_t CPUID_REF[][5] = {
