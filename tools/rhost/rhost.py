@@ -402,8 +402,11 @@ def wine_link(prefix):
     # 2026-12-19: a USB disk came or went, wine's mount manager took the letter and the link c: was gone: no run started, running ones
     # could not open a file any more. Put back before every run; NO_DISK_EVENTS keeps the mount manager from hearing of disks at all.
     c = os.path.join(prefix, "dosdevices", "c:")
-    if os.path.isdir(os.path.dirname(c)) and not os.path.lexists(c):
-        print(f"[{c} was missing: restored. Runs that were active when it went are void]")
+    if os.path.isdir(os.path.dirname(c)) and not (os.path.islink(c) and os.path.realpath(c) == os.path.realpath(os.path.join(prefix, "drive_c"))):
+        # missing, or the disk's (2026-12-22: c: led to a USB stick since 12-19: wine's services never came up, every run hung before its first line)
+        was = os.readlink(c) if os.path.islink(c) else "missing"
+        if os.path.lexists(c): os.remove(c)
+        print(f"[{c} was {was}: restored. Runs that were active when it went are void]")
         os.symlink("../drive_c", c)
     for link, target in ((os.path.join(prefix, "drive_c", "chf-rhost"), WINE_ROOT), (os.path.join(WINE_ROOT, "game"), GAME)):
         if os.path.islink(link) and os.readlink(link) == target:
