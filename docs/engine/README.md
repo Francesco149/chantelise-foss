@@ -6,7 +6,8 @@ How Chantelise (`chantelise.exe`, v1.16) works, read from the C port in `src/`. 
 |---|---|
 | this file | boot, threads, the frame, scenes, memory, how to read the source, every source file |
 | [system.md](system.md) | window, device, input, sound and music, clock, settings, saving, loader thread, memory |
-| [actors.md](actors.md) | the actor record and its life: spawn, run, ground, AI, bosses, death and drops |
+| [actors.md](actors.md) | the actor record and its life: placing, the tick, ground, stagger, death and drops; the table of kinds |
+| [minds.md](minds.md) | what every enemy and boss does when: states, distances, times, odds |
 | [heroine.md](heroine.md) | the heroine and the fairy: movement, camera, weapon, magic, damage, growth |
 | [combat.md](combat.md) | shots, hits, damage, effects as game objects |
 | [maps.md](maps.md) | places: loading, collision, objects, map scripts, exits, chests, the world map |

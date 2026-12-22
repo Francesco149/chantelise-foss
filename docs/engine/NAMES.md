@@ -80,3 +80,15 @@ Found while documenting. To be renamed in one go, when no port module is in work
 | `smallbits.c` `number_digits()` (`0x4467c0`) | digits of a number | drops coins of 100, 50 and 10 |
 | `effecttick.c` kind 0x6e "falls out as a coin", `effectdraw.c` `coins()` | a coin | a stone |
 | `fieldhp.c` `actor_hurt()` `kills` | the blow kills | 0 a plain blow (a skeleton gets up again), 1 magic, 2 a crystal's |
+| `ailord.c`, `lord_struck()`, `caverns.c` `lord_brood()` | the first round's lord | Reginald Drisby (kind 29), the boss of the Rat Hole |
+| `caverns.c` `stone_lord_tick()` (`0x44e7c0`) | a lord of stone | the Electrojelly's map |
+| `caverns.c` `tempest_tick()` (`0x453840`), `wyvern_tick()` (`0x453f50`) | the tempest; the wyvern | the wyvern's map; the scene on map 30, without a wyvern |
+| `caverns.c` `last_stair_tick()` (`0x455f70`), `showdown_tick()` (`0x4567e0`) | a stair; the showdown | the Archdevil's map (The Showdown); his last form's (The Last Battle) |
+| `caverns.c` `lord_beaten()` (`0x446dd0`), `lord_room_set()` (`0x43f260`) | a lord is beaten; sets his room | opens a map's hidden chest; starts a boss' closing scene |
+| `lastmaps.c` `map_tick_48()` (`0x44d990`) | map kind 48 | map kind 47 |
+| `ai.c` `eater_*`, `twin_*`, `lead_*` | a pickup eater; twins; their leader | Shadow Elise (66); the Archdevil's hands (63, 64); his body (62) |
+| `ai.c` `sway_to()` comment | behind the player | ahead of her, as the camera looks |
+| `actor.c` `drop_push()` (`0x42c830`), `s_drop` | drops | the list of the killed: map, number in the map's rows |
+| `actorrun.c` comment on `push()` | kinds 15 push each other | a kind 15 and any other actor |
+| `shottick.c` comment on shot 27 | on her, while she rolls | the float of her fishing line |
+| `smallbits.c` `worldmap_music()` (`0x477510`) | the world map's music | the map of the dungeon's next floor |

@@ -25,7 +25,7 @@ sentences where a sentence helps, tables where it is a table.
 |---|---|
 | `engine/README.md` | the map: boot, threads, the frame (step order, draw order), scenes, memory (who owns which globals), every `src/*.c` with its subject |
 | `engine/system.md` | window, device, input, sound and music, clock, settings, saves, the loader thread, memory |
-| `engine/actors.md` | the actor record and its life: spawn, run, ground, AI, bosses, death and what it drops |
+| `engine/actors.md`, `engine/minds.md` | the actor record and its life; what every enemy and boss does when |
 | `engine/heroine.md` | the heroine and the fairy: movement, camera, weapon, magic, damage, growth |
 | `engine/combat.md` | shots, hits, damage, effects as game objects |
 | `engine/maps.md` | places: loading, collision, objects, map scripts, exits, chests, the world map |
