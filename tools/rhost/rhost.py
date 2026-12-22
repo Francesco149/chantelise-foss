@@ -1062,6 +1062,8 @@ def cmd_corpus(a):
         exp = json.load(open(ep)) if os.path.exists(ep) else {}
         cut = {k: {f: v for f, v in exp.get(k, {}).items() if int(f) < upto} for k in ("sem_series", "fb_series")}
         why = [f"no {os.path.basename(ep)} (corpus --bless)"] if not exp else [f"{head} runs under another volatile list"] if exp.get("vol") != got["vol"] else corpus_compare(cut, got)
+        if not why and int(got.get("frame") or 0) < upto:
+            why = [f"{head} ended at f{got.get('frame')}, before it"]
         if not why and not cut["sem_series"]:
             why = ["nothing to compare"]
         bad += bool(why)
