@@ -20,7 +20,7 @@ No byte of the game's exe in any of them: write addresses, read the exe at run t
 tools/port/pb rows M            # gate rows from the disassembly into the registry file: read them, do not trust them
 tools/port/pb check M           # static checks, gate rows, build, host tests, check_gates, check_eax, check_all_ported
 tools/port/pb probe M           # probes, every small change of the source, a short replaced run, side by side (--bugs none while drafting: never lands)
-tools/port/pb shadow M --only '^leg-01-plains$' [--frames N]    # functions the corpus reaches: compared call by call
+tools/port/pb shadow M --only '^leg-01-plains$' [--frames N] [--fns a,b]    # functions the corpus reaches: compared call by call (--fns: those a shadowed driver hides)
 tools/port/pb pure              # pure retail run for the drawing streams: once per rhost core, shared in $CHF_EPHE/port/
 tools/port/pb gate              # the corpus replaced, all INT3 but the library functions still retail's (`--standalone-lib`, `tools/rhost/still_retail.tsv`): 34 scenarios in 14 runs, 6.6 GB (waits for the room, or starts nothing), ~25 min
 tools/port/pb wait M|gate|pure  # exit 75 = PENDING: call again. pb status = all runs

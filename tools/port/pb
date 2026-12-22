@@ -131,6 +131,9 @@ def probe_files(m, build_dir):
     ours = {f.va for f in m.functions}
     if {x[0] for x in p.all} - ours:
         raise SystemExit(f"probes of functions that are not {m.name}'s: {[hex(v) for v in {x[0] for x in p.all} - ours]}")
+    rowless = [f.name for f in m.functions if f.replace_only and f.va in {x[0] for x in p.all}]
+    if rowless:
+        raise SystemExit(f"{m.name}: `replace_only` gives a function no row a probe could run through: {', '.join(rowless)} (never to be shadowed in a run: \"stride\": 0)")
     none = [f.name for f in m.functions if f.va not in {x[0] for x in p.all}]
     print(f"{m.name}: {len(p.all)} probes; no probe for: {', '.join(none) or 'none'}")
     return p
@@ -226,10 +229,11 @@ def cmd_shadow(a):
         if rc:
             raise SystemExit(t[-1500:])
         runs.record_build(before)
-    names = [f"shadow:{f.name}" + (f"@{f.stride}" if f.stride > 1 else "") for f in m.functions if f.stride and (f.steal or not f.entry)]
-    if not names:
-        raise SystemExit(f"{m.name}: no function with a shadow")
-    n = re.sub(r"\W+", "_", a.only).strip("_") + (f"-{a.frames}" if a.frames else "")       # the same run again takes the old one's place
+    pick = set(a.fns.split(",")) if a.fns else {f.name for f in m.functions}
+    names = [f"shadow:{f.name}" + (f"@{f.stride}" if f.stride > 1 else "") for f in m.functions if f.name in pick and f.stride and (f.steal or not f.entry)]
+    if not names or a.fns and len(names) != len(pick):
+        raise SystemExit(f"{m.name}: no function with a shadow" + (f" for each of --fns; with one: {', '.join(names) or 'none'}" if a.fns else ""))
+    n = re.sub(r"\W+", "_", a.only).strip("_") + (f"-{a.frames}" if a.frames else "") + ("-" + "_".join(sorted(pick)) if a.fns else "")       # the same run again takes the old one's place
     r = Run(f"{m.name}-shadow-{n}")
     if not (r.d and r.rc is None and r["digest"] == before):  # still going: join it
         runs.wait_room(0, 6000)
@@ -317,6 +321,7 @@ def main():
     p = cmd("shadow", cmd_shadow, "module", budget=True)
     p.add_argument("--only", required=True, help="regex over scenario names")
     p.add_argument("--frames", type=int, help="stop there")
+    p.add_argument("--fns", help="only these functions (name,name): what a shadowed driver calls is skipped under it, and compared without it")
     for n, f in (("pure", cmd_pure), ("gate", cmd_gate)):
         cmd(n, f, budget=True).add_argument("--idle", type=int, default=25, help="start only with this much idle processor (percent)")
     cmd("wait", cmd_wait, "what", budget=True)
