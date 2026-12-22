@@ -1,0 +1,29 @@
+{
+ "title": "the X reader's vertices, faces and corners to an ID3DXMesh (linked D3DX 8.1): splitting vertices, colours, normals, the buffers, the adjacency",
+ "sources": ["src/d3dx_xbuild.c", "src/d3dx_xbuild.h"],
+ "headers": ["d3dx_xbuild.h"],
+ "functions": [
+  {"name": "dx_face_corner", "va": "0x494d62", "call": "dx_face_corner((const dx_xface *)(uintptr_t)a[0], a[1], (const dx_xvertex *)(uintptr_t)a[2])", "stride": 7},
+  {"name": "dx_floats_to_colour", "va": "0x494d8c", "call": "dx_floats_to_colour((const float *)(uintptr_t)a[0])", "stride": 7},
+  {"name": "dx_same_attributes", "va": "0x495224", "call": "dx_same_attributes((const dx_xvertex *)(uintptr_t)a[0], (const dx_xvertex *)(uintptr_t)a[1])", "stride": 3},
+  {"name": "dx_xvertices_push", "va": "0x4952a8", "call": "dx_xvertices_push((uint32_t *)(uintptr_t)a[0], (const dx_xvertex *)(uintptr_t)a[1], (uint32_t *)(uintptr_t)a[2], (uint32_t *)(uintptr_t)a[3])", "stride": 0},
+  {"name": "dx_xvertex_attributes", "va": "0x4954f8", "call": "dx_xvertex_attributes((dx_xface *)(uintptr_t)a[0], a[1], (const uint32_t *)(uintptr_t)a[2], (const uint32_t *)(uintptr_t)a[3], (uint32_t *)(uintptr_t)a[4], (uint32_t *)(uintptr_t)a[5], (uint32_t *)(uintptr_t)a[6])", "stride": 0},
+  {"name": "dx_xmesh_build", "va": "0x495890", "call": "dx_xmesh_build(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], a[12], a[13])", "stride": 0}
+ ],
+ "gates": [
+  ["0x4952cb", "0x4952a8", "0x30"], ["0x4952d2", "0x4952a8", "0x28"], ["0x4952dd", "0x4952a8", "0x28"], ["0x4952fb", "0x4952a8", "0x28"],
+  ["0x49532c", "0x4952a8", "0x28"], ["0x49534b", "0x4952a8", "0x28"], ["0x495394", "0x4952a8", "0x28"], ["0x495621", "0x4954f8", "0x5c"],
+  ["0x495a15", "0x495890", "0x11c"], ["0x495ace", "0x495890", "0x11c"], ["0x495b90", "0x495890", "0x11c"], ["0x495c3a", "0x495890", "0x11c"],
+  ["0x495c56", "0x495890", "0x11c"], ["0x495dae", "0x495890", "0x11c"], ["0x495e16", "0x495890", "0x11c"], ["0x495e30", "0x495890", "0x11c"],
+  ["0x495eea", "0x495890", "0x11c"], ["0x495ef6", "0x495890", "0x11c"], ["0x495f02", "0x495890", "0x11c"], ["0x495f1f", "0x495890", "0x11c"],
+  ["0x495f35", "0x495890", "0x11c"], ["0x495f44", "0x495890", "0x11c"], ["0x495fb1", "0x495890", "0x11c"], ["0x496030", "0x495890", "0x11c"],
+  ["0x49603c", "0x495890", "0x11c"], ["0x496072", "0x495890", "0x114"], ["0x496080", "0x495890", "0x114"], ["0x496086", "0x495890", "0x114"],
+  ["0x49608e", "0x495890", "0x118"], ["0x49609f", "0x495890", "0x114"], ["0x4960b0", "0x495890", "0x114"], ["0x4960c2", "0x495890", "0x114"]
+ ],
+ "static": {
+  "args": {"0x495667": 7, "0x4953cc": 6, "0x48384d": 1, "0x4954f8": 7, "0x48c4dd": 6, "0x4834e3": 2, "0x4952a8": 4, "0x483be3": 4, "0x4c2132": 1, "0x4c20ec": 1},
+  "own": ["0x48374d", "0x483871", "0x483815", "0x49505e", "0x494d62", "0x494d8c", "0x495224", "0x4c3558"],
+  "com_args": {"0x4952cb": 0, "0x4952d2": 3, "0x495c56": 3, "0x495e16": 3, "0x495e30": 3, "0x495eea": 1, "0x495ef6": 1, "0x495f02": 1, "0x495f35": 1, "0x496030": 3, "0x49603c": 3, "0x496072": 1, "0x496080": 1, "0x49609f": 1, "0x4960b0": 1, "0x4960c2": 1},
+  "pops": {"0x495890": ["0x496030=12", "0x49603c=12"]}
+ }
+}
