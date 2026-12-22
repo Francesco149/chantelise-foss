@@ -130,19 +130,24 @@ def make(build):
         probe(CGET, "%x,%x" % (DEVICE, OUT), world(fail_at=k, fail_with=0))
 
     # ---- the cache's init and textures ----
+    def fresh():
+        """junk as operator new leaves it, but for the textures and surfaces the constructor clears: init then makes them"""
+        return mem((CACHE, junk(4) + bytes(64) + junk(24)))
+
+    probe(CINIT, "@%x,%x" % (CACHE, DEVICE), world(), mem((CACHE, junk(44))))       # textures there already: none made
     for caps2 in (0, DYNAMIC, ALL, ALL ^ DYNAMIC, 0x10000000, 0x40000000):
         for bg in (0, ALL):
-            probe(CINIT, "@%x,%x" % (CACHE, DEVICE), world(head=R.choice((0, CACHE2)), caps2=caps2, bg=bg), mem((CACHE, junk(44))))
+            probe(CINIT, "@%x,%x" % (CACHE, DEVICE), world(head=R.choice((0, CACHE2)), caps2=caps2, bg=bg), fresh())
     for caps2 in (0, DYNAMIC):
         for k in range(1, 34):
             for bad in (R.choice(NEGATIVE), 0, 1):
-                probe(CINIT, "@%x,%x" % (CACHE, DEVICE), world(head=CACHE2, caps2=caps2, fail_at=k, fail_with=bad), mem((CACHE, junk(44))))
-        probe(CINIT, "@%x,%x" % (CACHE, DEVICE2), world(caps2=caps2, req_w=128, req_h=64, req_fmt=26, dc=0x1234, bitmap=0x5678, selected=0x9ABC), mem((CACHE, junk(44))))
+                probe(CINIT, "@%x,%x" % (CACHE, DEVICE), world(head=CACHE2, caps2=caps2, fail_at=k, fail_with=bad), fresh())
+        probe(CINIT, "@%x,%x" % (CACHE, DEVICE2), world(caps2=caps2, req_w=128, req_h=64, req_fmt=26, dc=0x1234, bitmap=0x5678, selected=0x9ABC), fresh())
         # read again after a call: the device, the handles
         for k in range(1, 34):
             for name, xor in (("device", DEVICE ^ DEVICE2), ("dc", 7), ("bitmap", 7), ("width", 3), ("height", 3), ("format", 3)):
                 if name in ("device", "dc") or k > 3:
-                    probe(CINIT, "@%x,%x" % (CACHE, DEVICE), world(caps2=caps2, flip_at=k, flip_addr=field(name), flip_xor=xor), mem((CACHE, junk(44))))
+                    probe(CINIT, "@%x,%x" % (CACHE, DEVICE), world(caps2=caps2, flip_at=k, flip_addr=field(name), flip_xor=xor), fresh())
     none = [0] * 8
     for dynamic in (0, DYNAMIC, 1, ALL):
         for t0 in (0, TEXTURES, 1):
@@ -353,6 +358,13 @@ def make(build):
             draw(calc=(20, 6), format=fmt, bits_format=21, extra=mem((CACHE + 0x7C, W(depth << 16 | 1))), k=dict(dib_size=0x1000))
             draw(0x100, calc=(13, 5), format=fmt, bw=16, extra=mem((CACHE + 0x7C, W(depth << 16 | 1))), k=dict(dib_size=0x1000))
             draw(calc=(20, 6), bw=4, bh=4, format=fmt, extra=mem((CACHE + 0x7C, W(depth << 16 | 1))))
+    # rows that are no whole dwords (8 and 24 bits with an odd width): the pitch rounds up
+    for depth, bw in ((8, 65), (8, 66), (8, 67), (24, 67), (24, 65), (24, 66)):
+        for fmt in (21, 22):
+            draw(calc=(20, 6), format=fmt, bw=bw, extra=mem((CACHE + 0x7C, W(depth << 16 | 1))), k=dict(dib_size=0x1000))
+    # a locked texture with no pitch: no row is written
+    for pitch in (0, 1, 4):
+        draw(calc=(20, 6), k=dict(pitch=pitch))
     # empty DIB rows: bits past the end
     for bits, bh in ((ALL - 0xFF, 32), (ALL - 3, 8)):
         draw(calc=(20, 6), bits=bits, format=22, bw=64, bh=bh, width=64, k=dict(fail_at=3, fail_with=0x80004005))

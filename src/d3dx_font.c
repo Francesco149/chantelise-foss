@@ -417,7 +417,7 @@ uint32_t dx_glyph_cache_draw_text(dx_glyph_cache *self, uint32_t font, uint32_t 
         SYS(0x4a58f9, GET_VERSION, P(version));
         if (version[4] != PLATFORM_NT) {             /* dwPlatformId */
             const uint32_t n = SYS(0x4a591c, WIDE_TO_MULTI, 0, 0, text, count, 0, 0, 0, 0);
-            char *narrow = __builtin_alloca((n + 3) & ~3u);
+            char *narrow = __builtin_alloca(n);      /* retail rounds to 4 for its stack's sake; the compiler sees to ours */
             SYS(0x4a5941, WIDE_TO_MULTI, 0, 0, text, count, P(narrow), n, 0, 0);
             text = P(narrow);
             count = n;
