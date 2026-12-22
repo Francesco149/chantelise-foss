@@ -1,4 +1,4 @@
-# Looked at (planted-bug runs of 2026-12-22); probed besides what probes.py says.
+# Looked at in the planted-bug runs of 2026-12-22.
 CTOR = "the constructor is the empty one (0x483c8e): that it was called, on what and how often leaves nothing"
 NO_EFFECT = [
     ("channel", "if (c < 0.0f) return 0;", "c < 0.0f", "c <= 0.0f", "at 0 (and -0) the sum is 0.5, whose integer is 0 too"),
