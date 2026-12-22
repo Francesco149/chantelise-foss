@@ -12,7 +12,7 @@
   tools/port/pb land M.. --from WORKTREE [--into REPO] [--batch N] [--dry-run]     commit gated modules with their evidence
 
 Exit 0 = clean, 1 = not, 75 = PENDING. No call blocks much longer than --budget (200 s)."""
-import argparse, glob, importlib.util, json, os, re, shutil, subprocess, sys, time
+import argparse, contextlib, glob, importlib.util, json, os, re, resource, shutil, subprocess, sys, time
 
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -36,6 +36,17 @@ def load(path, name):
     m = importlib.util.module_from_spec(s)
     s.loader.exec_module(m)
     return m
+
+
+@contextlib.contextmanager
+def limited(mb):
+    """this process may take so much and no more: a MemoryError names the line that asked for it, before the kernel has to end anything"""
+    soft, hard = resource.getrlimit(resource.RLIMIT_AS)
+    resource.setrlimit(resource.RLIMIT_AS, (mb << 20, hard))
+    try:
+        yield
+    finally:
+        resource.setrlimit(resource.RLIMIT_AS, (soft, hard))
 
 
 def build(tree=ROOT):
@@ -115,7 +126,8 @@ def labels(m):
 
 def probe_files(m, build_dir):
     d = os.path.join(ROOT, "tests", "probes", m.name)
-    p = load(os.path.join(d, "probes.py"), f"probes_{m.name}").make(build_dir)
+    with limited(2000):          # 2026-12-22: a block sized from a made-up count of 0xfffffffe, 25.7 GB, took the machine down
+        p = load(os.path.join(d, "probes.py"), f"probes_{m.name}").make(build_dir)
     ours = {f.va for f in m.functions}
     if {x[0] for x in p.all} - ours:
         raise SystemExit(f"probes of functions that are not {m.name}'s: {[hex(v) for v in {x[0] for x in p.all} - ours]}")
@@ -315,6 +327,10 @@ def main():
     p.add_argument("--batch", type=int, help="its number (default: the last one of the README's table + 1)")
     p.add_argument("--dry-run", action="store_true", help="every check, no commit")
     a = ap.parse_args()
+    if os.path.exists(runs.CAP) and not os.environ.get("PB_CAPPED"):      # pb itself too lives in the project's slice, not in the editor's scope
+        runs.job.project_slice()
+        os.environ["PB_CAPPED"] = "1"
+        os.execv(runs.CAP, [runs.CAP, "-m", "3500", "--", sys.executable, os.path.realpath(__file__), *sys.argv[1:]])
     sys.exit(a.fn(a))
 
 
