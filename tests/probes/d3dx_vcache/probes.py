@@ -399,7 +399,9 @@ def make(build):
         d = mem((MESH, mesh_bytes(n, len(rs), restart, cache_size)), (TABLE, rows(rs, n)), (IDX, H16([v for c in corners for v in c] + [0x7777])), (PLACE, D32(place)),
                 (FACEAT, D32(face_at)), (DADJ, D32([x for a in entries for x in a])))
         if not real:
-            room = max([c for f, c in rs], default=0)
+            # ranges inside the mesh only: the made-up ones whose first + count wraps are skipped by the port and run with STRIPS, which allocates
+            # nothing by the longest range (the block is 6 bytes a face of the mesh)
+            room = max([c for f, c in rs if f + c <= n], default=0)
             d.update(heap(fail=fail, answer=answer, fill=((6 * n + 31) & ~15) + ((2 * (cache_size or 12) + 31) & ~15) + ((6 * room + 31) & ~15) + 16))
         add(0x48CA91, "@%x,%x,%x,%x,%x" % (MESH, flags, PLACE, FACEAT, adjacent), d)
 
