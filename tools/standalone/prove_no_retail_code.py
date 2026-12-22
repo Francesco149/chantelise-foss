@@ -8,10 +8,11 @@ Forked 2026-12-22 from DioramaEngine's (itself from OpenSummoners').
   1. image: the copy rule (headers + every section without CNT_CODE / MEM_EXECUTE) takes no code: the copied sections are not
      executable and hold no function IDA knows
   2. bytes: our binary holds no 16-byte window of retail's sections; windows with no information of their own (boring()) and ASCII text the
-     code has to spell (texty()) aside. Code: a shared span must stay below 128 bytes and cover no whole retail function (the same C, the
+     code has to spell (texty()) aside, and spans that say next to nothing (thin()). Code: a shared span must stay below 128 bytes and cover no whole retail function (the same C, the
      same encoding: listed). Data: none at all; every span is listed with our symbol and the functions that read retail's object
      (D3DX = from 0x47f000 on, else the game). A table belongs into src/ as RETAIL_STATIC (src/retail_data.h): then the bytes come
-     from the user's exe
+     from the user's exe. Spans in the harness' own objects (build/rhost/host: public GUIDs, format numbers) are listed, not counted: a
+     product has none of them
   3. audit: (--audit RUN/standalone_audit.txt, repeatable) what the run wrote after sealing the image, before the first instruction
 
   python3 tools/standalone/prove_no_retail_code.py [--exe F] [--binary B ..] [--spans F] [--audit A ..]
@@ -187,6 +188,21 @@ def texty(w):
     return p == len(w) and sum(1 for c in w if c) >= WIN // 2
 
 
+def thin(b):
+    """a whole span that says no more than one 64-bit number: at most 8 bytes that are not 0 (1, 3, 2 as integers; -30.0f behind a zero). A long table of small
+    numbers has more of them and counts"""
+    return sum(1 for c in b if c) <= 8
+
+
+def harness_symbols():
+    """the names defined in the harness' objects, local ones too"""
+    d, out = os.path.join(ROOT, "build", "rhost", "host"), set()
+    for o in sorted(os.listdir(d)) if os.path.isdir(d) else ():
+        if o.endswith(".o"):
+            out |= {n.lstrip("_") for _, n in symbols(os.path.join(d, o))[0]}
+    return out
+
+
 def check_bytes(exe, funcs, paths, spans_out=None):
     secs = {s["name"]: s for s in exe["secs"]}
     idx = {}
@@ -230,13 +246,14 @@ def check_bytes(exe, funcs, paths, spans_out=None):
         kind = "library" if u and all(x >= LIB_LO for x in u) else "game"
         return kind, f"obj {objs[i]:08x} read by {','.join(sorted(fname.get(x, f'{x:x}') for x in u)[:2])}"
 
+    host = harness_symbols()
     for path in paths:
         if not os.path.exists(path):
             skip(f"bytes: {path} not built")
             continue
         img = pe(path)
         syms, keys = symbols(path)
-        code, data = [], []
+        code, data, few, theirs = [], [], [], []
         for s in img["secs"]:
             raw = s["raw"]
             o = 0
@@ -255,7 +272,12 @@ def check_bytes(exe, funcs, paths, spans_out=None):
                 sp = (s["va"] + o - k, t[0], secs[t[0]]["va"] + t[1] - k, n + k)
                 # code: retail's side is .text and either IDA has a function there or ours is executable too (code
                 # against code: IDA's function list has gaps, e.g. 0x4c20c5); else data (a switch table in .text)
-                (code if t[0] == ".text" and (is_code(s) or code_bytes(sp[2], sp[3])) else data).append(sp)
+                if t[0] == ".text" and (is_code(s) or code_bytes(sp[2], sp[3])):
+                    code.append(sp)
+                elif thin(rs[t[1] - k:t[1] + n]):
+                    few.append(sp)
+                else:
+                    (theirs if sym_at(syms, keys, sp[0]) in host else data).append(sp)
                 o += n
         rel = os.path.relpath(path, ROOT)
         long_ = [sp for sp in code if sp[3] >= MAXRUN]
@@ -278,6 +300,8 @@ def check_bytes(exe, funcs, paths, spans_out=None):
                     kind, why = provenance(sp[2])
                     f.write(f"{sp[0]:08x}\t{sym_at(syms, keys, sp[0])}\t{sp[1]}\t{sp[2]:08x}\t{sp[3]}\t{kind}\t{why}\n")
             info(f"  data spans written to {spans_out}")
+        if few or theirs:
+            info(f"  not counted: {len(few)} spans of at most 8 bytes that are not 0; {len(theirs)} in the harness: " + " ".join(sorted({sym_at(syms, keys, sp[0]) for sp in theirs})))
         tot = collections.Counter()
         rows = collections.defaultdict(lambda: [0, 0, None])
         for sp in data:
