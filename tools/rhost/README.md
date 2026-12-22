@@ -230,6 +230,7 @@ Evidence per row: `docs/PROGRESS.md` (2026-12-08 entries).
 
 - **Before a corpus gate** (seconds each): `check_gates.py` (gate offsets; plain gates to callees that return in st0) and `check_eax.py` (`.noeax` rows whose
   EAX a retail caller reads: the shadow does not compare it there, a replaced run hands back garbage).
+- **A function with no room for a jump** (`"hybrid": false` in its registry; another one starts within 5 bytes): `rh_sa.c` `SMALL` puts a few bytes of our own there (`0x483c8e`, `0x49a85c`); the audit lists them.
 - **`pre_font` / `post_font`**: rows that can reach `0x405fc0` (the other text mode, D3DX's font over GDI). A call in which retail made a font is never run twice:
   GDI objects are not rolled back, the end state splits. Covered by the replaced runs of `intro-event-font1` / `-font2`.
 

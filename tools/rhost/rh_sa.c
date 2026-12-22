@@ -117,6 +117,18 @@ void rh_sa_thunk(uint32_t va, void *to, const char *name)
     e[0] = 0xE9; *(int32_t *)(e + 1) = (int32_t)((uint32_t)(uintptr_t)to - (va + 5));
     g_sa[g_nsa].va = va; g_sa[g_nsa].to = to; g_sa[g_nsa++].name = name;
 }
+/* functions with no room for a jump (another one starts within 5 bytes), reached through pointers: our own few bytes stand there. The port's C of them is what the
+ * probes compare; a caller of ours that sees such a pointer may also skip the call */
+static const struct { uint32_t va; uint8_t n, code[4]; const char *name; } SMALL[] = {
+    { 0x483c8eu, 3, { 0x89, 0xc8, 0xc3 }, "dx_no_constructor" },     /* mov eax, ecx; ret */
+    { 0x49a85cu, 1, { 0xc3 }, "dx_jpeg_nothing" },                   /* ret */
+};
+#define N_SMALL ((int)(sizeof SMALL / sizeof SMALL[0]))
+static int in_small(uint32_t va)
+{
+    for (int i = 0; i < N_SMALL; i++) if (va >= SMALL[i].va && va < SMALL[i].va + SMALL[i].n) return 1;
+    return 0;
+}
 static int sa_cmp(const void *a, const void *b) { uint32_t x = ((const sa_thunk_t *)a)->va, y = ((const sa_thunk_t *)b)->va; return x < y ? -1 : x > y; }
 void rh_sa_thunks_done(void)
 {
@@ -124,6 +136,11 @@ void rh_sa_thunks_done(void)
     for (int i = 1; i < g_nsa; i++)
         if (g_sa[i].va - g_sa[i - 1].va < 5)
             rh_fatal("standalone: thunks %s %08x / %s %08x overlap", g_sa[i - 1].name, g_sa[i - 1].va, g_sa[i].name, g_sa[i].va);
+    for (int k = 0; O.standalone && k < N_SMALL; k++) {
+        for (int i = 0; i < g_nsa; i++)
+            if (g_sa[i].va < SMALL[k].va + SMALL[k].n && SMALL[k].va < g_sa[i].va + 5) rh_fatal("standalone: %s has no room beside the thunk of %s", SMALL[k].name, g_sa[i].name);
+        memcpy((void *)(uintptr_t)SMALL[k].va, SMALL[k].code, SMALL[k].n);
+    }
     rh_log("standalone: %d entry thunks into port code\n", g_nsa);
 }
 static int in_thunk(uint32_t va)
@@ -215,6 +232,10 @@ static void sa_seal(const char *exe_abs, const retail_image_t *img)
         for (int k = 0; k < 5; k++) mark[g_sa[i].va - RT_TEXT_LO + k] = 1;
         sa_audit("thunk %08x -> %08x %s\n", g_sa[i].va, (uint32_t)(uintptr_t)g_sa[i].to, g_sa[i].name);
     }
+    for (int k = 0; k < N_SMALL; k++) {
+        if (memcmp((const void *)(uintptr_t)SMALL[k].va, SMALL[k].code, SMALL[k].n)) { sa_audit("FAIL small %08x %s altered\n", SMALL[k].va, SMALL[k].name); bad++; }
+        sa_audit("small %08x %d bytes of ours %s\n", SMALL[k].va, SMALL[k].n, SMALL[k].name);
+    }
     uint32_t int3 = 0, other = 0, notcopied = 0;
     for (int r = 0; r < img->nr; r++) {
         if (img->r[r].copied) continue;
@@ -223,7 +244,7 @@ static void sa_seal(const char *exe_abs, const retail_image_t *img)
         for (uint32_t i = 0; i < img->r[r].len; i++) {
             uint32_t va = img->r[r].va + i;
             if (va >= code_hi() && va < RT_TEXT_LO + RT_TEXT_SZ) continue;
-            if (va >= RT_TEXT_LO && va < RT_TEXT_LO + RT_TEXT_SZ && mark[va - RT_TEXT_LO]) continue;
+            if (va >= RT_TEXT_LO && va < RT_TEXT_LO + RT_TEXT_SZ && (mark[va - RT_TEXT_LO] || in_small(va))) continue;
             if (c[i] == 0xCC) int3++;
             else if (other++ < 16) sa_audit("FAIL code byte %08x = %02x\n", va, c[i]);
         }
@@ -260,7 +281,7 @@ static void sa_seal(const char *exe_abs, const retail_image_t *img)
         uint32_t left = 0;
         for (int i = 0; i < g_nfn; i++)
             for (uint32_t va = g_fn[i].va; va >= RT_LIB_LO && !g_fn[i].kept && va < g_fn[i].va + g_fn[i].size; va++)
-                if (*(const uint8_t *)(uintptr_t)va != 0xCC && !in_thunk(va) && left++ < 16) sa_audit("FAIL library code byte %08x\n", va);
+                if (*(const uint8_t *)(uintptr_t)va != 0xCC && !in_thunk(va) && !in_small(va) && left++ < 16) sa_audit("FAIL library code byte %08x\n", va);
         bad += left != 0;
         sa_audit("libraries %08x..%08x: %d functions, %u bytes, still retail's; %u bytes taken out\n", RT_LIB_LO, RT_TEXT_LO + RT_TEXT_SZ, g_nkept, g_kept, g_out);
     }

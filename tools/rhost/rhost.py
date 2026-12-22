@@ -876,7 +876,7 @@ STILL_RETAIL = os.path.join(HERE, "still_retail.tsv")
 
 def still_retail():
     """the library functions a --standalone-lib run may still execute → {va: (size, name, who takes it)}: the list without what a module has ported since"""
-    done = {f.va for f in portreg.functions() if f.hybrid}
+    done = {f.va for f in portreg.functions()}                # one without room for a jump too: rh_sa.c SMALL
     rows = [l.rstrip("\n").split("\t") for l in open(STILL_RETAIL, encoding="utf-8") if l.strip() and not l.startswith("#")]
     return {int(r[0], 16): (int(r[1]), r[2], r[3]) for r in rows if int(r[0], 16) not in done}
 
