@@ -23,6 +23,7 @@ import html
 import json
 import os
 import re
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SITE = os.path.join(ROOT, "site")
@@ -79,7 +80,7 @@ def refresh_overlap():
 def refresh_port():
     """The ledger is the source: a port function cites the retail function it replaces as FUN_00xxxxxx, and a callee that
     is not ported is written as a bare VA (CLAUDE.md "Provenance"). So "ported" = the functions of the exe's export whose
-    start address some file in src/ cites that way. Counted like overlap.json: thunks and functions under 8 bytes are left
+    start address some file in src/ cites that way (IDA's functions and the ones it missed: tools/ida/funcs.py). Counted like overlap.json: thunks and functions under 8 bytes are left
     out of both sides; game code is below GAME_HI, libraries from it (all that is linked in, whether the game calls it or
     not). A citation says a port exists, not that a test run reached it."""
     cited = set()
@@ -90,8 +91,13 @@ def refresh_port():
                 text = open(os.path.join(d, f), encoding="utf-8", errors="replace").read()
                 cited.update(int(m, 16) for m in re.findall(r"FUN_(00[0-9a-fA-F]{6})", text))
     out = {k: {"functions": 0, "ported": 0, "bytes": 0, "ported_bytes": 0} for k in ("game", "library")}
-    for line in open(os.path.join(EPHE, "decompiled-ida", "steam", "fingerprints.jsonl"), encoding="utf-8"):
-        r = json.loads(line)
+    rows = [json.loads(l) for l in open(os.path.join(EPHE, "decompiled-ida", "steam", "fingerprints.jsonl"), encoding="utf-8")]
+    sys.path.insert(0, os.path.join(ROOT, "tools", "ida"))
+    import funcs                                            # what IDA missed, or cut the head off
+    known, more = {r["va"] for r in rows}, funcs.missed()
+    more = [(va, size, cut) for va, size, _, cut in more if va not in known]
+    rows = [r for r in rows if r["va"] not in {cut for _, _, cut in more}] + [{"va": va, "size": size, "thunk": 0} for va, size, _ in more]
+    for r in rows:
         if r["size"] < 8 or r["thunk"]:
             continue
         b = out["game" if r["va"] < GAME_HI else "library"]
@@ -136,7 +142,7 @@ def bar_svg(buckets):
 REPO = "https://github.com/Francesco149/chantelise-foss"
 CSS = """
 body{margin:0;background:#d4d0c8;font:12px/1.45 Verdana,Tahoma,Geneva,sans-serif;color:#000}
-#wrap{width:1200px;margin:10px auto;background:#fff;border:1px solid #808080}
+#wrap{max-width:1200px;margin:10px auto;background:#fff;border:1px solid #808080}
 #top{background:#000080;color:#fff;padding:6px 10px;border-bottom:3px solid #c0c0c0}
 #top h1{font:bold 20px Georgia,'Times New Roman',serif;margin:0}#top .sub{font-size:11px;color:#c0c8ff}
 #bar{background:#c0c0c0;border-bottom:1px solid #808080;padding:2px 10px;font-size:11px}
@@ -151,8 +157,8 @@ table.d th,table.d td{border:1px solid #a0a0a0;padding:2px 5px;vertical-align:to
 table.d th{background:#e8e8e8}table.d td:first-child{white-space:nowrap}td.ok{background:#d8f0d0}td.mid{background:#fff4c0}td.no{background:#f4d4d4}
 .warn{border:2px solid #b00000;background:#fff0f0;padding:6px 8px;margin:6px 0}
 .warn b.t{color:#b00000}
-table.shots{border-collapse:collapse}table.shots td{border:1px solid #a0a0a0;padding:3px;width:320px;vertical-align:top;font-size:10px}
-table.shots img{display:block;width:320px;height:240px;border:0}
+table.shots{border-collapse:collapse}table.shots td{border:1px solid #a0a0a0;padding:3px;width:33%;vertical-align:top;font-size:10px}
+table.shots img{display:block;width:100%;max-width:320px;height:auto;border:0}
 .dim{color:#666}.small{font-size:10px}code,tt{font:11px 'Courier New',monospace;background:#f2f2f2}
 ul{margin:4px 0 4px 18px;padding:0}li{margin:1px 0}
 .chart{width:100%;max-height:300px;border:1px solid #a0a0a0;background:#fafafa}.chart .bg{fill:#e0e0e0}.chart .ex{fill:#006000}
@@ -217,7 +223,7 @@ tested by putting it in place of the original functions inside our test harness.
         g = port["game"]
         P.append("""</table><p class="small dim">A function counts as ported when our source cites it as its original
 (counted by %s; thunks and functions under 8 bytes left out). The %d game functions not counted take %s bytes: by the
-project notes, 14 map scripts, the frame clock (the test harness supplies it) and compiler leftovers.
+project notes, the frame clock (the test harness supplies it) and compiler leftovers (halves of static constructors and destructors).
 The library total is everything linked into the exe, including what the game never calls. Ported is not the same as
 verified: see the status table.</p>""" % (doc("tools/showcase/build.py"), g["functions"] - g["ported"], f"{g['bytes'] - g['ported_bytes']:,}"))
     P.append("""<h2><a name="shots"></a>Screenshots (original game, played by AI agents in the test harness)</h2>
@@ -314,7 +320,7 @@ openrecet, OpenSummoners and DioramaEngine. Commits carry the model name.</li>
         ("log", "Timeline"), ("legal", "Legal / FAQ")))
     docs = "".join("<a href=\"%s/blob/master/%s\">%s</a>" % (REPO, f, t) for f, t in (
         ("README.md", "README"), ("docs/FRONT.md", "FRONT (open work)"), ("docs/PROGRESS.md", "PROGRESS"),
-        ("docs/plans/phase0-foundation.md", "Foundation plan"), ("docs/plans/libraries.md", "Library stage"), ("docs/findings/engine-overlap.md", "Engine overlap"),
+        ("docs/engine/README.md", "How the engine works"), ("docs/formats/README.md", "File formats"), ("docs/findings/engine-quirks.md", "Quirks of the original"), ("docs/plans/phase0-foundation.md", "Foundation plan"), ("docs/plans/libraries.md", "Library stage"), ("docs/findings/engine-overlap.md", "Engine overlap"),
         ("docs/game/walkthrough.md", "Walkthrough (agents)"), ("tools/drive/DRIVER.md", "rd driver card"),
         ("tools/rhost/README.md", "rhost")))
     page = """<!DOCTYPE html>

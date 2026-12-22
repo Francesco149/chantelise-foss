@@ -83,6 +83,9 @@ lines say which rows of the name a run reached. `--hook shadow:NAME[@N]` (every 
 feed `corpus --verify` / `--hybrid`.
 
 - **`--probe FILE`** calls functions by hand on a live state, retail against port; **`--mutants LIST`** runs those probes against every planted change of a port file (`tools/port/MUTATE.md`).
+  **A half may end in an exit:** `ExitProcess(code)` (the import, or a stand-in's jump to the address a line writes with `VA=exit`: stdcall, one argument) leaves that half back to the loop;
+  x87 stack, SEH list, hook stacks, gate contexts put back. How a half ended (returned / exited with which code) is compared always, `.noeax` rows too, and the state as after a return; no EAX / st0
+  after an exit. `probe-exits N` = probes in which retail did not return. A raised software exception (code < 0xc0000000) that no handler of the half takes is a third end (`raised`); a fault stays fatal. `probelib.py`: `Fakes(fail=(0x4c2fbf, noreturn()))`, `EXIT`.
 - **Stack-neutral trampoline:** the call site jumps to a stub that writes nothing below ESP and switches to a hook stack:
   main thread `[.., 0x587f0000)` when ESP is in retail's `[0x58800000, 0x59000000)`; the loader workers (serialized, DEFER)
   `[.., 0x593f0000)` when in `[0x59400000, 0x59800000)`; elsewhere (already on a hook stack) it stays, 0x40 below ESP.
@@ -208,8 +211,10 @@ Evidence per row: `docs/PROGRESS.md` (2026-12-08 entries).
   code present, exec outside the code range, verdict). The engine redirects rhost owns (clock / tick / pad poll call sites)
   have no call sites there, and the CPUID pin patches nothing (no retail `cpuid`). 2026-12-08: audit OK, first hit = the
   CRT entry `0x4c2ec9` (`start`, caller port: rhost's entry call) at f0.
-- **`--standalone-lib`** (2026-12-22): the same, but the static libraries (`RT_LIB_LO` `0x47f000` .. the end of `.text`) are put back: every byte of the GAME's code is INT3 (audited
-  for that range), D3DX / CRT rests run as retail's until ported. `corpus --check --hybrid "--extra=--standalone-lib"`. First run: `intro-event`, `title-pages` to the end, `state_sem` = pure.
+- **`--standalone-lib`** (2026-12-22): the same, but of the static libraries (`RT_LIB_LO` `0x47f000` .. the end of `.text`) the functions of `still_retail.tsv` are kept as retail's, but for those with a
+  port row by now. Everything else is INT3: the game's code, the bodies of ported library functions (their entries jump to the port), and every library function no run is known to reach. A hit names
+  the function, the caller and the frame. `corpus --check --hybrid "--extra=--standalone-lib"` = `pb gate`; how much is left: `tools/port/check_all_ported.py`. What lies between functions
+  (tables of jumps) stays until the end. An empty list = `--standalone`.
 - **`rhost.py standalone-survey [SCEN..|--only RE]`** (`--standalone-survey --funcs F`): a hybrid run (`HYBRID_HOOKS`
   replaced + their entry thunks) where every other IDA entry (`funcs.txt`, from `functions_ida.tsv`) traps; a hit is counted
   (first frame, caller kind, return addresses), the byte put back for one single-stepped instruction, re-armed up to

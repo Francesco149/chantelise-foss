@@ -4,21 +4,29 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 
 ## State (2026-12-22)
 - The game is played to the credits inside rhost: 34 scenarios, all blessed.
-- **The game's own code is ported but for 14 map scripts** (7 KB; in work) that `map_tick()` reaches by tail jumps: IDA made no function of them, the survey and the ledger count IDA's
-  functions, so "game code 0" was wrong; `--standalone-lib` stopped at two of them (2026-12-22). Besides: the clock `0x465f30` (rhost's), compiler leftovers. The libraries begin at `0x47f000`.
-- **`--standalone-lib`** (2026-12-22): the game's range all INT3, the libraries retail's, over the whole corpus (`corpus --check --hybrid --heads`): 12 of 14 runs end as pure retail (among them
-  leg-17-door, leg-19-showdown); leg-08b-jelly and leg-14-wyvern stop at `0x44a440` / `0x452740`, two of the missing map scripts.
-- The C runtime: batches 100 .. 105 landed; its last corner = batch 106, in work. Survey after 105: 299 library functions reached, 83,115 bytes.
-- Not begun: D3DX8, libpng, zlib (~80 KB). No standalone run yet: `corpus --check --standalone` and `prove_no_retail_code.py` do not exist here.
+- **The game's own code is ported** but for the clock `0x465f30` (rhost's) and compiler leftovers (`tools/port/no_row.tsv`: 52 halves of static destructors that only `exit()` runs, ..).
+  `tools/port/check_all_ported.py` (in `pb check`) looks for code IDA made no function of (`tools/ida/missed.tsv`): that hid 14 map scripts until 2026-12-22 (now `src/rooms.c`).
+- **`--standalone-lib`**: the game's range all INT3, the libraries retail's: **34/34 as pure retail on one tree** (`a653556`, 2026-12-22 09:52, 1,083 drawing samples equal). Since then the
+  libraries are blanked too but for `tools/rhost/still_retail.tsv` (258 functions, 77,510 bytes; `check_all_ported.py` counts): tried on 4 scenarios, the whole gate is due.
+- **The C runtime: every C function that can run is ported** (batches 100 .. 107); the port's `start` takes retail's place in a replaced run. Not ported: what cannot run (`plans/libraries.md`
+  "What of the C runtime cannot run") and the compiler's own helpers (747 bytes: `_ftol`, `_alloca_probe`, `_setjmp3`, ..), which go with their last D3DX caller.
+- D3DX8 (`findings/d3dx-map.md`): **M1 `d3dx_core` ported and probed** (34 fns, 2026-12-22), `src/d3dx.h` = every class and struct. M17 `d3dx_filter` too. In work, one worktree each: M2, then M5 M15. No standalone run
+  yet: `corpus --check --standalone` and `prove_no_retail_code.py` do not exist here.
+- Documentation: `docs/engine/` (10 files) and `docs/formats/` (8), written from `src/` and checked; open: the renames of `engine/NAMES.md`.
+- `pb gate` = 14 runs, ~25 min, 6.6 GB (`--heads`). Last: 34/34 on `a653556`, 25.5 min, at most 4.2 GB in use.
 
 ## ★ Next
-1. **Batch 106**: what is left of the C runtime (`plans/libraries.md` step 4): `src/crt_text.c`, `src/crt_start.c`, drafts in `$CHF_EPHE/drafts/b106/` (compile, not probed).
-2. **D3DX8, png, zlib** (step 5): split into modules by `findings/d3dx-map.md`, ported in parallel worktrees with `tools/port/pb`.
+1. **Gate** what is merged since the last one: the blanked libraries, `gcr1`, `crt_end`, `imports`, `d3dx_filter` (+ what lands meanwhile): `pb pure` (rhost's core changed), then `pb gate`, ALONE.
+   Memory: all runs share `chf.slice` (9 GB, `tools/job.py`); at most two module agents, none beside a gate (the machine ran out on 2026-12-22, 08:51).
+2. **D3DX8** in the map's order, each module one agent with `tools/port/BRIEF.md`: M2 M5 M15 (begun) M10 M11 M13 M14 M19, then M3 M4 M8 M12 M16, then M6 M7 M9 M18. The bodies of the PNG,
+   JPEG and inflate readers never run: a trap that names itself.
 3. **The standalone's first frame** (step 6), then its gate record and the proof (models: `../DioramaEngine/tools/standalone/`, `../OpenSummoners/tools/standalone/`).
-   On the way: the message loop's tick on the port's own call, the clock over `g_sys`, code addresses handed to the system (window procedure, threads, exit list, exception
-   filter), CPUID answers from `rh_pin.c` `CPUID_REF`.
+   With `--standalone-lib` most of the way is done: window procedure, threads, exit list, exception filter, the loop's tick run on the port's code already. When `still_retail.tsv` has nothing left:
+   CPUID answers from `rh_pin.c` `CPUID_REF`, what lies between the functions (tables of jumps) blanked too.
+4. The rename pass (`engine/NAMES.md`), when no module is in work.
 
 ## Ported, not verified (no run reaches them; each needs a scenario or a probe)
+- Map scripts no run reaches, probes only: kinds 16 (Colliseum), 24 (Waterways), 41 (The Lonely Ship), 44, 45, 46 (Familiar Forest).
 - `boss_end_47` `0x43f620`; `exchange_draw` (a Familiar Forest leg); `dbg_draw` (dead code, quirk 12); `lasting_start` (four spells that stay with her).
 - Branches: the extra prologue and its crawl (a new game from the cleared save `save:f110433238e75ecb`), pause rows 3 / 6 / 7, world-map place 8, the field's shop (kinds 1, 2), the
   practice rounds with their banner and clock, the fishing gauge, the debug view of the collision triangles.
@@ -26,6 +34,7 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 - `actors_draw`: retail leaves the white material's alphas and power unset; does a real device show a difference? The whole list: `PROGRESS.md` (10).
 
 ## Tool gaps
+- `rh_state.c`: a mutant process once died with "`004de000` changed, unseen by the kernel's page map" (a runaway backward `memmove` in a mutant?). It stops, it does not pass; cause not found.
 - rhost: hookbisect; undefined-data record / feed; dead-stack scrub at gates (DE `rh_scrub.c`) if a divergence is attributed to it.
 - Device pointers in retail memory: `0x9e4f204..0x9e4f23c`, records at `0x5004xxxx`, arena `0x200955e8` stay masked per scenario until their types are known.
 - Wine real `--fb-hash`: ~45 fps (a readback per Present); sample or hash on the GPU if it bites. Windows blessings for `intro-event-font1` / `-font2`.

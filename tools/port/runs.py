@@ -63,7 +63,7 @@ def probe_digest(name, root=None):
 def core_digest(root=None):
     """what the drawing stream of a pure retail run depends on: the scenarios and rhost without its hooks and port objects"""
     root = root or ROOT
-    skip = {f"tools/rhost/{f}" for f in ("README.md", "rh_hooks.c", "rh_sa.c", "rh_state.c", "rh_snap.c", "rh_live.c", "build.sh", "rhost.py", "portreg.py",
+    skip = {f"tools/rhost/{f}" for f in ("README.md", "rh_hooks.c", "rh_mutants.h", "rh_sa.c", "rh_state.c", "rh_snap.c", "rh_live.c", "build.sh", "rhost.py", "portreg.py",
                                          "check_gates.py", "check_eax.py", "streams.py")}
     skip |= {f for f in files(root, "tools/rhost/ports", "tools/rhost/win")}
     return digest(root, ("tools/rhost", "tests/scenarios"), skip=skip)
@@ -95,7 +95,8 @@ def record_build(before):
 
 # ---- room: other projects use this machine ----
 def free_mb():
-    return int(re.search(r"MemAvailable:\s+(\d+)", open("/proc/meminfo").read())[1]) // 1024
+    """what we may still take: the project's own limit (tools/job.py: one slice for all its runs) and 4 GB always left to the others"""
+    return job.slice_free_mb()
 
 
 def idle_percent(span=2.0):
@@ -131,13 +132,13 @@ def _running(j):
 
 def turn(who, seconds):
     """the bug steps of all worktrees take turns: 4 processes of ~1 GB and 1700 compiler runs each (2026-12-22: three at once filled the machine). A second one
-    (a third) only beside 10 GB of free memory. → True, or False when it is not our turn after `seconds`"""
+    only when the project's memory (9 GB, tools/job.py) has room for it. → True, or False when it is not our turn after `seconds`"""
     end = time.time() + seconds
     while True:
         with lock("turn", shared=True):
             p = os.path.join(SHARED, "turn.json")
             hs = [h for h in (json.load(open(p)) if os.path.exists(p) else []) if h["who"] != who and _alive(h)]
-            mine = not hs or (len(hs) < 3 and all(h["jobs"] and time.time() - h["t"] > 60 for h in hs) and free_mb() >= 10000)
+            mine = not hs or (len(hs) < 2 and all(h["jobs"] and time.time() - h["t"] > 60 for h in hs) and free_mb() >= 5000)
             if mine:
                 hs.append({"who": who, "pid": os.getpid(), "t": time.time(), "jobs": []})
             with open(p + ".tmp", "w") as f:

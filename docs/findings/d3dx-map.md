@@ -11,8 +11,8 @@ other names are descriptions (`C…` classes: ours). Left out: the CRT, `src/d3d
   DIB in this order (`0x49b164`), so every TGA first runs libjpeg up to "not a JPEG" and libpng's signature check.
 - **zlib 1.1.3 and libpng 1.0.5 are the stock sources** (libpng with features switched off); libjpeg is 6a plus an MMX patch: section 2. They may be compiled, not ported.
 - **The X file parser is not in the exe**: `0x492e98` loads `d3dxof.dll` and calls its `DirectXFileCreate`; the exe only walks `IDirectXFileData` objects.
-- The survey sees IDA's functions only. **Reached but not on the worklist**: `0x4a4dd4` (95 bytes, x87 D3DXVec3TransformNormal: jmp slot 6 of `0x4800fa`; ported with M1), `0x499e2e` (JPEG error exit: its
-  `longjmp` returns to `0x499e49`), `0x499e4a` and `0x4a7a3e`, `0x4a7be5` (heads of `0x499e4e`, `0x4a7a42`, `0x4a7be9`: IDA cut them off).
+- **Reached, but missed or cut by IDA** (now in `tools/ida/missed.tsv`, so the survey and `show.py` know them): `0x4a4dd4` (95 bytes, x87 D3DXVec3TransformNormal: jmp slot 6 of `0x4800fa`; ported with M1), `0x499e2e` (JPEG error exit: its
+  `longjmp` returns to `0x499e49`), `0x499e4a` and `0x4a7a3e`, `0x4a7be5` (heads of `0x499e4e`, `0x4a7a42`, `0x4a7be9`: IDA cut them off: 4 bytes each).
 
 ## 2. Versions
 
@@ -77,7 +77,7 @@ Plus the import thunks `0x47fb60` `0x4c2090` `0x4c2096`.
 
 **M16 blt** (12, 3609 B): 49b339 10 CBlt ctor; 49b343 30 CBlt dtor; 49bc82 294 box 2x2, 8888, C; 49bda8 49 its caller (ptr `0x534230`); 49bec1 278 box 2x2, 8888, MMX; 49bfd7 56 choose C / MMX; 49cc57 312 same format, size: copy; 49cd8f 241 same size: convert; 49ce80 514 filter NONE; 49d082 516 filter POINT; 49d286 1027 filter BOX 2D; 49eaf4 282 Blt: tries each.
 
-**M17 blt filters** (8, 5738 B): 49b361 13 triangle row ctor; 49b36e 9 triangle row dtor; 49b377 701 triangle weights; 49b634 76 row[] vector del-dtor; 49d6a9 1170 BOX 3D; 49dc3b 998 LINEAR 2D; 49e021 1841 LINEAR 3D; 49e752 930 TRIANGLE 2D.
+**M17 blt filters** (8, 5738 B; **ported: `src/d3dx_filter.c`**): 49b361 13 triangle row ctor; 49b36e 9 triangle row dtor; 49b377 701 triangle weights; 49b634 76 row[] vector del-dtor; 49d6a9 1170 BOX 3D; 49dc3b 998 LINEAR 2D; 49e021 1841 LINEAR 3D; 49e752 930 TRIANGLE 2D.
 
 **M18 font** (19, 2942 B): 493158 28 CFont del-dtor; 4931f4 111 **D3DXCreateFontIndirect**; 4932cf 51 **D3DXCreateFont**; 4960ce 58 CFont dtor; 496108 94 CFont init; 4961ce 38 DrawTextA; 49627c 24 Release; 496294 27 CFont ctor; 4a53ea 75 cache ctor; 4a5435 249 cache dtor; 4a552e 28 cache del-dtor; 4a554a 141 Begin; 4a55d7 48 End; 4a5682 186 create its 8 textures; 4a573c 35 deselect font; 4a575f 12 cache release; 4a576b 321 cache init (DIB, DC); 4a58ac 1299 DrawText; 4a5dbf 117 get or make a cache.
 
@@ -198,7 +198,7 @@ ConvertToBlendedMesh `0x48fd7a`, GenerateSkinnedMesh `0x48f982`, UpdateSkinnedMe
 - **NaNs**: `fadd / fsub / fmul dword` with two NaNs of which one signals gives the one in the register; gcc loads whichever it likes. `x87_adds / x87_subs / x87_muls` (`src/x87.h`; the memory
   operand by pointer) keep retail's order, `x87_moved` a float copied by `fld` / `fstp`. M15, M17, M16, M8: look at which operand retail loads, probe with signalling NaNs from the start.
 - **CPUID**: `g_sys.cpuid`; a probe brings its own processor with `probelib.cpu(rows)`. All the others ask `0x49465c` (M16) through a gate: it has gates of its own.
-- **Functions IDA missed** go into `tools/ida/extra_functions.tsv` (then `show.py --raw`, `spdelta.py`, `pb rows` know them). M14 needs four: `0x499e2e`, `0x499e4a`, `0x4a7a3e`, `0x4a7be5`.
+- **Functions IDA missed** go into `tools/ida/missed.tsv` (then `show.py --raw`, `spdelta.py`, `pb rows` know them). M14 needs four: `0x499e2e`, `0x499e4a`, `0x4a7a3e`, `0x4a7be5`.
 - **`and esp, -16` frames**: `"aligned": 16` in the registry. A function under 5 bytes (`0x483c8e`) has no room for the standalone's jump: `"hybrid": false`, and its callers do not call it.
 - `dx_construct` (`0x483be3`) skips the empty constructor, so M8, M15 .. M17 gate it like any function; its 256 calls in the codec's constructor cost nothing.
 - M2: `0x4851d4` + `0x48533c` have no gates but `0x4851d4`'s own callees are C: both may be called as C (`own`). The converter leaves the entries of texture coordinates past the common count unwritten.
@@ -207,6 +207,8 @@ ConvertToBlendedMesh `0x48fd7a`, GenerateSkinnedMesh `0x48f982`, UpdateSkinnedMe
 - M10, M11: `0x4991c7` makes its two buffers with `0x494bdb` + slot 6 itself, not with `0x4834e3`; the parser finds its object in `0x9e9fe38`, set by the constructor.
 - M13: `0x49b164` frees by the owner flags +0x38 / +0x3c between readers but leaves +0 and the sizes from the reader that failed: a reader's early writes show in the next one's image.
 - M15: slots 1 and 2 take (y, z, float[4] row): `pixels + z * slice + y * pitch`; the dither row is `table + 32 (y & 3) + 4 (z & 3)`, then x & 3. The constructor writes the palette only for formats 40, 41.
+- M17, M16: the linear weights `0x49db3b` take the target size in EBX, the source size in EDI, wrap on the stack (`gcr1`, `src/gate.h`); they leave the FPU's control word in `0x9e9fe3c`, its
+  high half whatever lay on the stack. The filters answer E_FAIL for "not my case", TRIANGLE also when its weights find no memory; BOX 3D cuts an odd source even in the codec itself.
 - M19: with +0x1c 0 the sprite draws untransformed vertices (FVF 0x142) under matrices of its own, else 0x144.
 
 ## 7. Open

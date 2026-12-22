@@ -22,12 +22,12 @@
  {
   "date": "2026-12-06",
   "title": "Chapter 1 played by agents",
-  "text": "Legs 1\u20133: tutorial \u2192 town \u2192 Terran Ruins \u2192 Terran Golem, 75,104 frames, each leg re-verified (goals checked and a fresh replay matching the live session) and filed as a regression scenario."
+  "text": "Legs 1–3: tutorial → town → Terran Ruins → Terran Golem, 75,104 frames, each leg re-verified (goals checked and a fresh replay matching the live session) and filed as a regression scenario."
  },
  {
   "date": "2026-12-08",
   "title": "Played to the credits by agents",
-  "text": "Legs 4\u201319: Chapters 2\u20135, the final run, the ending and the save after it. Every leg re-checked by a fresh replay and filed as a regression scenario."
+  "text": "Legs 4–19: Chapters 2–5, the final run, the ending and the save after it. Every leg re-checked by a fresh replay and filed as a regression scenario."
  },
  {
   "date": "2026-12-08",
@@ -46,7 +46,12 @@
  },
  {
   "date": "2026-12-22",
-  "title": "First runs with the game's original code blanked",
-  "text": "Every byte of the original game code made unusable while the built-in libraries stay original: two short scenarios (the opening event and the title pages) run to the end in the same state as the untouched game."
+  "title": "The game's original code blanked",
+  "text": "Every byte of the original game code made unusable while the built-in libraries stay original: the recorded playthrough runs from the first scene to the credits, in the same state as the untouched game."
+ },
+ {
+  "date": "2026-12-22",
+  "title": "The engine documented",
+  "text": "How the engine works, subsystem by subsystem, and every file format it reads, from the ported source."
  }
 ]

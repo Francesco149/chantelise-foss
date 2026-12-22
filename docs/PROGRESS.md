@@ -813,3 +813,18 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
 - `--verify`: 10 functions reached only through a pointer left out of `VERIFY_HOOKS` (no shadow can enter them; the run stopped at its start).
 - Gate of the merged tree (`pb gate`: pb, mutants, `_isctype`, hashed lookups, `--heads`): replaced corpus 34/34 PASS, drawing streams equal (1083 samples / 14 runs), **24.5 min instead of 67**, 6.6 GB instead of 12.5.
 - `docs/engine/` (10 documents) and `docs/formats/` (8): the engine and its files, from the ported source.
+- `rooms` (`src/rooms.c`): the 14 map tick scripts IDA had no function of, 7,248 bytes: 7,789 probes, 0 divergences; 914 of 917 changes caught, 3 without effect; shadow on leg-08b-jelly and
+  leg-14-wyvern: 3,363 of 129,225 calls compared, 0 divergences; both legs with the game's code blanked: PASS to their last frame. Six of the maps are reached by no run.
+- `d3dx_core` (M1 of `findings/d3dx-map.md`): 34 fns, 4,010 bytes, 7,435 probes, 0 divergences; 996 of 1,008 changes caught, 12 without effect; `src/d3dx.h`.
+- Batch 106: `crt_text` (with `crt_locale.c`: setlocale and the locale names, string types, case, wide characters; 47 fns, 8,310 bytes, 11,151 probes, 2,346 of 2,374 changes caught, 28 without
+  effect) and `crt_start` (`start`, `exit`, the exit lists, message box, exception filter; 19 fns, 1,777 bytes, 938 probes, 555 of 565, 10 without effect), 0 divergences. A probe may now end in
+  `ExitProcess`: how it ended is compared like the rest. rhost calls the exe's entry, where the hook stands: the port's `start` runs the whole program in a replaced run.
+- **Gate of the merged tree** (`a653556`: `rooms`, `d3dx_core`, batch 106, the game's code blanked with `--standalone-lib`): replaced corpus **34/34 PASS on one tree**, drawing streams equal
+  (1,083 samples / 14 runs), 25.5 min, at most 4.2 GB.
+- Batch 107: `crt_end` (what `exit()` does to the open files, `_snprintf`, `_vsnprintf`, scanf's float and double; 13 fns, 720 bytes; 464 probes, 0 divergences, 181 of 181 changes caught; no run
+  reaches them: rhost ends a run itself) and `imports` (the linker's jumps to `Direct3DCreate8`, `DirectInput8Create`, `DirectXFileCreate`; 15 probes). **With it every C function of the C runtime
+  that can run is ported**; what cannot is listed with the reason from the exe in `plans/libraries.md`.
+- `--standalone-lib` blanks the libraries too, but for `tools/rhost/still_retail.tsv`: 258 functions, 77,510 bytes, all but 747 of them D3DX's. Tried on `title-newgame`, `pause-pages`, `shop`,
+  `leg-01-plains`: = pure; with `_ftol` taken off the list the run stops at `0x4c23e4` and names it.
+- `crt_init` again: two probes whose exit does not return in place of 8 reasons: 1,514 probes, 0 divergences; 1,688 of 1,700 changes caught, 12 without effect.
+- A mutant's run did not find a function's variable arguments on the stack (the first run left them there, later ones did not): `crt_snprintf`, the first that looks, showed it.

@@ -1,0 +1,5 @@
+{
+ "body": "Fourteen maps' tick scripts IDA had no function of: map_tick's tail jumps are all that leads there, so the survey, the ledger and the page never counted them. What the scripts share with caverns.c is src/maptick.h. No scenario reaches kinds 16, 24, 41, 44, 45, 46 (Colliseum, Waterways, The Lonely Ship, Familiar Forest 7-3 .. 7-5): probes only.",
+ "note": "`--probe` on made-up map states, every callee a stand-in that hashes what was written before the call; kinds 4, 6, 7, 11, 19, 20 (`leg-08b-jelly`), 27, 30 (`leg-14-wyvern`) shadowed too; the other six maps are in no scenario",
+ "progress": "the 14 map tick scripts IDA made no function of (7,248 bytes; found by a run with the game's code blanked, now by `tools/port/check_all_ported.py`): {probes} probes, 0 divergences; {bugs}. Eight of them compared in the campaign's legs, six are in no scenario. Replaced {gate} PASS, drawing streams equal ({streams})."
+}

@@ -18,17 +18,24 @@ No byte of the game's exe in any of them: write addresses, read the exe at run t
 ## Order of work
 ```sh
 tools/port/pb rows M            # gate rows from the disassembly into the registry file: read them, do not trust them
-tools/port/pb check M           # static checks, gate rows, build, host tests, check_gates, check_eax
+tools/port/pb check M           # static checks, gate rows, build, host tests, check_gates, check_eax, check_all_ported
 tools/port/pb probe M           # probes, every small change of the source, a short replaced run, side by side (--bugs none while drafting: never lands)
 tools/port/pb shadow M --only '^leg-01-plains$' [--frames N]    # functions the corpus reaches: compared call by call
 tools/port/pb pure              # pure retail run for the drawing streams: once per rhost core, shared in $CHF_EPHE/port/
-tools/port/pb gate              # the corpus replaced: 34 scenarios in 14 runs, 6.6 GB (waits for the room, or starts nothing), ~1 h
+tools/port/pb gate              # the corpus replaced, all INT3 but the library functions still retail's (`--standalone-lib`, `tools/rhost/still_retail.tsv`): 34 scenarios in 14 runs, 6.6 GB (waits for the room, or starts nothing), ~25 min
 tools/port/pb wait M|gate|pure  # exit 75 = PENDING: call again. pb status = all runs
 git commit; CHF_AI_COAUTHOR='<model> <noreply@anthropic.com>' tools/port/pb land M.. --from WORKTREE [--dry-run]     # in the checkout that gets it
 ```
+**Memory:** every run of the project, from every worktree, lives in one slice with one hard limit (`chf.slice`, 9 GB: `tools/job.py`, `CHF_MEM_MB`); when it is full one of OURS dies (rc 137), never
+the desktop. `pb` starts nothing that does not fit and leaves 4 GB to the others. Never start a run around it, nor a script that loads whole exports without `cap-run.sh`.
 Runs go through `tools/job` under `cap-run.sh`; records in `build/port/` of the worktree (`runs/<label>.json`), so labels never collide.
 Each record holds a digest of what the run depends on: edit `src/`, `tools/rhost/`, a scenario or (probes) the module's probes and the run no longer
 counts. READMEs and `land.json` do not matter. Several modules at once: put their files into one worktree, `check` and `probe` each, one `gate`, one `land`.
+
+## Which functions there are
+IDA's list is not all: `tools/ida/missed.tsv` holds the code it made no function of (reached by a tail jump or a stored address only) or cut the head off; `tools/ida/funcs.py` =
+both, read by `show.py`, `spdelta.py`, the survey and the page's count. **`check_all_ported.py`** asks the exe instead: every entry of the game's range reached from the entry point,
+WinMain and the code pointers in data needs a port row or a line with its reason in `no_row.tsv`; `--size VA` measures a new one. 2026-12-22: it found the 14 map scripts nobody had seen.
 
 ## Registry: `tools/rhost/ports/M.json` (read by `portreg.py`; an unknown key stops the build)
 - `title`, `sources`, `headers`.

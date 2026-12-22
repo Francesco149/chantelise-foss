@@ -861,30 +861,39 @@ def corpus_compare(exp, got):
     return out
 
 
-FUNCS_FOR_RUNS = [None]   # set by the survey: prep_run copies it into each run dir
+FUNCS_FOR_RUNS = [None]   # set by the survey and by --standalone-lib: prep_run copies it into each run dir
 
 
 def ida_funcs():
-    return os.path.join(EPHE, "decompiled-ida", "steam", "functions_ida.tsv")
+    """IDA's functions and those it missed (tools/ida/funcs.py) → {va: columns}"""
+    sys.path.insert(0, os.path.join(ROOT, "tools", "ida"))
+    import funcs
+    return funcs.rows()
 
 
-def write_funcs_txt():
-    """IDA's function entries as rhost's --funcs file ("va size")"""
-    out = os.path.join(EPHE, "standalone", "funcs.txt")
+STILL_RETAIL = os.path.join(HERE, "still_retail.tsv")
+
+
+def still_retail():
+    """the library functions a --standalone-lib run may still execute → {va: (size, name, who takes it)}: the list without what a module has ported since"""
+    done = {f.va for f in portreg.functions() if f.hybrid}
+    rows = [l.rstrip("\n").split("\t") for l in open(STILL_RETAIL, encoding="utf-8") if l.strip() and not l.startswith("#")]
+    return {int(r[0], 16): (int(r[1]), r[2], r[3]) for r in rows if int(r[0], 16) not in done}
+
+
+def write_funcs_txt(kept=()):
+    """the function entries as rhost's --funcs file ("va size", " k" behind those kept: still retail's)"""
+    out = os.path.join(EPHE, "standalone", "funcs.txt") if not kept else os.path.join(ROOT, "build", "rhost", "funcs-kept.txt")
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    with open(out, "w") as f:
-        for line in open(ida_funcs()).readlines()[1:]:
-            c = line.split("\t")
-            f.write(f"{c[0]} {c[1]}\n")
+    with open(out + ".tmp", "w") as f:
+        for va, c in ida_funcs().items():
+            f.write(f"{c[0]} {c[1]}{' k' if va in kept else ''}\n")
+    os.replace(out + ".tmp", out)
     return out
 
 
 def load_ida_names():
-    names = {}
-    for line in open(ida_funcs()).readlines()[1:]:
-        c = line.rstrip("\n").split("\t")
-        names[int(c[0], 16)] = (c[2], int(c[1] or 0), c[3] == "1")
-    return names
+    return {va: (c[2], int(c[1] or 0), c[3] == "1") for va, c in ida_funcs().items()}
 
 
 def port_cited():
@@ -1216,6 +1225,15 @@ def cmd_prune(a):
                   f"\"pruned $n run dir(s)\"").strip())
 
 
+def own_memory():
+    """a run on this machine never outside the project's memory limit (tools/job.py), however it was called"""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import job
+    if job.SLICE not in open("/proc/self/cgroup").read() and os.path.exists(job.CAP):
+        job.project_slice()
+        os.execv(job.CAP, [job.CAP, "-m", str(job.SLICE_MB), "--", sys.executable, *sys.argv])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -1273,6 +1291,11 @@ def main():
     p = sp.add_parser("prune", help="old run dirs on Windows; --target wine: the local runs' dumps, logs kept"); p.add_argument("--hours", type=float, default=48)
     p.add_argument("--target", choices=["win", "wine"], default="win"); p.set_defaults(fn=cmd_prune)
     a = ap.parse_args()
+    if getattr(a, "target", None) == "wine":
+        own_memory()
+    if "--standalone-lib" in (getattr(a, "extra", None) or "") and "--funcs" not in a.extra:     # which library functions stay: read from the run dir
+        a.extra += " --funcs funcs.txt"
+        FUNCS_FOR_RUNS[0] = write_funcs_txt(still_retail())
     sys.exit(a.fn(a) or 0)
 
 
