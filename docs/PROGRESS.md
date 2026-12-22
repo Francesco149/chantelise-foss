@@ -813,3 +813,6 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
 - `--verify`: 10 functions reached only through a pointer left out of `VERIFY_HOOKS` (no shadow can enter them; the run stopped at its start).
 - Gate of the merged tree (`pb gate`: pb, mutants, `_isctype`, hashed lookups, `--heads`): replaced corpus 34/34 PASS, drawing streams equal (1083 samples / 14 runs), **24.5 min instead of 67**, 6.6 GB instead of 12.5.
 - `docs/engine/` (10 documents) and `docs/formats/` (8): the engine and its files, from the ported source.
+- `rooms` (`src/rooms.c`): the 14 map tick scripts IDA had no function of, 7,248 bytes: 7,789 probes, 0 divergences; 914 of 917 changes caught, 3 without effect; shadow on leg-08b-jelly and
+  leg-14-wyvern: 3,363 of 129,225 calls compared, 0 divergences; both legs with the game's code blanked: PASS to their last frame. Six of the maps are reached by no run.
+- `d3dx_core` (M1 of `findings/d3dx-map.md`): 34 fns, 4,010 bytes, 7,435 probes, 0 divergences; 996 of 1,008 changes caught, 12 without effect; `src/d3dx.h`.
