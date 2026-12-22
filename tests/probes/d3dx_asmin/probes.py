@@ -381,15 +381,18 @@ def parser(P, add, fakes, sym, R):
     for token in [40, 41, 42, 59]:
         for table_of in [YYSINDEX, YYRINDEX]:
             one([token, dot, INT], patch=[(table_of, [0]), (YYCHECK + 2 * token, [token]), (YYTABLE + 2 * token, [5 if table_of == YYSINDEX else 3])])
-    for k_, rule in enumerate([0, 50, 51, 49, 1]):          # numbers of rules the exe's tables never give
-        one([40, 40], patch=[(YYRINDEX, [20]), (YYCHECK + 2 * 60, [40]), (YYTABLE + 2 * 60, [rule])])
+    for rule in [0, 50, 51, 49, 1]:                          # numbers of rules the exe's tables never give
+        patches = [(YYRINDEX, [20]), (YYCHECK + 2 * 60, [40]), (YYTABLE + 2 * 60, [rule])]
+        if rule == 0:                                        # its row takes two symbols that are not there: nothing, to the start symbol
+            patches += [(YYLEN, [0]), (YYLHS, [0])]
+        one([40, 40], patch=patches)
     # the start symbol made with the end already read
     for rule in [13, 33]:
         one([0, 0], patch=[(YYRINDEX, [10]), (YYCHECK + 20, [0]), (YYTABLE + 20, [rule]), (YYLEN + 2 * rule, [0]), (YYLHS + 2 * rule, [0])])
     # `error` shifted from the first entry, and on a full stack from whatever state is on top
     one([40], patch=[(YYSINDEX, [-256]), (YYCHECK, [256]), (YYTABLE, [5])])
     for s_ in shifting:
-        for n in [495, 496, 497]:
+        for n in [496, 497, 498, 499]:
             patches = list(takes_error(s_, s_))
             if patches:
                 one(pairs=runs_of(head) + [[OP0, n], [40, 2]], patch=patches)

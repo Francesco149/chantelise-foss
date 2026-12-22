@@ -4,6 +4,9 @@ NAMES = "no opcode's name is longer than 12: a word of 15 or 16 bytes is none ei
 PART = "a part of 15 or 16 bytes is no shift and not \"sat\": the word is an identifier either way, and nothing is kept"
 CUT = "the message stands behind \"(1) : (Assembly Error) \" in a line of 256 bytes, so its bytes from the 233rd on are never seen, and \"syntax error\" is 13"
 
+PAST = "past the line's end every later loop has nothing to do: no digits and no name, as with the bound"
+LAST = "at the name's end the step over a second backslash only leaves the loop, which ends there anyway"
+
 NO_EFFECT = [
     ("dx_assemble_shader", "if (constants) *constants = 0;", "*constants = 0;", "", CLEARED),
     ("dx_assemble_shader", "if (constants) *constants = 0;", "0", "1", CLEARED),
@@ -30,7 +33,16 @@ NO_EFFECT = [
     ("line_directive", "if (p < self->at)", "p < self->at", "p <= self->at",
      "no quote before the line's end: the name comes to 1 byte instead of 0, and both give up"),
     ("line_directive", "if (digits >= 256) digits = 255;", "256", "255", "a number of 255 bytes is cut to 255: as it was"),
-    ("line_directive", "text[digits] = 0;", "0", "1", "atoi stops at any byte that is no digit"),
+    ("line_directive", "while (p < self->at && !ISSPACE(0x497f8f, CH(p))) p++;", "p < self->at && !ISSPACE(0x497f8f, CH(p))", "!!(!ISSPACE(0x497f8f, CH(p)))", PAST),
+    ("line_directive", "while (p < self->at && !ISSPACE(0x497f8f, CH(p))) p++;", "p < self->at", "p <= self->at", PAST),
+    ("line_directive", "while (p < self->at && ISSPACE(0x497fb0, CH(p))) p++;", "p < self->at && ISSPACE(0x497fb0, CH(p))", "!!(ISSPACE(0x497fb0, CH(p)))", PAST),
+    ("line_directive", "while (p < self->at && ISSPACE(0x497fb0, CH(p))) p++;", "p < self->at", "p <= self->at", PAST),
+    ("line_directive", "while (p < self->at && *AT(p) != '\"') p++;", "p < self->at && *AT(p) != '\"'", "!!(*AT(p) != '\"')", PAST),
+    ("line_directive", "while (p < self->at && *AT(p) != '\"') p++;", "p < self->at", "p <= self->at", PAST),
+    ("line_directive", "if (c == '\\\\' && p < close && (char)*AT(p) == c) p++;", "c == '\\\\' && p < close", "!!(c == '\\\\')", LAST),
+    ("line_directive", "if (c == '\\\\' && p < close && (char)*AT(p) == c) p++;", "p < close", "p <= close", LAST),
+    ("entry", "return n >= 0 && n <= YYTABLESIZE && TABLE(YYCHECK, n) == key ? n : -1;", "n >= 0 && n <= YYTABLESIZE", "!!(n <= YYTABLESIZE)",
+     "an index below 0 then comes back as it is, and every caller takes it for none, as it takes -1"),
     ("entry", "if (!n) return -1;", "1", "2", "every caller asks only whether it is below 0"),
     ("next_token", "if (t < 0) I(YYCHAR) = 0;", "t < 0", "t <= 0", "0 is written where 0 stands"),
     ("dx_asm_assemble", "memcpy(AT(data + 8), AT(0x4d7e04u), 36);                          /* \"D3DX8 Shader Assembler Version 0.91\" */", "36", "37",

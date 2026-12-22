@@ -294,9 +294,8 @@ static void line_directive(dx_assembler *self, uint32_t start)
     uint32_t digits = number_end - number, name = close - open;            /* name: the opening quote counts */
     if (digits >= 256) digits = 255;
     if (digits) {
-        char text[256];
+        char text[256] = "";                                             /* the copy's end is there already */
         memcpy(text, AT(number), digits);
-        text[digits] = 0;
         self->line = gc1(0x498075, 0x4c28ebu, P(text)) - 1;                /* atoi; the newline behind counts it up again */
     }
     if (name <= 1) return;
