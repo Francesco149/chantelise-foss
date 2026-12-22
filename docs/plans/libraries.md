@@ -1,7 +1,7 @@
 # The library stage: CRT, D3DX8, libpng, zlib (2026-12-20)
 
 The game's own code is ported (batches 1 .. 99; left: the clock `0x465f30`, rhost's, and compiler leftovers). What the standalone still lacks is
-the statically linked part, `0x47f000` .. `0x4d0bb7`. Map: which library functions `src/` calls, what hangs below each, what the corpus reaches:
+the statically linked part, `0x47f000` .. `0x4d0bb7`; `--standalone-lib` runs the game's part alone. Map: which library functions `src/` calls, what hangs below each, what the corpus reaches:
 
 | part | reached by the corpus | way |
 |---|---|---|
@@ -16,7 +16,11 @@ Order: each step leaves fewer gates from `src/` into the libraries.
 4. CRT, start: what is set up before `WinMain` (batch 105). Left: `start` `0x4c2ec9`, `_cinit`, `_doexit` / `__amsg_exit`, `setlocale`, `__crtGetStringTypeA` `0x4ce08d`,
    `__crtLCMapStringA` `0x4ce32d`, `tolower`, `_chsize`, `wctomb` / `mbtowc`; and what is no C function: `_ftol`, `_alloca_probe`, `_setjmp3` / `longjmp`, `__EH_prolog`,
    `__NLG_Notify`, the vector constructor iterators (their callers are C: the port needs them only where retail code still calls them).
-5. D3DX: textures (read, convert, filter, mips), then png / zlib below them, fonts, the X file reader, the mesh and skin functions.
+5. D3DX by the modules of `docs/findings/d3dx-map.md` section 6 (M1 .. M19, 80,605 bytes reached): M1 + the shared struct header alone; then M2 M5 M10 M11 M13 M14 M15 M17 M19 side by
+   side, M3 M4 M8 M12 M16, M6 M7 M9 M18. One agent, one worktree, one module; registry rows and probes as files of their own (`tools/port/`).
+   Decided 2026-12-22: the game's images are BMP and TGA only, so inflate, the PNG and the JPEG decoder never run. What does run (libjpeg's reject path, `png_sig_cmp`) is ported in
+   M14; the bodies are the stock zlib 1.1.3 / libpng 1.0.5 (`$CHF_EPHE/vendor-build/match-report.txt`, switches in `pngcfg-final.txt`): not ported, a trap that names itself (PORT-DEBT)
+   until a file needs them. The `.x` parser is the system's `d3dxof.dll`: an outside input like `d3d8.dll`.
 6. `corpus --check --standalone`, `prove_no_retail_code`.
 
 Gate per batch as before: probes or shadow with planted bugs (each switched on alone), replaced corpus 34/34, drawing streams equal.

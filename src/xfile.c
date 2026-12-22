@@ -823,7 +823,7 @@ int32_t map_mesh_load(uint32_t *rec, const char *path)
     COM_FN(com_fn2, OBJ(mesh), 0x30)(OBJ(mesh), P(&vb));   /* GetVertexBuffer, Lock */
     COM_FN(com_fn5, OBJ(vb), 0x2c)(OBJ(vb), 0, 0, P(&pv), 0);
     uint32_t fvf = com0(mesh, 0x18), b[5] = { pv, com0(mesh, 0x14), fvf, P(rec + 5), P(rec + 8) };
-    gcn(0x45f47c, 0x48557du, 5, b);                  /* D3DXComputeBoundingBox (lead) */
+    gcn(0x45f47c, 0x48557du, 5, b);                  /* D3DXComputeBoundingSphere: centre, radius */
     com0(vb, 0x30);
     com_release(OBJ(vb));
     if (com0(rec[0], 0x18) != 0x152) {               /* to position, normal, colour, one texture */

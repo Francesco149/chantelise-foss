@@ -1,6 +1,7 @@
 # Findings index
 
 - `engine-overlap.md` — Chantelise ↔ Recettear: shared libraries, twins, layouts, formats (2026-12-05).
+- `d3dx-map.md` — the static D3DX8, libpng, zlib, libjpeg: 280 reached functions by module, versions, classes, CPU-specific code, the split for the port (2026-12-22).
 - `rhost-boot.md` — main loop / pacer / input / host dependencies + the CPUID pin decision (2026-12-05).
 - `title-flow.md` — scene dword values, title menu / slot picker / prologue state, input edges, anchors, headless ≡ real (2026-12-05).
 - `screen-text.md` — text-draw sinks (`0x466d00` plain, `0x40a750` dialogue row), font atlas, fontmode switch (2026-12-05).
