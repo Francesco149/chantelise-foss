@@ -110,4 +110,4 @@ The exe still contains the generator of both files (`glyph_files()` `0x466670`, 
 draws the 4-pixel outline. It runs only if a flag at `0x9e6f6e0` is set.
 
 With `fontmode2` in `chante.ini` the glyph font is replaced by a Windows font drawn through `ID3DXFont`; with `fontmode1` only the message words are
-(`src/font.c`, `src/eventdraw.c`).
+(`src/font.c`, `src/eventdraw.c`). How that draws and what limits it: [../engine/ui.md](../engine/ui.md#how-the-windows-font-draws).

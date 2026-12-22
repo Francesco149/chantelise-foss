@@ -132,6 +132,27 @@ space, of two-byte letters and of `~`.
 The sizes 18 and 22 are multiplied by the real width / 640. `font_message()` tests the bits the other way round. The Windows font ignores the scale and the alpha of the text's colour. To measure a string `text_drawn()`
 (`0x405fc0`) makes a GDI font and deletes it again, for each string drawn. `text_centred()` measures by drawing at y −60.
 
+#### How the Windows font draws
+
+`ID3DXFont` (`d3dx_font.c`, D3DX 8.1 inside the exe) has no letters of its own: each call lets Windows' `DrawText` write the whole string, white on black, into a 32-bit bitmap in memory (256 × 256 at first),
+cuts that into tiles of 64 × 16 (or what the card gives for that size), copies each into a texture with the pixel's blue as opacity, and shows it with a sprite in the text's colour. So the letters, their
+smoothing and the line breaking are Windows' own, and every string costs a measuring `DrawText`, a drawing one, and a lock and a draw call per tile. Fonts of one device share the bitmap, the sprite and the
+textures (one dynamic texture if the card has them, else eight in turn).
+
+The game's one call (`text_drawn()`, `0x405fc0`) is `DrawTextA` with `DT_EXPANDTABS` alone, into a rectangle 60 high and as wide as `GetTextExtentPoint32A` says the string is on one line (or the width the
+caller gives).
+
+| to know | |
+|---|---|
+| what limits a line | the rectangle: the text is cut to it, nothing shrinks. The bitmap grows by halves as a longer or taller text asks and never shrinks |
+| line breaks | no `DT_SINGLELINE`: by Windows' rules a CR or LF in the string breaks it, inside a rectangle measured as one line and 60 high *(read, not tried)* |
+| place | left of or above the screen a tile is not cut but lost ([engine-quirks.md](../findings/engine-quirks.md) 49) |
+| `DT_CENTER`, `DT_RIGHT`, `DT_VCENTER`, `DT_BOTTOM` | D3DX places the measured box itself: right wins over centre, bottom over middle, and both vertical ones work without `DT_SINGLELINE` |
+| `DT_CALCRECT` | draws nothing, and writes back the box **placed** by those flags, not only its size |
+| `DT_NOCLIP` | the box is the text's size, whatever the rectangle's |
+| `Begin` / `End` | only share one pair of state blocks between several strings; the game never calls them |
+| cost | the game has one font at a time, so each font made builds the bitmap, the sprite and the textures anew: 557 fonts for 528 strings in the intro event with `fontmode1` |
+
 ### Adding letters or a language
 
 1. **Letters the code can reach** are the single bytes `0x20`..`0x7f`, the 288 signs listed at `0x52be0c`, and two-byte codes from `0x883f`. A Latin letter with an accent has no code of its own; the records 128 to

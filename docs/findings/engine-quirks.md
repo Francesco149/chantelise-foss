@@ -114,3 +114,5 @@ or `[chantelise]` (differs / Chantelise-only). Port notes, test counts and stubs
 48. `[chantelise]` D3DX's shader assembler takes about 490 instructions at most: its byacc grammar's lists are right-recursive, so each instruction waits on the parser's stack of 500 (`FUN_00498d0e`, "yacc stack overflow"). A byte over 0x7f
     or a 0 outside a comment ends the text for the parser, and a `#line` file name of over 531 bytes writes over `FUN_00493190`'s frame. For whoever writes a shader: `docs/engine/rendering.md`. Probed (retail = port) but for the
     531-byte overflow, which is code-read. Recettear: same D3DX, not checked.
+49. `[chantelise]` D3DX's font takes a tile's place on the screen as an unsigned number (`0x4a5d1e`..`0x4a5d42`): a Windows-font string that begins left of or above the screen loses every 64 x 16 tile whose corner is outside, instead of being cut
+    at the edge. Only with `fontmode1` / `fontmode2`. Probed (retail = port). Recettear: same D3DX, not checked.
