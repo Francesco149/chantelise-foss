@@ -2,6 +2,7 @@
 the triangle weights by themselves; the row objects."""
 import os, struct
 
+import probelib
 from probelib import *
 
 ROOM, ROOM_END = 0x9C4E140 + 17068, 0x9C4E140 + 17068 * 3      # the second and third save slot of save.dat's image
@@ -103,4 +104,34 @@ def make(build):
     for f in (0, 1, 2, 4, 5, 0x30, 0x300, 0x103, 0xFFFFFF03): call(LIN2, (4, 4, 1), (3, 3, 1), f); call(LIN3, (4, 4, 1), (3, 3, 1), f)
     for f in (0, 1, 3, 5, 0xFFFFFFFF): call(TRI, (4, 4, 1), (3, 3, 1), f)
     for s, t in (((4, 4, 2), (3, 3, 1)), ((4, 4, 1), (3, 3, 2)), ((4, 4, 0), (3, 3, 1)), ((4, 4, 1), (3, 3, 0)), ((0, 4, 1), (3, 3, 1)), ((4, 0, 1), (3, 3, 1)), ((4, 4, 1), (0, 3, 1)), ((4, 4, 1), (3, 0, 1))): call(TRI, s, t, 4)
+
+    # ---- what the bug step still wanted ----
+    CONSTRUCT = 0x483BE3                                   # dx_construct, whose constructor does nothing: only a stand-in (4 arguments popped) sees it called
+    code = probelib._args(30, 4)[:-1] + b"\xc2\x10\0"
+    seen = {**put({}, CODE_MORE, code), **jump(CONSTRUCT, CODE_MORE), RET + 120: "0"}
+    def construct(va, *a, **k): add(va, "@%x,-" % BLT, {**blt(*a, **k), **seen})
+    for refused in (NONE, 1, 2, 3, 4, 5, 6, 7, 8):
+        construct(BOX, (4, 4, 2), (2, 2, 1), 5, 1, refused)
+        construct(BOX, (6, 1, 2), (3, 1, 1), 5, 1, refused)
+        construct(LIN2, (3, 4, 1), (5, 6, 1), 3, 1, refused)
+        construct(LIN3, (3, 4, 2), (5, 6, 3), 3, 1, refused)
+        construct(TRI, (3, 4, 1), (5, 6, 1), 4, 1, refused)
+    # a source without rows: the wrapped (from) or clamped (to) index is -1, which is also the sign for "no row there yet": retail decodes nothing
+    for flags in range(8):
+        for t in ((1, 1), (3, 2)):
+            call(LIN2, (4, 0, 1), (t[0], t[1], 1), 3 | flags << 16)
+            call(LIN3, (4, 0, 2), (t[0], t[1], 2), 3 | flags << 16)
+    # made-up linear weights: any rows in any order, 0xffffffff and its neighbour among them. The first answer is x, the second y (and z)
+    lerp = Fakes(lerp=(LERP, 1))
+    half_ = 0x3F000000
+    for ys in ((1, 2, 2, 0xFFFFFFFE), (1, 2, 2, 0xFFFFFFFF), (1, 2, 2, 5), (0xFFFFFFFE, 1, 1, 2), (0xFFFFFFFF, 1, 1, 2), (1, 0xFFFFFFFE, 2, 3), (1, 0xFFFFFFFF, 0xFFFFFFFF, 3),
+               (1, 0xFFFFFFFE, 0xFFFFFFFE, 0xFFFFFFFF), (1, 2, 1, 2), (1, 2, 2, 1), (3, 3, 3, 3)):
+        table = lambda v: W(*[x for a, b in zip(v[::2], v[1::2]) for x in (a, half_, b, 0x3E800000)])
+        for va, d in ((LIN2, 1), (LIN3, 2)):
+            add(va, "@%x,-" % BLT, {**blt((4, 4, d), (2, 2, d), 3), **lerp(lerp=Then(S4, S5)), H: "12345678", **mem((S4, table((0, 1, 3, 2))), (S5, table(ys)))})
+    # shares at the bound: 1e-5 itself, and up to a thousandth above it; the room is what lies behind (put back after the probe)
+    def wide(n, m, wrap): add(WEIGHTS, "%x,%x,%x" % (n, m, wrap), {**heap(), FS + 8: i(ROOM), FS + 12: i(ROOM + 0x14000)})
+    for n, m, wrap in ((100, 3155, 1), (120, 3786, 1), (10, 1249, 0), (10, 1249, 1)): wide(n, m, wrap)
+    # the estimate of the room: a ratio of more than 0.999 is not yet 1 (the block is refused: only its size counts)
+    for n in (1001, 1500, 5000): weigh(n, n - 1, 0, 1); weigh(n, n - 1, 1, 1); weigh(n, 2 * n - 1, 0, 1)
     return P
