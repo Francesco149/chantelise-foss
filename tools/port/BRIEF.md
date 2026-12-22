@@ -29,7 +29,7 @@ Retail: `python3 tools/ida/show.py VA [--asm]`, `tools/ida/spdelta.py`, `tools/i
 
 **Rules of the machine**
 - The machine ran out of memory twice on 2026-12-22 and took every session down: whatever the kernel ends in the editor's scope ends the editor. `git merge blank` (or `master`) first if your worktree
-  is older than `pb`'s own limit (`tools/port/pb` has `PB_CAPPED`). In `probes.py` never size anything from a made-up input without a bound (a count of 0xfffffffe asked for 25.7 GB; `pb` now stops
+  is older than `pb`'s own limit (`tools/port/pb` looks at `/proc/self/cgroup`). In `probes.py` never size anything from a made-up input without a bound (a count of 0xfffffffe asked for 25.7 GB; `pb` now stops
   a generator at 2 GB, the `MemoryError` names the line). Your own scripts that read whole exports or logs: `CAP_SLICE=chf.slice /opt/src/nix-lab/utils/cap-run.sh -m 1500 -- python3 ..`. rc 137 = out of memory: use less, do not raise the limit.
 - No tool call and no idle wait over 4 minutes (poll `pb wait M --budget 200`, exit 75 = pending; also when it waits for its turn behind another module). Every poll re-reads your whole
   context: write the next module function, the reasons or `land.json` meanwhile instead of polling often; read files in parts, print little. Runs only through `pb` / `tools/job`; heavy commands under `cap-run.sh`. Another gate runs beside you:

@@ -332,9 +332,8 @@ def main():
     p.add_argument("--batch", type=int, help="its number (default: the last one of the README's table + 1)")
     p.add_argument("--dry-run", action="store_true", help="every check, no commit")
     a = ap.parse_args()
-    if os.path.exists(runs.CAP) and not os.environ.get("PB_CAPPED"):      # pb itself too lives in the project's slice, not in the editor's scope
+    if os.path.exists(runs.CAP) and runs.job.SLICE not in open("/proc/self/cgroup").read():      # pb itself too lives in the project's slice, not in the editor's scope
         runs.job.project_slice()
-        os.environ["PB_CAPPED"] = "1"
         os.execv(runs.CAP, [runs.CAP, "-m", "3500", "--", sys.executable, os.path.realpath(__file__), *sys.argv[1:]])
     sys.exit(a.fn(a))
 
