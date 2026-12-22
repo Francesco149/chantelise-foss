@@ -193,7 +193,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("key")
     ap.add_argument("--all", action="store_true")
-    ap.add_argument("--pops", action="append", default=[], help="SITE=N bytes an indirect call pops")
+    ap.add_argument("--pops", action="append", default=[], help="SITE=N bytes a call pops (indirect ones, and direct ones it cannot size)")
     ap.add_argument("--at", action="append", default=[], help="VA=DEPTH known depth")
     ap.add_argument("--no-infer", action="store_true", help="indirect calls pop nothing unless --pops")
     a = ap.parse_args()
@@ -254,6 +254,8 @@ def main():
                     continue
                 if m and int(m.group(1), 16) == EH_PROLOG:
                     d += 0x10
+                elif m and v in extra_pops:                # said by hand: a `jmp [table]` thunk to a stdcall has no `ret N` of its own
+                    d -= extra_pops[v]
                 elif m:
                     d -= callee_pops(funcs, int(m.group(1), 16))
                 elif v in extra_pops:
