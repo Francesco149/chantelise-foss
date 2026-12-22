@@ -846,3 +846,5 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
   **34/34 PASS on one tree**, drawing streams equal (1,083 samples / 14 runs), 17.8 min; pure run of the new rhost core 34/34, 10.6 min. All 14 modules with probes again on the wider junk (`tools/port/sweep.sh`): 0 divergences.
 - `d3dx_asmin` (M10): 10 fns, 6,474 bytes (with `def` and the error list, which the game never reaches): 7,362 probes, 0 divergences; 1,059 of 1,094 changes caught, 35 without effect; shadow on `intro-event`,
   `leg-01-plains`: 0 divergences. What a shader text may hold: `engine/rendering.md` "Writing a shader text", quirk 48. Never run: a `#line` name over 531 bytes (retail writes over its caller's frame).
+- `d3dx_sprite` (M19): 15 fns, 2,880 bytes (with the five slots the game never calls; `0x49499e` is AddRef for buffer, font and sprite): 1,998 probes, 0 divergences; 581 of 592 changes caught, 11 without
+  effect; shadow on `intro-event-font1`: 0 divergences; replaced there: 8,352 draws, drawing streams equal. Only the two font scenarios reach it (`pb probe` says so now).
