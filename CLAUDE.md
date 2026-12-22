@@ -78,8 +78,8 @@ recordings are optional extras for feel, never a blocker.
 - **Archive:** openrecet's `tools/extract/data-bin.py <game> <out>` reads Chantelise unchanged.
 - Long jobs: `tools/job run -- CMD…` / `tools/job wait ID` (detached, 110 s cap, exit 75 = PENDING).
 - `rd` (agents drive retail): `tools/drive/DRIVER.md`.
-- **Port** (`src/`, linked into rhost with `-DCHF_RHOST`; hooks / gates: `tools/rhost/README.md` "Port hooks"): add a row
-  to `rh_hooks.c` + `rhost.py` `VERIFY_HOOKS` / `HYBRID_HOOKS`; gates: `corpus --check --verify` (shadow, 0 diverge) and
+- **Port** (`src/`, linked into rhost with `-DCHF_RHOST`; hooks / gates: `tools/rhost/README.md` "Port hooks"): **a module = new files only,
+  checked, probed, gated and landed with `tools/port/pb` (`tools/port/README.md`)**; its hooks: `tools/rhost/ports/M.json`. The gates under it: `corpus --check --verify` (shadow, 0 diverge) and
   `--hybrid` (replaced, = pure), both `--target wine --headless` (~15 min, `tools/job`). Host tests: `make -C tests/host run`.
   Gate ESPs: `python3 tools/ida/spdelta.py FN`. Big straight-line fn: `python3 tools/ida/fold.py VA` (each call with its arguments, both values at a join). Worklist: `rhost.py standalone-survey` → `$CHF_EPHE/standalone/worklist.tsv`.
 

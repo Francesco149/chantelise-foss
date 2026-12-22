@@ -19,7 +19,7 @@ Order: each step leaves fewer gates from `src/` into the libraries.
 5. D3DX: textures (read, convert, filter, mips), then png / zlib below them, fonts, the X file reader, the mesh and skin functions.
 6. `corpus --check --standalone`, `prove_no_retail_code`.
 
-Gate per batch as before: probes or shadow with planted bugs (each switched on alone), replaced corpus 34/34, drawing streams equal.
+Tool: `tools/port/pb` (`tools/port/README.md`), one module = new files only, in a worktree of its own. Gate per batch as before: probes or shadow with planted bugs (each switched on alone), replaced corpus 34/34, drawing streams equal.
 
 ## Probing library code (learnt in batches 100 .. 105)
 - **A shadowed function's gates lead to retail**: a probe of `sprintf` alone compares retail's `_output` with itself. Probe each function directly (cores over a made-up
@@ -28,5 +28,5 @@ Gate per batch as before: probes or shadow with planted bugs (each switched on a
 - The system: compile it. A few C functions built to a flat blob, put over retail's import slots by the probe line, every argument into a hash (files, handles, clocks, code pages).
   Do not trim the blob: the zeros at its end can be a `ret 4`'s.
 - A probe must not make the heap commit new pages (skipped, and the run's end state is off): stand in for `_malloc`.
-- Planted bugs caught by a few probes only need every probe of their function, not a sample; one that changes nothing is replaced by one that does.
+- Planted bugs caught by a few probes only need every probe of their function, not a sample (`"all"`; under 300 probes nothing is sampled); one that changes nothing is replaced by one that does.
 - Cost: ~0.1 s a probe beside a full gate (two compare passes over 207 MB).

@@ -145,8 +145,8 @@ Battle chests; Survival Dungeon; Familiar Forest; fishing).
 
 ## Resume here (2026-12-20, evening)
 Landed: batches 100 .. 105 (the CRT but for its last corner), each with a full replaced gate 34/34 and equal drawing streams. Nothing half done.
-Working files: `/tmp/chf-b10/` (copy: `$CHF_EPHE/drafts/2026-12-20/`; the scripts name `/tmp/chf-b10`: copy it back there if it is gone). Helpers: `source queue.sh` in bash (`state`, `rc`, `bad`, `start`).
-A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`, a made-up system in `fakeos.c`), `apply_bNNN.py`, `mutNNN.py`, `goNNN.sh` (probes, planted bugs, short replaced run), `stNNN.sh` (full gate, ~40 min), `landNNN.json` (`land2.py`). Model: 105.
+Tool: **`tools/port/pb`** (`tools/port/README.md`): a module = new files only (`src/M.c`, `tools/rhost/ports/M.json`, `tests/probes/M/`), so several agents port in parallel worktrees.
+Model: `crt_init`. The scripts of batches 30 .. 105 (`/tmp/chf-b10/`, copy: `$CHF_EPHE/drafts/2026-12-20/`): history, needed for nothing.
 1. The CRT's rest: list in `docs/plans/libraries.md` step 4.
 2. Survey after 105 (`$CHF_EPHE/standalone/worklist.tsv`, kept as `worklist-batch105.tsv`): **299 retail functions reached (83,115 bytes), game code 0**, 38 on the frontier.
    Gate callees no scenario reaches: `0x4303e0` `0x4661a0` and the CRT's `__amsg_exit`, `__sptype`, `tolower`, `wctomb`, `mbtowc`, `_chsize`, `__mbsnbicoll`, `__wtomb_environ`, `0x4c6f85`.
