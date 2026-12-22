@@ -8,4 +8,4 @@ static char *host_buf(uint32_t fn) { (void)fn; return s_host_buf; }
 static void host_mark(port_mark *m) { (void)m; }
 static void host_unwind(const port_mark *m) { (void)m; }
 static void host_leave(uint32_t esp) { (void)esp; }
-port_gate g_gate = { unbound_call, unbound_callf, host_buf, 0, 0, 0, host_mark, host_unwind, host_leave };
+port_gate g_gate = { unbound_call, unbound_callf, host_buf, 0, 0, 0, 0, 0, host_mark, host_unwind, host_leave };

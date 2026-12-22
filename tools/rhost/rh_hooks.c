@@ -438,12 +438,16 @@ static uint32_t below_me(uint32_t sp, uint32_t here)
                      (here <= WHOOK_TOP && here > WHOOK_TOP - 0x100000u && sp <= WHOOK_TOP && sp > here - 256);
     return mine ? (here - 512) & ~15u : sp;
 }
+/* gce: EDX is what gate_call jumps through, so a callee that takes an argument there is called through this */
+static uint32_t __attribute__((used)) g_edx_value, g_edx_target;
+static void __attribute__((naked)) edx_thunk(void) { __asm__("movl _g_edx_value, %edx\n\tjmpl *_g_edx_target"); }
 static uint32_t __attribute__((noinline)) gate_call(uint32_t fn, uint32_t sp, uint32_t ecx, const uint32_t *a, int n)
 {
     g_gate_calls++;
     rh_sa_gate(fn);
     uint32_t here, old = g_hook_top, wold = g_whook_top, r, ebx = g_gate.ebx, edi = g_gate.edi, esi = g_gate.esi;   /* gcr0's, gcr1's */
     g_gate.ebx = g_gate.edi = g_gate.esi = 0;
+    if (g_gate.has_edx) { g_edx_value = g_gate.edx; g_edx_target = fn; fn = A(edx_thunk); g_gate.has_edx = 0; }
     __asm__ volatile("mov %%esp, %0" : "=r"(here));
     sp = below_me(sp, here);
     uint32_t top = sp - 4u * (uint32_t)n;
