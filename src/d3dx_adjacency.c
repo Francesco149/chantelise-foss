@@ -147,14 +147,11 @@ static int corners(uint32_t at[3], const uint16_t *face, const uint32_t *point_r
 uint32_t dx_mesh16_points_to_adjacency(dx_mesh *self, const uint32_t *point_reps, uint32_t *adjacency)
 {
     const uint32_t all = 3 * self->n_faces, size = self->n_vertices / 3;
-    uint32_t indices = 0, vertices = 0, table = 0, entries = 0, n_edges = 0, result, r, f, k;
+    uint32_t indices = 0, vertices = 0, table = 0, entries = 0, n_edges = 0, result = DX_E_INVALIDCALL, r, f, k;
     dx_range whole;                                          /* only its faces are read */
-    const dx_range *ranges;
-    uint32_t n_ranges;
-    if (adjacency == 0 || (self->options & MESH_IB_WRITEONLY) != 0) {
-        result = DX_E_INVALIDCALL;
-        goto out;
-    }
+    const dx_range *ranges = &whole;
+    uint32_t n_ranges = 1;
+    if (adjacency == 0 || (self->options & MESH_IB_WRITEONLY) != 0) goto out;
     table = NEW(0x4876bd, 4 * size);
     entries = NEW(0x4876cc, 20 * all);
     if (table == 0 || entries == 0) {
@@ -166,12 +163,9 @@ uint32_t dx_mesh16_points_to_adjacency(dx_mesh *self, const uint32_t *point_reps
     result = THIS(0x487708, 0x483c6fu, P(self), P(&vertices), READ_ONLY);     /* dx_mesh_lock_vertices */
     if (FAILED(result)) goto out;
     cleared(table, 4 * size);
-    if (self->n_table == 0) {
-        whole.first_face = 0;
-        whole.n_faces = self->n_faces;
-        ranges = &whole;
-        n_ranges = 1;
-    } else {
+    whole.first_face = 0;
+    whole.n_faces = self->n_faces;
+    if (self->n_table != 0) {
         n_ranges = self->n_table;
         ranges = (const dx_range *)(const void *)AT(self->table);
     }
@@ -238,13 +232,10 @@ uint32_t dx_mesh16_generate_adjacency(dx_mesh *self, float epsilon, uint32_t *ad
 {
     dx_fvf layout;
     uint32_t block = 0, entries = 0, vertex_corner = 0, next_corner = 0, xs = 0, order = 0, point_reps = 0;
-    uint32_t indices = 0, vertices = 0, n_points = 0, result, v, f, k, m;
+    uint32_t indices = 0, vertices = 0, n_points = 0, result = DX_E_INVALIDCALL, v, f, k, m;
     dx_fvf_init(&layout, self->fvf);                         /* only the stride is read */
     const uint32_t size = self->n_vertices / 3;
-    if (adjacency == 0 || (self->options & MESH_IB_WRITEONLY) != 0) {
-        result = DX_E_INVALIDCALL;
-        goto out;
-    }
+    if (adjacency == 0 || (self->options & MESH_IB_WRITEONLY) != 0) goto out;
     block = NEW(0x48b2f4, 4 * size);
     const uint32_t n = self->n_vertices;
     entries = NEW(0x48b306, 20 * n);

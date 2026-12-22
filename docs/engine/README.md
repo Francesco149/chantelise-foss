@@ -468,6 +468,7 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `d3dx_asmout.c` | D3DX8's shader assembler, the half that writes: what each rule of its grammar puts into the shader |
 | `d3dx_mesh.c` | D3DX8's mesh object: its buffers, locks, drawing a subset, copies in another vertex format |
 | `d3dx_texture.c` | D3DX8's textures: from a picture file in memory to a texture with its smaller copies, one surface filled from memory or from another, the choice of a format the card has ([images-fonts.md](../formats/images-fonts.md#what-d3dx-makes-of-a-picture)) |
+| `d3dx_adjacency.c` | D3DX8's finding which faces of a mesh are neighbours: vertices at one position made one, and each edge matched with the one running the other way, of several the one whose face lies flattest to it |
 | `d3dx_vcache.c` | D3DX8's reordering of a mesh's faces for the graphics card's vertex cache |
 | `d3dx_blt.c` | D3DX8's copying of one picture into another: plain copy, format change, nearest pixel, halving (with its MMX filter), and the choice between these and the scalings |
 | `d3dx_optimize.c` | D3DX8's mesh optimisation: unused faces out, faces grouped by material with their table, shared vertices split, vertices renumbered, into a new mesh or in place |

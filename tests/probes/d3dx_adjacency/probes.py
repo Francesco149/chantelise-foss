@@ -136,6 +136,7 @@ def make(build):
     BASE = {**system.pokes, H: SEED}
     ALLOC = {**jump(0x4C2132, sym["c_new"]), **jump(0x4C20EC, sym["c_delete"])}
     SORT = jump(0x48A770, sym["c_sort"])
+    BASE.update(jump(0x483BE3, sym["f_Construct"]))
     BASE.update({VT_BUFFER + 0x2C: i(f("Lock")), VT_BUFFER + 0x30: i(f("Unlock")), VT_MESH + 0x4C: i(f("Convert"))})
 
     top = [INPUT]
@@ -209,6 +210,9 @@ def make(build):
                 pos = positions(R, 6, 3)
                 pos[at] = tuple(v if q == c else x for q, x in enumerate(pos[at]))
                 if R.random() < .35: dot(pos, (0, 1, 2, 3, 4, 5))
+    for k in range(150):                                    # any corner of the six anywhere, the first too
+        pos = positions(R, 8, R.choice([2, 3, 4]))
+        dot(pos, R.sample(range(8), 6), R.choice([12, 16]))
     NANS = (QNAN, SNAN, NNAN, NSNAN, 0x7FC12345, 0x7F812345)
     for k in range(400):                                    # two and more NaNs: which one comes through, signalling ones from memory
         pos = positions(R, 6, 3)
@@ -413,7 +417,24 @@ def make(build):
     for k in range(20):                                     # a range that reaches behind the faces the mesh says it has
         faces = [(0, 1, 2), (1, 0, 3), (2, 1, 4), (0, 2, 5)]
         convert(faces, positions(R, 6, 3), table=R.choice([[(0, 4)], [(2, 2)], [(0, 2), (2, 2)], [(3, 1), (0, 1)]]), n_faces=R.choice([2, 3]))
-    FAILS = dict(fail_with=0x80004005)
+    # the representatives lie in the output itself: they are read again after it has been written. Face 1 names its corner at the far end of
+    # face 0's first edge by a vertex whose representative the clearing of the output takes away between the match and the look for which edge of
+    # face 1 it was: not found, and the word behind the neighbour's three is written
+    for shared, other in ((0, 1), (1, 2), (2, 0)):
+        for k in range(4):
+            n = 4 + k                                        # vertices whose representatives lie before the output
+            e = [0, 1, 2]
+            aliased, plain = n + 3, 3                        # vertex n + 3's representative is adjacency[3]; vertex 3's is its own
+            face1 = [aliased, e[shared], plain]              # the edge from the far end of face 0's edge `shared` back to its beginning
+            faces = [(0, 1, 2), tuple(face1[k % 3:] + face1[:k % 3])]
+            pos = positions(R, n + 8, 3)
+            d = {}
+            mesh(d, faces, pos)
+            before = list(range(n))
+            after = [GONE] * 8
+            after[3] = e[other]                              # what stands for it while the edges are gathered
+            at = room(d, D32(before + after) + junk(64))
+            probe(0x48766D, "%x,%x,%x" % (MESH, at, at + 4 * n), world(), d)
     for fail in (*NEGATIVE, *POSITIVE):
         for at in range(1, 6):
             for odd in (0, 1):

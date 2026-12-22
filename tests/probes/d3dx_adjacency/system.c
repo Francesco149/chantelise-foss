@@ -1,4 +1,4 @@
-/* what d3dx_adjacency's probes stand in for: a vertex and an index buffer with memory behind them, the heap, the mesh's slot 19 (when the made-up
+/* what d3dx_adjacency's probes stand in for: a vertex and an index buffer with memory behind them, the heap, new T[n]'s helper, the mesh's slot 19 (when the made-up
  * vtable is used) and the sort of the unported 0x48a770. An object: vtable, references, memory, bytes, how often locked. State at FS, set by
  * probes.py; every call and argument goes into the hash H (tools/port/probelib.py), a pointer to a caller's local by what is there. The
  * FAIL_ATth call of a buffer does. */
@@ -23,17 +23,20 @@ API int f_Lock(u *o, u from, u n, u *data, u flags)
     return r;
 }
 API int f_Unlock(u *o) { HASHED(0x24, (u)o, o[4]); o[4]--; return answer(); }
-/* the heap: a DWORD read before it is written is some 0x3b......, which as an index or a pointer points at no memory */
+/* the heap: a DWORD read before it is written is some 0x3b......, which as an index or a pointer points at no memory. The room between a block's
+ * end and the next block is filled too, with other bytes: what reaches past a block reads and overwrites something known */
 OWN u c_new(u n)
 {
     HASHED(0x2f, n);
     if (++F(NEWS) == F(NEW_FAILS_AT)) return 0;
-    u at = F(HEAP_TOP), m = n > 0x1800 ? 0x1800 : n;
-    F(HEAP_TOP) = at + ((m + 31) & ~15u);
-    for (u i = 0; i < m; i++) ((volatile b *)at)[i] = i % 4 == 3 ? 0x3b : 0xc3 + i;
+    u at = F(HEAP_TOP), m = n > 0x1800 ? 0x1800 : n, room = (m + 31) & ~15u;
+    F(HEAP_TOP) = at + room;
+    for (u i = 0; i < room; i++) ((volatile b *)at)[i] = i % 4 == 3 ? 0x3b : (i < m ? 0xc3 : 0x5e) + i;
     return at;
 }
 OWN void c_delete(u p) { HASHED(0x30, p); }
+/* 0x483be3, new T[n]'s helper: the constructor it is given sets nothing, so only what it is called with can be seen */
+API void f_Construct(u at, u size, u n, u constructor) { HASHED(0x42, at, size, n, constructor); }
 /* ID3DXMesh::ConvertPointRepsToAdjacency: what it is given, the representatives of all the vertices */
 API int f_Convert(const u *mesh, const u *reps, u *adjacency)
 {
