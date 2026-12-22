@@ -859,3 +859,5 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
 - `d3dx_xbuild` (M8): 6 fns, 3,204 bytes: 3,966 probes, 0 divergences; 810 of 827 changes caught, 17 without effect; shadow on `intro-event`, `leg-01-plains`: 0 divergences.
 - **Gate of the merged tree** (`f020664`: M4 M8 M10 M12 M16 M19 besides the last one's, gates with EDX as an argument; retail's left: 79 functions, 20,760 bytes): replaced corpus **34/34 PASS on one tree**, drawing
   streams equal (1,083 samples / 14 runs), 16.3 min; pure run of the new rhost core 34/34, 12.6 min.
+- The made-up heap of `d3dx_mesh`, `d3dx_optimize`, `d3dx_xbuild` left the room behind a block as it was, which could hide a row too many copied from gap to gap; filled with bytes that differ at every address, all three
+  gave the same: 0 divergences, 917 of 918, 1,539 of 1,561, 810 of 827.
