@@ -143,10 +143,12 @@ class System:
         out = os.path.join(build, os.path.splitext(os.path.basename(source))[0])
         run = lambda *a: subprocess.run(a, check=True, capture_output=True, text=True).stdout
         defs = [f"-D{k}=0x{v:x}u" for k, v in {"HASH": H, "FS": FS, "FDATA": FDATA, **defines}.items()]
-        run("i686-w64-mingw32-gcc", "-Os", "-ffreestanding", "-fno-asynchronous-unwind-tables", "-fomit-frame-pointer", "-fno-builtin",
+        run("i686-w64-mingw32-gcc", "-Os", "-ffreestanding", "-fno-asynchronous-unwind-tables", "-fomit-frame-pointer", "-fno-builtin", "-fno-jump-tables",
             "-mno-stack-arg-probe", "-march=i686", "-c", "-o", out + ".o", *defs, source)
         run("i686-w64-mingw32-ld", "--image-base=0x400000", "-Ttext=0x%x" % CODE_SYSTEM, "-e", "0", "-o", out + ".exe", out + ".o")
         run("i686-w64-mingw32-objcopy", "-O", "binary", "-j", ".text", out + ".exe", out + ".bin")
+        odd = [l.split()[1] for l in run("i686-w64-mingw32-objdump", "-h", out + ".o").splitlines() if l.split()[1:2] and l.split()[1] in (".data", ".rdata", ".bss") and int(l.split()[2], 16)]
+        assert not odd, f"{source}: only code is taken from it, and it has {odd} (tables, strings: poke them)"
         self.code = open(out + ".bin", "rb").read()           # not trimmed: the zeros at its end can be a `ret 4`'s
         assert len(self.code) < CODE_END - CODE_SYSTEM, f"{source}: {len(self.code)} bytes"
         self.sym = {}
