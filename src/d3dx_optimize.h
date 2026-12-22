@@ -15,7 +15,8 @@ enum {                                                       /* D3DXMESHOPT_* */
     OPT_FACE_REMAP_IS_PLACE = 0x80000000u                    /* the face remap says where each face went, not which face is there */
 };
 
-/* the steps */
+/* the steps. Those that move indices work in the locked index buffer, which is the device's memory: rhost's shadow puts no device memory back, so
+ * a second run would move them again (no shadow: probes and replaced runs) */
 int32_t dx_compare_attributes(const uint32_t *a, const uint32_t *b);                             /* FUN_00483740: qsort's */
 uint32_t dx_compact_faces(const dx_mesh *self, uint32_t *place, uint32_t *face_at, uint32_t *vertex_map);   /* FUN_004845ac; pops 12 */
 uint32_t dx_vertex_order(const dx_mesh *self, const uint32_t *face_at, uint32_t *order);         /* FUN_00484692; pops 8 */
