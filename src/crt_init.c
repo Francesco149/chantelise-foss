@@ -20,17 +20,18 @@
 #define MB_LCID W(0x9ea14c4u)
 
 /* ---- characters ---- */
-/* FUN_004c80db */
+/* FUN_004c80db. Retail lets the callee write its answer over its own arguments, from the upper half of c on: the second word (asked for with a
+ * two-byte character) lands on `what`, which is read as the mask afterwards */
 int32_t crt_isctype(int32_t c, int32_t what)
 {
     const uint32_t table = W(0x5372e0u);
     if ((uint32_t)(c + 1) <= 0x100) return *(const uint16_t *)(uintptr_t)(table + 2u * (uint32_t)c) & what;
     uint8_t text[4] = { (uint8_t)c, 0, 0, 0 };
-    uint16_t kind[2] = { (uint16_t)((uint32_t)c >> 16), 0 };
+    uint16_t kind[2] = { (uint16_t)((uint32_t)c >> 16), (uint16_t)what };
     uint32_t n = 1;
     if ((*AT(table + 2u * ((uint32_t)c >> 8 & 0xff) + 1) & 0x80) != 0) { text[0] = (uint8_t)(c >> 8); text[1] = (uint8_t)c; n = 2; }
     const uint32_t a[7] = { 1, P(text), n, P(kind), 0, 0, 1 };
-    return gcn(0x4c8139, 0x4ce08du, 7, a) != 0 ? kind[0] & what : 0;   /* ___crtGetStringTypeA */
+    return gcn(0x4c8139, 0x4ce08du, 7, a) != 0 ? kind[0] & kind[1] : 0;   /* ___crtGetStringTypeA */
 }
 /* FUN_004c8f47: -2 the DOS one, -3 Windows', -4 the locale's */
 uint32_t crt_system_cp(uint32_t cp)
