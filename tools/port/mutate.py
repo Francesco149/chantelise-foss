@@ -3,6 +3,7 @@
 
     mutate.py SRC.c [-o DIR]                    the mutated copy + mutants.json, nothing run
     mutate.py SRC.c --probe FILE [FILE..]       … built and run under rhost, then the report (~minutes: under tools/job)
+    mutate.py --again DIR --probe FILE [FILE..] that run's survivors against new probes, added to its results
     mutate.py --report DIR [--all]              the report of a run again
 
 Every change ("mutant") is planted in one copy of the source, active only while the dword chf_mut (rh_hooks.c) is its number; 0 = the source as it is.
@@ -45,8 +46,8 @@ def tokens(s, at=0, end=None):
     return out
 
 
-def number(t):
-    """→ [(text, what)] in place of an integer, float or character constant: the same type"""
+def number(t, mask=False):
+    """→ [(text, what)] in place of an integer, float or character constant: the same type. mask: beside & or |, where the next bit says more than + 1"""
     if t[0] == "'":
         return [(f"({t} + 1)", "constant"), (f"({t} - 1)", "constant")]
     if re.search(r"[.]|[eE]", t) and not t.lower().startswith("0x"):
@@ -56,7 +57,7 @@ def number(t):
     hexa = m[1][:2].lower() == "0x"; v = int(m[1], 16 if hexa else 8 if len(m[1]) > 1 and m[1][0] == "0" else 10); u = "u" in m[2].lower()
     if hexa and TEXT[0] <= v < TEXT[1]:
         return []
-    vs = [v + 4] if hexa and DATA[0] <= v < DATA[1] else [1] if v == 0 else [v + 1, v - 1]
+    vs = [v + 4] if hexa and DATA[0] <= v < DATA[1] else [1] if v == 0 else [2 * v if mask else v + 1, v - 1]
     if "l" not in m[2].lower():
         vs = [x & 0xffffffff for x in vs]
         if not u:
@@ -67,15 +68,16 @@ def number(t):
 class Body:
     """the edits of one function body or macro body: (start, end, before, after, operator, wrap), wrap(number, inner text) = the planted form"""
 
-    def __init__(self, src, toks, macro=False):
-        self.src = src; self.t = t = [x for x in toks if x.k not in ("com", "pp")]
+    def __init__(self, src, toks, macro=False, loops=()):
+        """loops: macros that stand for a `for (..)` or `if (..)`"""
+        self.src = src; self.control = {"if", "while", "for", "switch", *loops}; self.t = t = [x for x in toks if x.k not in ("com", "pp")]
         self.edits = []; self.mate = {}; st = []; self.header = set()
         for i, x in enumerate(t):
             if x.k == "op" and x.t in "([{":
                 st.append(i)
             elif x.k == "op" and x.t in ")]}":
                 j = st.pop(); self.mate[i] = j; self.mate[j] = i
-                if x.t == ")" and j and t[j - 1].t in ("if", "while", "for", "switch"):
+                if x.t == ")" and j and t[j - 1].t in self.control:
                     self.header.add(i)
         self.skip = [False] * len(t)
         if not macro:
@@ -102,7 +104,7 @@ class Body:
         if x.k in ("num", "chr", "str"):
             return True
         if x.k == "id":
-            return x.t not in KEYWORD
+            return x.t not in KEYWORD and not is_type(x)
         if x.t == ")":
             return i not in self.header and not self.cast(i)
         return x.t == "]" or (x.t in ("++", "--") and self.ends_operand(i - 1))
@@ -117,7 +119,7 @@ class Body:
         while j >= 0:
             x = self.t[j]
             if x.k == "op" and x.t in ")]}":
-                if j in self.header or x.t == "}" and not (self.mate[j] and self.t[self.mate[j] - 1].t == ")"):
+                if j in self.header or x.t == "}" and not (self.mate[j] and self.t[self.mate[j] - 1].t == ")" and self.mate[j] - 1 not in self.header):
                     break
                 j = self.mate[j] - 1; continue
             if x.k == "op" and (x.t in "([{;,?:" or x.t in ASSIGN or (self.binary(j) and PREC[x.t] < prec)) or x.t in KEYWORD - {"sizeof"}:
@@ -174,7 +176,7 @@ class Body:
             x = t[i]
             if x.t in ("{", "}", ";", "else", "do"):
                 i += 1; continue
-            if x.t in ("if", "while", "for", "switch"):
+            if x.t in self.control:
                 i = self.mate[i + 1] + 1; continue
             if x.t in ("case", "default") or (x.k == "id" and i + 1 < n and t[i + 1].t == ":"):
                 while t[i].t != ":":
@@ -211,9 +213,10 @@ class Body:
                 self.skip[i:self.mate[i + 1]] = [True] * (self.mate[i + 1] - i)
             if x.t == "[" and i and t[i - 1].t in ("{", ","):    # a designated initialiser
                 self.skip[i:self.mate[i]] = [True] * (self.mate[i] - i)
-            if x.t == "gcn" and t[i + 1].t == "(":               # its argument count goes with the array
+            count = {"gcn": 2, "callf": 2, "call": 3}.get(x.t) # a gate's argument count goes with the array
+            if count and i + 1 < len(t) and t[i + 1].t == "(":
                 j, k = i + 2, 0
-                while k < 2:
+                while k < count:
                     k += t[j].t == ","; j = self.mate[j] + 1 if t[j].t in ("(", "[", "{") else j + 1
                 if t[j].k == "num":
                     self.skip[j] = True
@@ -224,7 +227,8 @@ class Body:
             if self.skip[i]:
                 continue
             if x.k in ("num", "chr"):
-                for after, op in number(x.t):
+                bits = ('&', '|', '&=', '|='); mask = i and t[i - 1].t in bits or i + 1 < len(t) and t[i + 1].t in bits
+                for after, op in number(x.t, mask):
                     self.add(i, i, after, op)
             elif x.t in ("if", "while", "for") and i + 1 < len(t) and t[i + 1].t == "(":
                 a, b = i + 2, self.mate[i + 1] - 1
@@ -334,13 +338,13 @@ def gen(path, out, workers=12):
             else:
                 todo += sorted(m for m in parts if n in uses[m])
         return sorted(vas)
-    lines = [m.end() for m in re.finditer("\n", src)]
+    lines = [m.end() for m in re.finditer("\n", src)]; loops = {n for n, b in macros.items() if b and b[0].t in ("for", "if", "while")}
     ms, edits = [], []
     for name, (body, macro) in parts.items():
         if not body:
             continue
-        for s, e, before, after, op, wrap in Body(src, body, macro).edits:
-            edits.append((s, e, wrap, dict(fn=owners(name), name=name, line=bisect.bisect_right(lines, s) + 1, op=op, before=before, after=after)))
+        for s, e, before, after, op, wrap in Body(src, body, macro, loops).edits:
+            edits.append((s, e, wrap, dict(fn=owners(name), name=name, line=bisect.bisect_right(lines, s) + 1, col=s - ([0] + lines)[bisect.bisect_right(lines, s)], op=op, before=before, after=after)))
     edits.sort(key=lambda x: (x[0], -x[1]))
     for n, (s, e, wrap, m) in enumerate(edits, 1):
         ms.append(dict(n=n, **m, status="live"))
@@ -370,7 +374,7 @@ def gen(path, out, workers=12):
         text = plant(live); assert compile_one(path, text, ["-S"]), "the mutants do not compile together"
     pool.shutdown()
     open(os.path.join(out, os.path.basename(path)), "w").write(text)
-    json.dump(dict(src=path, sha=hashlib.sha1(src.encode()).hexdigest(), mutants=ms), open(os.path.join(out, "mutants.json"), "w"), indent=0)
+    json.dump(dict(src=path, sha=hashlib.sha1(open(path, "rb").read()).hexdigest(), mutants=ms), open(os.path.join(out, "mutants.json"), "w"), indent=0)
     with open(os.path.join(out, "mutants.txt"), "w") as f:
         f.writelines(f"{m['n']} {','.join(v[2:] for v in m['fn']) or '0'}\n" for m in ms if m["status"] == "live")
     return ms
@@ -395,16 +399,24 @@ def build(out):
 LINE = re.compile(r"^mutant (\d+) (caught|survived|noprobe)(?: probe=(\d+))? tried=(\d+)(?: fn=\w+)? ?(.*)$", re.M)
 
 
-def run(out, probes, jobs=4, scenario="leg-01-plains", restarts=12, mem=2000):
-    """the mutants against the probes in `jobs` rhost processes sharing the list; a process that dies is replaced"""
-    out = os.path.abspath(out); tree = build(out); z = lambda p: "Z:" + p
-    probe = os.path.join(out, "probes.txt"); open(probe, "w").write("".join(open(p).read().rstrip("\n") + "\n" for p in probes))
-    lst = os.path.join(out, "mutants.txt"); claims = lst + ".claims"; os.makedirs(claims)
+def run(out, probes, jobs=4, scenario="leg-01-plains", restarts=12, mem=2000, again=False):
+    """the mutants against the probes in `jobs` rhost processes sharing the list; a process that dies is replaced. again: a run's survivors against new probes"""
+    out = os.path.abspath(out); z = lambda p: "Z:" + p; old, tag = None, ""
+    if again:
+        old = json.load(open(os.path.join(out, "results.json"))); d = json.load(open(os.path.join(out, "mutants.json"))); tree = os.path.join(out, "tree"); tag = time.strftime("-%H%M%S")
+        if hashlib.sha1(open(d["src"], "rb").read()).hexdigest() != d["sha"]:
+            raise SystemExit(f"mutate: {d['src']} has changed since that run: a new one")
+        left = {int(k) for k, v in old["results"].items() if v["result"] != "caught"}
+        open(os.path.join(out, f"mutants{tag}.txt"), "w").writelines(l for l in open(os.path.join(out, "mutants.txt")) if int(l.split()[0]) in left)
+    else:
+        tree = build(out)
+    probe = os.path.join(out, f"probes{tag}.txt"); open(probe, "w").write("".join(open(p).read().rstrip("\n") + "\n" for p in probes))
+    lst = os.path.join(out, f"mutants{tag}.txt"); claims = lst + ".claims"; os.makedirs(claims)
     want = {int(l.split()[0]) for l in open(lst)}; t0 = time.time(); live, logs, n = {}, [], 0
 
     def start(part):
         nonlocal n
-        log = open(os.path.join(out, f"run{n}.txt"), "w"); n += 1
+        log = open(os.path.join(out, f"run{tag}{n}.txt"), "w"); n += 1
         p = subprocess.Popen(["nice", "-n", "10", CAP, "-m", str(mem), "--", sys.executable, os.path.join(tree, "tools/rhost/rhost.py"), "run", scenario, "--target", "wine", "--headless",
                               "--hook", "shadow:camera_reset", "--wine-timeout", "14400", "--extra", f"--probe {z(probe)} --mutants {z(lst)} --mutant-part {part}/{jobs}"],
                              stdout=log, stderr=subprocess.STDOUT, cwd=tree)
@@ -427,10 +439,16 @@ def run(out, probes, jobs=4, scenario="leg-01-plains", restarts=12, mem=2000):
             res[int(m[1])] = dict(result=m[2], probe=m[3] and int(m[3]), tried=int(m[4]), why=m[5].strip())
     taken = {int(x[1:]) for x in os.listdir(claims) if x[0] == "m"}
     for k in want - res.keys():
-        res[k] = dict(result="caught", why="took its process down " + open(os.path.join(claims, f"m{k}")).read(), probe=None, tried=0) if k in taken else dict(result="not run", why="", probe=None, tried=0)
+        note = open(os.path.join(claims, f"m{k}")).read() if k in taken else ""
+        gone = k in taken and "itself" not in note   # else a probe kills the process with nothing planted: no verdict
+        res[k] = dict(result="caught" if gone else "not run", why="took its process down " + note if gone else note, probe=None, tried=0)
     base = {int(a): b for t in txt for a, b in re.findall(r"^mutant-base (\d+) (ok|bad)", t, re.M)}
     info = dict(seconds=round(time.time() - t0), processes=n, logs=logs, probes=len(open(probe).read().splitlines()), base_ok=sum(v == "ok" for v in base.values()),
                 base_bad=sorted({l for t in txt for l in re.findall(r"^mutant-base BAD (.{0,200})", t, re.M)}), damaged=re.findall(r"^mutants: the process is damaged after.*", "\n".join(txt), re.M))
+    if old:
+        res = {int(k): v for k, v in old["results"].items()} | {k: v | dict(result=old["results"][str(k)]["result"] if v["result"] in ("noprobe", "not run") else v["result"], tried=v["tried"] + old["results"][str(k)]["tried"]) for k, v in res.items()}; o = old["info"]
+        info = dict(seconds=o["seconds"] + info["seconds"], processes=o["processes"] + n, logs=o["logs"] + logs, probes=o["probes"] + info["probes"], base_ok=o["base_ok"] + info["base_ok"],
+                    base_bad=o["base_bad"] + info["base_bad"], damaged=o["damaged"] + info["damaged"])
     json.dump(dict(info=info, results=res), open(os.path.join(out, "results.json"), "w"), indent=0)
     return res
 
@@ -456,7 +474,8 @@ def report(out, everything=False):
         for m in sel:
             if m["line"] != last:
                 L.append(f"{key(m)} line {m['line']}: {src[m['line'] - 1].strip()[:200]}"); last = m["line"]
-            L.append(f"    {m['n']} [{m['op']}] {m['before'][:110]}  ->  {m['after'][:110] or '(nothing)'}   ({res.get(str(m['n']), {}).get('tried', 0)} probes)")
+            c = src[m["line"] - 1][max(m["col"] - 24, 0):m["col"]].lstrip()
+            L.append(f"    {m['n']} [{m['op']}] {c}«{m['before'][:110]}»  ->  {m['after'][:110] or '(nothing)'}   ({res.get(str(m['n']), {}).get('tried', 0)} probes)")
     if everything:
         L += ["", "## all"] + [f"{m['n']} line {m['line']} [{m['op']}] {state(m)}{' ' + str(m['as']) if m.get('as') else ''}: {m['before'][:90]} -> {m['after'][:90]}   {res.get(str(m['n']), {}).get('why', '')}" for m in ms]
     return "\n".join(L)
@@ -465,12 +484,14 @@ def report(out, everything=False):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("src", nargs="?"); ap.add_argument("-o", "--out"); ap.add_argument("--probe", nargs="+"); ap.add_argument("-j", "--jobs", type=int, default=4)
-    ap.add_argument("--scenario", default="leg-01-plains", help="the run whose frame the probes name"); ap.add_argument("--report", metavar="DIR"); ap.add_argument("--all", action="store_true", help="the report lists every mutant")
+    ap.add_argument("--scenario", default="leg-01-plains", help="the run whose frame the probes name"); ap.add_argument("--report", metavar="DIR"); ap.add_argument("--again", metavar="DIR"); ap.add_argument("--all", action="store_true", help="the report lists every mutant")
     a = ap.parse_args()
     if a.report:
         print(report(a.report, a.all)); return
+    if a.again and a.probe:
+        run(a.again, a.probe, a.jobs, a.scenario, again=True); txt = report(a.again, a.all); open(os.path.join(a.again, "report.txt"), "w").write(report(a.again, True) + "\n"); print(txt); return
     if not a.src:
-        ap.error("SRC.c or --report DIR")
+        ap.error("SRC.c, --again DIR --probe FILE or --report DIR")
     out = a.out or os.path.join(EPHE, "mutate", os.path.basename(a.src)[:-2] + time.strftime("-%m%d-%H%M%S")); t0 = time.time()
     ms = gen(a.src, out); print(f"{sum(m['status'] == 'live' for m in ms)} of {len(ms)} mutants live, {time.time() - t0:.0f} s → {out}", flush=True)
     if a.probe:
