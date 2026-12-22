@@ -4303,6 +4303,26 @@ static void run_retail(void *u)
 static void run_through(void *u) { run_retail(u); }
 static void probe_retail(hframe *fr) { pre_fs(fr); probe_half(fr, run_retail); }
 
+/* a probe that never comes back is named and ends the run (2026-12-22: a made-up picture 0 wide, enlarged by half until wide enough, held one for as long as wine lets
+ * a run go on, 4 hours). --mutants has a guard of its own */
+#define PROBE_SECONDS 120
+static struct { volatile DWORD since; const char *volatile line; volatile int port; } g_pw;
+static DWORD WINAPI probe_watch(LPVOID u)
+{
+    for (;; Sleep(500)) {
+        const DWORD t = g_pw.since;
+        if (t != 0 && (int32_t)(GetTickCount() - t) > PROBE_SECONDS * 1000)     /* signed: `since` may be a tick ahead (| 1) */
+            rh_fatal("--probe: %s has not come back in %d s: %.400s", g_pw.port ? "the port's half" : "retail's half", PROBE_SECONDS, g_pw.line);
+    }
+    return 0;
+}
+static void probe_since(const char *line, int port)
+{
+    static HANDLE h;
+    if (!h) h = CreateThread(NULL, 0x10000, probe_watch, NULL, 0, NULL);
+    g_pw.line = line; g_pw.port = port; g_pw.since = line ? GetTickCount() | 1u : 0;
+}
+
 #include "rh_mutants.h"                              /* --mutants LIST: the probes against every planted change */
 void rh_probe_boundary(void)
 {
@@ -4326,9 +4346,12 @@ void rh_probe_boundary(void)
         hframe fr;
         probe_set(p, va, &fr, line);
         const long sk = fr.h->skipped, dv = fr.h->diverge;
+        probe_since(line, 0);
         probe_retail(&fr);
         n_exit += fr.exited != 0;
+        probe_since(line, 1);
         post_gen(&fr);
+        probe_since(NULL, 0);
         if (fr.h->skipped != sk) { n_skip++; rh_log("probe SKIP %s: %s\n", fr.h->name, line); }
         else if (fr.h->diverge != dv) { n_bad++; rh_log("probe DIVERGE %s: %s\n", fr.h->name, line); }
         else n_ok++;
