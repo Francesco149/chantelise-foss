@@ -10,7 +10,7 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
   libraries are blanked too but for `tools/rhost/still_retail.tsv` (258 functions, 77,510 bytes; `check_all_ported.py` counts): tried on 4 scenarios, the whole gate is due.
 - **The C runtime: every C function that can run is ported** (batches 100 .. 107); the port's `start` takes retail's place in a replaced run. Not ported: what cannot run (`plans/libraries.md`
   "What of the C runtime cannot run") and the compiler's own helpers (747 bytes: `_ftol`, `_alloca_probe`, `_setjmp3`, ..), which go with their last D3DX caller.
-- D3DX8 (`findings/d3dx-map.md`): **M1 `d3dx_core` ported and probed** (34 fns, 2026-12-22), `src/d3dx.h` = every class and struct. M2 `d3dx_mesh` and M17 `d3dx_filter` too (M17: 31 changes its probes do not notice, in work). In work, one worktree each: M15, then M5. No standalone run
+- D3DX8 (`findings/d3dx-map.md`): **M1 `d3dx_core` ported and probed** (34 fns, 2026-12-22), `src/d3dx.h` = every class and struct. M2 `d3dx_mesh`, M15 `d3dx_codec`, M17 `d3dx_filter` too. In work, one worktree each: M5, M14. No standalone run
   yet: `corpus --check --standalone` and `prove_no_retail_code.py` do not exist here.
 - Documentation: `docs/engine/` (10 files) and `docs/formats/` (8), written from `src/` and checked; open: the renames of `engine/NAMES.md`.
 - `pb gate` = 14 runs, ~25 min, 6.6 GB (`--heads`). Last: 34/34 on `a653556`, 25.5 min, at most 4.2 GB in use.
@@ -18,7 +18,7 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 ## ★ Next
 1. **Gate** what is merged since the last one: the blanked libraries, `gcr1`, `crt_end`, `imports`, `d3dx_filter` (+ what lands meanwhile): `pb pure` (rhost's core changed), then `pb gate`, ALONE.
    Memory: all runs share `chf.slice` (9 GB, `tools/job.py`); at most two module agents, none beside a gate (the machine ran out on 2026-12-22, 08:51).
-2. **D3DX8** in the map's order, each module one agent with `tools/port/BRIEF.md`: M5 M15 (begun) M10 M11 M13 M14 M19, then M3 M4 M8 M12 M16, then M6 M7 M9 M18. The bodies of the PNG,
+2. **D3DX8** in the map's order, each module one agent with `tools/port/BRIEF.md`: M5 M14 (begun) M10 M11 M13 M19, then M3 M4 M8 M12 M16, then M6 M7 M9 M18. The bodies of the PNG,
    JPEG and inflate readers never run: a trap that names itself.
 3. **The standalone's first frame** (step 6), then its gate record and the proof (models: `../DioramaEngine/tools/standalone/`, `../OpenSummoners/tools/standalone/`).
    With `--standalone-lib` most of the way is done: window procedure, threads, exit list, exception filter, the loop's tick run on the port's code already. When `still_retail.tsv` has nothing left:
