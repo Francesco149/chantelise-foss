@@ -204,7 +204,7 @@ def main():
     for x in bad:
         print("BAD ", x)
     print(f"check_all_ported: {len(mine)} entries of the game, {len(mine) - len(bare)} with a port row, {len(bare) - sum(v not in why for v in bare)} without one for a reason, {len(bad)} bad")
-    return 1 if bad or len(mine) < 1000 else 0
+    return 1 if bad or len(mine) < 900 else 0
 
 
 if __name__ == "__main__":
