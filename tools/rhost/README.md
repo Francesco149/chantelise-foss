@@ -82,6 +82,7 @@ position-independent instructions (>= 5): they run from a copy, the entry become
 lines say which rows of the name a run reached. `--hook shadow:NAME[@N]` (every Nth call compared) / `replace:NAME`; `rhost.py` `VERIFY_HOOKS` / `HYBRID_HOOKS`
 feed `corpus --verify` / `--hybrid`.
 
+- **A probe line's arguments** (hex, `,`): `@X` first = ECX, then `$X` = EDX (a register argument), then the stack arguments (up to 20).
 - **`^VA` in a probe line** (`Probes.through`): in the port's half only, retail's VA jumps to that row's port. With a probed VA that has no row, both halves
   run retail's function: unported retail code (a parser, a driver) around ported callees.
 - **`--probe FILE`** calls functions by hand on a live state, retail against port; **`--mutants LIST`** runs those probes against every planted change of a port file (`tools/port/MUTATE.md`).

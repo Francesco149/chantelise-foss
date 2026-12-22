@@ -59,8 +59,6 @@ Side content legs: Winged Boots (Ch2) → Miracle Charm, the Showdown and Last B
   old build too). GPU/driver rasterisation, not retail state. Owner 2026-12-06: the Windows GPU was locked to the 2nd-lowest point of its
   clock curve, now unlocked — watch the next `corpus --check --target win` runs before changing the fb gate (options then: sample-only
   fb, per-frame tolerance).
-- D3DX blit filter real vs headless (freed codec +0x2c: real no-dither table `0x534238`, headless dither `0x5342b8`): rh_dev answers a
-  texture query differently from the reference adapter (behaviour lead; no longer in state).
 
 ## Human queue (ranked by what it unblocks)
 - (none)

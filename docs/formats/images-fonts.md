@@ -36,6 +36,20 @@ The buffer for a `read_asset` file is w·h·8 bytes, w and h being the asked siz
 
 `fishmap:` pictures are not textures: `map-files.md`.
 
+### What D3DX makes of a picture
+
+For a replacement of another size or format (read from `src/d3dx_texture.c`; both loaders take the managed pool and name no format):
+
+- **Size.** `read_asset` loads into the size the code asks for, `texture_load` into the file's. A card with a limit (largest size, aspect ratio,
+  square only, powers of two) gets the nearest size it can make, never a smaller one for the powers of two. Whatever then differs from the file's
+  size is resampled with the triangle filter, dithered.
+- **Format.** The file's, except: 24-bit becomes X8R8G8B8; a paletted picture becomes A8R8G8B8 if any colour is not opaque (a keyed one
+  included), else X8R8G8B8. With the green key, a format without alpha becomes the nearest with alpha (24-bit: A8R8G8B8; 16-bit X1R5G5B5:
+  A1R5G5B5, so it stays 16-bit). Then the nearest format the card has.
+- **Mip levels.** Levels the file has (DDS) are loaded one by one; the missing ones are made by halving the one above with the box filter.
+  `read_asset` asks for 1, `texture_load` for `usemipmap` (0: down to 1 x 1). A card without mipmaps gets 1, and so does a size that is no power
+  of two on a card that takes those only on conditions.
+
 ## `bmp/chr/formdata.bin`: sprite tile lists
 A character's sheet `bmp/chr/chrNN.bmp` is not a grid of frames: it is a packed atlas of 8×8 tiles. This file says which tiles make each picture and where
 they go. Looked for as `bmp/chr/formdata.bin` loose, `formdata.bin` loose, then the archive (`storage_open()`). Used by `sheet_draw()` (`0x4346d0`,

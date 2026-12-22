@@ -155,7 +155,7 @@ struct hframe {
     hook_t *h;
     uint32_t esp, ret;                   /* ESP at entry (→ the return address), the return address */
     uint32_t eax, ecx, edx;              /* registers at entry */
-    uint32_t a[16];                      /* stack arguments at entry */
+    uint32_t a[20];                      /* stack arguments at entry */
     uint32_t r_eax, r_edx;               /* results */
     double r_st0;                        /* … and st0 (fret) */
     int cmp;                             /* this call is compared */
@@ -285,7 +285,10 @@ static uint32_t __cdecl __attribute__((used)) hook_enter(void)
     f->h = h; f->esp = g_e_esp; f->ret = G32(g_e_esp);
     f->eax = g_e_eax; f->ecx = g_e_ecx; f->edx = g_e_edx;
     f->top = g_hook_top; f->wtop = g_whook_top;
-    memcpy(f->a, (const void *)(uintptr_t)(g_e_esp + 4), sizeof f->a);
+    /* 16 arguments, and 4 more where the stack still has them: a call made at the very top of it has nothing behind its arguments */
+    memcpy(f->a, (const void *)(uintptr_t)(g_e_esp + 4), 16 * 4);
+    const uint32_t top = g_e_esp < MAIN_STACK_HI ? MAIN_STACK_HI : g_e_esp < WORK_HI ? WORK_HI : 0xffffffffu;
+    if (top - g_e_esp >= 4 + sizeof f->a) memcpy(f->a + 16, (const void *)(uintptr_t)(g_e_esp + 4 + 16 * 4), sizeof f->a - 16 * 4);
     h->calls++;
     if (h->mode == 2) {
         f->r_edx = f->edx;
@@ -438,12 +441,16 @@ static uint32_t below_me(uint32_t sp, uint32_t here)
                      (here <= WHOOK_TOP && here > WHOOK_TOP - 0x100000u && sp <= WHOOK_TOP && sp > here - 256);
     return mine ? (here - 512) & ~15u : sp;
 }
+/* gce: EDX is what gate_call jumps through, so a callee that takes an argument there is called through this */
+static uint32_t __attribute__((used)) g_edx_value, g_edx_target;
+static void __attribute__((naked)) edx_thunk(void) { __asm__("movl _g_edx_value, %edx\n\tjmpl *_g_edx_target"); }
 static uint32_t __attribute__((noinline)) gate_call(uint32_t fn, uint32_t sp, uint32_t ecx, const uint32_t *a, int n)
 {
     g_gate_calls++;
     rh_sa_gate(fn);
     uint32_t here, old = g_hook_top, wold = g_whook_top, r, ebx = g_gate.ebx, edi = g_gate.edi, esi = g_gate.esi;   /* gcr0's, gcr1's */
     g_gate.ebx = g_gate.edi = g_gate.esi = 0;
+    if (g_gate.has_edx) { g_edx_value = g_gate.edx; g_edx_target = fn; fn = A(edx_thunk); g_gate.has_edx = 0; }
     __asm__ volatile("mov %%esp, %0" : "=r"(here));
     sp = below_me(sp, here);
     uint32_t top = sp - 4u * (uint32_t)n;
@@ -2985,6 +2992,7 @@ static void run_gen(void *u)
 void (WINAPI *rh_probe_exit)(uint32_t code);
 const char *rh_probe_line;
 static int g_probing;                                /* between probe_set and probe_undo: 1 + the arguments' count */
+static int g_probe_edx;                              /* … the line gives EDX */
 static struct { void *jb[5]; uint32_t tid, exited, code, top, wtop; int gcs, hd; void *seh, *base, *limit; uint16_t cw; } g_px;
 static void __attribute__((noreturn, noinline)) probe_left(void)
 {
@@ -4243,10 +4251,12 @@ static void probe_set(char *p, uint32_t va, hframe *fr, const char *line)
     int n = 0;                                       /* arguments */
     while (*p == ' ') p++;
     if (*p == '@') { fr->ecx = strtoul(p + 1, &p, 16); if (*p == ',') p++; }   /* this */
+    g_probe_edx = *p == '$';
+    if (g_probe_edx) { fr->edx = strtoul(p + 1, &p, 16); if (*p == ',') p++; }   /* a register argument */
     if (*p == '-') p++;                              /* no arguments */
     else while (*p && *p != ' ' && *p != '\n') {
         fr->a[n++] = strtoul(p, &p, 16);
-        if (*p == ',' && n < 16) p++;
+        if (*p == ',' && n < 20) p++;
         else if (*p && *p != ' ' && *p != '\n') rh_fatal("--probe: bad arguments (none = -): %s", line);
     }
     rh_probe_save();
@@ -4286,6 +4296,7 @@ static void probe_undo(void)
 static void run_retail(void *u)
 {
     hframe *fr = u;
+    if (g_probe_edx) { g_gate.edx = fr->edx; g_gate.has_edx = 1; }
     fr->r_eax = gate_call(fr->h->va, g_gesp, fr->ecx, fr->a, g_probing - 1);
     if (fr->h->fret) __asm__ volatile("fstpl %0" : "=m"(fr->r_st0));
 }

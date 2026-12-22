@@ -67,7 +67,7 @@ Plus the import thunks `0x47fb60` `0x4c2090` `0x4c2096`.
 
 **M11 asm emit** (14, 4483 B; **ported: `src/d3dx_asmout.c`**): 4976de 169 write mask; 497787 161 swizzle; 497828 929 register + modifiers; 497c72 214 debug token TEXT; 497d48 375 debug tokens FILE / LINE; 4983d7 2188 grammar action (by rule); 4a5143 16 stack ctor; 4a5153 14 stack dtor; 4a5161 110 stack push; 4a51cf 52 stack pop; 4a5203 8 stack: take the error; 4a520b 19 string list ctor; 4a521e 49 string list dtor; 4a524f 179 string list push.
 
-**M12 texture** (15, 5633 B): 493302 36 format -> descriptor; 493326 117 format distance; 49339b 226 nearest supported format; 49347d 49 16-bit PNG codes -> D3DFMT; 4934ae 223 **D3DXLoadSurfaceFromMemory**; 493660 810 check requirements (edx = usage); 49398a 40 **D3DXCheckTextureRequirements**; 4939b2 102 **D3DXCreateTexture**; 493a18 422 **D3DXLoadSurfaceFromSurface**; 493c44 740 **D3DXFilterTexture** (mip levels); 493f28 1651 texture from memory, all three kinds; 49459b 64 **D3DXCreateTextureFromFileInMemoryEx**; 49ec0e 105 Unlock; 49ec93 5 dtor; 49ec98 1043 Lock.
+**M12 texture** (15, 5633 B; **ported: `src/d3dx_texture.c`**; volumes stay behind gates): 493302 36 format -> descriptor; 493326 117 format distance; 49339b 226 nearest supported format; 49347d 49 16-bit PNG codes -> D3DFMT; 4934ae 223 **D3DXLoadSurfaceFromMemory**; 493660 810 check requirements (edx = usage); 49398a 40 **D3DXCheckTextureRequirements**; 4939b2 102 **D3DXCreateTexture**; 493a18 422 **D3DXLoadSurfaceFromSurface**; 493c44 740 **D3DXFilterTexture** (mip levels); 493f28 1651 texture from memory, all three kinds; 49459b 64 **D3DXCreateTextureFromFileInMemoryEx**; 49ec0e 105 Unlock; 49ec93 5 dtor; 49ec98 1043 Lock.
 
 **M13 image** (10, 6617 B; **ported: `src/d3dx_image.c`**, with the deleting destructor `0x4996fc`; libpng behind the signature check stays behind gates): 49968a 25 CImage ctor; 4996a3 89 CImage dtor; 499718 1814 load DIB; 49a0e0 1191 load TGA; 49a587 646 load PPM; 49a85d 1430 load PNG (only its check runs); 49adf3 833 load DDS; 49b134 48 load BMP; 49b164 469 load: tries each reader; 4aa0b2 72 png_sig_cmp.
 
@@ -210,6 +210,11 @@ ConvertToBlendedMesh `0x48fd7a`, GenerateSkinnedMesh `0x48f982`, UpdateSkinnedMe
 - M17, M16: the linear weights `0x49db3b` take the target size in EBX, the source size in EDI, wrap on the stack (`gcr1`, `src/gate.h`); they leave the FPU's control word in `0x9e9fe3c`, its
   high half whatever lay on the stack. The filters answer E_FAIL for "not my case", TRIANGLE also when its weights find no memory; BOX 3D cuts an odd source even in the codec itself.
 - M19: with +0x1c 0 the sprite draws untransformed vertices (FVF 0x142) under matrices of its own, else 0x144.
+- M12: `0x4934ae` never writes the dither field of the source side it builds on its stack, so the source's codec takes whatever the stack held and keeps the
+  matching dither table (`0x534238` or `0x5342b8`) in a freed block. That is the difference once seen between the real device and the headless one: what
+  their calls leave on the stack differs. The port's source side lies in retail's frame (`g_gate.buf`), so it gets the same dword.
+- M12, M18: the game reaches volumes and cubes nowhere; `0x49358d` and `0x493bbe` stay gates. `0x493660` takes the usage in EDX (`gce`, `src/gate.h`).
+  A card of largest width 0 gets no mip level at all (the count of the width's bits is a `while` loop).
 
 ### The grammar's rules
 

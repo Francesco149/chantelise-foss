@@ -12,6 +12,7 @@ typedef struct port_gate {
     double (*callf)(uint32_t site, uint32_t callee, int n, const uint32_t *a);                  /* … a callee returning in st0 */
     char *(*buf)(uint32_t fn);   /* fn's local buffer (retail's frame under rhost) */
     uint32_t ebx, edi, esi;      /* what the next call finds in EBX, EDI and ESI (0 again once it is made): gcr0, gcr1 */
+    uint32_t edx, has_edx;       /* … and in EDX, when has_edx says so: gce */
     void (*mark)(port_mark *);   /* before a setjmp of the port's */
     void (*unwind)(const port_mark *);   /* after it has been jumped back to: the gates and hooks entered since are gone */
     void (*leave)(uint32_t esp); /* before a jump into a frame of retail's at esp (its _setjmp3's buffer): those below it are gone */
@@ -61,5 +62,12 @@ static inline uint32_t gcr1(uint32_t site, uint32_t callee, uint32_t ebx, uint32
     g_gate.ebx = ebx;
     g_gate.edi = edi;
     return g_gate.call(site, callee, 0, 1, &a0);
+}
+/* a callee that takes an argument in EDX too */
+static inline uint32_t gce(uint32_t site, uint32_t callee, uint32_t edx, int n, const uint32_t *a)
+{
+    g_gate.edx = edx;
+    g_gate.has_edx = 1;
+    return g_gate.call(site, callee, 0, n, a);
 }
 static inline double gcf1(uint32_t site, uint32_t callee, uint32_t a0) { return g_gate.callf(site, callee, 1, &a0); }
