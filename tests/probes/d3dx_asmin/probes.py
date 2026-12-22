@@ -20,7 +20,7 @@ FAILED, CBYTES, BYTES, NERR, PS, DEBUG, VERSION, SOURCE, LSTART, ATP, END = 0x98
 TOKEN, OPCODE, MODS, LINE, FILE, DLINE, DFILE, INSTMT, STLINE, USEERR, ERRLINE = 0xc8, 0x1c8, 0x1cc, 0x1d0, 0x1d4, 0x2d4, 0x2d8, 0x3d8, 0x3dc, 0x3e0, 0x3e4
 # the parser's variables and byacc's tables (src/d3dx_asmin.c)
 YYSS, YYVS, YYLVAL = 0x9e9fa30, 0x9e9f260, 0x9e9fe18
-YYLEN, YYDEFRED, YYSINDEX, YYRINDEX, YYGINDEX, YYTABLE, YYCHECK = 0x533588, 0x5335f0, 0x5336e8, 0x5337b0, 0x533878, 0x5338a8, 0x533ab8
+YYLHS, YYLEN, YYDEFRED, YYSINDEX, YYRINDEX, YYGINDEX, YYTABLE, YYCHECK = 0x533520, 0x533588, 0x5335f0, 0x5336e8, 0x5337b0, 0x533878, 0x5338a8, 0x533ab8
 VS11, PS11, PS13, PS14 = 0xFFFE0101, 0xFFFF0101, 0xFFFF0103, 0xFFFF0104
 W_VS, W_PS, W_DEF, OP0, OP1, OP2, OP3, OP4, ID, INT, FLOAT, END_ = range(257, 269)
 
@@ -75,7 +75,7 @@ def classifier(P, add, fakes, R):
             one(w + m, 0, VS11)
     odd = ["", "n", "no", "nopp", "NOP", "Mov", "mov ", "xnop", "movx", "a", "abcdefghijklmn", "abcdefghijklmno", "abcdefghijklmnop", "abcdefghijklmnopq",
            "abcdefghijklmno_x2", "abcdefghijklmnop_x2", "texm3x3vspecxxx", "texm3x3vspecxxxx", "a" * 100, "a" * 255, "mov_" + "a" * 250,
-           "\x80", "mov\xff", "_", "_mov", "_x2", "vs", "ps", "def"]
+           "\x80", "mov\xff", "_", "_mov", "_x2", "vs", "ps", "def", "mov_x2_" + "b" * 100, "mov_x2_" + "b" * 200, "add_sat_" + "c" * 200]
     for w in odd:
         for pixel in [0, 1]:
             one(w, pixel, R.choice([PS11, PS14, VS11]))
@@ -139,6 +139,18 @@ def lexer(P, add, fakes, R):
         one('#line 4 "%s"\n' % ("n" * n), line_start=0)
     one('#line 4 "%s\\\\%s"\n' % ("n" * 253, "m" * 20), line_start=0)
 
+    # the text ends inside a comment or a `#line`, and more stands behind it that must not be read
+    for t in ['#line 12 "ab\\\\c" x\n', '#line 7 "q"5 "r"', '#linex 3 "a\\\\"9', '#line  45 "z', '#line 5 77 "n\\', "x//y//", "x/*y*/z", "/**//", "/*x*/", "a//*"]:
+        for k in range(len(t) + 1):
+            one(t, 0, VS11, line_start=0, end=k)
+    for t in ["\n#line 9\nx", "\n#x\ny", "a\n#line 3\n", '#line 123456789\n#line 5\nx', '#line 987654321012 "a"\n#line 42 "b"\nx',
+              "#line 11111111111\n# line\n#line 2\nx"]:
+        for v in [0, VS11]:
+            one(t, 0, v, line_start=0)
+    for n in [254, 255, 256, 257, 300]:
+        one("#line %s\nx" % ("123456789" * 40)[:n], line_start=0)
+    for t in ["1ex", "1e ", "1e,", "1e)", "1e\n", "2.e+x", "1ex5", "3e.."]:
+        one(t)
     words = ["a", "Z", "ab_c1", "vs", "ps", "def", "vs1", "v", "p", "d", "de", "deff", "VS", "Ps", "Def", "nop", "mov_sat", "mov_x2", "add", "tex",
              "texld", "rcp", "r0", "c12", "oPos", "oT3", "a0", "v0_bx2", "x_", "x__y", "frc_", "phase"]
     for w in words:
@@ -361,6 +373,26 @@ def parser(P, add, fakes, sym, R):
                 if -8 <= k < 270:
                     patches += [(YYCHECK + 2 * k, [token]), (YYTABLE + 2 * k, [5 if table_of == YYSINDEX else 3])]
                 one([token, dot, INT], patch=patches)
+    # the table's first entry and places just before it; a state with no row of its own although the table has one at the token's number
+    for table_of in [YYSINDEX, YYRINDEX]:
+        for n, token in [(-257, W_VS), (-259, W_VS), (-262, W_VS), (-2, 0), (-5, 0), (-40, 40)]:
+            k = n + token
+            one([token, dot, INT], patch=[(table_of, [n]), (YYCHECK + 2 * k, [token]), (YYTABLE + 2 * k, [5 if table_of == YYSINDEX else 3])])
+    for token in [40, 41, 42, 59]:
+        for table_of in [YYSINDEX, YYRINDEX]:
+            one([token, dot, INT], patch=[(table_of, [0]), (YYCHECK + 2 * token, [token]), (YYTABLE + 2 * token, [5 if table_of == YYSINDEX else 3])])
+    for k_, rule in enumerate([0, 50, 51, 49, 1]):          # numbers of rules the exe's tables never give
+        one([40, 40], patch=[(YYRINDEX, [20]), (YYCHECK + 2 * 60, [40]), (YYTABLE + 2 * 60, [rule])])
+    # the start symbol made with the end already read
+    for rule in [13, 33]:
+        one([0, 0], patch=[(YYRINDEX, [10]), (YYCHECK + 20, [0]), (YYTABLE + 20, [rule]), (YYLEN + 2 * rule, [0]), (YYLHS + 2 * rule, [0])])
+    # `error` shifted from the first entry, and on a full stack from whatever state is on top
+    one([40], patch=[(YYSINDEX, [-256]), (YYCHECK, [256]), (YYTABLE, [5])])
+    for s_ in shifting:
+        for n in [495, 496, 497]:
+            patches = list(takes_error(s_, s_))
+            if patches:
+                one(pairs=runs_of(head) + [[OP0, n], [40, 2]], patch=patches)
     for n in [-40, -5, -3, -1, 1, 0x104, 0x107, 0x108, 0x7000]:      # the gotos' exceptions
         for lhs in [1, 3, 11]:
             state_after = 0
@@ -520,7 +552,7 @@ def driver(P, add, system, R):
     base = {**system_pokes(system), **jump(0x498D0E, sym["c_parse"]), **jump(0x497C72, sym["c_debug"])}
 
     def one(flags=0, constants=True, code=True, errors=True, pixel=0, constant_items=None, code_items=None, constant_bytes=None, code_bytes=None,
-            failed=0, texts=(), file=None, line=0, source=None, length=None, fail=0, ever=0, **w):
+            failed=0, texts=(), file=None, line=0, source=None, length=None, fail=0, ever=0, nerr=None, junk=False, **w):
         d = {**base, H: SEED, FS: i(BIG), FS + 4: "0", FS + 8: i(fail), FS + 12: i(ever), FS + 16: "0", FS + 20: "0"}
         constant_items = [R.getrandbits(32) for q in range(R.choice([0, 5, 6, 12]))] if constant_items is None else constant_items
         code_items = [R.getrandbits(32) for q in range(R.choice([1, 2, 5, 9]))] if code_items is None else code_items
@@ -534,7 +566,9 @@ def driver(P, add, system, R):
         field(d, FAILED, failed)
         field(d, CBYTES, 4 * len(constant_items) if constant_bytes is None else constant_bytes)
         field(d, BYTES, 4 * len(code_items) if code_bytes is None else code_bytes)
-        field(d, NERR, len(texts))
+        field(d, NERR, len(texts) if nerr is None else nerr)
+        if junk:                                           # what the buffers hold before they are written
+            put(d, BIG, b"\xcc" * 0x180)
         at, pointers = NAMES, []
         for t in texts:
             put(d, at, cstr(t))
@@ -609,6 +643,13 @@ def driver(P, add, system, R):
         for said in [None, "", "x", "Validate: something is wrong with the shader, at length, over many words"]:
             for errors in [True, False]:
                 one(hr=hr, said=said, errors=errors, pixel=R.randrange(2), texts=R.choice([[], ["before"]]))
+    for pixel in [0, 1]:
+        one(flags=1, pixel=pixel)
+        one(flags=1, pixel=pixel, hr=0x80004005, said="no")
+        for flags in [2, 0]:
+            one(flags=flags, pixel=pixel, junk=True)
+            one(flags=flags, pixel=pixel, junk=True, constant_items=[], code_items=[])
+        one(flags=2, pixel=pixel, texts=["left over"], nerr=0)
     for pixel in [0, 1]:
         for said in [None, "s"]:
             one(no_proc=1, pixel=pixel, said=said, texts=["t"])

@@ -590,12 +590,13 @@ uint32_t dx_asm_assemble(dx_assembler *self, uint32_t source, uint32_t length, c
         FREE(0x499310, was);
     }
 
-    int32_t checked = (int32_t)was;                                       /* retail's one slot for all three: what a missing checker leaves */
+    /* retail has one slot for the locale's copy, the buffers' results and the checker's: a checker that is not there leaves what stood in it, a
+     * heap address or a success, and only the sign is asked */
+    int32_t checked = (int32_t)was;
     uint32_t checker_input = P(file);
     if (!self->failed && constants && !self->pixel_shader) {
         dx_buffer *b = buffer_of(0x499337, 0x49936a, self->constant_bytes);
         if (!b) return DX_E_OUTOFMEMORY;
-        checked = 0;
         const uint32_t data = gc1(0x499380, SLOT(b, XBUFFER_POINTER), P(b));
         while (self->constant_bytes) {
             self->constant_bytes -= 4;
@@ -609,11 +610,9 @@ uint32_t dx_asm_assemble(dx_assembler *self, uint32_t source, uint32_t length, c
         if (self->pixel_shader) size += self->constant_bytes;
         dx_buffer *b = buffer_of(0x4993f5, 0x49942a, size);
         if (!b) return DX_E_OUTOFMEMORY;
-        checked = 0;
         const uint32_t data = gc1(0x49944c, SLOT(b, XBUFFER_POINTER), P(b));
         W(data) = self->version;
         W(data + 4) = 0x0009fffeu;                                        /* a comment of 9 DWORDs */
-        memset(AT(data + 8), 0, 36);
         memcpy(AT(data + 8), AT(0x4d7e04u), 36);                          /* "D3DX8 Shader Assembler Version 0.91" */
         W(data + size - 4) = 0x0000ffffu;
         uint32_t to = data + size - 8;
