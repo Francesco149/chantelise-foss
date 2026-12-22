@@ -1,7 +1,7 @@
 """d3dx_image: the changes of src/d3dx_image.c no probe can notice (tools/port/mutants.py), each with its reason from the code"""
 _SAME_FAIL = "the same E_FAIL either way, nothing written and nothing asked for on the way"
-_FRAME = ("the slot is in retail's own frame, where the probe's first half has just written the same word: unwritten in the port it still holds that. In a run it would "
-          "not, which is why the port writes it")
+_AGAIN = ("libpng's answer (create_read_struct's, create_info_struct's) is written there before anything reads it: retail's zero is dead, and the byte of a neighbour that a "
+          "write one off touches is written later too")
 _ZERO_PNG = ("the four bytes read one off are zero exactly when create_read_struct answered 0 (info's slot is still 0 then) and, for any heap address, not zero otherwise")
 _CLAMP = "what the first clamp leaves over 8 the second one cuts: the count that is compared is the same"
 _SEEDS = "a value that is set again before anything reads it"
@@ -12,7 +12,6 @@ _INIT = "uint32_t value = 0, state = 0, wide = 0, maxval = 0xff, to = 0, end = 0
 _MAP15 = "if (entry_bits == 15) map_format = 0x18;         /* X1R5G5B5 */"
 _L4 = "L(0x04) = 0;                                         /* png_struct * */"
 _L8 = "L(0x08) = 0;                                         /* png_info * */"
-_L1C = "L(0x1c) = 0;                                         /* the row pointers */"
 _GAMMA = "if (file_g > 1e-6 && screen_g > 1e-6) {"
 _DESTROY = "if (L(0x04) != 0) gc3(0x49add4, 0x4a850du, ADDR(0x04), ADDR(0x08), 0);"
 _IDENTITY = "for (uint32_t i = 0; i < 0x100; i++) gamma[i] = (uint8_t)i;"
@@ -52,23 +51,17 @@ NO_EFFECT = [
     # ---- the loader ----
     ("dx_image_load", "memset(AT(info), 0, 28);", "28", "27", "the 28th byte is the top one of the file type, which is 0 .. 6 and written right after"),
     # ---- PNG ----
-    ("dx_image_load_png", _L4, "L(0x04) = 0;", "", _FRAME),
-    ("dx_image_load_png", _L4, "0x04", "0x5", _FRAME),
-    ("dx_image_load_png", _L4, "0x04", "0x3", _FRAME),
+    ("dx_image_load_png", _L4, "L(0x04) = 0;", "", _AGAIN),
+    ("dx_image_load_png", _L4, "0x04", "0x5", _AGAIN),
+    ("dx_image_load_png", _L4, "0x04", "0x3", _AGAIN),
     ("dx_image_load_png", _L4, "0", "1", "create_read_struct's answer is written over it before anything reads it"),
-    ("dx_image_load_png", _L8, "L(0x08) = 0;", "", _FRAME),
-    ("dx_image_load_png", _L8, "0x08", "0x9", _FRAME),
-    ("dx_image_load_png", _L8, "0x08", "0x7", _FRAME),
+    ("dx_image_load_png", _L8, "L(0x08) = 0;", "", _AGAIN),
+    ("dx_image_load_png", _L8, "0x08", "0x9", _AGAIN),
+    ("dx_image_load_png", _L8, "0x08", "0x7", _AGAIN),
     ("dx_image_load_png", _L8, "0", "1", "info is only passed on once create_info_struct's answer is over it; the one way out before that hands destroy its address, and libpng reads a null there the same"),
-    ("dx_image_load_png", _L1C, "L(0x1c) = 0;", "", _FRAME),
-    ("dx_image_load_png", _L1C, "0x1c", "0x1d", _FRAME),
-    ("dx_image_load_png", _L1C, "0x1c", "0x1b", _FRAME),
     ("dx_image_load_png", "if (L(0x04) == 0) goto no_memory;", "0x04", "0x5", _ZERO_PNG),
-    ("dx_image_load_png", "if (L(0x04) == 0) goto no_memory;", "0x04", "0x3", _ZERO_PNG),
     ("dx_image_load_png", "g_gate.unwind(&mark);", "g_gate.unwind(&mark);", "",
      "unwind undoes rhost's own count of the hooks and gate contexts a jump passes by; a probe has no hook, so nothing there to undo"),
-    ("dx_image_load_png", "if (L(0x1c) == 0) goto no_memory;", "0x1c", "0x1d",
-     "one byte off, the word is zero when the allocation answered 0 (the count's high byte below it is 0 in the frame) and not zero for a heap address"),
     ("dx_image_load_png", _GAMMA, "file_g > 1e-6", "file_g >= 1e-6", "no float equals the double 1e-6"),
     ("dx_image_load_png", _GAMMA, "screen_g > 1e-6", "screen_g >= 1e-6", "no float equals the double 1e-6"),
     ("dx_image_load_png", _GAMMA, "1e-6", "1e-6f", "1e-6f lies below 1e-6 and the next float above it: no float is on another side of the one than of the other"),
@@ -77,7 +70,4 @@ NO_EFFECT = [
     ("dx_image_load_png", "if (i < 0x100) {", "i < 0x100", "i <= 0x100", "from 0x400 the loop inside does not run"),
     ("dx_image_load_png", "for (int32_t at = i * 4; at < 0x400; at += 4) {", "0x400", "0x3ff", "steps of 4 from a multiple of 4: the same offsets are below either"),
     ("dx_image_load_png", _DESTROY, "0x04", "0x5", _ZERO_PNG),
-    ("dx_image_load_png", _DESTROY, "0x04", "0x3", _ZERO_PNG),
-    ("dx_image_load_png", "if (L(0x1c) != 0) DELETE(0x49ade4, L(0x1c));", "0x1c", "0x1d",
-     "one byte off, the word is zero when no rows were allocated (the count's high byte below it is 0) and not zero for a heap address"),
 ]
