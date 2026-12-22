@@ -1,0 +1,35 @@
+{
+ "title": "the linked D3DX 8.1's face order for the vertex cache: valence lists, the simulated cache, the walk",
+ "sources": ["src/d3dx_vcache.c", "src/d3dx_vcache.h"],
+ "headers": ["d3dx_vcache.h"],
+ "functions": [
+  {"name": "dx_find_dword", "va": "0x48423c", "call": "dx_find_dword((const uint32_t *)(uintptr_t)a[0], a[1])", "stride": 97},
+  {"name": "dx_find_word", "va": "0x484348", "call": "dx_find_word((const uint16_t *)(uintptr_t)a[0], a[1])", "stride": 97},
+  {"name": "dx_valence_ctor", "va": "0x484d9b", "pops": 12, "call": "(uint32_t)(uintptr_t)dx_valence_ctor((dx_valence *)(uintptr_t)f->ecx, a[0], a[1], a[2])"},
+  {"name": "dx_valence_free", "va": "0x484dbe", "ret": "void", "call": "dx_valence_free((dx_valence *)(uintptr_t)f->ecx)", "stride": 3},
+  {"name": "dx_valence_next", "va": "0x484df4", "call": "dx_valence_next((const dx_valence *)(uintptr_t)f->ecx)", "stride": 29},
+  {"name": "dx_fifo_init", "va": "0x484eaf", "call": "dx_fifo_init((dx_fifo *)(uintptr_t)f->ecx)", "replace_only": "its cache is on the caller's stack: a second run would find them changed"},
+  {"name": "dx_fifo_has", "va": "0x484ef7", "pops": 4, "call": "dx_fifo_has((const dx_fifo *)(uintptr_t)f->ecx, a[0])", "stride": 199},
+  {"name": "dx_fifo_push", "va": "0x484f1f", "pops": 4, "call": "dx_fifo_push((dx_fifo *)(uintptr_t)f->ecx, a[0])", "replace_only": "its cache is on the caller's stack: a second run would find them changed"},
+  {"name": "dx_edge_before", "va": "0x484f45", "pops": 8, "call": "(uint32_t)(uintptr_t)dx_edge_before((dx_edge *)(uintptr_t)a[0], (const dx_edge *)(uintptr_t)a[1])", "stride": 97},
+  {"name": "dx_edge_across", "va": "0x484fb0", "pops": 12, "call": "(uint32_t)(uintptr_t)dx_edge_across((dx_edge *)(uintptr_t)a[0], (const dx_edge *)(uintptr_t)a[1], (const dx_valence *)(uintptr_t)a[2])", "stride": 199},
+  {"name": "dx_valence_unlink", "va": "0x4850d3", "pops": 4, "call": "dx_valence_unlink((dx_valence *)(uintptr_t)f->ecx, a[0])", "replace_only": "its lists are on the caller's stack: a second run would find them changed"},
+  {"name": "dx_valence_link", "va": "0x485157", "pops": 4, "call": "dx_valence_link((dx_valence *)(uintptr_t)f->ecx, a[0])", "replace_only": "its lists are on the caller's stack: a second run would find them changed"},
+  {"name": "dx_valence_lower", "va": "0x4851a3", "pops": 4, "call": "dx_valence_lower((dx_valence *)(uintptr_t)f->ecx, a[0])", "replace_only": "its lists are on the caller's stack: a second run would find them changed"},
+  {"name": "dx_fifo_touch", "va": "0x489939", "pops": 8, "call": "dx_fifo_touch((dx_fifo *)(uintptr_t)f->ecx, a[0], (uint8_t *)(uintptr_t)a[1])", "replace_only": "its cache is on the caller's stack: a second run would find them changed"},
+  {"name": "dx_valence_build", "va": "0x489b87", "pops": 12, "call": "dx_valence_build((dx_valence *)(uintptr_t)f->ecx, a[0], a[1], a[2])", "replace_only": "its lists are on the caller's stack: a second run would find them changed"},
+  {"name": "dx_valence_take", "va": "0x489c83", "pops": 4, "ret": "void", "call": "dx_valence_take((dx_valence *)(uintptr_t)f->ecx, a[0])", "replace_only": "its lists are on the caller's stack: a second run would find them changed"},
+  {"name": "dx_vcache_order", "va": "0x48c0f2", "pops": 16, "call": "dx_vcache_order((const dx_mesh *)(uintptr_t)f->ecx, (dx_valence *)(uintptr_t)a[0], (uint32_t *)(uintptr_t)a[1], (uint32_t *)(uintptr_t)a[2], a[3])", "replace_only": "its lists are on the caller's stack: a second run would find them changed"},
+  {"name": "dx_reorder", "va": "0x48ca91", "pops": 16, "call": "dx_reorder((dx_mesh *)(uintptr_t)f->ecx, a[0], (uint32_t *)(uintptr_t)a[1], (uint32_t *)(uintptr_t)a[2], (const uint32_t *)(uintptr_t)a[3])"}
+ ],
+ "gates": [
+  ["0x484dc4", "0x484dbe", "0x4"], ["0x484dcc", "0x484dbe", "0x8"], ["0x484ec0", "0x484eaf", "0x8"], ["0x489ba3", "0x489b87", "0x10"],
+  ["0x489bbe", "0x489b87", "0x10"], ["0x489bd5", "0x489b87", "0x10"], ["0x48c161", "0x48c0f2", "0x8c"], ["0x48c176", "0x48c0f2", "0x8c"],
+  ["0x48c1ea", "0x48c0f2", "0x8c"], ["0x48cb28", "0x48ca91", "0xa0"], ["0x48cd38", "0x48ca91", "0xa0"], ["0x48cd4f", "0x48ca91", "0xa0"],
+  ["0x48cd60", "0x48ca91", "0xa0"], ["0x48cd6a", "0x48ca91", "0xa0"], ["0x48cd77", "0x48ca91", "0xa0"]
+ ],
+ "static": {
+  "args": {"0x4c2132": 1, "0x4c20ec": 1, "0x484dbe": 0, "0x484eaf": 0, "0x489b87": 3, "0x48bffc": 3, "0x48c0f2": 4},
+  "own": ["0x48423c", "0x484348", "0x484d9b", "0x484df4", "0x484ef7", "0x484f1f", "0x484f45", "0x484fb0", "0x4850d3", "0x485157", "0x4851a3", "0x489939", "0x489c83", "0x483be3", "0x4c3558"]
+ }
+}
