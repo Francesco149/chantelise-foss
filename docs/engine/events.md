@@ -87,7 +87,7 @@ At most one of the first six rows acts on a tick, tried in this order.
 | `+0x37ce` = 1 | (4,3) (0) | clears `+0x37ce`, sets `+0x37cf` |
 | `+0x37cd` = 1 | (4,2) (1) | clears `+0x37cd`, sets `+0x37ce`, `+0x37ec` (the fisherman appears) |
 | `+0x37d4` = 1 (after the Zephyran boss) | (5,4) (1) | clears `+0x37d4` |
-| `+0x37cc` = 1 (after the Aquan boss): her sister takes a body | (3,8) (0) at tick 271; (4,0) (4) then (4,1) (4) at 442 | clears `+0x37cc`, `+0x37af`; sets `+0x37cd` |
+| `+0x37cc` = 1 (after the Aquan boss): ends her turn as Elma | (3,8) (0) at tick 271; (4,0) (4) then (4,1) (4) at 442 | clears `+0x37cc`, `+0x37af`; sets `+0x37cd` |
 | `+0x37c4` = 1 and `+0x37c5` = 0 (after the Ignan boss) | (3,0), (3,1) (1) at ticks 1, 179; (3,2), (3,3) (0) at 480, 740 | sets `+0x37c5` |
 | **shop door**, when none of the above: `+0x37bf`, not `+0x37c4`, `+0x37c2` | (2,3) (1) | sets `+0x37c2` |
 | the same, `+0x37c5`, not `+0x37cf`, `+0x37c8` | (3,4) (1) | sets `+0x37c8` |
@@ -185,7 +185,7 @@ Her sister's hints are asked for with `notice()` (`0x46ec70`) and put in the sam
 
 Scene 10. The plains' script starts it on tick 1 of a new game; the map stays loaded and the crawl hands back to it without a loader. `prologue_tick()` (`0x4678c0`, `title.c`) runs a
 clock at `0x9e6f6e8`: voice lines at fixed times, fades at 4680, 4800 and 8360, then scene 1. Button 2 held runs it 10 times as fast, button 3 40 times. Pause is refused.
-`prologue_draw()` (`0x467be0`, `crawl.c`) draws two backgrounds and two sheets of lines, one line at a time.
+`prologue_draw()` (`0x467be0`, `crawl.c`) draws backgrounds and two sheets of lines, one line after another.
 
 The other branch (the second scenario's crawl, 5760 ticks) is ported but nothing reaches it.
 
@@ -195,8 +195,8 @@ Scene 3, entered by the last fight's script or from the title menu. `staff_roll_
 
 1. Ticks 0..6239: the roll. `staff_draw()` (`0x41b280`): a background, eleven pictures 545 ticks apart, the names scrolling up, lyric lines at the bottom. Buttons 2 and 3 run it 10
    and 40 times as fast. The fade closes from 6120.
-2. From the title menu (`0x9e9f234` set): straight back to the title.
-3. From the story: events (6,4) and (6,5), then "Save your victory data?". Yes sets `+0x37e5` (the last stage of the shop's stock and of the villagers' talk) and saves the slot;
+2. After it, when it was started from the title menu (`0x9e9f234` set): straight back to the title.
+3. After it, in the story: events (6,4) and (6,5), then "Save your victory data?". Yes sets `+0x37e5` (the last stage of the shop's stock and of the villagers' talk) and saves the slot;
    either answer sets an unlock kept outside the slots (`0x9c5a95c`) and saves it. Then the title.
 
 ## The priest's hints

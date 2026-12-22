@@ -45,8 +45,8 @@ There are two ways into a place.
 While either loader runs (`0x9dc0fdc`), a tick runs the scene timers and nothing else of the game.
 
 ### What is loaded
-`field_load()` calls `map_load()` and then loads what the field shares (the models of barrel, torch, candlestick, chest, tree and grass; the water frames; the magic circle and more), and raises
-the numbers of stones and equipment places to what the story flags say.
+`field_load()` calls `map_load()` and then loads what the field shares (the models of barrel, torch, candlestick, chest, tree and grass; the water frames; the magic circle and more), and sets
+the numbers of stones and equipment places from the story flags.
 
 `map_load()` (`0x460750`, `mapload.c`), in order: the minimap; empty the meshes; each `map:` model, once for drawing and once for collision (`collision_load()`); the sky model
 (not with `bgnodisp`); camera tracks; the fish mask (`floor_mask()`); the sisters' pictures if a costume changed; the sprite sheets of the actors placed here; the extra models of
@@ -268,8 +268,9 @@ The names of the places are the game's (the world map's lists). The bosses' name
 
 ## Chests
 
-- **The hidden chest** (object kind 8), one in most places: invisible until the kind's condition. Opened, it drops the item listed for the kind in the code (money if it was had before,
-  slot `+0x3738` = 2). When she has picked that up, `map_done()` (`0x446c10`) sets slot `+0x3738` of the kind to 2: the world map shows the place as cleared ("Clear!").
+- **The hidden chest** (object kind 8), one in most places: invisible until the kind's condition. Opened, it gives the item listed for the kind in the code (money if it was had before,
+  slot `+0x3738` = 2). The item rises out of it and is hers 120 ticks later without her doing anything; then `map_done()` (`0x446c10`) sets slot `+0x3738` of the kind to 2: the
+  world map shows the place as cleared ("Clear!").
 - **A chest built into a map** (kind 7, marker `takara`): five in the game, in the places of kinds 3, 8, 11, 20 and 27. Opened, it stays open: slot `+0x36d4` by map number
   (`found_hidden()`, a misleading name).
 - In a dungeon run a chest of either kind gives that floor's prize instead (`chest_opened()`, `0x437ef0`).
@@ -295,8 +296,8 @@ Scene 8 (`worldmap.c`; the lists drawn by `map_list_draw()`, `maplists.c`). `wor
 
 (`+0x379f`, apparently a cheat, shows places and stages.)
 
-**Choosing.** The town and the forest are entered at once. A ruin opens a list: the story (from its first stage) or one stage for practice. A stage is listed once the one before it
-has its `+0x3a70` byte. Choosing a stage sets Practice Mode (`0x9b272b0`); the plains' three entries are the three parts of the tutorial on map 1. While `+0x37af` is set (she
+**Choosing.** The town and the forest are entered at once. A ruin or the plains opens a list: the story (from its first stage) or one stage for practice. The first stage is always
+listed, a later one once the one before it has its `+0x3a70` byte. Choosing a stage sets Practice Mode (`0x9b272b0`); the plains' three entries are the three parts of the tutorial on map 1. While `+0x37af` is set (she
 is played by Elma) only the third can be chosen there. The Survival Dungeon is one entry: 60 floors of maps drawn by `worldmap_shuffle()` (`0x477430`), with boss floors at
 10, 20, 30, 40, 50 and 60.
 
