@@ -6,7 +6,8 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 - The game is played to the credits inside rhost: 34 scenarios, all blessed.
 - **The game's own code is ported but for 14 map scripts** (7 KB; in work) that `map_tick()` reaches by tail jumps: IDA made no function of them, the survey and the ledger count IDA's
   functions, so "game code 0" was wrong; `--standalone-lib` stopped at two of them (2026-12-22). Besides: the clock `0x465f30` (rhost's), compiler leftovers. The libraries begin at `0x47f000`.
-- **`--standalone-lib`** (2026-12-22): the game's range all INT3, the libraries retail's: `intro-event` and `title-pages` run to the end, `state_sem` = pure. The whole corpus: queued.
+- **`--standalone-lib`** (2026-12-22): the game's range all INT3, the libraries retail's, over the whole corpus (`corpus --check --hybrid --heads`): 12 of 14 runs end as pure retail (among them
+  leg-17-door, leg-19-showdown); leg-08b-jelly and leg-14-wyvern stop at `0x44a440` / `0x452740`, two of the missing map scripts.
 - The C runtime: batches 100 .. 105 landed; its last corner = batch 106, in work. Survey after 105: 299 library functions reached, 83,115 bytes.
 - Not begun: D3DX8, libpng, zlib (~80 KB). No standalone run yet: `corpus --check --standalone` and `prove_no_retail_code.py` do not exist here.
 
