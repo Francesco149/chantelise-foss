@@ -6,7 +6,8 @@ typedef unsigned int u; typedef unsigned char b;
 #define H (*(volatile u *)HASH)
 #define F(k) (((volatile u *)FS)[k])
 enum { COUNT, FAIL_AT, FAIL_WITH, ANSWER, ODD, NEWS, NEW_FAILS_AT, NEW_MAX, HEAP_TOP, BLEND, BLEND2, CAPS_CALLS, INDEXES, SHADERS, BEHAVIOUR, RS_VALUE,
-       OPTIONS, FORMAT, N_ATTRIBUTES, REPS, VERTICES_A_GROUP, VERTICES_B, MUL, ADD, LATE };
+       OPTIONS, FORMAT, N_ATTRIBUTES, REPS, VERTICES_A_GROUP, VERTICES_B, MUL, ADD, LATE,
+       ONES_BEHIND };
 enum { FAILS_BUT_WRITES = 1, NO_STATE = 2 };                 /* ODD */
 #define API __attribute__((stdcall, used))
 #define OWN __attribute__((used))
@@ -21,8 +22,9 @@ static __attribute__((noinline)) u taken(u n)
 {
     u at = F(HEAP_TOP), all = (n + 31) & ~15u;
     F(HEAP_TOP) = at + all;
-    /* the room behind it differs at every address, so that one row too many shows */
-    for (u i = 0; i < all; i++) ((volatile b *)at)[i] = i % 4 == 3 ? 0x3b : i >= n ? (b)((at + i) * 0x9du ^ (at + i) >> 6) : 0xc3 + i;
+    /* the room behind it differs at every address, so that one row too many shows; ONES_BEHIND: all ones, which a row of group numbers reads as
+     * "not placed" */
+    for (u i = 0; i < all; i++) ((volatile b *)at)[i] = i >= n && F(ONES_BEHIND) ? 0xff : i % 4 == 3 ? 0x3b : i >= n ? (b)((at + i) * 0x9du ^ (at + i) >> 6) : 0xc3 + i;
     return at;
 }
 OWN u c_new(u n)                                             /* never past HEAP_END, whatever a planted change asks for */
