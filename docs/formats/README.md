@@ -1,15 +1,29 @@
-# Formats
+# File formats
 
-The archive is Recettear's, unchanged: `lnkdatas.bin` (BE count + 140-byte entries: 128-byte name,
-decompressed size, offset, compressed size) + `bin/data000..009.bin` (one logical stream in 10 MiB
-files, LZSS per entry) + `bmpdata.bin` (overlay checked first). Spec:
-`../openrecet/docs/formats/data-bin.md`; reader: `../openrecet/tools/extract/data-bin.py <game> <out>`
-(2026-12-05: 952 entries, 336 MB extracted, no errors).
+What the game reads and writes, one file a format. Everything here was read from the ported readers in `src/` (which are compared with the original) and
+checked against the game's own files. Where a field's *meaning* is only a reading of what the code does with it, the text says so.
 
-Contents by top dir: `bmp/` 334, `xfile/` 472 (`.x` models + textures), `iv/` 76 (`.ivt` event
-scripts), `idx/` 30 + `config.idx`, `fish/` 32 + `fish.txt`, `item.txt`, `fontdata.bin`/`fontidx.bin`.
-Extensions: bmp 652, tga 184, ivt 76, idx 31, bin 3, txt 2.
+| file | covers |
+|---|---|
+| `archive.md` | `lnkdatas.bin`, `bin/data000..009.bin`, the `bmpdata.bin` patch overlay, the unused `locdatas.bin`, and the order in which a file is looked for |
+| `tables.md` | the text tables: `idx/stage.idx`, `item.txt`, `fish.txt` and `fish/`, the sprite clip lists `idx/*.idx`, `config.idx` |
+| `event-scripts.md` | `iv/*.ivt`: cutscenes and dialogue |
+| `map-files.md` | what a place consists of, and how its collision is built |
+| `models.md` | the `.x` files: collision, drawing, skinning, animation, textures |
+| `images-fonts.md` | BMP, TGA, the sprite tile lists `formdata.bin`, `fontdata.bin` / `fontidx.bin` |
+| `save-dat.md` | `save.dat`: settings and the three slots |
+| `chante-ini.md` | `chante.ini` |
 
-Each format gets its own file here once Chantelise's reader fn is identified and checked against
-openrecet's spec (`bmpdata.md`, `xfile.md`, `data-text.md`): the spec is a lead, the exe is truth.
-Unread: `locdatas.bin` (same 4-byte BE count + 128-byte-name shape as `lnkdatas.bin`).
+## Common to all of them
+- Paths are relative to the game's folder and use `/`.
+- The game's text is Shift-JIS; the English release's strings are mostly plain ASCII.
+- Binary numbers in the archive's files are **big-endian**; `save.dat`, BMP and TGA are little-endian.
+- A tick is 1/60 s of game logic.
+
+## Where the files are
+- **In the archive** (952 entries): `bmp/` 334, `xfile/` 472 (textures only, no models), `iv/` 76, `idx/` 30, `fish/` 32, `config.idx`, `item.txt`, `fish.txt`,
+  `fontdata.bin`, `fontidx.bin`. By extension: bmp 652, tga 184, ivt 76, idx 31, bin 3, txt 2, db 1 (a leftover `Thumbs.db`), counting the 949 distinct names.
+- **Loose in the game's folder:** all 221 models (`xfile/**/*.x`), the music (`bgm/`), the opening movie `chan_op.wmv`, `chante.ini`, the manual
+  (`chan_manual/`), and `save.dat` once it has been written.
+
+The archive is the one Recettear uses (`../openrecet/docs/formats/`); the readers were nevertheless checked here against this game's exe.

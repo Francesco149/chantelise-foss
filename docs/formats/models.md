@@ -1,0 +1,92 @@
+# Models: DirectX `.x`
+
+All models are **text** `.x` files (`xof 0303txt 0032`), 221 of them, loose under `xfile/`; the archive holds only their textures. The game reads them in
+three ways:
+
+| reader | used for | code |
+|---|---|---|
+| its own line reader | a map's collision | `collision_load()` `0x45e6d0`, `src/ground.c` |
+| `D3DXLoadMeshFromX` | a map's picture (and static props) | `map_mesh_load()` `0x45efa0`, `src/xfile.c` |
+| `d3dxof.dll` objects + D3DX skin mesh | characters and everything animated | `model_load()` `0x404330`, `src/xfile.c` |
+
+None of the three looks in the archive, so models cannot be packed there.
+
+## The collision reader's assumptions
+It does not parse `.x`; it counts lines. A map exported differently will load wrongly **without any message**.
+
+1. One item per line, lines at most 511 bytes, empty lines ignored. Leading **spaces** are removed, tabs are not: the lines it searches for (`Frame `,
+   `Mesh `) must not start with a tab.
+2. Keywords with a following space: `Frame name {`, `Mesh name {`.
+3. Before the first mesh come two `Frame ` lines (a root frame and the mesh's own), before each later one, one. After the mesh's own `Frame ` line: one
+   line that is skipped (`FrameTransformMatrix {`), then the matrix as 4 lines of 4 comma-separated numbers. It then searches for `Mesh `. That matrix
+   alone is applied: parent frames are not combined with it.
+4. After `Mesh `: the vertex count on a line, one vertex `x;y;z;` a line, the face count, one face `3;a,b,c;` a line. Triangles only.
+5. Directly behind the faces the `MeshMaterialList {` line, the number of materials, the number of indices, the indices (any number a line). Fewer
+   indices than faces means the rest use material 0.
+6. Then one reference `{material_name}` a line, with no space after the brace, as many as the highest index + 1. The name's start gives the faces'
+   **kind** (`map-files.md`); inline `Material { }` blocks are not understood.
+
+Everything else (normals, texture coordinates) is passed over. All 119 `map:` files read to the end this way, with every mesh.
+
+## Map pictures (`D3DXLoadMeshFromX`)
+One mesh a file; it is converted to position + normal + colour + one texture coordinate (FVF `0x152`), and each material's ambient colour is set to its
+diffuse. Textures are looked for beside the `.x` file, shared by name across the map's parts, at most 100 a map (a "texture over" box beyond that). A
+name that is the beginning of an already loaded name counts as that name.
+
+**The texture's file name sets how it is drawn** (`map_material()` `0x431480`, `src/fielddraw.c`):
+
+| test | effect |
+|---|---|
+| starts `water` | water: drawn in the water pass with the animated frames |
+| starts `hikari` | the light layer over the water |
+| contains `.tga` | drawn later, in the pass for see-through parts |
+| contains `n_` | no mip maps |
+| contains `w_` | two-sided (no culling) |
+| contains `u0_`..`u3_` | u addressing: wrap, mirror, clamp, border |
+| contains `v0_`..`v3_` | the same for v |
+
+The tests are on substrings, so any name with `n_` or `w_` inside a word gets the effect too. Of the 274 distinct texture names in the models, 49
+contain `n_`, 23 `w_`, 9 `u1_` and 10 `v1_`; the other address tags occur in none.
+
+## Animated models (`model_load()`)
+The top-level objects used are `Frame`, `FrameTransformMatrix`, `Mesh` and `AnimationSet` / `Animation`. Others, such as top-level `Material`, are
+skipped. (The few texture names in the shipped files that point nowhere are all in top-level materials that no mesh refers to.)
+
+- **Frames** form a tree under a root the loader adds. They are found by exact name.
+- **Meshes** go through `D3DXLoadSkinMeshFromXof`. A mesh without bones becomes a plain mesh; one without materials gets one black material.
+- **Textures:** the material's name appended to the model's folder (the path cut at its first `.` and then back to the last `/`; so a folder name with a
+  dot would break it).
+- **Centring:** the root's matrix is replaced by a translation by minus the average of all vertices (vertices at exactly 0,0,0 not counted); the distance
+  of the farthest vertex is the model's radius.
+
+### Names the game looks for
+| frame | use |
+|---|---|
+| `point_01`, `point_02`, ... | attachment points: ten in a row, from a number the caller gives, are copied into the actor (position, matrix, ground below) each time it is drawn (`model_place()` `0x4052a0`). 34 files have some, up to `point_21` |
+| `bone1_body` | stands in for the tenth point if that is missing (4 files) |
+| bone names of the skin | must each be a frame |
+
+### Animation
+`AnimationKey` types: 0 rotation (quaternion, stored w x y z), 1 scale, 2 position, 4 whole matrix. An `Animation` names its frame by reference
+`{name}` and may hold one list of each type; a second list of a type, a type 3, or an unknown frame stops the load with an error. `AnimationOptions` are
+ignored, and several `AnimationSet`s run together as one.
+
+- The game asks for two times and a weight (`model_pose()` `0x404570`): times in milliseconds, multiplied by 4.8 (= 4800 key ticks a second).
+- Each track wraps at its own last key. Scale and position are interpolated linearly, rotation by slerp; then the two poses are blended by the weight.
+- Matrix keys are not interpolated: the nearer key of the first time is taken.
+- A frame whose animation has no position keys keeps its rest position. The result is scale × rotation × translation.
+
+In the files: 42 have animation (1310 `Animation`s; 1304 lists each of rotation, scale and position, 6 of matrices).
+
+### Skinning (`src/skinning.c`, `src/skinforms.c`)
+The model's record chooses one of four ways, `mesh_skin()` `0x403ef0`; a new record chooses the vertex shader.
+
+| way | code | |
+|---|---|---|
+| 0 | `skin_blended()`, `mesh_skinned()` | fixed-function vertex blending; parts needing more matrices than the card has are drawn in software |
+| 1 | `skin_indexed()`, `draw_indexed()` | indexed vertex blending |
+| 2 | `skin_software()`, `draw_software()` | `UpdateSkinnedMesh` on the processor |
+| 3 | `skin_shader()` | the exe's vertex shaders, a palette of up to 28 bones; on cards below vertex shader 1.1, software vertex processing |
+
+The shaders are assembled from text in the exe (`model_shaders()` `0x4040a0`): two sets of four, the second for maps with `chrlight:`. 28 files are
+skinned, with at most 3 weights a vertex and 32 bones a mesh.
