@@ -849,3 +849,8 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
 - `d3dx_sprite` (M19): 15 fns, 2,880 bytes (with the five slots the game never calls; `0x49499e` is AddRef for buffer, font and sprite): 1,998 probes, 0 divergences; 581 of 592 changes caught, 11 without
   effect; shadow on `intro-event-font1`: 0 divergences; replaced there: 8,352 draws, drawing streams equal. Only the two font scenarios reach it (`pb probe` says so now).
 - `d3dx_blt` (M16): 12 fns, 3,609 bytes: 3,167 probes, 0 divergences; 785 of 795 changes caught, 10 without effect; shadow on `intro-event`, `leg-01-plains`: 0 divergences. The MMX box filter in plain C, same bytes.
+- **The kernel loses a written page** once in some 4 million while it moves memory (Linux 7.3.6; `tools/rhost/softdirty.c` shows it without wine or rhost): a page on its way when `clear_refs` runs comes back writable
+  and unmarked. That was "changed, unseen by the kernel's page map" (8 runs on 2026-12-22, one of them before any planted change was on: the stray writes named above explain at most a part) and now and then a
+  divergence that did not come again. `rh_state.c` looks at every page ever seen written, clears twice, and runs a probe again when the whole compare finds one. Tested with every 500th mark dropped on purpose:
+  `d3dx_vcache` the same 0 divergences and 498 of 504. The gate and the corpus shadows never used the marks.
+- `d3dx_optimize` (M4): 13 fns: 5,405 probes, 0 divergences; 1,539 of 1,561 changes caught, 22 without effect; shadow on `intro-event`, `leg-01-plains`: compaction, sort, vertex order, callback, 0 divergences.
