@@ -255,7 +255,13 @@ static __attribute__((target("sse2"))) int pb_same(const uint8_t *a, const uint8
 }
 /* Which pages were written since rh_probe_save: under wine the Linux kernel knows (soft-dirty bits: /proc/PID/clear_refs, pagemap bit 55; it sees the
  * system's own writes too). A pass then looks at those pages instead of 207 MB: 0.1 s → a few ms. PID = the process whose command line names this
- * run's directory and whose page map notices a write of ours. On Windows, or if anything is refused: every page. */
+ * run's directory and whose page map notices a write of ours. On Windows, or if anything is refused: every page.
+ * The kernel loses a written page once in some 4 million (measured on 7.3.6 without wine or us: tools/rhost/softdirty.c). It happens while pages are being
+ * moved (compaction): a page on its way when the bits are cleared comes back writable and unmarked, and no write to it shows until the next clearing. So
+ * every page that was EVER seen written in this run is looked at too, marked or not (a few hundred; g_pb_ever; a planted change that writes wild adds none), the bits are cleared twice, and a planted
+ * step's first runs compare everything once a probe: what turns up there is put back and the probe run again. */
+extern volatile int32_t chf_mut;                     /* rh_mutants.h: the planted change that is on, 0: none */
+static uint8_t *g_pb_ever; static uint32_t g_pb_lost;
 static uint8_t *g_pb_mark; static uint32_t g_pb_nmark; static int g_pb_track = -1; static HANDLE g_pb_map, g_pb_clear;
 static int pb_clear(void) { DWORD n; return WriteFile(g_pb_clear, "4", 1, &n, 0) && n == 1; }
 static int pb_map(uint32_t pg, uint32_t n, uint64_t *to) { OVERLAPPED o; DWORD got; memset(&o, 0, sizeof o); o.Offset = pg * 8; return ReadFile(g_pb_map, to, n * 8, &got, &o) && got == n * 8; }
@@ -290,19 +296,19 @@ static int pb_find_self(void)
 static void pb_track_start(void)                     /* the state equals the copy now */
 {
     if (g_pb_track < 0) { g_pb_track = pb_find_self(); rh_log("probe-state written pages: %s\n", g_pb_track ? "from the kernel" : "by compare"); }
-    if (g_pb_track && !pb_clear()) g_pb_track = 0;
+    if (g_pb_track && !(pb_clear() && pb_clear())) g_pb_track = 0;
 }
 static const pb_set *g_pb_also;                      /* looked at in any case: what retail wrote and the port did not */
 static void pb_marks(void)                           /* g_pb_mark[block]: written since */
 {
     static uint64_t buf[4096]; uint32_t k = 0;
     if (!g_pb_track) return;
-    if (g_pb_nmark < g_pb_tot / PB_BLK + MAXR) { g_pb_nmark = (uint32_t)(g_pb_tot / PB_BLK) + MAXR; free(g_pb_mark); if (!(g_pb_mark = malloc(g_pb_nmark))) rh_fatal("probe: no memory"); }
+    if (g_pb_nmark < g_pb_tot / PB_BLK + MAXR) { g_pb_nmark = (uint32_t)(g_pb_tot / PB_BLK) + MAXR; free(g_pb_mark); free(g_pb_ever); g_pb_mark = malloc(g_pb_nmark); g_pb_ever = calloc(g_pb_nmark, 1); if (!g_pb_mark || !g_pb_ever) rh_fatal("probe: no memory"); }
     for (int i = 0; i < g_pb_n; i++)
         for (uint32_t pg = g_pb_r[i][0] / PB_BLK, end = (g_pb_r[i][1] + PB_BLK - 1) / PB_BLK; pg < end; ) {
             const uint32_t n = end - pg < 4096 ? end - pg : 4096;
             if (!pb_map(pg, n, buf)) { g_pb_track = 0; rh_log("probe-state the kernel's page map failed: by compare\n"); return; }
-            for (uint32_t q = 0; q < n; q++) g_pb_mark[k++] = (uint8_t)(buf[q] >> 55 & 1);
+            for (uint32_t q = 0; q < n; q++, k++) { const uint8_t now = (uint8_t)(buf[q] >> 55 & 1); g_pb_mark[k] = now | g_pb_ever[k]; if (now && !chf_mut) g_pb_ever[k] = 1; }
             pg += n;
         }
     for (uint32_t q = 0; g_pb_also && q < g_pb_also->n; q++) {
@@ -485,13 +491,18 @@ void *rh_probe_keep(void)
     if (!k->ret.at || !k->ret.b) rh_fatal("probe: no memory to keep an outcome of %u blocks", k->ret.cap);
     for (uint32_t i = 0; i < g_pb_ret.n; i++) pb_add(&k->ret, g_pb_ret.at[i], g_pb_ret.b + (size_t)i * PB_BLK, PB_BLK);
     k->cw = g_pb_cwret;
-    if (g_pb_track) {                                /* once a probe: no page changed that the kernel did not name */
-        uint32_t ro = 0, b = 0;
-        for (int i = 0; i < g_pb_n; i++) { const uint32_t rl = g_pb_r[i][1] - g_pb_r[i][0];
-            for (uint32_t q = 0; q < rl; q += PB_BLK, b++) if (!g_pb_mark[b] && !pb_same((uint8_t *)(uintptr_t)(g_pb_r[i][0] + q), g_pb + ro + q, rl - q < PB_BLK ? rl - q : PB_BLK)) rh_fatal("probe: %08x changed, unseen by the kernel's page map", g_pb_r[i][0] + q);
-            ro += rl; }
-    }
     return k;
+}
+int rh_probe_unseen(void)                            /* once a probe: pages that changed and that the kernel did not name → how many; from now on they are looked at */
+{
+    uint32_t ro = 0, b = 0, n = 0;
+    for (int i = 0; g_pb_track && i < g_pb_n; i++) { const uint32_t rl = g_pb_r[i][1] - g_pb_r[i][0];
+        for (uint32_t q = 0; q < rl; q += PB_BLK, b++) if (!g_pb_mark[b] && !pb_same((uint8_t *)(uintptr_t)(g_pb_r[i][0] + q), g_pb + ro + q, rl - q < PB_BLK ? rl - q : PB_BLK)) {
+            rh_log("probe-state %08x changed, unseen by the kernel's page map (%u so far): the probe again\n", g_pb_r[i][0] + q, ++g_pb_lost);
+            g_pb_ever[b] = 1; n++; }
+        ro += rl; }
+    if (n) g_pb_known = 0;                           /* rh_probe_restore looks again, at these too */
+    return (int)n;
 }
 static int pb_moved(void) { static uint32_t r2[MAXR][2]; return state_ranges(r2) != g_pb_n || memcmp(r2, g_pb_r, (size_t)g_pb_n * 8) != 0; }
 int rh_probe_again(const void *kept, void (*port)(void *), void *u, char *why, size_t whyn)

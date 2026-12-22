@@ -79,7 +79,8 @@ static int __attribute__((noinline)) mutant_probe(mprobe *m, int32_t mut, char *
             post_gen(&fr);
             g_mg.on = 0; rh_mutant_out = 0;
             d = fr.h->skipped != sk || fr.h->diverge != dv; snprintf(why, whyn, "%s", fr.h->skipped != sk ? "skipped" : "retail and port differ");
-            if (!d) m->kept = rh_probe_keep();
+            if (rh_probe_unseen()) { d = 1; snprintf(why, whyn, "a page written unseen"); fr.h->diverge = dv; fr.h->skipped = sk; }      /* the caller tries again */
+            else if (!d) m->kept = rh_probe_keep();
             goto out;
         }
         const uint32_t r = fr.r_eax, exited = fr.exited, code = fr.code; const double st = fr.r_st0;
@@ -120,7 +121,8 @@ static void mutant_base(int k, int log)                       /* a probe's first
 {
     mprobe *m = &g_mp[k]; char why[160] = "";
     claim_note(k);
-    m->state = mutant_probe(m, 0, why, sizeof why) || mutant_probe(m, 0, why, sizeof why) ? 2 : 1;
+    for (int again = 0; !m->kept && again < 4; again++) if (mutant_probe(m, 0, why, sizeof why) && strcmp(why, "a page written unseen")) break;
+    m->state = !m->kept || mutant_probe(m, 0, why, sizeof why) ? 2 : 1;
     claim_note(-1);
     if (m->state == 2) rh_log("mutant-base BAD probe %d: %s: %s", k, why, m->line);
     if (log) rh_log("mutant-base %d %s\n", k, m->state == 1 ? "ok" : "bad");

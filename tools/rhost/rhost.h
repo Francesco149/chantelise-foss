@@ -240,6 +240,7 @@ extern void (WINAPI *rh_probe_exit)(uint32_t code); /* set while a probe's half 
 void rh_probe_save(void);
 void rh_probe_poke(uint32_t va);                    /* a dword the probe is about to write */
 void rh_probe_restore(void);
+int rh_probe_unseen(void);                           /* pages of the probe just compared that changed and that the kernel did not name */
 void *rh_probe_keep(void);                         /* retail's outcome of the probe just compared, for rh_probe_again */
 int rh_probe_again(const void *kept, void (*port)(void *), void *u, char *why, size_t whyn);   /* the port alone against it: 0 equal, 1 not */
 void rh_probe_broken(void);                        /* the port did not come back: before rh_probe_restore */
