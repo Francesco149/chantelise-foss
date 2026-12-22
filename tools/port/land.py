@@ -46,17 +46,22 @@ def hooks(tree):
     return json.loads(subprocess.run([sys.executable, "-B", "-c", q, tree], capture_output=True, text=True, check=True).stdout)
 
 
+STALE = "the worktree has changed since these runs: the list is theirs, not a proof"
+
+
 def bugs_verdict(m, d, root):
-    """the bug step's verdict, once its runs are known to be whole → (caught, planted, missed)"""
-    texts, digest, step = [], runs.probe_digest(m.name, root), importlib.import_module(d["step"])
+    """the bug step's verdict, once its runs are known to be whole → (caught, planted, missed). Runs of an older state of the worktree are still read,
+    so that what survived can be looked at after an edit; they prove nothing: `missed` ends with STALE"""
+    stale, texts, digest, step = False, [], runs.probe_digest(m.name, root), importlib.import_module(d["step"])
     counted = lambda r, t: [] if (x := re.search(r"^probe-result compared=(\d+) diverge=\d+ skipped=(\d+)$", t, re.M)) and int(x[1]) + int(x[2]) == len(r["lines"]) else ["not all its probes ran"]
     for l in d["bugs"]:
         r = Run(l)
         t = "".join(r.texts().values()) if r.d else ""
         bad = [w for w, x in (("never run", not r.d), ("not finished", r.d and r.rc not in ("0", "1")), ("of another state of the worktree", r.d and r["digest"] != digest),
                               ("stopped by a FATAL", "FATAL" in t)) if x] or getattr(step, "whole", counted)(r, t)
-        if bad:
+        if bad and bad != ["of another state of the worktree"]:
             return 0, 0, [f"{l}: {', '.join(bad)}"]
+        stale |= bool(bad)
         texts.append(t)
     p = os.path.join(root, "tests", "probes", m.name, d["step"] + ".py")
     spec = None
@@ -64,7 +69,8 @@ def bugs_verdict(m, d, root):
         s = importlib.util.spec_from_file_location(f"bugs_{m.name}", p)
         spec = importlib.util.module_from_spec(s)
         s.loader.exec_module(spec)
-    return step.verdict(m, spec, texts)
+    n, of, missed = step.verdict(m, spec, texts)
+    return n, of, missed + [STALE] * stale
 
 
 def evidence(m, root):

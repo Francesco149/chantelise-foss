@@ -35,7 +35,7 @@ Retail: `python3 tools/ida/show.py VA [--asm]`, `tools/ida/spdelta.py`, `tools/i
   context: write the next module function, the reasons or `land.json` meanwhile instead of polling often; read files in parts, print little. Runs only through `pb` / `tools/job`; heavy commands under `cap-run.sh`. Another gate runs beside you:
   if `pb` says there is no room, wait and try again.
 - **A gate wants the machine alone.** The session that launched you says by message when one starts and when it is over: between the two write, read, build, `pb check`; no `pb probe`, no `pb shadow`, no corpus run.
-- A big module's `pb probe` prepares its planted changes for minutes before it returns: start it with `tools/job run -- tools/port/pb probe M`, then `pb wait M`.
+- A big module's `pb probe` prepares its planted changes for minutes before it returns: start it with `tools/job run -- tools/port/pb probe M --room 3000` (it waits that long for its turn and for memory), then `pb wait M`. After an edit `pb wait M` still lists what survived, as a list to work from, not a proof.
 - Stop only what you started, by job id. Shell = zsh: an unquoted `$var` is not split.
 - Tool trouble: fix it at the root if it is small and in `tools/port` (a commit of its own), else report it.
 

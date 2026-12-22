@@ -23,7 +23,9 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
    JPEG and inflate readers never run: a trap that names itself.
 3. **The standalone's first frame** (step 6), then its gate record and the proof (models: `../DioramaEngine/tools/standalone/`, `../OpenSummoners/tools/standalone/`).
    With `--standalone-lib` most of the way is done: window procedure, threads, exit list, exception filter, the loop's tick run on the port's code already. When `still_retail.tsv` has nothing left:
-   CPUID answers from `rh_pin.c` `CPUID_REF`, what lies between the functions (tables of jumps) blanked too.
+   CPUID answers and the blank image are there (`--standalone`, `rh_pin_cpuid`). The proof: `tools/standalone/prove_no_retail_code.py` (2026-12-22: code passes, longest shared stretch 53 bytes; data: 19 spans, 558 bytes).
+   Of those, ours to fix in `src/` (`RETAIL_STATIC`, or a `switch` where retail has one): `airare.c` `k_yaw` and its neighbours, `window.c` `k_how`, `framedraw.c` `own` / `of`, `fieldhp.c` `odds` / `area`, `d3dx_image.c` `order`, retail's
+   `0x4df8c4` `0x4df908` `0x531abc` in unnamed pools. The rest is the harness (`rh_dev.c`, `rh_d3dprobe.c`): public GUIDs and format numbers, not in a product.
 4. The rename pass (`engine/NAMES.md`), when no module is in work.
 
 ## Ported, not verified (no run reaches them; each needs a scenario or a probe)

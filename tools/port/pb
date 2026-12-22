@@ -150,7 +150,7 @@ def cmd_probe(a):
             raise SystemExit(f"{m.name}: runs of another state are still going: `pb wait {m.name}`, or `tools/job stop` " + " ".join(r["job"] for r in going))
         a.what = m.name
         return cmd_wait(a)
-    if a.bugs != "none" and not runs.turn(who, a.budget):
+    if a.bugs != "none" and not runs.turn(who, max(a.budget, a.room)):
         print(f"PENDING: tools/port/pb probe {a.module}")
         return runs.PENDING
     getting_ready = os.path.join(STATE, f"preparing-{m.name}")
@@ -183,7 +183,7 @@ def cmd_probe(a):
             raise SystemExit(f"{n} failed:\n" + "\n".join([l for l in t.splitlines() if "error" in l][:12] or t.splitlines()[-12:]))
     if "build" in steps:
         runs.record_build(before)
-    runs.wait_room(0, 5000)      # memory only: niced
+    runs.wait_room(0, 5000, a.room)      # memory only: niced
     va = lambda ls: [int(l.split()[1], 16) for l in ls]
     for n, ls in {**files, **bugs}.items():
         path = os.path.join(work, n + ".txt")
@@ -215,8 +215,9 @@ def probe_verdict(name):
         print(f"{r.label}: {len(r['lines'])} probes, {'0 divergences, end state = pure' if not b else 'NOT CLEAN'}")
     if d["bugs"]:
         n, of, missed = land.bugs_verdict(m, d, ROOT)
-        print(f"planted bugs: {n} of {of} caught" + (f", {of - n - len(missed)} looked at and without effect" if of - n > len(missed) else ""))
-        out += [f"planted bug not caught, {x}" for x in missed]
+        real = [x for x in missed if x != land.STALE]
+        print(f"planted bugs: {n} of {of} caught" + (f", {of - n - len(real)} looked at and without effect" if of - n > len(real) else ""))
+        out += [f"planted bug not caught, {x}" for x in real] + [f"planted bugs: {x}" for x in missed[len(real):]]
     else:
         out.append("no planted bugs tried")
     r = Run(d["hybrid"])
@@ -339,7 +340,9 @@ def main():
         return p
     cmd("rows", cmd_rows, "module")
     cmd("check", cmd_check, "modules")
-    cmd("probe", cmd_probe, "module", budget=True).add_argument("--bugs", default="mutants", help="the step that breaks the port, a module of tools/port: mutants (every small change), planted (a list by hand), none")
+    p = cmd("probe", cmd_probe, "module", budget=True)
+    p.add_argument("--bugs", default="mutants", help="the step that breaks the port, a module of tools/port: mutants (every small change), planted (a list by hand), none")
+    p.add_argument("--room", type=int, default=200, help="seconds to wait for its turn and for memory before giving up; more only under `tools/job run`")
     p = cmd("shadow", cmd_shadow, "module", budget=True)
     p.add_argument("--only", required=True, help="regex over scenario names")
     p.add_argument("--frames", type=int, help="stop there")
