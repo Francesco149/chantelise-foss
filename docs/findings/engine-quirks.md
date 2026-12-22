@@ -111,3 +111,6 @@ or `[chantelise]` (differs / Chantelise-only). Port notes, test counts and stubs
     three masks there, so they are read as pixels and the picture stands 12 bytes off (16-bit: 6 pixels). For whoever replaces a picture: BITFIELDS with a 108-byte header, and no gap before the pixels. Probed (retail = port). Recettear: same D3DX, not checked.
 47. `[chantelise]` D3DX's picture readers hold nothing inside its row or the picture: a TGA run that crosses a line's end goes on beside the line, out of the buffer on the last one; a BMP palette of more than 256 entries overflows its
     0x400 bytes; an RLE4 absolute run of 4n+1 pixels desynchronises the stream; after an RLE delta an end of line returns to the row the delta left (`FUN_0049a0e0`, `FUN_00499718`). Probed (retail = port). Recettear: not checked.
+48. `[chantelise]` D3DX's shader assembler takes about 490 instructions at most: its byacc grammar's lists are right-recursive, so each instruction waits on the parser's stack of 500 (`FUN_00498d0e`, "yacc stack overflow"). A byte over 0x7f
+    or a 0 outside a comment ends the text for the parser, and a `#line` file name of over 531 bytes writes over `FUN_00493190`'s frame. For whoever writes a shader: `docs/engine/rendering.md`. Probed (retail = port) but for the
+    531-byte overflow, which is code-read. Recettear: same D3DX, not checked.
