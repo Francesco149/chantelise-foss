@@ -49,3 +49,24 @@ API int f_adjacency(u *mesh, u epsilon, u *to)
     HASHED(0x45, (u)mesh, epsilon);
     return adjacent(mesh, to);
 }
+/* operator new with zeroes in the room behind a block (the heap's memory there holds what it holds) */
+OWN u c_zeroed(u n)
+{
+    u p = c_new(n);
+    if (p && n <= 0x800)
+        for (u i = n; i < ((n + 31) & ~15u); i++) ((volatile b *)p)[i] = 0;
+    return p;
+}
+/* the mesh's lock and unlock of the attributes, which never fail and give the mesh's own zeroed array: here they can, and give one that is not */
+API int f_lock_attributes(u *mesh, u flags, u *out)
+{
+    HASHED(0x46, (u)mesh, flags, *out);
+    int r = answer();
+    if (writes(r)) *out = taken(MEMORY_TOP, 64, 0x5a);
+    return r;
+}
+API int f_unlock_attributes(u *mesh)
+{
+    HASHED(0x47, (u)mesh);
+    return answer();
+}

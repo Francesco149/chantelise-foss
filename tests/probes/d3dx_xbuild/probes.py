@@ -30,7 +30,7 @@ def make(build):
     system = System(os.path.join(os.path.dirname(os.path.abspath(__file__)), "system.c"), build, BUFFER_VT=VT_BUFFER)
     f = lambda n: system.sym["f_" + n]
     c = lambda n: system.sym["c_" + n]
-    BASE = {**system.imports(GetProcessHeap=0x4D1160, HeapValidate=0x4D115C), **jump(0x494CD2, c("mute")), **jump(0x4C2132, c("new")),
+    BASE = {**system.imports(GetProcessHeap=0x4D1160, HeapValidate=0x4D115C), **jump(0x494CD2, c("mute")), **jump(0x4C2132, c("zeroed")),
             **jump(0x4C20EC, c("delete")), **jump(0x495667, c("normals")), **jump(0x4953CC, c("colours")), **jump(0x48384D, f("offset")), H: "0"}
     for vt, slots in ((VT_DEVICE, {0x18: "GetDirect3D", 0x1C: "GetDeviceCaps", 0x5C: "CreateVertexBuffer", 0x60: "CreateIndexBuffer", 0x104: "GetInfo"}),
                       (VT_D3D, {0x14: "GetAdapterIdentifier"}), (VT_BUFFER, {0x2C: "Lock", 0x30: "Unlock"})):
@@ -200,13 +200,22 @@ def make(build):
         for normal in (N0, N1):
             give([v_(N0, U0, 1, 0, 0), v_(N0, U0, 0, 1, 1), v_(N0, U0, 1, 2, 2)], (0, 1, 2), 3, normal, None, flags=at)
 
+    # a vertex that gets its first normal and texture coordinates: every word of them differs
+    for k in range(3):
+        give([v_([fl(9), fl(8), fl(7)], [fl(6), fl(5)], 0, q, q) for q in range(3)], (0, 1, 2), k, [fl(1), fl(2), fl(3)], [fl(4), fl(3)])
+    # which word is held against which: normals of zeroes and ones (the vertex's own `first`, 0, is a zero behind its normal, and the corner has its z behind its own)
+    for q in range(64):
+        have, want = [fl(float(q >> k & 1)) for k in range(3)], [fl(float(q >> (3 + k) & 1)) for k in range(3)]
+        give([v_(have, U0, 1, 0, 0)], (0, 0, 0), 0, want + [have[2]], None)
+        give([v_(have, U0, 1, 0, 0)], (0, 0, 0), 0, want + [have[2]], U0)
+
     # ---- faces, vertices, corners → a mesh ----
     def rows_of(data_fvf, n, extra=0):
         dwords = stride(data_fvf & ~14) // 4 + (((data_fvf & 14) >> 1) - 2 if data_fvf & 14 >= 6 else 0) + extra
         return dwords, W(*[R.choice([R.getrandbits(32), value()]) for q in range(dwords * n)])
 
     def build_(faces, vertices, corners, mesh_fvf=0x152, data=None, sets_before=0, by_reps=0, adjacency=None, options=0, device=DEVICE,
-               out_adjacency=True, out=True, n_vertices=None, spare=0, stubs=False, create=None, **w):
+               out_adjacency=True, out=True, n_vertices=None, spare=0, stubs=False, create=None, own_attributes=False, **w):
         """faces, vertices, corners: lists of bytes. data: (fvf, row_bytes, rows) or None"""
         d, room = pool()
         fa = room(b"".join(faces)) if faces else room(b"\0" * 4)
@@ -219,10 +228,12 @@ def make(build):
             dp = room(W(data[0], data[1], rp, sets_before))
         adj = 0
         if adjacency is not None:
-            adj = room(W(*adjacency))
+            adj = room(W(*adjacency, 0, 0, 0))             # a row too far would be read as face 0
         jumps = {}
         if stubs:
             jumps.update({**jump(0x48766D, f("reps")), **jump(0x48B287, f("adjacency"))})
+        if own_attributes:
+            jumps.update({**jump(0x483AB0, f("lock_attributes")), **jump(0x483AE0, f("unlock_attributes"))})
         if create:
             jumps.update(jump(0x48C4DD, f("create")))
         add(0x495890, "%x,%x,%x,%x,%x,%x,%x,%x,%x,%x,%x,%x,%x,%x" % (cells, len(faces), cells + 4, len(vertices) if n_vertices is None else n_vertices, co,
@@ -285,6 +296,19 @@ def make(build):
         faces, vs, cs = mesh(3, 1, flags=0, odd_corners=False)
         dwords, rows = rows_of(0x102 | code << 16, 1)
         build_(faces, vs, cs, mesh_fvf=0x102 | code << 16, data=(0x102 | code << 16, 4 * dwords, rows), out_adjacency=False)
+    # eight sets of texture coordinates in the row and in the mesh
+    for before in (0, 1):
+        for q in range(3):
+            faces, vs, cs = mesh(3, 1, flags=0, odd_corners=False)
+            dwords, rows = rows_of(0x802, 3)
+            build_(faces, vs, cs, mesh_fvf=0x802, data=(0x802, 4 * dwords, rows), sets_before=before, out_adjacency=False, step=8)
+    # the attributes' lock that fails, and one that gives memory that is not zero
+    for fails in [0] + list(range(1, 16)):
+        for with_, odd in ((0x80004005, 0), (0x80004005, 1), (1, 0)):
+            vs = [vertex(first=k, set_=0) for k in range(4)]
+            build_([face((0, 1, 2), 4), face((2, 1, 3), 0), face((3, 3, 1), 4)], vs, [corner(0, 0)], mesh_fvf=0x112, own_attributes=True, stubs=True, fail_at=fails,
+                   fail_with=with_, odd=odd, out_adjacency=fails % 2 == 0)
+
     # faces with a point twice, with a corner that saves them; no face left, no vertex, no face
     for p in ((0, 0, 1), (0, 1, 0), (1, 0, 0), (0, 0, 0), (0, 1, 2)):
         for which in ((), (0, 1), (1, 0), (0, 2), (2, 0), (1, 2), (2, 1), (0, 1, 2)):
