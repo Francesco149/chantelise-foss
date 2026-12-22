@@ -1,5 +1,5 @@
 /* d3dxmath.c — src/d3dxmath.h. Retail reaches each through a table of pointers (0x532658) that the first call fills for the
- * processor it runs on; that filling stays retail's (0x494886) until the CPU probe is ported. What retail keeps in an x87
+ * processor it runs on (0x494886: src/d3dx_core.c dx_math_init). What retail keeps in an x87
  * register between two operations is a long double here, what it stores is a float: the order of the sums is retail's too. */
 #include "d3dxmath.h"
 #include "gate.h"
