@@ -1,0 +1,16 @@
+{
+ "title": "arrays of C++ objects: made and unmade (the compiler's `eh vector` iterators)",
+ "sources": ["src/crt_vector.c", "src/crt_vector.h"],
+ "headers": ["crt_vector.h"],
+ "functions": [
+  {"name": "crt_vector_make", "va": "0x4c25ef", "call": "crt_vector_make(a[0], a[1], (int32_t)a[2], a[3], a[4])", "ret": "void", "pops": 20},
+  {"name": "crt_vector_unmake", "va": "0x4c271f", "call": "crt_vector_unmake(a[0], a[1], (int32_t)a[2], a[3])", "ret": "void", "pops": 16}
+ ],
+ "gates": [
+  ["0x4c262a", "0x4c25ef", "0x30"], ["0x4c2761", "0x4c271f", "0x2c"]
+ ],
+ "static": {
+  "own": ["0x4c2659", "0x4c2787", "0x4c279f"],
+  "com_args": {"0x4c262a": 0, "0x4c2761": 0}
+ }
+}
