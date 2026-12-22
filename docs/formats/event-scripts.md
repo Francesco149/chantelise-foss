@@ -41,11 +41,11 @@ colour 255.
 
 | `chr:I:...` | effect | lines |
 |---|---|---|
-| `grp:PATH w,h` | the picture, drawn w×h. The same path again reuses it (a path that *starts* a known one counts as known) | 630 |
+| `grp:PATH w,h` | the picture, drawn w×h. The same path again reuses it (a path that is the beginning of a known one counts as that one) | 630 |
 | `anim:N` | the picture by its number in order of first use | 0 |
 | `disp` | show the slot. There is no command to hide it: scripts move it out or fade it | 197 |
 | `move:X,Y` | put it there (the target too) | 234 |
-| `moveto:X,Y` | set the target; it moves there at `speed` | 312 |
+| `moveto:X,Y` | set the target; a shown slot moves there at `speed` | 312 |
 | `speed:F` | pixels a tick (to a thousandth) | 337 |
 | `dir:left` / `dir:right` | facing; `right` draws the picture mirrored (anything but `left` counts as `right`) | 200 |
 | `center:N` | where the bubble's tail points, as an offset from the middle of the picture | 66 |

@@ -72,6 +72,7 @@ It has the layout of `lnkdatas.bin` (943 entries) plus 8 bytes at the end. No st
 decode from today's data files. It is evidently a leftover of an earlier build of the archive.
 
 ## Quirks worth knowing
-- If a `bin/dataNNN.bin` cannot be opened, the game waits 500 ms and tries again, three times in all. The "failed" mark is never cleared, so data read by a
-  successful retry is not decompressed.
-- A name found nowhere returns size 0. The texture and model loaders then show a "Not File Found" box.
+- If a `bin/dataNNN.bin` cannot be opened, the game waits 500 ms and tries again. The failure count is never cleared: after one failure, a retry that
+  succeeds is not decompressed and is repeated for ever; after two failures the entry's size is returned with nothing decompressed
+  (`docs/findings/engine-quirks.md` 11; read from the code, never provoked).
+- A name found nowhere returns size 0. The texture loaders then show a "Not File Found" box.

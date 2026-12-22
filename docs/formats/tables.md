@@ -40,7 +40,7 @@ Kinds 17 and 25 are never produced by a name. The file has 45 blocks
 | `maptype:` | `0x00` | int | 2: one fixed map. Any other value makes the wall rays repeat the mesh every `mapz` along z (`wall_ray_tiled()`). Always 2 | 0 | 45 |
 | `startpos:` | `0x1914` | `x:y:z` ints | where the heroine starts. `map_start()` | 0:0:0 | 45 |
 | `deathheight:` | `0x1b18` | int | the camera does not follow her below this height (`src/fieldcam.c`); the name suggests more, no other reader was found | -70 | 21 |
-| `farclip:` | `0x1a60` | int | far plane of the projection for most of the field passes | 500 | 1 |
+| `farclip:` | `0x1a60` | int | far plane of the projection the map and the actors are drawn with (`map_far`; the sky and some effects use a fixed one) | 500 | 1 |
 | `mapviewarea:` | `0x1a78` | int | models of the map farther from the camera than this (in x/z) are not drawn; 0 = draw all | 0 | 45 |
 | `drawcode:` | `0x1a40` | int | colour operation of the map's textures, `map_blend()`: value mod 7 picks SELECTARG1, MODULATE, MODULATE2X, ADD, ADDSIGNED, SUBTRACT, ADDSMOOTH | 0 | 45 |
 | `fog:` | `0x1a38`, `0x1a3c` | `start:end` | linear fog; start 0 = no fog | 1:1 | 45 |
