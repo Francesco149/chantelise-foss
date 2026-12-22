@@ -4,18 +4,18 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 
 ## State (2026-12-22)
 - The game is played to the credits inside rhost: 34 scenarios, all blessed.
-- **The game's own code is ported but for 14 map scripts** (7 KB; in work) that `map_tick()` reaches by tail jumps: IDA made no function of them, the survey and the ledger count IDA's
-  functions, so "game code 0" was wrong; `--standalone-lib` stopped at two of them (2026-12-22). Besides: the clock `0x465f30` (rhost's), compiler leftovers. The libraries begin at `0x47f000`.
-- **`--standalone-lib`** (2026-12-22): the game's range all INT3, the libraries retail's, over the whole corpus (`corpus --check --hybrid --heads`): 12 of 14 runs end as pure retail (among them
-  leg-17-door, leg-19-showdown); leg-08b-jelly and leg-14-wyvern stop at `0x44a440` / `0x452740`, two of the missing map scripts.
+- **The game's own code is ported** but for the clock `0x465f30` (rhost's) and compiler leftovers (`tools/port/no_row.tsv`: 52 halves of static destructors that only `exit()` runs, ..).
+  `tools/port/check_all_ported.py` (in `pb check`) looks for code IDA made no function of (`tools/ida/missed.tsv`): that hid 14 map scripts until 2026-12-22 (now `src/rooms.c`).
+- **`--standalone-lib`**: the game's range all INT3, the libraries retail's: every one of the 14 runs of the corpus has ended as pure retail (12 on 2026-12-22 morning, leg-08b-jelly and
+  leg-14-wyvern after `rooms`); one gate over all of them on one tree: due with the next landing.
 - The C runtime: batches 100 .. 105 landed; its last corner = batch 106, in work. Survey after 105: 299 library functions reached, 83,115 bytes.
 - D3DX8 (`findings/d3dx-map.md`): **M1 `d3dx_core` ported and probed** (34 fns, 2026-12-22), `src/d3dx.h` = every class and struct. In work, one worktree each: M2 M5 M15 M17. No standalone run
   yet: `corpus --check --standalone` and `prove_no_retail_code.py` do not exist here.
-- Documentation: `docs/engine/` (10 files) and `docs/formats/` (8), written from `src/` and checked; open: the 14 late map scripts in `engine/maps.md`, and the renames of `engine/NAMES.md`.
+- Documentation: `docs/engine/` (10 files) and `docs/formats/` (8), written from `src/` and checked; open: the renames of `engine/NAMES.md`.
 - `pb gate` = 14 runs, ~25 min, 6.6 GB (`--heads`). Last: 34/34 on `03b83bf` + `_isctype`.
 
 ## ★ Next
-1. **Land what is in work**, gated together: `rooms` (the 14 map scripts), `crt_text` + `crt_start` (batch 106), `d3dx_core`. Then `corpus --check --hybrid --heads "--extra=--standalone-lib"`: 34/34 expected.
+1. **Gate** `rooms` (merged) with `crt_text` + `crt_start` (batch 106), `d3dx_core`. Then `corpus --check --hybrid --heads "--extra=--standalone-lib"`: 34/34 expected.
 2. **D3DX8** in the map's order, each module one agent with `tools/port/BRIEF.md`: M2 M5 M15 M17 (running) M10 M11 M13 M14 M19, then M3 M4 M8 M12 M16, then M6 M7 M9 M18. The bodies of the PNG,
    JPEG and inflate readers never run: a trap that names itself.
 3. **The standalone's first frame** (step 6), then its gate record and the proof (models: `../DioramaEngine/tools/standalone/`, `../OpenSummoners/tools/standalone/`).
@@ -24,6 +24,7 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 4. The rename pass (`engine/NAMES.md`), when no module is in work.
 
 ## Ported, not verified (no run reaches them; each needs a scenario or a probe)
+- Map scripts no run reaches, probes only: kinds 16 (Colliseum), 24 (Waterways), 41 (The Lonely Ship), 44, 45, 46 (Familiar Forest).
 - `boss_end_47` `0x43f620`; `exchange_draw` (a Familiar Forest leg); `dbg_draw` (dead code, quirk 12); `lasting_start` (four spells that stay with her).
 - Branches: the extra prologue and its crawl (a new game from the cleared save `save:f110433238e75ecb`), pause rows 3 / 6 / 7, world-map place 8, the field's shop (kinds 1, 2), the
   practice rounds with their banner and clock, the fishing gauge, the debug view of the collision triangles.

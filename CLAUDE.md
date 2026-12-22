@@ -40,7 +40,7 @@ clock 1 tick per Present, scripted DInput8, silent DSound, fixed heap/handles/st
 pinned CPUID/display modes). Same save + input ⇒ same retail state hash. Forked from openrecet's
 D3D8/EGS rhost (same import set: `docs/reference/vendor-exe.md`).
 **Porting loop (per function):**
-1. **Read:** `$CHF_EPHE/decompiled-ida/steam/all_ida.c` (+ `all_ida.asm`, `functions_ida.tsv`,
+1. **Read:** `$CHF_EPHE/decompiled-ida/steam/all_ida.c` (+ `all_ida.asm`, `functions_ida.tsv` + what IDA missed: `tools/ida/missed.tsv`,
    `data_xrefs.tsv`, `strings_ida.tsv`); `python3 tools/ida/show.py VA [--asm|--raw]`. Check the
    crosswalk (`tools/xgame/`) for a Recettear twin and openrecet's port of it: a head start, never proof.
 2. **Write** the C port with retail semantics; retail globals as retail-layout structs bound to

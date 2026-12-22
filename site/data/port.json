@@ -1,14 +1,14 @@
 {
  "game": {
-  "functions": 813,
-  "ported": 663,
-  "bytes": 500543,
-  "ported_bytes": 490994
+  "functions": 868,
+  "ported": 689,
+  "bytes": 501330,
+  "ported_bytes": 498620
  },
  "library": {
-  "functions": 1381,
-  "ported": 153,
-  "bytes": 321036,
-  "ported_bytes": 29132
+  "functions": 1383,
+  "ported": 184,
+  "bytes": 321192,
+  "ported_bytes": 33127
  }
 }
