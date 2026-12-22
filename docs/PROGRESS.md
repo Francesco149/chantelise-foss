@@ -861,3 +861,8 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
   streams equal (1,083 samples / 14 runs), 16.3 min; pure run of the new rhost core 34/34, 12.6 min.
 - The made-up heap of `d3dx_mesh`, `d3dx_optimize`, `d3dx_xbuild` left the room behind a block as it was, which could hide a row too many copied from gap to gap; filled with bytes that differ at every address, all three
   gave the same: 0 divergences, 917 of 918, 1,539 of 1,561, 810 of 827.
+- All 16 other modules' probes again with the lost-page fix, on the merged tree (`950b031`): 0 divergences.
+- `d3dx_adjacency` (M3): 6 fns, 3,062 bytes: 6,310 probes, 0 divergences; 761 of 765 changes caught, 4 without effect; shadow on `intro-event`, `leg-01-plains`: 0 divergences. Of two faces that fit an edge equally well
+  the later one can win: the best cosine so far is kept as a float, the next is not rounded.
+- **`tools/standalone/prove_no_retail_code.py`** (from DioramaEngine's): what is copied from the exe is data, and our build holds none of its bytes: PROVEN 5/5. The first run found 19 spans, 558 bytes: three tables of the
+  crab's (`ai_425920`: now read from the user's exe; 84 probes, 0 divergences, 48 with one table 4 bytes off), three constants of `d3dx_image`, two `switch`es written as tables; the rest numbers like 1, 3, 2 and the harness' GUIDs.
