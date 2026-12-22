@@ -39,18 +39,7 @@ def _gen(path, out, first):
     return json.load(open(os.path.join(out, "mutants.json")))["mutants"]
 
 
-def _small(m, tree):
-    """rhost.exe links at 0x200000 and the game lies from 0x400000: the planted copy must fit between them beside everything else (2026-12-23: it
-    ran 24 KB over, and the game's image overwrote rhost's constants: a crash at boot). The files that are not under test, built for size"""
-    for p in runs.files(tree, "src"):
-        if p.endswith(".c") and p not in m.sources:
-            f = os.path.join(tree, p)
-            text = open(f, "rb").read()
-            open(f, "wb").write(b'#pragma GCC optimize ("Os")\n' + text)
-
-
 def prepare(m, tree, probes, spec):
-    _small(m, tree)
     d, n, lst = _dir(m), 0, ""
     for p in [p for p in m.sources if p.endswith(".c")]:
         out = os.path.join(d, os.path.basename(p)[:-2])
