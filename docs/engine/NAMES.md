@@ -44,3 +44,16 @@ Found while documenting. To be renamed in one go, when no port module is in work
 | `actor.c` `coin_kind()`, `s_coin_bias` | coins | the colour of a stone; the four emblems |
 | `fieldsys.c` `pickup_take()` comments | healing; a stone | Ferromin (full health); food |
 | `ailord.c` `SPELL` | a spell of hers is under way | she is held fast (`0x9c48f58`) |
+| `hits.c`, `hertick.c` `SHAKE` (`0x9b27420`) | the picture shakes | hit stop: the field stands still that many ticks (`field_step()`). The shaking is `0x446a90` |
+| `scene.c` `scene_freeze()` (`0x458e40`), `ai.c` `FREEZE` | the game stops | starts the after-image |
+| `hits.c` comment "slowed, burning" (+0xac4, +0xac0) | burning | paralysis, poison |
+| `shottick.c` kind 0x1b "on her, while she rolls" | a dodge | the fishing float while the line is thrown (her state 12) |
+| `shottick.c` `bottle()` "a moment after it lands" | a delay | bursts in the tick it lands |
+| `shottick.c` `web()` | a web | the lord's yellow glue |
+| `shots.h` "the 512 enemy shots" | only enemies' | hers too |
+| `ailord.c` `kind_38_over()` (`0x446ba0`) | map 38 is over | the float has hit an actor there: the hidden chest appears |
+| `caverns.c` `lord_beaten()` (`0x446dd0`) | a boss is beaten | the map's hidden chest appears (each map has its own condition) |
+| `smallbits.c` `map_kind_1_open()` (`0x44b770`) | a map of kind 1 is open | whether enemies and things may drop anything here |
+| `smallbits.c` `number_digits()` (`0x4467c0`) | digits of a number | drops coins of 100, 50 and 10 |
+| `effecttick.c` kind 0x6e "falls out as a coin", `effectdraw.c` `coins()` | a coin | a stone |
+| `fieldhp.c` `actor_hurt()` `kills` | the blow kills | 0 a plain blow (a skeleton gets up again), 1 magic, 2 a crystal's |
