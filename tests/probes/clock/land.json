@@ -1,0 +1,5 @@
+{
+ "body": "The clock, for the product; the harness keeps its virtual one.",
+ "note": "`--probe`: stand-ins for the counters; not in the hybrid nor the shadow list",
+ "progress": "the clock `0x465f30` (the product's): {probes} probes, 0 divergences; {bugs}."
+}

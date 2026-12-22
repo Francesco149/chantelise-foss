@@ -1,0 +1,15 @@
+{
+ "title": "the clock (the product's: the harness has a virtual one, so neither the hybrid nor the shadowed runs take this row)",
+ "sources": ["src/clock.c", "src/clock.h"],
+ "headers": ["clock.h"],
+ "functions": [
+  {"name": "clock", "va": "0x465f30", "call": "clock_ms()", "stride": 0, "hybrid": false}
+ ],
+ "gates": [
+  ["0x465f4e", "0x465f30", "0x18"], ["0x465f59", "0x465f30", "0x18"], ["0x465f6d", "0x465f30", "0x18"], ["0x465f87", "0x465f30", "0x18"]
+ ],
+ "static": {
+  "own": ["0x4c2ac0"],
+  "com_args": {"0x465f4e": 1, "0x465f59": 1, "0x465f6d": 0, "0x465f87": 0}
+ }
+}
