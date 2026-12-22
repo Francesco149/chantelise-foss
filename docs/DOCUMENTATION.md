@@ -41,3 +41,7 @@ sentences where a sentence helps, tables where it is a table.
 - Structures as tables: offset, type, meaning, who writes it. Numbers that decide how the game plays (speeds, timers, damage) belong here, with their units (ticks: 60 a second).
 - No decompiled code, no text of the game beyond a name or a short phrase needed to recognise a thing.
 - A finding file whose content has moved here whole becomes a line that points here.
+- **Checked line by line.** After writing, go through the document from the top and open the code for every statement (not from memory, not a sample): the first two documents had 4 wrong or
+  loose statements in 15. Typical: "always", "never", "only", "every" where the code has an exception; a condition's edge; a field's writer that is not the only one; a name taken for a fact.
+  Note how many you had to correct; if it is more than one in twenty, go through it again.
+- A function or comment in `src/` whose name misleads: a line in `docs/engine/NAMES.md` (function, address, what it says, what it does, the better name). They are renamed together, later.
