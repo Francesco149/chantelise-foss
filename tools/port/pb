@@ -153,6 +153,9 @@ def cmd_probe(a):
     if a.bugs != "none" and not runs.turn(who, a.budget):
         print(f"PENDING: tools/port/pb probe {a.module}")
         return runs.PENDING
+    getting_ready = os.path.join(STATE, f"preparing-{m.name}")
+    with open(getting_ready, "w") as f:                       # `pb wait` meanwhile must not judge the runs before these
+        f.write(str(os.getpid()))
     work = os.path.join(STATE, m.name)                        # our own scratch: made new each time
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(work)
@@ -191,6 +194,7 @@ def cmd_probe(a):
     runs.start(f"{m.name}-hybrid", ["--hybrid", "--only", SHORT, "-j", "1"], 2000, digest)
     with open(os.path.join(STATE, f"probe-{m.name}.json"), "w") as f:
         json.dump({"probes": list(files), "bugs": list(bugs), "step": a.bugs, "hybrid": f"{m.name}-hybrid", "scenario": scen}, f)
+    os.remove(getting_ready)
     if bugs:
         runs.turn_jobs(who, [Run(n)["job"] for n in bugs])
     print(f"all started after {time.time() - t0:.0f} s")
@@ -275,6 +279,12 @@ def cmd_wait(a):
     if a.what in ("gate", "pure"):
         rs = [Run("gate") if a.what == "gate" else runs.pure_run()]
     else:
+        p, end = os.path.join(STATE, f"preparing-{a.what}"), time.time() + a.budget
+        while os.path.exists(p) and os.path.exists(f"/proc/{open(p).read() or 0}") and int(open(p).read() or 0) != os.getpid():
+            if time.time() > end:
+                print(f"{a.what}: `pb probe` is still preparing its runs\nPENDING: tools/port/pb wait {a.what}")
+                return runs.PENDING
+            time.sleep(2)
         d = labels(module(a.what))
         rs = [Run(l) for l in d["probes"] + d["bugs"] + [d["hybrid"]]] if d else []
     if not rs or not all(r.d for r in rs):
