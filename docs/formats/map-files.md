@@ -17,30 +17,30 @@ called by `field_load()` (`0x4612c0`, `src/assets.c`); each entry then runs `map
 | sprite sheets | `bmp/chr/chrNN.bmp` | the ones the placed actors use |
 
 **Not in any file:** which actors stand where, chests and doors placed by coordinates, exits, what happens. Those are tables and map scripts in the exe,
-ported in `src/` (the placements: 100 rows of 40 bytes a map at `0x4dff50`; the scripts: `map_start()` calls one function per kind).
+ported in `src/`: the placements at `0x4dff50` ([../engine/actors.md](../engine/actors.md#coming)), the scripts and exits by kind ([../engine/maps.md](../engine/maps.md#map-scripts)).
 
 ## The collision mesh
 `collision_load()` (`0x45e6d0`, `src/ground.c`) reads each `map:` file, then `tris_build()` (`0x42e380`) makes up to four meshes a file, one for each
 quarter of the x/z plane (a triangle crossing an axis goes into each quarter it touches).
 
 - At most 50 meshes; a record holds 10240 triangles of 152 bytes (and a second copy for its bounds), at `0x5e1490`. One file may bring 10240 vertices
-  and 10240 faces; the largest shipped has 3599 and 1764.
-- The stored mesh has **x negated** relative to the file's world (drawing mirrors x the same way).
+  and 10240 faces; the largest shipped have 3599 and 1764. None of these limits is checked.
+- The mesh keeps the file's x, and **the world's x is minus that**: every query negates the x it is given, and drawing mirrors the model.
 - A triangle keeps: plane, corners, edge vectors, bounds widened by 10 (30 upwards), and its **kind**.
-- One map is modelled lying down and is rotated on load; the reader recognises it by the path `xfile/BalenaS/...`.
+- A model called `xfile/BalenaS/balena.x` would be rotated on load, as if it had been modelled lying down. No place uses it.
 
 ### Kinds: from the material's name
-The kind of a face is decided by the start of its material's name, tried in this order:
+The kind of a face is decided by the start of its material's name (capitals count; `kusa_02` is tried before `kusa`). What each kind does to whom: [../engine/maps.md](../engine/maps.md#the-ground).
 
 | name starts | kind | meaning | faces in the 119 `map:` files |
 |---|---|---|---|
 | (none of these) | 0 | ordinary | 38669 |
-| `gake` | 1 | cliff; with `gakecheck:` actors stop before it | 15533 |
-| `dame`, `Plane` | 2 | *(dame: "no good")* | 420 |
+| `gake` | 1 | cliff: she cannot stand on it; with `gakecheck:` actors stop before it | 15533 |
+| `dame`, `Plane` | 2 | the same for her *(dame: "no good")* | 420 |
 | `hit` | 3 | | 0 |
 | `nohit` | 4 | not collided: left out of the mesh | 1014 |
-| `mizu` | 5 | water surface | 1278 |
-| `yuki_` | 6 | a second kind of surface treated like water *(yuki: snow)* | 170 |
+| `mizu` | 5 | water surface; never floor or wall | 1278 |
+| `yuki_` | 6 | the same with a mark of its own *(yuki: snow)* | 170 |
 | `toumei`, `kabe` | 7 | invisible wall; solid only while the game says so (`0x9b27418`) | 14 |
 | `tree` | 8 | place marker: an object of kind 0 | 59 |
 | `kusa` | 9 | marker: object 1 (grass) | 347 |
@@ -52,13 +52,10 @@ The kind of a face is decided by the start of its material's name, tried in this
 | `crystal` | 15 | marker: object 21 | 2 |
 
 **Markers (8..15) are how objects are placed in a map file** (`map_markers()`, `0x42e060`): each such triangle puts one object at its lowest corner,
-dropped onto the ground below; the other two corners give its turn (yaw) and width, their height over the lowest its height.
+dropped onto the ground below; the other two corners give its turn (yaw) and width, the first one's height over the lowest its height (all times a factor for the kind).
 
 ### Queries
-- `ground_at()` (`0x42ebd0`): the highest triangle that is not water or a marker under (x, y + 1.5, z); water kinds only set a flag and the water
-  height. If nothing is found close below, it retries 0.001 off the point (to get through seams).
-- `wall_ray()` (`0x42f110`) and `wall_ray_tiled()` (`0x42f5d0`): the nearest front face on a segment. The second repeats the mesh along z unless
-  `maptype:` is 2; no shipped map needs that.
+`ground_at()` (`0x42ebd0`) finds the floor under a point, `wall_ray()` (`0x42f110`) and `wall_ray_tiled()` (`0x42f5d0`) the nearest front face on a segment: [../engine/maps.md](../engine/maps.md#the-ground).
 
 ## The floor mask
 `floor_mask()` (`0x4604f0`) turns the `fishmap:` BMP into one byte a pixel at `0x9e0f1a8` (1 green, 2 blue, 3 red). It takes the picture as 24-bit,
@@ -69,4 +66,4 @@ bottom-up, with rows not padded, at most 512 wide.
 rotation (4 numbers), and two positions (3 numbers: where to look, where to be). It finds them by counting lines, not by parsing. With one or two tracks
 their key count is the length of the camera's path; with none it is `mapz` times 10, 100 or 200.
 
-Retail observations on collision: `docs/findings/map-collision.md`; exits: `docs/findings/map-exits.md`.
+How this reader was compared with the original's play: [../findings/map-collision.md](../findings/map-collision.md).

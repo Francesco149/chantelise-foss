@@ -14,7 +14,7 @@ None of the three looks in the archive, so models cannot be packed there.
 ## The collision reader's assumptions
 It does not parse `.x`; it counts lines. A map exported differently will load wrongly **without any message**.
 
-1. One item per line, lines at most 511 bytes, empty lines ignored. Leading **spaces** are removed, tabs are not: the lines it searches for (`Frame `,
+1. One item per line, lines at most 510 characters, empty lines ignored. Leading **spaces** are removed, tabs are not: the lines it searches for (`Frame `,
    `Mesh `) must not start with a tab.
 2. Keywords with a following space: `Frame name {`, `Mesh name {`.
 3. Before the first mesh come two `Frame ` lines (a root frame and the mesh's own), before each later one, one. After the mesh's own `Frame ` line: one
@@ -39,13 +39,13 @@ name that is the beginning of an already loaded name counts as that name.
 |---|---|
 | starts `water` | water: drawn in the water pass with the animated frames |
 | starts `hikari` | the light layer over the water |
-| contains `.tga` | drawn later, in the pass for see-through parts |
+| contains `.t` (meant: `.tga`) | drawn later, in the pass for see-through parts |
 | contains `n_` | no mip maps |
 | contains `w_` | two-sided (no culling) |
 | contains `u0_`..`u3_` | u addressing: wrap, mirror, clamp, border |
 | contains `v0_`..`v3_` | the same for v |
 
-The tests are on substrings, so any name with `n_` or `w_` inside a word gets the effect too. Of the 274 distinct texture names in the models, 49
+The tests are on substrings and know only small letters, so any name with `n_` or `w_` inside a word gets the effect too. Of the 274 distinct texture names in the models, 49
 contain `n_`, 23 `w_`, 9 `u1_` and 10 `v1_`; the other address tags occur in none.
 
 ## Animated models (`model_load()`)
@@ -68,8 +68,8 @@ skipped. (The few texture names in the shipped files that point nowhere are all 
 
 ### Animation
 `AnimationKey` types: 0 rotation (quaternion, stored w x y z), 1 scale, 2 position, 4 whole matrix. An `Animation` names its frame by reference
-`{name}` and may hold one list of each type; a second list of a type, a type 3, or an unknown frame stops the load with an error. `AnimationOptions` are
-ignored, and several `AnimationSet`s run together as one.
+`{name}` and may hold one list of each type. A second list of a type, a type 3 or above 4, or an unknown frame ends the reading of that `AnimationSet`, **without a
+message**: the model loads, and what came after in the set does not move. `AnimationOptions` are ignored, and several `AnimationSet`s run together as one.
 
 - The game asks for two times and a weight (`model_pose()` `0x404570`): times in milliseconds, multiplied by 4.8 (= 4800 key ticks a second).
 - Each track wraps at its own last key. Scale and position are interpolated linearly, rotation by slerp; then the two poses are blended by the weight.
@@ -79,7 +79,7 @@ ignored, and several `AnimationSet`s run together as one.
 In the files: 42 have animation (1310 `Animation`s; 1304 lists each of rotation, scale and position, 6 of matrices).
 
 ### Skinning (`src/skinning.c`, `src/skinforms.c`)
-The model's record chooses one of four ways, `mesh_skin()` `0x403ef0`; a new record chooses the vertex shader.
+The model's record could choose one of four ways, `mesh_skin()` `0x403ef0`. Every record is made with way 3, the vertex shader, and nothing in the exe changes it.
 
 | way | code | |
 |---|---|---|
@@ -88,5 +88,6 @@ The model's record chooses one of four ways, `mesh_skin()` `0x403ef0`; a new rec
 | 2 | `skin_software()`, `draw_software()` | `UpdateSkinnedMesh` on the processor |
 | 3 | `skin_shader()` | the exe's vertex shaders, a palette of up to 28 bones; on cards below vertex shader 1.1, software vertex processing |
 
-The shaders are assembled from text in the exe (`model_shaders()` `0x4040a0`): two sets of four, the second for maps with `chrlight:`. 28 files are
+The shaders are assembled from text in the exe (`model_shaders()` `0x4040a0`): two sets of four, the second for maps with `chrlight:`, for the map's animated objects
+and for the fish ([../engine/rendering.md](../engine/rendering.md#the-vertex-shaders)). 28 files are
 skinned, with at most 3 weights a vertex and 32 bones a mesh.
