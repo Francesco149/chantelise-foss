@@ -89,6 +89,14 @@ typedef struct {
     uint32_t survey_cap;        /* --survey-cap N: hits counted per entry before it is left off (1000) */
 } rh_opts_t;
 
+/* the game's two stacks (main thread 16 MB, loader thread 8 MB): fixed for the harness, anywhere for the product */
+#ifdef RH_PRODUCT
+extern uint32_t rh_stk;
+#define RH_STK rh_stk
+#else
+#define RH_STK 0x58000000u
+#endif
+
 extern rh_opts_t O;
 extern volatile uint32_t g_frame;
 extern FILE *g_log;
@@ -255,3 +263,22 @@ void rh_sa_thunk(uint32_t va, void *to, const char *name);  /* jmp rel32 at a re
 void rh_sa_thunks_done(void);
 void rh_sa_install(const char *exe_abs, const void *img);   /* last patch: the seal + audit + trap / the survey's traps */
 void rh_sa_report(void);                                    /* survey.txt */
+
+/* ---- the product, chantelise-standalone.exe (every host file -DRH_PRODUCT; rh_product.c) ---- */
+#ifdef RH_PRODUCT
+void rh_product_fatal(const char *text);                    /* logged, a message box, the process ends */
+void rh_product_cpuid(uint32_t leaf, uint32_t r[4]);
+void rh_product_present(void);                              /* rh_shot.c: before each Present once rh_present_hook has run */
+LONG CALLBACK flush_veh(EXCEPTION_POINTERS *e);
+void rh_stacks_init(void);                                  /* rhost.c */
+uint32_t rh_on_main_stack(void *fn, void *arg);
+uint32_t rh_on_work_stack(void *fn, void *arg);
+/* the trampoline's state of one thread (rh_hooks.c): one set is live, the two threads' turns exchange it (rh_product.c "turns") */
+typedef struct { void *hf; uint32_t *gk, *ge; int hd, gn; uint32_t top, wtop; } rh_ctx;
+void rh_ctx_new(rh_ctx *c);
+void rh_ctx_save(rh_ctx *c);
+void rh_ctx_load(const rh_ctx *c);
+void rh_hooks_where(char *out, size_t n);                   /* the port functions being run, innermost first */
+extern volatile LONG rh_main_waits;                         /* the main thread wants its turn: the loader gives it at the next function it enters .. */
+void rh_loader_yield(void);                                 /* .. unless one is under way that a second thread must not enter */
+#endif

@@ -1,0 +1,491 @@
+/* rh_product.c — chantelise-standalone.exe only (build.sh: the host files -DRH_PRODUCT). The game on our C port alone, on the real platform: real clock,
+ * window, Direct3D, DirectInput, DirectMusic / DirectShow, files, threads. From the user's own chantelise.exe the data sections are mapped (retail_map.h
+ * has no other way in this build), the code range is INT3 but for the jumps into the port; sealed and audited before the first instruction (rh_sa.c).
+ * Design and sha256 from DioramaEngine's rh_product.c. For players: tools/standalone/RELEASE-README.txt; for us: tools/standalone/README.md.
+ *
+ * What stands between the game and the system here, and why:
+ *   GetModuleHandleA / GetModuleFileNameA / GetCommandLineA   the game is chantelise.exe at 0x400000, not this exe
+ *   DirectInput8Create   wants a module the loader knows: this exe's handle
+ *   FindResourceA .., DialogBoxParamA   the sounds and the about box are resources of "this exe" (0): the game's image
+ *   cpuid, IsProcessorFeaturePresent   no SSE, SSE2, 3DNow!: D3DX's maths then takes its x87 routines, the ones that are ported (PORT-DEBT d3dx-simd)
+ *   CreateThread, Sleep, WaitMessage, PeekMessageA, DefWindowProcA, MessageBoxA, RegisterClassExA   the two threads' turns, below
+ *   ExitProcess, UnhandledExceptionFilter   the log's last line, a message instead of a silent end */
+#include "rhost.h"
+#include <shlobj.h>
+#include <ctype.h>
+
+#define RH_EXE_NAME "chantelise.exe"
+#define TITLE "chantelise-foss"
+#define FOLDER "chantelise-foss"                     /* log and audit: <game>\, else %LOCALAPPDATA%\ */
+/* docs/reference/vendor-exe.md: the same data sections in both; the entry point is not read from the file (SteamStub's own in the first) */
+static const struct { const char *sha, *what; } KNOWN[] = {
+    { "25df5de0927667eaebd6e6ce6d28fadddd8207e42eed11ca08f08cec3c7ca202", "as Steam installs it" },
+    { "4f531e11c80efbe6bf6b65b74e9ba4e8149aad339350bdf8d23383c903437634", "unpacked" },
+};
+#define VA_START 0x4c2ec9u                           /* the C runtime's entry: src/crt_start.c */
+#define VA_WNDPROC 0x4653c0u
+
+extern FILE *g_logf;
+extern char g_gamedir_abs[MAX_PATH];
+extern const char g_sa_spec[];                       /* build.sh: rhost.py standalone-spec */
+static DWORD g_main_tid;
+static LARGE_INTEGER g_t0, g_qf;
+static double now_ms(void) { LARGE_INTEGER t; QueryPerformanceCounter(&t); return (double)(t.QuadPart - g_t0.QuadPart) * 1000.0 / (double)g_qf.QuadPart; }
+
+/* ---- sha256 (FIPS 180-4) ---- */
+typedef struct { uint32_t h[8]; uint64_t n; uint8_t b[64]; uint32_t k; } sha256_t;
+static const uint32_t K256[64] = {
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01,
+    0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc,
+    0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147,
+    0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08,
+    0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+    0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2 };
+#define ROR(x, n) (((x) >> (n)) | ((x) << (32 - (n))))
+static void sha_block(sha256_t *s, const uint8_t *p)
+{
+    uint32_t w[64], a[8];
+    for (int i = 0; i < 16; i++) w[i] = (uint32_t)p[4 * i] << 24 | (uint32_t)p[4 * i + 1] << 16 | (uint32_t)p[4 * i + 2] << 8 | p[4 * i + 3];
+    for (int i = 16; i < 64; i++) {
+        uint32_t s0 = ROR(w[i - 15], 7) ^ ROR(w[i - 15], 18) ^ (w[i - 15] >> 3), s1 = ROR(w[i - 2], 17) ^ ROR(w[i - 2], 19) ^ (w[i - 2] >> 10);
+        w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+    }
+    memcpy(a, s->h, sizeof a);
+    for (int i = 0; i < 64; i++) {
+        uint32_t t1 = a[7] + (ROR(a[4], 6) ^ ROR(a[4], 11) ^ ROR(a[4], 25)) + ((a[4] & a[5]) ^ (~a[4] & a[6])) + K256[i] + w[i];
+        uint32_t t2 = (ROR(a[0], 2) ^ ROR(a[0], 13) ^ ROR(a[0], 22)) + ((a[0] & a[1]) ^ (a[0] & a[2]) ^ (a[1] & a[2]));
+        memmove(a + 1, a, 7 * sizeof *a);
+        a[4] += t1; a[0] = t1 + t2;
+    }
+    for (int i = 0; i < 8; i++) s->h[i] += a[i];
+}
+static void sha_init(sha256_t *s)
+{
+    static const uint32_t h0[8] = { 0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19 };
+    memcpy(s->h, h0, sizeof h0); s->n = 0; s->k = 0;
+}
+static void sha_add(sha256_t *s, const uint8_t *p, size_t n)
+{
+    s->n += n;
+    while (n--) { s->b[s->k++] = *p++; if (s->k == 64) { sha_block(s, s->b); s->k = 0; } }
+}
+static void sha_hex(sha256_t *s, char out[65])
+{
+    uint64_t bits = s->n * 8;
+    uint8_t pad = 0x80, z = 0;
+    sha_add(s, &pad, 1);
+    while (s->k != 56) sha_add(s, &z, 1);
+    for (int i = 7; i >= 0; i--) { uint8_t c = (uint8_t)(bits >> (8 * i)); sha_add(s, &c, 1); }
+    for (int i = 0; i < 8; i++) snprintf(out + 8 * i, 9, "%08x", s->h[i]);
+}
+
+/* ---- messages ---- */
+static char g_logpath[MAX_PATH];
+static void message(const char *text)
+{
+    char b[2048];
+    HWND w = (HWND)(uintptr_t)(rh_stk ? G32(DAT_HWND) : 0);
+    snprintf(b, sizeof b, "%s%s%s", text, *g_logpath ? "\n\nLog: " : "", g_logpath);
+    if (w) {
+        /* the box's own loop hands the game window its messages: no longer to the port. Full screen: back to the desktop, or nobody sees the box */
+        if (GetCurrentThreadId() == g_main_tid) SetWindowLongA(w, GWL_WNDPROC, (LONG)(uintptr_t)DefWindowProcA);
+        if (G32(0x9b2724cu) != 1) ChangeDisplaySettingsA(NULL, 0);
+        ShowWindowAsync(w, SW_HIDE);
+    }
+    MessageBoxA(NULL, b, TITLE, MB_OK | MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST);
+}
+void rh_product_fatal(const char *text)
+{
+    static volatile LONG once;
+    char where[640] = "";
+    if (InterlockedExchange(&once, 1)) { rh_log("FATAL (while telling of the first) %s\n", text); ExitProcess(3); }
+    if (rh_stk) rh_hooks_where(where, sizeof where);
+    rh_log("in:%s\nFATAL %s\nRESULT status=fatal frame=%u\n", where, text, g_frame);
+    message(text);
+    ExitProcess(3);
+}
+static void refuse(const char *fmt, ...)
+{
+    char b[1536]; va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
+    if (g_logf) rh_log("%s\nRESULT status=refused frame=0\n", b);
+    message(b);
+    ExitProcess(2);
+}
+
+/* ---- where the game is ---- */
+static char g_self_dir[MAX_PATH], g_exe[MAX_PATH], g_run[MAX_PATH];
+static int is_dir(const char *p) { DWORD a = GetFileAttributesA(p); return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY); }
+static int is_file(const char *p) { DWORD a = GetFileAttributesA(p); return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY); }
+static void dir_of(const char *path, char *out, size_t n)
+{
+    snprintf(out, n, "%s", path);
+    char *s = strrchr(out, '\\'), *f = strrchr(out, '/');
+    if (f > s) s = f;
+    if (s) *s = 0; else snprintf(out, n, ".");
+}
+static void full(const char *in, char *out, size_t n) { if (!GetFullPathNameA(in, (DWORD)n, out, NULL)) snprintf(out, n, "%s", in); }
+static void trim(char *s)
+{
+    size_t l = strlen(s);
+    while (l && strchr("\r\n \t\"", s[l - 1])) s[--l] = 0;
+    char *p = s; while (*p == ' ' || *p == '\t' || *p == '"') p++;
+    memmove(s, p, strlen(p) + 1);
+}
+/* chantelise-standalone.ini beside this exe: exe=PATH (relative: from there) */
+static void read_ini(char *exe, size_t n)
+{
+    char p[MAX_PATH], line[MAX_PATH + 16];
+    snprintf(p, sizeof p, "%s\\chantelise-standalone.ini", g_self_dir);
+    FILE *f = fopen(p, "r");
+    if (!f) return;
+    while (fgets(line, sizeof line, f)) {
+        char *eq = strchr(line, '='), abs[2 * MAX_PATH];
+        if (!eq || strchr(";#[", line[0])) continue;
+        *eq = 0; trim(line); trim(eq + 1);
+        if (_stricmp(line, "exe") || !eq[1]) continue;
+        if (eq[1] == '\\' || eq[2] == ':') snprintf(abs, sizeof abs, "%s", eq + 1); else snprintf(abs, sizeof abs, "%s\\%s", g_self_dir, eq + 1);
+        full(abs, exe, n);
+    }
+    fclose(f);
+}
+static int writable_dir(const char *d)
+{
+    char p[MAX_PATH + 16];
+    CreateDirectoryA(d, NULL);
+    snprintf(p, sizeof p, "%s\\.write-test", d);
+    HANDLE h = CreateFileA(p, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, NULL);
+    if (h == INVALID_HANDLE_VALUE) return 0;
+    CloseHandle(h);
+    return 1;
+}
+static const char USAGE[] =
+    "chantelise-standalone.exe [PATH] [--run DIR] [--frames N] [--shot-at F,..] [--shot-every N] [--log-every N]\n\n"
+    "PATH: your chantelise.exe, or the folder that holds it (else: exe= in chantelise-standalone.ini beside this program, else the folder this program is in).\n"
+    "--run: where the log goes. --frames / --shot-*: test runs (end after N frames; the picture of a frame as PNG beside the log).";
+static void paths(int argc, char **argv)
+{
+    const char *pos = NULL, *run = NULL;
+    char p[MAX_PATH];
+    O.standalone = O.no_vtime = O.no_defer = O.no_arena = O.no_overlay = O.no_pin = 1;
+    O.log_every = 3600; O.hooks = g_sa_spec;
+    GetModuleFileNameA(NULL, p, sizeof p);
+    dir_of(p, g_self_dir, sizeof g_self_dir);
+    for (int i = 1; i < argc; i++) {
+        const char *a = argv[i], *v = i + 1 < argc ? argv[i + 1] : NULL;
+        if (a[0] != '-') { if (pos) refuse("More than one path given: %s, %s\n\n%s", pos, a, USAGE); pos = a; continue; }
+        if (!strcmp(a, "--help") || !strcmp(a, "-h")) { MessageBoxA(NULL, USAGE, TITLE, MB_OK); ExitProcess(0); }
+        if (!v) refuse("%s: unknown, or its value is missing.\n\n%s", a, USAGE);
+        i++;
+        if (!strcmp(a, "--run")) run = v;
+        else if (!strcmp(a, "--frames")) O.frames = strtoul(v, 0, 0);
+        else if (!strcmp(a, "--shot-every")) O.shot_every = strtoul(v, 0, 0);
+        else if (!strcmp(a, "--log-every")) O.log_every = strtoul(v, 0, 0);
+        else if (!strcmp(a, "--shot-at")) for (const char *q = v; *q && O.n_shot < 4096; ) { char *e; O.shot_at[O.n_shot++] = strtoul(q, &e, 0); if (*e != ',') break; q = e + 1; }
+        else refuse("Unknown option %s\n\n%s", a, USAGE);
+    }
+    if (pos) full(pos, g_exe, sizeof g_exe); else read_ini(g_exe, sizeof g_exe);
+    if (!*g_exe) snprintf(g_exe, sizeof g_exe, "%s", g_self_dir);
+    if (is_dir(g_exe)) { snprintf(p, sizeof p, "%s\\" RH_EXE_NAME, g_exe); memcpy(g_exe, p, sizeof p); }
+    dir_of(g_exe, g_gamedir_abs, sizeof g_gamedir_abs);
+    if (run) full(run, g_run, sizeof g_run);
+    else snprintf(g_run, sizeof g_run, "%s\\" FOLDER, g_gamedir_abs);
+    if (!is_dir(g_gamedir_abs) || !writable_dir(g_run)) {
+        char la[MAX_PATH];
+        if (SHGetFolderPathA(NULL, CSIDL_LOCAL_APPDATA | CSIDL_FLAG_CREATE, NULL, 0, la) != S_OK) GetTempPathA(sizeof la, la);
+        snprintf(g_run, sizeof g_run, "%s\\" FOLDER, la);
+        CreateDirectoryA(g_run, NULL);
+    }
+    snprintf(g_logpath, sizeof g_logpath, "%s\\chantelise-standalone.log", g_run);
+    O.exe = g_exe; O.gamedir = g_gamedir_abs; O.rundir = g_run;
+}
+static void verify(void)
+{
+    static uint8_t buf[1 << 16];
+    char hex[65]; DWORD n; uint64_t total = 0; sha256_t s;
+    if (!is_file(g_exe))
+        refuse("The game is not here:\n%s\n\nPut chantelise-standalone.exe into the folder of your copy of Chantelise, beside " RH_EXE_NAME
+               " (Steam: right-click the game, Manage, Browse local files), or start it with the path of that folder.", g_exe);
+    HANDLE f = CreateFileA(g_exe, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+    if (f == INVALID_HANDLE_VALUE) refuse("%s cannot be read (error %lu).", g_exe, GetLastError());
+    sha_init(&s);
+    while (ReadFile(f, buf, sizeof buf, &n, NULL) && n) { sha_add(&s, buf, n); total += n; }
+    CloseHandle(f);
+    sha_hex(&s, hex);
+    rh_log("exe: %s, %llu bytes, sha256 %s\n", g_exe, (unsigned long long)total, hex);
+    for (size_t i = 0; i < sizeof KNOWN / sizeof *KNOWN; i++) if (!strcmp(hex, KNOWN[i].sha)) { rh_log("exe: Chantelise 1.16, %s\n", KNOWN[i].what); return; }
+    refuse("%s is not the version of the game this program can use.\n\nFound: %llu bytes, sha256\n%s\n\nWanted: the " RH_EXE_NAME " of the Steam release "
+           "(version 1.16), unchanged, 35105280 bytes, sha256\n%s", g_exe, (unsigned long long)total, hex, KNOWN[0].sha);
+}
+
+/* ---- the two threads' turns ----
+ * The game loads on a second thread while the first goes on drawing, and has no lock (docs/engine/system.md): its C runtime is the single-threaded one (one heap
+ * made with HEAP_NO_SERIALIZE, one list of files), the archive's decoder keeps all its state in globals, so the original can break when both threads come to one
+ * of them at once. Our trampoline has state of its own that is one per process. So here only one of the two runs the game's code at a time:
+ *   - the main thread gives its turn away where it waits anyway: Sleep, WaitMessage, a message box, the window's own loops, and between two frames;
+ *   - the loader gives it back at the next port function it enters once the main thread wants it, unless a function of the C runtime, of D3DX or of the archive
+ *     is under way (rh_hooks.c hook_enter): those are never interrupted.
+ * What one of them sees of the other is always something the original's threads could show each other too; what is left out is the broken part.
+ * One loader at a time, in the order they were started (they share the handle at 0x9dc0f80 and the loader's stack). */
+volatile LONG rh_main_waits;
+static struct { CRITICAL_SECTION cs; CONDITION_VARIABLE cv; volatile DWORD owner; int depth, loader_waits; uint32_t loader_turns; } T;
+static CRITICAL_SECTION g_one_loader;
+static rh_ctx g_ctx[2];                              /* the main thread's, the loader's */
+static volatile LONG g_loaders;
+static double g_wait_most, g_wait_all;               /* the main thread's waits during the present load */
+static void turn_take(void)
+{
+    const DWORD me = GetCurrentThreadId();
+    if (T.owner == me) { T.depth++; return; }
+    const int loader = me != g_main_tid;
+    const double t = now_ms();
+    EnterCriticalSection(&T.cs);
+    if (loader) T.loader_waits++; else rh_main_waits = 1;
+    while (T.owner != 0 || (loader && rh_main_waits)) SleepConditionVariableCS(&T.cv, &T.cs, INFINITE);
+    if (loader) { T.loader_waits--; T.loader_turns++; } else rh_main_waits = 0;
+    T.owner = me; T.depth = 1;
+    LeaveCriticalSection(&T.cs);
+    WakeAllConditionVariable(&T.cv);
+    rh_ctx_load(&g_ctx[loader]);
+    if (!loader) { const double d = now_ms() - t; g_wait_all += d; if (d > g_wait_most) g_wait_most = d; }
+}
+static int turn_drop(void)                           /* whatever its depth; → the depth, for turn_back */
+{
+    const int d = T.depth;
+    if (T.owner != GetCurrentThreadId()) return 0;
+    rh_ctx_save(&g_ctx[GetCurrentThreadId() != g_main_tid]);
+    EnterCriticalSection(&T.cs);
+    T.depth = 0; T.owner = 0;
+    LeaveCriticalSection(&T.cs);
+    WakeAllConditionVariable(&T.cv);
+    return d;
+}
+static void turn_back(int d) { if (d) { turn_take(); T.depth = d; } }
+static void turn_give(void) { if (T.depth > 1) T.depth--; else turn_drop(); }
+void rh_loader_yield(void) { if (GetCurrentThreadId() != g_main_tid) turn_back(turn_drop()); }
+/* between two frames, while the pacer only looks at the clock: the loader gets a turn, if it wants one */
+static void turn_offer(void)
+{
+    if (!g_loaders) return;
+    const uint32_t was = T.loader_turns;
+    const int d = turn_drop();
+    EnterCriticalSection(&T.cs);
+    if (T.loader_waits && T.loader_turns == was) SleepConditionVariableCS(&T.cv, &T.cs, 1);
+    LeaveCriticalSection(&T.cs);
+    turn_back(d);
+}
+
+typedef struct { LPTHREAD_START_ROUTINE fn; LPVOID arg; } job_t;
+static DWORD WINAPI loader_thread(LPVOID p)
+{
+    const job_t j = *(job_t *)p;
+    free(p);
+    __asm__ volatile("fninit\n\tfldcw %0" : : "m"(*(const uint16_t[]){ 0x27f }));   /* what Windows starts a thread with */
+    EnterCriticalSection(&g_one_loader);
+    turn_take();
+    const uint32_t f0 = g_frame; const double t = now_ms();
+    g_wait_most = g_wait_all = 0;
+    const DWORD r = rh_on_work_stack((void *)j.fn, j.arg);
+    rh_log("loader %08x: %.0f ms, %u frames drawn meanwhile, the main thread waited %.0f ms for it, %.1f at most (frame %u)\n",
+           (uint32_t)(uintptr_t)j.fn, now_ms() - t, g_frame - f0, g_wait_all, g_wait_most, g_frame);
+    InterlockedDecrement(&g_loaders);
+    turn_give();
+    LeaveCriticalSection(&g_one_loader);
+    return r;
+}
+static HANDLE WINAPI my_CreateThread(LPSECURITY_ATTRIBUTES sa, SIZE_T st, LPTHREAD_START_ROUTINE fn, LPVOID arg, DWORD fl, LPDWORD tid)
+{
+    job_t *j = malloc(sizeof *j);
+    if (!j) return NULL;
+    j->fn = fn; j->arg = arg;
+    InterlockedIncrement(&g_loaders);
+    HANDLE h = CreateThread(sa, st, loader_thread, j, fl, tid);
+    if (!h) { rh_log("CreateThread failed (%lu)\n", GetLastError()); InterlockedDecrement(&g_loaders); free(j); }
+    return h;
+}
+static VOID WINAPI my_Sleep(DWORD ms) { const int d = turn_drop(); Sleep(ms); turn_back(d); }
+static BOOL WINAPI my_WaitMessage(void) { const int d = turn_drop(); const BOOL r = WaitMessage(); turn_back(d); return r; }
+static int WINAPI my_MessageBoxA(HWND w, LPCSTR text, LPCSTR cap, UINT type)
+{
+    rh_log("the game says: [%s] %s (frame %u)\n", cap ? cap : "", text ? text : "", g_frame);
+    const int d = turn_drop();
+    const int r = MessageBoxA(w, text, cap, type);
+    turn_back(d);
+    return r;
+}
+/* the window procedure is called by the system, also from inside the calls above: it takes the turn first */
+static LRESULT CALLBACK wndproc(HWND w, UINT m, WPARAM a, LPARAM b)
+{
+    turn_take();
+    const LRESULT r = ((WNDPROC)(uintptr_t)VA_WNDPROC)(w, m, a, b);
+    turn_give();
+    return r;
+}
+static ATOM WINAPI my_RegisterClassExA(const WNDCLASSEXA *c)
+{
+    WNDCLASSEXA k = *c;
+    if ((uint32_t)(uintptr_t)k.lpfnWndProc == VA_WNDPROC) k.lpfnWndProc = wndproc;
+    return RegisterClassExA(&k);
+}
+static LRESULT WINAPI my_DefWindowProcA(HWND w, UINT m, WPARAM a, LPARAM b)
+{
+    if (m != WM_SYSCOMMAND && m != WM_NCLBUTTONDOWN) return DefWindowProcA(w, m, a, b);
+    const int d = turn_drop();                       /* moving, sizing, a menu: the system's own loop until the button is let go */
+    const LRESULT r = DefWindowProcA(w, m, a, b);
+    turn_back(d);
+    return r;
+}
+
+/* ---- the rest of the system ---- */
+static void quit(const char *why, UINT code)
+{
+    static int done;
+    if (!done++) rh_log("RESULT status=ok reason=%s code=%u frame=%u wall_ms=%.0f\n", why, code, g_frame, now_ms());
+    ExitProcess(code);
+}
+static VOID WINAPI my_ExitProcess(UINT code) { quit("game-exit", code); }
+static HMODULE WINAPI my_GetModuleHandleA(LPCSTR n) { return n ? GetModuleHandleA(n) : (HMODULE)(uintptr_t)RT_IMG_LO; }
+static DWORD WINAPI my_GetModuleFileNameA(HMODULE h, LPSTR buf, DWORD n)
+{
+    if (h && h != (HMODULE)(uintptr_t)RT_IMG_LO) return GetModuleFileNameA(h, buf, n);
+    snprintf(buf, n, "%s\\" RH_EXE_NAME, g_gamedir_abs);
+    return (DWORD)strlen(buf);
+}
+static char g_cmdline[MAX_PATH + 24];
+static LPSTR WINAPI my_GetCommandLineA(void) { return g_cmdline; }
+static HRESULT (WINAPI *r_DirectInput8Create)(HINSTANCE, DWORD, REFIID, LPVOID *, LPUNKNOWN);
+static HRESULT WINAPI my_DirectInput8Create(HINSTANCE h, DWORD v, REFIID i, LPVOID *o, LPUNKNOWN u)
+{
+    (void)h;
+    const HRESULT r = r_DirectInput8Create(GetModuleHandleA(NULL), v, i, o, u);
+    if (r < 0) rh_log("DirectInput8Create = %08lx: no keyboard, no pad\n", (unsigned long)r);
+    return r;
+}
+/* module 0 = the game's image, which the loader does not know: its resource directory is read here (type, name, first language) */
+static const IMAGE_RESOURCE_DIRECTORY_ENTRY *res_entry(const uint8_t *root, uint32_t at, LPCSTR want)
+{
+    const IMAGE_RESOURCE_DIRECTORY *d = (const void *)(root + at);
+    const IMAGE_RESOURCE_DIRECTORY_ENTRY *e = (const void *)(d + 1);
+    const int named = d->NumberOfNamedEntries, n = named + d->NumberOfIdEntries, id = (uintptr_t)want < 0x10000;
+    if (!want) return n ? e : NULL;
+    for (int i = id ? named : 0; i < (id ? n : named); i++) {
+        if (id) { if (e[i].Id == (WORD)(uintptr_t)want) return &e[i]; continue; }
+        const IMAGE_RESOURCE_DIR_STRING_U *s = (const void *)(root + e[i].NameOffset);
+        int k = 0;
+        while (k < s->Length && want[k] && s->NameString[k] == (WCHAR)toupper((unsigned char)want[k])) k++;
+        if (k == s->Length && !want[k]) return &e[i];
+    }
+    return NULL;
+}
+#define GAMES(m) (!(m) || (m) == (HMODULE)(uintptr_t)RT_IMG_LO)
+static HRSRC WINAPI my_FindResourceA(HMODULE m, LPCSTR name, LPCSTR type)
+{
+    if (!GAMES(m)) return FindResourceA(m, name, type);
+    const IMAGE_NT_HEADERS32 *nt = (const void *)(uintptr_t)(RT_IMG_LO + (uint32_t)((const IMAGE_DOS_HEADER *)(uintptr_t)RT_IMG_LO)->e_lfanew);
+    const uint8_t *root = (const uint8_t *)(uintptr_t)(RT_IMG_LO + nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_RESOURCE].VirtualAddress);
+    const IMAGE_RESOURCE_DIRECTORY_ENTRY *e = res_entry(root, 0, type);
+    if (e && (e = res_entry(root, e->OffsetToDirectory, name)) && (e = res_entry(root, e->OffsetToDirectory, NULL))) return (HRSRC)(root + e->OffsetToData);
+    SetLastError(ERROR_RESOURCE_NAME_NOT_FOUND);
+    return NULL;
+}
+static HGLOBAL WINAPI my_LoadResource(HMODULE m, HRSRC r) { return GAMES(m) && r ? (HGLOBAL)(uintptr_t)(RT_IMG_LO + ((const IMAGE_RESOURCE_DATA_ENTRY *)r)->OffsetToData) : LoadResource(m, r); }
+static DWORD WINAPI my_SizeofResource(HMODULE m, HRSRC r) { return GAMES(m) && r ? ((const IMAGE_RESOURCE_DATA_ENTRY *)r)->Size : SizeofResource(m, r); }
+static INT_PTR WINAPI my_DialogBoxParamA(HINSTANCE h, LPCSTR t, HWND p, DLGPROC f, LPARAM a) { return DialogBoxParamA(h ? h : (HINSTANCE)(uintptr_t)RT_IMG_LO, t, p, f, a); }
+void rh_product_cpuid(uint32_t leaf, uint32_t r[4])
+{
+    __asm__ volatile("cpuid" : "=a"(r[0]), "=b"(r[1]), "=c"(r[2]), "=d"(r[3]) : "a"(leaf), "c"(0));
+    if (leaf == 1) r[3] &= ~0x06000000u;             /* SSE, SSE2 */
+    if (leaf == 0x80000001u) r[3] &= ~0xc0000000u;   /* 3DNow! */
+}
+static BOOL WINAPI my_IsProcessorFeaturePresent(DWORD f) { return f == 6 || f == 7 || f == 10 ? FALSE : IsProcessorFeaturePresent(f); }
+
+/* once a turn of the main loop */
+static BOOL WINAPI my_PeekMessageA(LPMSG m, HWND w, UINT lo, UINT hi, UINT how)
+{
+    static uint32_t drawn, told; static int hooked;
+    static double t;
+    if (GetCurrentThreadId() == g_main_tid) {
+        if (!hooked && (O.n_shot || O.shot_every)) hooked = rh_present_hook();
+        if (g_frame == drawn) turn_offer();
+        drawn = g_frame;
+        if (O.log_every && g_frame - told >= O.log_every) {
+            uint16_t cw; __asm__ volatile("fnstcw %0" : "=m"(cw));
+            const double n = now_ms();
+            rh_log("frame %u scene=%d map=%d %.2f fps cw=%04x\n", g_frame, (int)G32(DAT_SCENE), (int)G32(0x9b272dcu), (g_frame - told) * 1000.0 / (n - t), cw);
+            told = g_frame; t = n;
+        }
+        if (O.frames && g_frame >= O.frames) quit("frames", 0);
+    }
+    return PeekMessageA(m, w, lo, hi, how);
+}
+void rh_product_present(void)
+{
+    int now = O.shot_every && g_frame % O.shot_every == 0;
+    for (int i = 0; i < O.n_shot; i++) now |= O.shot_at[i] == g_frame;
+    char tag[32];
+    snprintf(tag, sizeof tag, "f%06u", g_frame);
+    if (now) rh_shot_arm(tag);
+}
+
+/* a fault nobody takes: what the original leaves to Windows, which since Windows 8 ends the program without a word */
+static LONG WINAPI crashed(EXCEPTION_POINTERS *e)
+{
+    char b[256], st[320] = ""; size_t so = 0;
+    const CONTEXT *c = e->ContextRecord;
+    const uint32_t lo = 0x101000u, hi = RT_IMG_LO, *sp = (const uint32_t *)(uintptr_t)c->Esp, *top = (const uint32_t *)((NT_TIB *)NtCurrentTeb())->StackBase;
+    for (int i = 0, k = 0; i < 2000 && k < 24 && sp + i < top; i++) if (sp[i] >= lo && sp[i] < hi) { so += (size_t)snprintf(st + so, sizeof st - so, " %x", sp[i]); k++; }
+    rh_log("crash: ours on the stack:%s\n", st);
+    snprintf(b, sizeof b, "The game crashed: exception %08lx at %08lx, frame %u. What was not saved is lost.", e->ExceptionRecord->ExceptionCode, (unsigned long)c->Eip, g_frame);
+    rh_product_fatal(b);
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+static void install(void)
+{
+    static const struct { const char *name; void *fn; } k[] = {
+        { "GetModuleHandleA", my_GetModuleHandleA }, { "GetModuleFileNameA", my_GetModuleFileNameA }, { "GetCommandLineA", my_GetCommandLineA },
+        { "FindResourceA", my_FindResourceA }, { "LoadResource", my_LoadResource }, { "SizeofResource", my_SizeofResource }, { "DialogBoxParamA", my_DialogBoxParamA }, { "IsProcessorFeaturePresent", my_IsProcessorFeaturePresent },
+        { "CreateThread", my_CreateThread }, { "Sleep", my_Sleep }, { "WaitMessage", my_WaitMessage }, { "PeekMessageA", my_PeekMessageA },
+        { "MessageBoxA", my_MessageBoxA }, { "RegisterClassExA", my_RegisterClassExA }, { "DefWindowProcA", my_DefWindowProcA },
+        { "ExitProcess", my_ExitProcess }, { "UnhandledExceptionFilter", crashed } };
+    for (size_t i = 0; i < sizeof k / sizeof *k; i++) iat_override(k[i].name, k[i].fn);
+    r_DirectInput8Create = iat_lookup("DirectInput8Create");
+    iat_override("DirectInput8Create", my_DirectInput8Create);
+    snprintf(g_cmdline, sizeof g_cmdline, "\"%s\\" RH_EXE_NAME "\"", g_gamedir_abs);
+}
+
+/* rh_hooks.c's shadow half is compiled in and never reached: every row is a replaced one here (rh_hooks_install refuses others) */
+static void none(void) { rh_fatal("a comparison in the product"); }
+int rh_fs_pre(void) { none(); return 0; }
+int rh_fs_post(void (*port)(void *), void *u, char *why, size_t n) { (void)port; (void)u; (void)why; (void)n; none(); return 0; }
+uint32_t rh_handles_next(void) { return 0; }
+uint32_t rh_dev_events(void) { return 0; }
+uint32_t g_va_input = VA_INPUT, g_va_tick = VA_TICK;
+
+int main(int argc, char **argv)
+{
+    QueryPerformanceFrequency(&g_qf); QueryPerformanceCounter(&g_t0);
+    g_main_tid = GetCurrentThreadId();
+    paths(argc, argv);
+    g_log = stdout;
+    g_logf = fopen(g_logpath, "w");
+    verify();
+    if (!SetCurrentDirectoryA(g_gamedir_abs)) refuse("The folder of the game cannot be entered:\n%s", g_gamedir_abs);
+    InitializeCriticalSection(&T.cs); InitializeCriticalSection(&g_one_loader); InitializeConditionVariable(&T.cv);
+    AddVectoredExceptionHandler(0, flush_veh);
+    SetUnhandledExceptionFilter(crashed);            /* the runtime's own (0x4ceba6) comes before it and hands on to it */
+    retail_image_t img;
+    if (retail_map(g_exe, &img, 1, 1)) refuse("The data of %s cannot be mapped.", g_exe);
+    if (img.n_imports_stubbed) refuse("%d of the system functions the game needs are missing (DirectX 8 / 9?).", img.n_imports_stubbed);
+    rh_stacks_init();
+    rh_ctx_new(&g_ctx[0]); rh_ctx_new(&g_ctx[1]);
+    turn_take();
+    install();
+    rh_hooks_install();
+    rh_sa_install(g_exe, &img);
+    rh_log("game %s, log %s\n", g_gamedir_abs, g_run);
+    __asm__ volatile("fninit\n\tfldcw %0" : : "m"(*(const uint16_t[]){ 0x27f }));
+    rh_on_main_stack((void *)(uintptr_t)VA_START, NULL);
+    quit("entry-returned", 0);
+    return 0;
+}

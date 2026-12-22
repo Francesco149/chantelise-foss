@@ -192,6 +192,30 @@ static LONG CALLBACK sa_veh(EXCEPTION_POINTERS *e)
         rh_fatal("standalone: execution of mapped game DATA at %08x (DEP) frame %u", at, g_frame);
     return EXCEPTION_CONTINUE_SEARCH;
 }
+/* DirectInput's library put two tables of data into the code section: the objects of its keyboard and its joystick format (c_dfDIKeyboard 0x4d61bc, c_dfDIJoystick2
+ * 0x4d5fb4 point at them). They are read from the file into memory of their own and the formats are pointed there; every row must be one ({GUID in .rdata or 0,
+ * offset, type, flags}), so nothing else can come this way. The headless devices never look at them. */
+static const struct { uint32_t format, at, rows, size; } TABLES[] = { { 0x4d61bcu, 0x47eb60u, 256, 256 }, { 0x4d5fb4u, 0x47e120u, 164, 272 } };
+#define N_TABLES ((int)(sizeof TABLES / sizeof TABLES[0]))
+static uint32_t *g_table[N_TABLES];
+static void tables_load(const char *exe_abs)
+{
+    uint8_t head[4096];
+    FILE *f = fopen(exe_abs, "rb");
+    if (!f || fread(head, 1, sizeof head, f) != sizeof head) rh_fatal("standalone: cannot read %s", exe_abs);
+    const IMAGE_NT_HEADERS32 *nt = (void *)(head + ((IMAGE_DOS_HEADER *)head)->e_lfanew);
+    const IMAGE_SECTION_HEADER *s = IMAGE_FIRST_SECTION(nt);      /* .text */
+    for (int k = 0; k < N_TABLES; k++) {
+        uint32_t *t = g_table[k] = malloc(16 * TABLES[k].rows), *format = (uint32_t *)(uintptr_t)TABLES[k].format;
+        fseek(f, (long)(s->PointerToRawData + TABLES[k].at - RT_IMG_LO - s->VirtualAddress), SEEK_SET);
+        if (!t || fread(t, 16, TABLES[k].rows, f) != TABLES[k].rows || format[4] != TABLES[k].rows || format[5] != TABLES[k].at) rh_fatal("standalone: no DirectInput format at %08x", TABLES[k].format);
+        for (uint32_t i = 0; i < TABLES[k].rows; i++)
+            if ((t[4 * i] != 0 && (t[4 * i] < 0x4d1000u || t[4 * i] >= RT_DATA_LO)) || t[4 * i + 1] >= TABLES[k].size || (t[4 * i + 2] & 0x7f000000u) != 0 || t[4 * i + 3] > 0x800u)
+                rh_fatal("standalone: row %u of the table at %08x is none", i, TABLES[k].at);
+        format[5] = (uint32_t)(uintptr_t)t;
+    }
+    fclose(f);
+}
 static char g_audit[MAX_PATH];
 static void sa_audit(const char *fmt, ...)
 {
@@ -224,6 +248,8 @@ static void sa_seal(const char *exe_abs, const retail_image_t *img)
         sa_audit("range %-8s %08x..%08x chars %08x %s\n", r->name, r->va, r->va + r->len, r->ch, r->copied ? "copied" : "CODE-not-copied");
         if (r->copied && RETAIL_SEC_CODE(r->ch)) { sa_audit("FAIL copied a code section %s\n", r->name); bad++; }
     }
+    for (int k = 0; k < N_TABLES; k++)
+        sa_audit("table %08x..%08x DirectInput's rows for the format at %08x, kept at %08x\n", TABLES[k].at, TABLES[k].at + 16 * TABLES[k].rows, TABLES[k].format, (uint32_t)(uintptr_t)g_table[k]);
     uint8_t *mark = calloc(1, RT_TEXT_SZ);
     for (int i = 0; i < g_nsa; i++) {
         const uint8_t *p = (const uint8_t *)(uintptr_t)g_sa[i].va;
@@ -375,6 +401,7 @@ void rh_sa_install(const char *exe_abs, const void *img)
     rh_sa_counting = 1;
     if (O.standalone) {
         AddVectoredExceptionHandler(1, sa_veh);
+        tables_load(exe_abs);
         sa_seal(exe_abs, (const retail_image_t *)img);
     } else if (O.survey) sv_arm();
 }

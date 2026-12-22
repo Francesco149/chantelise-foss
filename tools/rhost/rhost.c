@@ -39,11 +39,13 @@
 rh_opts_t O;
 volatile uint32_t g_frame;
 FILE *g_log;
-static FILE *g_logf;
-static uint32_t g_vclock;
-static char g_gamedir_abs[MAX_PATH];
+FILE *g_logf;
+char g_gamedir_abs[MAX_PATH];
 volatile LONG g_live_threads, g_threads_created;
+#ifndef RH_PRODUCT
+static uint32_t g_vclock;
 static int g_finished;
+#endif
 
 /* rhost.log is fully buffered (flushed every 1000 frames, on any exception, at exit): a
  * flush per line cost nothing alone but ~40x wall time with 6 --log-rand runs side by side
@@ -66,12 +68,19 @@ void rh_log(const char *fmt, ...)
     if (g_logf) fputs(b, g_logf);
     if (!g_logf || driver_line(b)) { fputs(b, stdout); fflush(stdout); }
     if (b != sb) free(b);
+#ifdef RH_PRODUCT
+    if (g_logf) fflush(g_logf);   /* a few lines a minute: always whole on disk */
+#endif
 }
 void rh_log_flush(void) { if (g_logf) fflush(g_logf); fflush(stdout); }
 void rh_fatal(const char *fmt, ...)
 {
     char b[512]; va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
+#ifdef RH_PRODUCT
+    rh_product_fatal(b);   /* the log, a message box, out */
+#else
     if (rh_mutant_out) rh_mutant_out(b);
+#endif
     if (rh_sa_counting) rh_sa_report();
     rh_log("FATAL %s\nRESULT status=fatal frame=%u\n", b, g_frame);
     rh_log_flush();
@@ -79,12 +88,14 @@ void rh_fatal(const char *fmt, ...)
 }
 /* last in the VEH chain: flush the buffered log on any real exception, so a crash keeps
  * the lines before it (the INT3 / single-step traps of --coverage / --watch-* excluded) */
-static LONG CALLBACK flush_veh(EXCEPTION_POINTERS *e)
+LONG CALLBACK flush_veh(EXCEPTION_POINTERS *e)
 {
     DWORD c = e->ExceptionRecord->ExceptionCode;
     if (c != EXCEPTION_BREAKPOINT && c != EXCEPTION_SINGLE_STEP && c != 0x406D1388 /* thread name */) {
         static int n;
+#ifndef RH_PRODUCT
         if (rh_snap_fault(e)) return EXCEPTION_CONTINUE_EXECUTION;   /* a savestate write-track fault (rh_snap.c) */
+#endif
         if (n++ < 8) {
             const CONTEXT *x = e->ContextRecord; const EXCEPTION_RECORD *r = e->ExceptionRecord;
             char st[200] = ""; size_t so = 0;
@@ -96,7 +107,9 @@ static LONG CALLBACK flush_veh(EXCEPTION_POINTERS *e)
                    r->NumberParameters >= 2 ? (unsigned long)r->ExceptionInformation[1] : 0ul, (unsigned long)x->Eax, (unsigned long)x->Ecx,
                    (unsigned long)x->Edx, (unsigned long)x->Ebx, (unsigned long)x->Esi, (unsigned long)x->Edi, (unsigned long)x->Ebp,
                    (unsigned long)x->Esp, st);
+#ifndef RH_PRODUCT
             if (rh_probe_line) rh_log("exception in probe %.600s\n", rh_probe_line);
+#endif
         }
         rh_log_flush();
     }
@@ -166,15 +179,23 @@ int redirect_calls(uint32_t va, void *hook)
  * loader workers share 0x59000000..0x59800000. The bottom 64 KB of each stays
  * uncommitted (overflow faults instead of corrupting). TEB StackBase/StackLimit
  * are set because SEH dispatch rejects registration records outside them. */
-#define MAIN_STACK_LO 0x58000000u
-#define MAIN_STACK_HI 0x59000000u
-#define WORK_STACK_LO 0x59000000u
-#define WORK_STACK_HI 0x59800000u
+#define MAIN_STACK_LO (RH_STK)
+#define MAIN_STACK_HI (RH_STK + 0x1000000u)
+#define WORK_STACK_LO (RH_STK + 0x1000000u)
+#define WORK_STACK_HI (RH_STK + 0x1800000u)
 #define STACK_GUARD   0x10000u
+#ifdef RH_PRODUCT
+uint32_t rh_stk;
+void rh_stacks_init(void)      /* the product compares nothing: where the system has room (a DLL may lie at 0x58000000 on a player's machine) */
+{
+    rh_stk = (uint32_t)(uintptr_t)VirtualAlloc(NULL, 0x1800000u, MEM_RESERVE, PAGE_READWRITE);
+    if (!rh_stk) rh_fatal("no room for the game's stacks (err %lu)", GetLastError());
+#else
 static void stacks_init(void)
 {
     if (VirtualAlloc((void *)(uintptr_t)MAIN_STACK_LO, WORK_STACK_HI - MAIN_STACK_LO, MEM_RESERVE, PAGE_READWRITE) != (void *)(uintptr_t)MAIN_STACK_LO)
         rh_fatal("cannot reserve the fixed stacks at %08x (err %lu)", MAIN_STACK_LO, GetLastError());
+#endif
     if (!VirtualAlloc((void *)(uintptr_t)(MAIN_STACK_LO + STACK_GUARD), MAIN_STACK_HI - MAIN_STACK_LO - STACK_GUARD, MEM_COMMIT, PAGE_READWRITE) ||
         !VirtualAlloc((void *)(uintptr_t)(WORK_STACK_LO + STACK_GUARD), WORK_STACK_HI - WORK_STACK_LO - STACK_GUARD, MEM_COMMIT, PAGE_READWRITE))
         rh_fatal("cannot commit the fixed stacks (err %lu)", GetLastError());
@@ -198,6 +219,10 @@ static uint32_t __attribute__((noinline)) call_on_stack(void *fn, void *arg, uin
     return r;
 }
 
+#ifdef RH_PRODUCT
+uint32_t rh_on_main_stack(void *fn, void *arg) { return call_on_stack(fn, arg, MAIN_STACK_LO, MAIN_STACK_HI); }
+uint32_t rh_on_work_stack(void *fn, void *arg) { return call_on_stack(fn, arg, WORK_STACK_LO, WORK_STACK_HI); }
+#else   /* ======== the harness from here on; the product's own: rh_product.c ======== */
 /* ---- threads: deferred loader workers ---- */
 static void ww_arm_thread(void);
 static struct { HANDLE h; uint32_t fn, frame; } g_def[32]; static int g_ndef;
@@ -1021,9 +1046,11 @@ static void load_volatile(void)
     fclose(f);
 }
 
+#endif   /* RH_PRODUCT */
+
 RETAIL_HOLE_DEFINE
 
-
+#ifndef RH_PRODUCT
 int main(int argc, char **argv)
 {
     parse(argc, argv);
@@ -1113,3 +1140,4 @@ int main(int argc, char **argv)
     finish("entry-returned");
     return 0;
 }
+#endif

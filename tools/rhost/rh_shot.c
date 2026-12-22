@@ -166,6 +166,9 @@ uint64_t rh_fb_last(void) { return s_fb_last; }
 
 static HRESULT __stdcall hk_present(IDirect3DDevice8 *d, const RECT *a, const RECT *b, HWND w, const RGNDATA *r)
 {
+#ifdef RH_PRODUCT
+    rh_product_present();
+#endif
     if (O.fb_hash) fb_on_present(d);
     if (s_armed[0]) {
         char path[MAX_PATH]; snprintf(path, sizeof path, "%s\\shot_%s.png", O.rundir, s_armed);
