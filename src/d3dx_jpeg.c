@@ -5,7 +5,10 @@
  *   0x4b581a jpeg_abort         0x4b48d8 initial_setup    0x4b4c9b start_input_pass
  *   the markers: 0x4a7576 next_marker  0x4a63fe SOI  0x4a648c SOF  0x4a6def DAC  0x4a6f46 DHT  0x4a71da DQT  0x4a6787 SOS
  *                0x4a7403 DRI  0x4a74da skip
- * and, through pointers, what jpeg_std_error and the two inits leave in the tables (emit_message, output_message, the virtual arrays ...). */
+ * and, through pointers, what jpeg_std_error and the two inits leave in the tables (emit_message, output_message, the virtual arrays ...).
+ * Shadows: none for what the longjmp passes through (error exit, read_header, consume_input, the markers' three readers) and none for the
+ * three that take the memory manager down (destroy_decompress, destroy, self_destruct): cinfo lies in the caller's stack frame, which a
+ * shadow does not roll back, so the second run would find the manager gone already. Probes compare all of them. */
 #include "d3dx_jpeg.h"
 #include "gate.h"
 #include "sysapi.h"
