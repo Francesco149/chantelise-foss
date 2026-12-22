@@ -2,7 +2,7 @@
 """pb — port a module: check it, probe it, gate it, land it. Usage and file formats: tools/port/README.md.
 
   tools/port/pb rows M              write M's gate rows (tools/rhost/ports/M.json) from the disassembly
-  tools/port/pb check M..           static checks, gate rows, build, host tests, check_gates, check_eax            (~1.5 min)
+  tools/port/pb check M..           static checks, gate rows, build, host tests, check_gates, check_eax, check_all_ported  (~1.5 min)
   tools/port/pb probe M             probes, planted bugs, a short replaced run, side by side                       (4 .. 10 min: how busy the machine is)
   tools/port/pb shadow M --only RE  what scenarios reach, compared call by call (functions without probes)
   tools/port/pb pure                the pure retail run the drawing is compared with (once per rhost core, shared)  (~20 min)
@@ -88,7 +88,8 @@ def cmd_check(a):
         per[m.name] = b
         bad += [f"{m.name}: {x}" for x in b]
     res = together({"build": build(), "host tests": runs.capped(3072, "make", "-C", "tests/host", "run"),
-                    "check_gates": [sys.executable, "tools/rhost/check_gates.py"], "check_eax": [sys.executable, "tools/rhost/check_eax.py"]})
+                    "check_gates": [sys.executable, "tools/rhost/check_gates.py"], "check_eax": [sys.executable, "tools/rhost/check_eax.py"],
+                    "check_all_ported": [sys.executable, "tools/port/check_all_ported.py"]})
     if not res["build"][0]:
         runs.record_build(digest)
     for n, (rc, t) in res.items():
