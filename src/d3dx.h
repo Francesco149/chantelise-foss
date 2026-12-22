@@ -261,7 +261,7 @@ DX_SIZE(dx_lock, 0x10); DX_AT(dx_lock, staging, 8); DX_AT(dx_lock, device, 0xc);
 typedef struct dx_side {                             /* one side of a blt: 0x49ec98, 0x4934ae, 0x49fbd5 */
     uint32_t pixels, format, pitch, slice_pitch;
     dx_box whole, box;                               /* the memory's, the part used */
-    uint32_t dither, key, palette;                   /* key: the colour that becomes 0, as A8R8G8B8 */
+    uint32_t dither, key, palette;                   /* key: the colour that becomes 0, as A8R8G8B8. 0x49eaf4 sets the target's dither to its filter's bit */
 } dx_side;
 DX_SIZE(dx_side, 0x4c); DX_AT(dx_side, whole, 0x10); DX_AT(dx_side, box, 0x28); DX_AT(dx_side, dither, 0x40); DX_AT(dx_side, key, 0x44); DX_AT(dx_side, palette, 0x48);
 typedef struct dx_blt {                              /* 0x49b339, 0x49b343, 0x49eaf4 */
