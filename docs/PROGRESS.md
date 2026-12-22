@@ -828,6 +828,6 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
   `leg-01-plains`: = pure; with `_ftol` taken off the list the run stops at `0x4c23e4` and names it.
 - `crt_init` again: two probes whose exit does not return in place of 8 reasons: 1,514 probes, 0 divergences; 1,688 of 1,700 changes caught, 12 without effect.
 - `d3dx_mesh` (M2): 28 fns, 4,501 bytes: 3,439 probes, 0 divergences; 917 of 918 changes caught, 1 without effect; shadow on `intro-event` and `leg-01-plains`: 17 functions, 1,391 calls compared, 0 divergences.
-- The bug step's "`004de000` changed, unseen by the kernel's page map" (5 times on 5 pages): stray writes of mutants into rhost's copy of the state, a 20th of all addresses. The copy is read-only now: in the next
+- The bug step's "`004de000` changed, unseen by the kernel's page map" (4 times on 4 pages): stray writes of mutants into rhost's copy of the state, a 20th of all addresses. The copy is read-only now: in the next
   run 2 of 109 faults were such writes, and it ended by itself.
 - A mutant's run did not find a function's variable arguments on the stack (the first run left them there, later ones did not): `crt_snprintf`, the first that looks, showed it.

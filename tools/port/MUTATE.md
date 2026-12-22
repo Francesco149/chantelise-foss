@@ -38,7 +38,7 @@ A static helper or macro belongs to every retail function that reaches it: its p
 - A pass looks only at the pages the kernel saw written (soft-dirty bits, `rh_state.c`), not at 207 MB: ~0.1 s a probe → a few ms; plain `--probe` runs too. Checked once a probe
   against a whole compare. On Windows: whole compares.
 - **Fault, no return = caught**, with the reason in the results; an exit is an outcome like a return (caught unless retail exits with the same code). A fault or `rh_fatal` inside the mutant jumps back to the loop and the state is put back; a watch thread does the same after 0.5 s of
-  processor time (20 s of clock). Retail's code and resources are read-only meanwhile, so that a runaway loop faults before it reaches rhost's data.
+  processor time (20 s of clock). Retail's code and resources and rhost's copy of the state are read-only meanwhile, so that a runaway loop or a stray write faults instead of spoiling what is compared.
 - After every catch the baseline runs again: if it no longer holds, the process ends (`damaged`) and the driver starts another. A process stuck outside the guard for 30 s ends itself.
 - The processes share the list through files (`LIST.claims/mN`), each starting at another function. A mutant claimed without a result = `took its process down` (caught); if the claim says
   that a probe's own first run did it, `not run`.
