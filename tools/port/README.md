@@ -8,7 +8,7 @@ themselves: `tools/rhost/README.md` "Port hooks". What to port and how to probe 
 | `src/M.c`, `src/M.h` | the port |
 | `tools/rhost/ports/M.json` | registry: functions, gate rows, facts for the static checks |
 | `tests/probes/M/probes.py` | `make(build) → Probes` |
-| `tests/probes/M/planted.py` | `BUGS`, each caught by the probes |
+| `tests/probes/M/mutants.py` | `NO_EFFECT`: the changes of the source no probe can notice, each with its reason (none: no file) |
 | `tests/probes/M/system.c` (any name) | a made-up system, compiled when probed |
 | `tests/probes/M/land.json` | commit body and docs lines |
 
@@ -19,7 +19,7 @@ No byte of the game's exe in any of them: write addresses, read the exe at run t
 ```sh
 tools/port/pb rows M            # gate rows from the disassembly into the registry file: read them, do not trust them
 tools/port/pb check M           # static checks, gate rows, build, host tests, check_gates, check_eax
-tools/port/pb probe M           # probes, planted bugs, a short replaced run, side by side (--bugs none while drafting: never lands)
+tools/port/pb probe M           # probes, every small change of the source, a short replaced run, side by side (--bugs none while drafting: never lands)
 tools/port/pb shadow M --only '^leg-01-plains$' [--frames N]    # functions the corpus reaches: compared call by call
 tools/port/pb pure              # pure retail run for the drawing streams: once per rhost core, shared in $CHF_EPHE/port/
 tools/port/pb gate              # the corpus replaced: 34 scenarios, 12.5 GB (waits for the room, or starts nothing), ~1 h
@@ -46,8 +46,10 @@ counts. READMEs and `land.json` do not matter. Several modules at once: put thei
 ## Probes and planted bugs
 `probelib.py`: addresses (`S1 .. S5`, `AR`, `FS`, `BUF`, the hash `H`), `put` / `mem` / `jump`, `Fakes` (stand-ins that hash their arguments), `System` (compile a made-up
 system, `.imports(slot=..)`), `Probes(seed).add(va, args, pokes)`. Every function needs a probe or a compared shadow call.
-`planted.py`: each bug is `(right, wrong, va[, "all"])`; all in one build behind `MUT == k`. `pb probe --bugs NAME` runs another step, `tools/port/NAME.py` with the same
-`prepare` / `verdict`; a run of `prepare`'s may be `(lines, "more rhost.exe arguments")`.
+**The bug step** = `mutants` (`MUTATE.md`): every small change of the module's `.c` files, one build, 4 processes. A change no probe notices needs a probe, or an entry with
+the reason in `NO_EFFECT`; the open ones are written as entries to `build/port/M/mutants/open.txt`. The reasons are read by the verdict only: `pb wait M` after an edit, no new run.
+`--bugs planted`: a list by hand (`tests/probes/M/planted.py`: `BUGS` = `(right, wrong, va[, "all"])`), for what `mutate.py` does not make (another variable, a call in another order).
+Another step: `tools/port/NAME.py` with the same `prepare` / `verdict` (`whole`); a run of `prepare`'s may be `(lines, "more rhost.exe arguments")`.
 
 ## `pb land` refuses when
 the gate, a probe run, the short replaced run or a shadow has not ended with 0, shows `FATAL` / a divergence, names another directory than its job, or is of another state of the

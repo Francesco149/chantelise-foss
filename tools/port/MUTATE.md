@@ -12,6 +12,8 @@ python3 tools/port/mutate.py src/X.c [-o DIR]                                   
 DIR: `$CHF_EPHE/mutate/X-<time>/` (`X.c`, `mutants.json`, `mutants.txt`, `probes.txt`, `tree/`, `results.json`, `report.txt`). From Python: `gen(src, out)`,
 `run(out, probes, jobs, scenario, again=)`, `report(out)`. The probes: `rhost --probe` lines, all at one frame. The checkout itself is never changed.
 
+**`tools/port/pb probe M` runs it for a module** (`mutants.py`) and keeps the reasons of the survivors in `tests/probes/M/mutants.py`. Alone: files from before batch 105.
+
 ## What is changed
 | operator | change |
 |---|---|
