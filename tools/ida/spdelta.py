@@ -12,6 +12,7 @@ such call sites are marked SEVERAL (a gate there needs the path); a callee's own
 after the call; an indirect call (`call reg`, `call [mem]`: COM methods, imports, function pointers) pops what was pushed
 since the previous call or branch on the path unless an `add esp` follows it (cdecl) — --pops SITE=N overrides, --no-infer turns
 the inference off (2026-11-28: before it, every COM call was taken as caller-clean); `and esp` restarts from the aligned base;
+`__EH_prolog` leaves ESP at entry − 0x10 (2026-12-22: it had been missing);
 `__SEH_prolog4(S)` (`push S; push scopetable; call 0x502d90`) leaves ESP at entry − 0x24 − S (2026-11-29: its frame had been
 missing from every depth below it).
 Not arguments: the prologue's pushes (a `lea eax,[esp+N]` only when the SEH link follows) and a late `push R` right before R is
@@ -164,6 +165,7 @@ def caller_cleans(ins, i):
 _pops = {}
 
 
+EH_PROLOG = 0x4c3558   # __EH_prolog (`mov eax, handler; call`): push -1, the handler, fs:0; its return address becomes the saved ebp
 SEH_PROLOG4 = {}   # __SEH_prolog4 VA → extra bytes beyond the plain prolog4 (MSVC6 Chantelise: none found yet)
 
 
@@ -240,6 +242,11 @@ def main():
                 m = re.match(r"call\s+0x([0-9a-f]+)$", t)
                 if m and noreturn(funcs, int(m.group(1), 16)):
                     break                                  # _CxxThrowException, exit …: nothing falls through
+                if m and int(m.group(1), 16) == EH_PROLOG:
+                    d += 0x10                              # returns with the SEH record and ebp pushed: ESP = entry - 0x10
+                    pend = 0
+                    v = nxt
+                    continue
                 if m and int(m.group(1), 16) in SEH_PROLOG4 and idx[v] >= 2:
                     # __SEH_prolog4(S): `push S; push scopetable; call` — it allocates S + the SEH record + 3 saves + the
                     # cookie and returns with ESP = entry − 0x24 − S (2026-11-29: before, its frame was not counted)
