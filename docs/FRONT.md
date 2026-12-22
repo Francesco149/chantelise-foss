@@ -4,12 +4,14 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 
 ## State (2026-12-22)
 - The game is played to the credits inside rhost: 34 scenarios, all blessed.
-- **The game's own code is ported** (batches 1 .. 99) but for the clock `0x465f30` (rhost's) and compiler leftovers.
+- **The game's own code is ported** (batches 1 .. 99) but for the clock `0x465f30` (rhost's), compiler leftovers and `0x478c50` (41 bytes, called by `actors_run`; the survey took it
+  for a library function: the libraries begin at `0x47f000`, not `0x478c50`).
+- **`--standalone-lib`** (2026-12-22): the game's range all INT3, the libraries retail's: `intro-event` and `title-pages` run to the end, `state_sem` = pure. The whole corpus: queued.
 - The C runtime: batches 100 .. 105 landed; its last corner = batch 106, in work. Survey after 105: 299 library functions reached, 83,115 bytes, game code 0.
 - Not begun: D3DX8, libpng, zlib (~80 KB). No standalone run yet: `corpus --check --standalone` and `prove_no_retail_code.py` do not exist here.
 
 ## ★ Next
-1. **Batch 106**: what is left of the C runtime (`plans/libraries.md` step 4): `src/crt_text.c`, `src/crt_start.c`, drafts in `$CHF_EPHE/drafts/b106/`.
+1. **Batch 106**: what is left of the C runtime (`plans/libraries.md` step 4): `src/crt_text.c`, `src/crt_start.c`, drafts in `$CHF_EPHE/drafts/b106/` (compile, not probed), + `0x478c50`.
 2. **D3DX8, png, zlib** (step 5): split into modules by `findings/d3dx-map.md`, ported in parallel worktrees with `tools/port/pb`.
 3. **The standalone's first frame** (step 6), then its gate record and the proof (models: `../DioramaEngine/tools/standalone/`, `../OpenSummoners/tools/standalone/`).
    On the way: the message loop's tick on the port's own call, the clock over `g_sys`, code addresses handed to the system (window procedure, threads, exit list, exception
