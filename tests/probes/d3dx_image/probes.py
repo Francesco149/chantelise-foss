@@ -613,6 +613,8 @@ def make(build):
             channels = {0: 1, 2: 4, 3: 1, 4: 2, 6: 4}.get(color, 4)
             if valid & 0x10:
                 channels = {0: 2, 2: 4, 3: 1}.get(color, channels)
+        if valid & 0x18 == 0x10 and (color == 3 or (color not in (0, 2, 4, 6) and prior == 0x29)):
+            trns = 0                                       # entries with alpha and no palette (libpng refuses such a file): retail goes through a pointer it never wrote
         if rowbytes is None:
             rowbytes = (w * channels * (2 if depth == 16 else 1)) & 0xffffffff
         fs = dict(F30=struct_, F31=info, F32=leave == "info", F33=w, F34=h, F35=depth, F36=color, F37=srgb is not None, F38=srgb or 0, F39=gama is not None,
