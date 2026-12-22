@@ -13,6 +13,8 @@ What is specific to this project; which model at which effort, waiting and gradi
 3. "EXACT OR FAIL": no approximations; report the divergence instead.
 4. Report format: result, evidence, **what the tool lacked**, open questions.
 
+A port module: point the agent at `tools/port/BRIEF.md` and add only what is particular (functions, structs, how to reach it).
+
 ## Parallelism
 - Legs run one at a time (each starts from the previous leg's save); porting continues meanwhile. ≤ 3 drivers at once, `search -j N` per driver within host admission.
 - Port modules in parallel worktrees: each adds files only (registry `tools/rhost/ports/`, probes `tests/probes/`), so they merge without conflict. Probes and short runs side by
