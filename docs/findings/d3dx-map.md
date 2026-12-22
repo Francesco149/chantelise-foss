@@ -61,7 +61,7 @@ Plus the import thunks `0x47fb60` `0x4c2090` `0x4c2096`.
 
 **M8 xbuild** (6, 3204 B; **ported: `src/d3dx_xbuild.c`**): 494d62 42 corner of a face by point; 494d8c 261 4 floats -> D3DCOLOR; 495224 132 same attributes?; 4952a8 292 vertex array push (doubles); 4954f8 367 set normal / uv, split the vertex; 495890 2110 faces + corners -> ID3DXMesh.
 
-**M9 xtop** (6, 3759 B): 49125c 1344 concatenate two meshes; 4929b6 280 **D3DXLoadSkinMeshFromXof**; 492ace 970 walk frames, collect meshes; 492e98 704 **D3DXLoadMeshFromX**; 494e91 249 pack materials into one buffer; 494f8a 212 join two material buffers.
+**M9 xtop** (6, 3759 B; **ported: `src/d3dx_xtop.c`**): 49125c 1344 concatenate two meshes; 4929b6 280 **D3DXLoadSkinMeshFromXof**; 492ace 970 walk frames, collect meshes; 492e98 704 **D3DXLoadMeshFromX**; 494e91 249 pack materials into one buffer; 494f8a 212 join two material buffers.
 
 **M10 asm front** (7, 5763 B; **ported: `src/d3dx_asmin.c`**, with `def` `0x497bc9`, the error list `0x496e91` and its buffer `0x4a5302`, 711 B the game never reaches): 493190 100 **D3DXAssembleShader**; 496d59 169 CAssembler ctor; 496e02 143 CAssembler dtor; 496fc7 1815 classify an opcode / register word; 497ebf 1304 lexer; 498d0e 1013 byacc parser; 4991c7 1219 Assemble.
 
