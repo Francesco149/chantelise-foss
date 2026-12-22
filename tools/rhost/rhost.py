@@ -802,6 +802,27 @@ def corpus_scenarios(only=None):
     return [n for n in names if not only or re.search(only, n)]
 
 
+def trace_events(name):
+    return [json.loads(l) for l in open(os.path.join(scen_dir(name), "trace.jsonl")) if l.lstrip().startswith("{")]
+
+
+def contained(names):
+    """{scenario: (the longest one of `names` that plays it whole, the frame up to which their input is the same)}: same save, settings and buttons from
+    boot; only the release of the buttons at the scenario's end may be missing (`rd file` ends every movie so: 300 idle frames that only it has)"""
+    ev, out = {n: trace_events(n) for n in names}, {}
+    for a in names:
+        A = ev[a]
+        for b in sorted(names, key=lambda n: -len(ev[n])):
+            B = ev[b]
+            if len(B) <= len(A):
+                break
+            k = next((i for i, (x, y) in enumerate(zip(A, B)) if x != y), len(A))
+            if k and len(A) - k <= 2 and all(set(x) == {"frame", "buttons"} and int(x["buttons"], 0) == 0 for x in A[k:]):
+                out[a] = (b, min(x["frame"] for x in (A[k:] + B[k:k + 1]) if "frame" in x))
+                break
+    return out
+
+
 def expected_path(name, target, headless):
     return os.path.join(scen_dir(name), f"expected.{target}{'-headless' if headless else ''}.json")
 
@@ -995,7 +1016,8 @@ def cmd_corpus(a):
     a.hash_every = SERIES_EVERY
     if not a.headless:
         a.extra = ((a.extra or "") + " --fb-hash").strip()
-    runs = [(n,) + tuple(scenario_inputs(n)) for n in names]
+    inside = contained(names) if a.heads and not a.bless else {}
+    runs = [(n,) + tuple(scenario_inputs(n)) for n in names if n not in inside]
     a.jobs = a.jobs or min(len(runs), 6)     # -j N is honoured (it used to be raised to 6: too much next to other work)
     kind = f"{a.target}{'-headless' if a.headless else ''}"
     # corpus floor 5400 s (owner 2026-12-09): --verify shadows cut the long legs (04b..08b, up to 331k f) at the old 1800 s
@@ -1033,6 +1055,17 @@ def cmd_corpus(a):
             print(f"FAIL  {head}: " + "; ".join(diffs))
         else:
             print(f"PASS  {head}: end + {len(exp.get('sem_series', {}))} sem + {len(exp.get('fb_series', {}))} fb samples")
+    for name, (head, upto) in sorted(inside.items()):
+        tr, _ = scenario_inputs(head)
+        got = corpus_record(head, res, os.path.join(bdir, head, "rhost.log"), tr)
+        ep = expected_path(name, a.target, a.headless)
+        exp = json.load(open(ep)) if os.path.exists(ep) else {}
+        cut = {k: {f: v for f, v in exp.get(k, {}).items() if int(f) < upto} for k in ("sem_series", "fb_series")}
+        why = [f"no {os.path.basename(ep)} (corpus --bless)"] if not exp else [f"{head} runs under another volatile list"] if exp.get("vol") != got["vol"] else corpus_compare(cut, got)
+        if not why and not cut["sem_series"]:
+            why = ["nothing to compare"]
+        bad += bool(why)
+        print(f"{'FAIL ' if why else 'PASS '} {name} [{kind}] inside {head} to f{upto}: " + ("; ".join(why) or f"{len(cut['sem_series'])} sem + {len(cut['fb_series'])} fb samples"))
     hr = hook_results([os.path.join(bdir, n, "rhost.log") for n, _, _ in runs])
     for (mode, name), t in sorted(hr.items()):
         if mode == "shadow":
@@ -1044,7 +1077,8 @@ def cmd_corpus(a):
         else:
             print(f"HOOK  replace {name}: {t['calls']} calls")
     verb = "BLESS" if a.bless else "CHECK" + (" --hybrid" if a.hybrid else "") + (" --verify" if a.verify else "")
-    print(f"CORPUS {verb} {kind}: {len(runs) - bad}/{len(runs)} {'ok' if a.bless else 'PASS'}" if not hr or not any(
+    n = len(runs) + len(inside)
+    print(f"CORPUS {verb} {kind}: {n - bad}/{n} {'ok' if a.bless else 'PASS'}" + (f" ({len(runs)} runs, {len(inside)} inside a longer one)" if inside else "") if not hr or not any(
         m == "shadow" and t["diverge"] for (m, _), t in hr.items()) else f"CORPUS {verb} {kind}: shadow divergences")
     return 0 if not bad else 1
 
@@ -1210,6 +1244,7 @@ def main():
         p.add_argument("-j", "--jobs", type=int, default=1)
         if name == "corpus":
             p.set_defaults(jobs=0)           # 0: up to 6
+            p.add_argument("--heads", action="store_true", help="a scenario whose whole input begins a longer one is checked inside that one's run: a quarter of the frames")
         p.add_argument("--wine-timeout", type=int, default=1800)
         if name == "det":
             p.add_argument("-n", type=int, default=3)

@@ -18,6 +18,6 @@ A port module: point the agent at `tools/port/BRIEF.md` and add only what is par
 ## Parallelism
 - Legs run one at a time (each starts from the previous leg's save); porting continues meanwhile. ≤ 3 drivers at once, `search -j N` per driver within host admission.
 - Port modules in parallel worktrees: each adds files only (registry `tools/rhost/ports/`, probes `tests/probes/`), so they merge without conflict. Probes and short runs side by
-  side; the full corpus gate is one at a time (12.5 GB, ~40 min), over all modules that are ready.
+  side; the full corpus gate (6.6 GB, 14 runs that hold all 34 scenarios) over all modules that are ready.
 
 Update this file when a pattern helps or burns us.

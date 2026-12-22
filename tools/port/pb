@@ -6,7 +6,7 @@
   tools/port/pb probe M             probes, planted bugs, a short replaced run, side by side                       (~3 min)
   tools/port/pb shadow M --only RE  what scenarios reach, compared call by call (functions without probes)
   tools/port/pb pure                the pure retail run the drawing is compared with (once per rhost core, shared)  (~20 min)
-  tools/port/pb gate                the whole corpus replaced (12.5 GB, ~1 h)
+  tools/port/pb gate                the whole corpus replaced (6.6 GB, ~1 h)
   tools/port/pb wait M|gate|pure    go on waiting, then the verdict; exit 75 = still running
   tools/port/pb status              every run of this worktree
   tools/port/pb land M.. --from WORKTREE [--into REPO] [--batch N] [--dry-run]     commit gated modules with their evidence
@@ -224,7 +224,7 @@ def cmd_pure(a):
             if not runs.built():
                 raise SystemExit("rhost.exe is not of these sources: `pb check M` first")
             runs.wait_room(20, 7500)
-            r = runs.start("pure", ["-j", "6"], 6600, runs.core_digest(), path=r.path)
+            r = runs.start("pure", ["--heads", "-j", "6"], 6600, runs.core_digest(), path=r.path)
     a.what = "pure"
     return cmd_wait(a)
 
@@ -234,8 +234,8 @@ def cmd_gate(a):
         raise SystemExit("rhost.exe is not of these sources: `pb check M` first")
     if not runs.pure_run().d:
         print("no pure run for this rhost core yet: `pb pure` too, before or after")
-    runs.wait_room(30, 12500)
-    runs.start("gate", ["--hybrid", "-j", "12"], 12500, runs.tree_digest())
+    runs.wait_room(30, 6600)
+    runs.start("gate", ["--hybrid", "--heads", "-j", "6"], 6600, runs.tree_digest())
     a.what = "gate"
     return cmd_wait(a)
 
