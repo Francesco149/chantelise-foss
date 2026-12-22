@@ -70,8 +70,8 @@ class Module:
             raise SystemExit(f"portreg: {path}: {type(e).__name__}: {e}")
 
 
-def modules(d=DIR):
-    out = [Module(p) for p in sorted(glob.glob(os.path.join(d, "*.json")))]
+def modules():
+    out = [Module(p) for p in sorted(glob.glob(os.path.join(DIR, "*.json")))]
     for what, seen in (("function name", [f.name for m in out for f in m.functions]), ("function VA", [hex(f.va) for m in out for f in m.functions]),
                        ("gate site", [hex(g[0]) for m in out for g in m.gates])):
         twice = sorted({x for x in seen if seen.count(x) > 1})
