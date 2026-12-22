@@ -106,7 +106,9 @@ DX_AT(dx_converter, specular, 0x114); DX_AT(dx_converter, point_size, 0x118); DX
 /* ---- ID3DXMesh ---- */
 enum {                                               /* dx_mesh.flags */
     MESH_HAS_ADJACENCY = 1, MESH_HAS_VERTEX_REMAP = 2, MESH_HAS_ATTRIBUTES = 4, MESH_HAS_FACE_REMAP = 8,
-    MESH_HAS_TABLE = 0x10, MESH_SHARES_VERTICES = 0x20, MESH_ON_R100 = 0x80        /* 0x80: 0x487aa7, vendor 0x1002, devices 0x5144 .. 0x5147 */
+    MESH_HAS_TABLE = 0x10, MESH_SHARES_VERTICES = 0x20,
+    MESH_OVER_LIMITS = 0x40,                         /* 32-bit only (0x486e9f, read by its DrawSubset 0x486521): more than the card's MaxVertexIndex or MaxPrimitiveCount, or no 32-bit indices */
+    MESH_ON_R100 = 0x80                              /* 0x487aa7: vendor 0x1002, devices 0x5144 .. 0x5147 */
 };
 enum {                                               /* dx_mesh.options (D3DXMESH_*), as 0x48a95e reads them */
     MESH_32BIT = 1, MESH_DONOTCLIP = 2, MESH_POINTS = 4, MESH_RTPATCHES = 8, MESH_VB_SYSTEMMEM = 0x10, MESH_VB_MANAGED = 0x20, MESH_VB_WRITEONLY = 0x40,
