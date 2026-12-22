@@ -285,7 +285,10 @@ static uint32_t __cdecl __attribute__((used)) hook_enter(void)
     f->h = h; f->esp = g_e_esp; f->ret = G32(g_e_esp);
     f->eax = g_e_eax; f->ecx = g_e_ecx; f->edx = g_e_edx;
     f->top = g_hook_top; f->wtop = g_whook_top;
-    memcpy(f->a, (const void *)(uintptr_t)(g_e_esp + 4), sizeof f->a);
+    /* 16 arguments, and 4 more where the stack still has them: a call made at the very top of it has nothing behind its arguments */
+    memcpy(f->a, (const void *)(uintptr_t)(g_e_esp + 4), 16 * 4);
+    const uint32_t top = g_e_esp < MAIN_STACK_HI ? MAIN_STACK_HI : g_e_esp < WORK_HI ? WORK_HI : 0xffffffffu;
+    if (top - g_e_esp >= 4 + sizeof f->a) memcpy(f->a + 16, (const void *)(uintptr_t)(g_e_esp + 4 + 16 * 4), sizeof f->a - 16 * 4);
     h->calls++;
     if (h->mode == 2) {
         f->r_edx = f->edx;
