@@ -21,14 +21,15 @@ Retail: `python3 tools/ida/show.py VA [--asm]`, `tools/ida/spdelta.py`, `tools/i
 
 **Proof, in this order**
 1. `pb rows M`, read them; `pb check M` clean.
-2. `pb probe M` clean: every function probed, port = retail, and every small change of your source caught or explained in `NO_EFFECT`. A survivor is a missing probe until shown
+2. Draft with `pb probe M --bugs none` until port = retail everywhere (a minute); only then `pb probe M` clean: every function probed, port = retail, and every small change of your source caught or explained in `NO_EFFECT`. A survivor is a missing probe until shown
    otherwise; "no effect" needs a reason from the code, never "unlikely". Expect several rounds: this is where the errors are found.
 3. `pb shadow M --only '^leg-01-plains$'` (and another leg if yours is not reached there) for functions the corpus reaches: 0 divergences.
 4. No `pb gate`, no `pb land`: modules are gated together by the session that launched you.
 5. `land.json` filled in (`body`, `note`, `progress`), so that landing needs no more words. Then commit.
 
 **Rules of the machine**
-- No tool call and no idle wait over 4 minutes (poll `pb wait M`, exit 75 = pending). Runs only through `pb` / `tools/job`; heavy commands under `cap-run.sh`. Another gate runs beside you:
+- No tool call and no idle wait over 4 minutes (poll `pb wait M --budget 200`, exit 75 = pending; also when it waits for its turn behind another module). Every poll re-reads your whole
+  context: write the next module function, the reasons or `land.json` meanwhile instead of polling often; read files in parts, print little. Runs only through `pb` / `tools/job`; heavy commands under `cap-run.sh`. Another gate runs beside you:
   if `pb` says there is no room, wait and try again.
 - Stop only what you started, by job id. Shell = zsh: an unquoted `$var` is not split.
 - Tool trouble: fix it at the root if it is small and in `tools/port` (a commit of its own), else report it.

@@ -126,7 +126,10 @@ def probe_files(m, build_dir):
 def cmd_probe(a):
     from probelib import write
     t0, m = time.time(), module(a.module)
-    scen, end = "leg-01-plains", []
+    scen, end, who = "leg-01-plains", [], f"{os.path.basename(ROOT)} {a.module}"
+    if a.bugs != "none" and not runs.turn(who, a.budget):
+        print(f"PENDING: tools/port/pb probe {a.module}")
+        return runs.PENDING
     work = os.path.join(STATE, m.name)                        # our own scratch: made new each time
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(work)
@@ -165,6 +168,8 @@ def cmd_probe(a):
     runs.start(f"{m.name}-hybrid", ["--hybrid", "--only", SHORT, "-j", "1"], 2000, digest)
     with open(os.path.join(STATE, f"probe-{m.name}.json"), "w") as f:
         json.dump({"probes": list(files), "bugs": list(bugs), "step": a.bugs, "hybrid": f"{m.name}-hybrid", "scenario": scen}, f)
+    if bugs:
+        runs.turn_jobs(who, [Run(n)["job"] for n in bugs])
     print(f"all started after {time.time() - t0:.0f} s")
     a.what, a.budget = m.name, max(20, a.budget - (time.time() - t0))
     return cmd_wait(a)

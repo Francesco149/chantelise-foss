@@ -48,6 +48,8 @@ counts. READMEs and `land.json` do not matter. Several modules at once: put thei
 system, `.imports(slot=..)`), `Probes(seed).add(va, args, pokes)`. Every function needs a probe or a compared shadow call.
 **The bug step** = `mutants` (`MUTATE.md`): every small change of the module's `.c` files, one build, 4 processes. A change no probe notices needs a probe, or an entry with
 the reason in `NO_EFFECT`; the open ones are written as entries to `build/port/M/mutants/open.txt`. The reasons are read by the verdict only: `pb wait M` after an edit, no new run.
+What a probe caught once stays caught while the sources, rhost and that very probe line are unchanged: a second round runs only what is open. The bug steps of all worktrees take turns
+(4 GB each): `PENDING` with "waiting for its turn" = call again.
 `--bugs planted`: a list by hand (`tests/probes/M/planted.py`: `BUGS` = `(right, wrong, va[, "all"])`), for what `mutate.py` does not make (another variable, a call in another order).
 Another step: `tools/port/NAME.py` with the same `prepare` / `verdict` (`whole`); a run of `prepare`'s may be `(lines, "more rhost.exe arguments")`.
 

@@ -56,7 +56,7 @@ def tree_digest(root=None):
 def probe_digest(name, root=None):
     """… and what a module's probes depend on besides"""
     root = root or ROOT
-    other = [f"tools/port/{f}" for f in ("README.md", "pb", "land.py", "runs.py", "checks.py")]
+    other = [f"tools/port/{f}" for f in ("README.md", "MUTATE.md", "BRIEF.md", "pb", "land.py", "runs.py", "checks.py")]
     return tree_digest(root) + "-" + digest(root, (f"tests/probes/{name}", "tools/port"), skip=(*other, f"tests/probes/{name}/land.json", f"tests/probes/{name}/mutants.py"))      # mutants.py: reasons, read by the verdict only
 
 
@@ -114,6 +114,53 @@ def wait_room(idle, mb, seconds=200):
         if time.time() > end:
             raise SystemExit(f"no room: want {mb} MB and {idle}% idle, have {free_mb()} MB, {idle_percent()}%. Nothing started")
         time.sleep(3)
+
+
+def _alive(h):
+    if time.time() - h["t"] < 420 and not h["jobs"]:          # still building
+        return os.path.exists(f"/proc/{h['pid']}")
+    return any(not os.path.exists(os.path.join(EPHE, "jobs", j, "rc")) and _running(j) for j in h["jobs"])
+
+
+def _running(j):
+    try:
+        return job.state(j) == "running"
+    except SystemExit:
+        return False
+
+
+def turn(who, seconds):
+    """the bug steps of all worktrees take turns: 4 processes of ~1 GB and 1700 compiler runs each (2026-12-22: three at once filled the machine). A second one
+    (a third) only beside 10 GB of free memory. → True, or False when it is not our turn after `seconds`"""
+    end = time.time() + seconds
+    while True:
+        with lock("turn", shared=True):
+            p = os.path.join(SHARED, "turn.json")
+            hs = [h for h in (json.load(open(p)) if os.path.exists(p) else []) if h["who"] != who and _alive(h)]
+            mine = not hs or (len(hs) < 3 and all(h["jobs"] and time.time() - h["t"] > 60 for h in hs) and free_mb() >= 10000)
+            if mine:
+                hs.append({"who": who, "pid": os.getpid(), "t": time.time(), "jobs": []})
+            with open(p + ".tmp", "w") as f:
+                json.dump(hs, f)
+            os.replace(p + ".tmp", p)
+        if mine:
+            return True
+        if time.time() > end:
+            print("waiting for its turn behind " + ", ".join(h["who"] for h in hs))
+            return False
+        time.sleep(5)
+
+
+def turn_jobs(who, jobs):
+    with lock("turn", shared=True):
+        p = os.path.join(SHARED, "turn.json")
+        hs = json.load(open(p))
+        for h in hs:
+            if h["who"] == who:
+                h.update(jobs=jobs, t=time.time())
+        with open(p + ".tmp", "w") as f:
+            json.dump(hs, f)
+        os.replace(p + ".tmp", p)
 
 
 # ---- a run ----

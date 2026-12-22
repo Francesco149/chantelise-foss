@@ -12,6 +12,16 @@ import mutate, runs
 JOBS = 4
 
 
+def _known(m):
+    """(file, {change: the digest of the probe line that caught it}) of earlier runs of the same sources and rhost: what that very probe still in the list caught needs no run"""
+    p = os.path.join(runs.STATE, "mutants-kept", f"{m.name}-caught-{runs.digest(runs.ROOT, ('src', 'tools/rhost', 'tools/port/mutate.py'))[:16]}.json")
+    return p, json.load(open(p)) if os.path.exists(p) else {}
+
+
+def _line(l):
+    return hashlib.sha1(l.encode()).hexdigest()[:16]
+
+
 def _dir(m):
     return os.path.join(runs.STATE, m.name, "mutants")
 
@@ -37,11 +47,17 @@ def prepare(m, tree, probes, spec):
         shutil.copyfile(os.path.join(out, os.path.basename(p)), os.path.join(tree, p))
         lst += open(os.path.join(out, "mutants.txt")).read()
         n += len(ms)
+    lines = [probes.line(p) for p in probes.all]
+    have, known = {_line(l) for l in lines}, _known(m)[1]
+    kept = {k for k, l in known.items() if l in have}
     path = os.path.join(d, "mutants.txt")
     with open(path, "w") as f:
-        f.write(lst)
+        f.writelines(l + "\n" for l in lst.splitlines() if l.split()[0] not in kept)
+    with open(os.path.join(d, "kept.json"), "w") as f:
+        json.dump(sorted(kept), f)
     os.makedirs(path + ".claims")
-    lines = [probes.line(p) for p in probes.all]
+    if kept:
+        print(f"{len(kept)} changes caught before by probes that are still there; {n} in all")
     return {k + 1: (lines, f"--mutants Z:{path} --mutant-part {k}/{JOBS}") for k in range(JOBS)}
 
 
@@ -52,6 +68,13 @@ def whole(r, text):
 def verdict(m, spec, texts):
     d = _dir(m)
     res = mutate.collect(texts, os.path.join(d, "mutants.txt"))
+    lines = [l for l in open(os.path.join(runs.STATE, m.name, f"{m.name}-bugs-1.txt")).read().split("\n") if l]
+    path, known = _known(m)
+    known.update({str(k): _line(lines[r["probe"]]) for k, r in res.items() if r["result"] == "caught" and r["probe"] is not None})
+    with open(path, "w") as f:
+        json.dump(known, f)
+    kept = json.load(open(os.path.join(d, "kept.json")))
+    res.update({int(k): dict(result="caught", probe=None, tried=0, why="before") for k in kept})
     missed = [f"a probe that port and retail do not agree on, or that breaks the process: {x}" for x in mutate.bad_probes(texts)]
     open_, caught, n = collections.defaultdict(list), 0, 0
     for p in [p for p in m.sources if p.endswith(".c")]:
