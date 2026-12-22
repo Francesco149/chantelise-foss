@@ -233,7 +233,7 @@ static void run_deferred(void)
     for (int i = 0; i < g_ndef; i++) {
         ResumeThread(g_def[i].h);
         DWORD r = WaitForSingleObject(g_def[i].h, 120000);
-        if (r != WAIT_OBJECT_0) rh_fatal("deferred worker %08x (created f%u) did not finish (wait=%lu)", g_def[i].fn, g_def[i].frame, r);
+        if (r != WAIT_OBJECT_0) rh_fatal("deferred worker %08x (created f%u) did not finish (wait=%lu); in a shadow run: too many calls compared, take larger strides", g_def[i].fn, g_def[i].frame, r);
         if (O.log_anchors) rh_log("worker %08x created f%u done f%u\n", g_def[i].fn, g_def[i].frame, g_frame);
         CloseHandle(g_def[i].h);
     }
