@@ -266,6 +266,23 @@ typedef struct dx_blt {                              /* 0x49b339, 0x49b343, 0x49
     uint32_t source, target, filter;                 /* two dx_codec, D3DX_FILTER_* */
 } dx_blt;
 DX_SIZE(dx_blt, 0xc);
+typedef struct dx_lerp {                             /* 0x49db3b: what a target pixel is made of in one direction, an array of them */
+    uint32_t from;
+    float from_part;
+    uint32_t to;                                     /* the pixel behind it, or over the edge: round to the first, or `from` again */
+    float to_part;
+} dx_lerp;
+DX_SIZE(dx_lerp, 0x10); DX_AT(dx_lerp, to, 8);
+typedef struct dx_share { uint32_t target; float weight; } dx_share;
+/* 0x49b377, the triangle filter's weights in one direction: a DWORD (the bytes of all), then for each source pixel a DWORD (the bytes up to the next
+ * one's) and the target pixels it goes into, a dx_share each */
+DX_SIZE(dx_share, 8);
+typedef struct dx_target_row {                       /* 0x49e752: a row of the target while it is summed up; the count before the array */
+    uint32_t pixels;                                 /* float[width][4], owned; 0: not begun, or handed on */
+    uint32_t next;                                   /* finished rows whose pixels may be taken over */
+    uint32_t left;                                   /* source rows still to come */
+} dx_target_row;
+DX_SIZE(dx_target_row, 0xc); DX_AT(dx_target_row, left, 8);
 enum {                                               /* D3DX_FILTER_*, the low word one of the first five */
     FILTER_NONE = 1, FILTER_POINT = 2, FILTER_LINEAR = 3, FILTER_TRIANGLE = 4, FILTER_BOX = 5,
     FILTER_MIRROR_U = 0x10000, FILTER_MIRROR_V = 0x20000, FILTER_MIRROR_W = 0x40000, FILTER_DITHER = 0x80000
