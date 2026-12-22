@@ -148,7 +148,7 @@ void actors_animate(void)
     }
 }
 
-/* FUN_004406b0: tail jumps */
+/* FUN_004406b0: tail jumps; for 14 of these scripts (rooms.c) they are all that leads there, IDA had no function of them */
 void map_tick(void)
 {
     static const struct { uint32_t site, fn; } T[48] = {

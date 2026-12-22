@@ -341,6 +341,10 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `dbgdraw.c` | the debug text overlay |
 | `crt.c` | `rand()` |
 | `crt_init.c` | C runtime start-up |
+| `crt_start.c` | the exe's entry, `exit` and what runs at it, the runtime's error box, the exception filter |
+| `crt_end.c` | what `exit` does to the files still open; printf into a text of limited size; scanf's float and double |
+| `imports.c` | the linker's jumps to the three system functions that make Direct3D, DirectInput and the X file reader |
+| `crt_text.c`, `crt_locale.c` | character types, case and wide characters through Windows; `setlocale` and the names of locales |
 | `crt_heap.c` | MSVC 6's small-block heap |
 | `crt_stdio.c` | C files |
 | `crt_fmt.c` | printf and scanf |
@@ -404,6 +408,7 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `meadow.c` | the first map's lessons |
 | `ruins.c` | the first ruin's rooms |
 | `caverns.c` | rooms of the later ruins and the palace, the bosses' stages, the last fight |
+| `rooms.c` | tick scripts of fourteen more maps (kinds 4 to 46) |
 | `lastmaps.c` | the Familiar Forest's scripts, the Survival Dungeon's merchant and end |
 
 [events.md](events.md)
@@ -458,10 +463,13 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `skinforms.c` | making a skinned mesh in each of its forms; drawing it without the vertex shader; a movie's end |
 | `xfile.c` | loading `.x` models |
 | `d3dxmath.c` | D3DX8's matrix and vector functions |
+| `d3dx_core.c` | D3DX8's base: vertex formats and their conversion, buffers, bounding sphere, the questions to the processor |
+| `d3dx_mesh.c` | D3DX8's mesh object: its buffers, locks, drawing a subset, copies in another vertex format |
+| `d3dx_filter.c` | D3DX8's scaling of pictures: box with depth, linear, triangle (the one that makes the smaller copies of the game's textures) |
 | `smallbits.c` | quad flush, render states, render target, popups and other small shared parts |
 
 ## Not in `src/`
 
-The game's own code is ported but for 14 map scripts (`map_tick()`; in work) and the clock `0x465f30` (unported). Most of the libraries linked into the exe are not: D3DX8's
+The game's own code is ported but for the clock `0x465f30` (unported) and compiler leftovers. Most of the libraries linked into the exe are not: D3DX8's
 textures, fonts, models and shaders, libpng, zlib and others (see the project's README). The port runs inside the test harness; there is no stand-alone game yet. Findings from
 the reverse engineering, older than the port: [../findings/](../findings/).

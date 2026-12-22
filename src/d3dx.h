@@ -106,7 +106,9 @@ DX_AT(dx_converter, specular, 0x114); DX_AT(dx_converter, point_size, 0x118); DX
 /* ---- ID3DXMesh ---- */
 enum {                                               /* dx_mesh.flags */
     MESH_HAS_ADJACENCY = 1, MESH_HAS_VERTEX_REMAP = 2, MESH_HAS_ATTRIBUTES = 4, MESH_HAS_FACE_REMAP = 8,
-    MESH_HAS_TABLE = 0x10, MESH_SHARES_VERTICES = 0x20, MESH_ON_R100 = 0x80        /* 0x80: 0x487aa7, vendor 0x1002, devices 0x5144 .. 0x5147 */
+    MESH_HAS_TABLE = 0x10, MESH_SHARES_VERTICES = 0x20,
+    MESH_OVER_LIMITS = 0x40,                         /* 32-bit only (0x486e9f, read by its DrawSubset 0x486521): more than the card's MaxVertexIndex or MaxPrimitiveCount, or no 32-bit indices */
+    MESH_ON_R100 = 0x80                              /* 0x487aa7: vendor 0x1002, devices 0x5144 .. 0x5147 */
 };
 enum {                                               /* dx_mesh.options (D3DXMESH_*), as 0x48a95e reads them */
     MESH_32BIT = 1, MESH_DONOTCLIP = 2, MESH_POINTS = 4, MESH_RTPATCHES = 8, MESH_VB_SYSTEMMEM = 0x10, MESH_VB_MANAGED = 0x20, MESH_VB_WRITEONLY = 0x40,
@@ -266,6 +268,23 @@ typedef struct dx_blt {                              /* 0x49b339, 0x49b343, 0x49
     uint32_t source, target, filter;                 /* two dx_codec, D3DX_FILTER_* */
 } dx_blt;
 DX_SIZE(dx_blt, 0xc);
+typedef struct dx_lerp {                             /* 0x49db3b: what a target pixel is made of in one direction, an array of them */
+    uint32_t from;
+    float from_part;
+    uint32_t to;                                     /* the pixel behind it, or over the edge: round to the first, or `from` again */
+    float to_part;
+} dx_lerp;
+DX_SIZE(dx_lerp, 0x10); DX_AT(dx_lerp, to, 8);
+typedef struct dx_share { uint32_t target; float weight; } dx_share;
+/* 0x49b377, the triangle filter's weights in one direction: a DWORD (the bytes of all), then for each source pixel a DWORD (the bytes up to the next
+ * one's) and the target pixels it goes into, a dx_share each */
+DX_SIZE(dx_share, 8);
+typedef struct dx_target_row {                       /* 0x49e752: a row of the target while it is summed up; the count before the array */
+    uint32_t pixels;                                 /* float[width][4], owned; 0: not begun, or handed on */
+    uint32_t next;                                   /* finished rows whose pixels may be taken over */
+    uint32_t left;                                   /* source rows still to come */
+} dx_target_row;
+DX_SIZE(dx_target_row, 0xc); DX_AT(dx_target_row, left, 8);
 enum {                                               /* D3DX_FILTER_*, the low word one of the first five */
     FILTER_NONE = 1, FILTER_POINT = 2, FILTER_LINEAR = 3, FILTER_TRIANGLE = 4, FILTER_BOX = 5,
     FILTER_MIRROR_U = 0x10000, FILTER_MIRROR_V = 0x20000, FILTER_MIRROR_W = 0x40000, FILTER_DITHER = 0x80000

@@ -40,7 +40,7 @@ clock 1 tick per Present, scripted DInput8, silent DSound, fixed heap/handles/st
 pinned CPUID/display modes). Same save + input ⇒ same retail state hash. Forked from openrecet's
 D3D8/EGS rhost (same import set: `docs/reference/vendor-exe.md`).
 **Porting loop (per function):**
-1. **Read:** `$CHF_EPHE/decompiled-ida/steam/all_ida.c` (+ `all_ida.asm`, `functions_ida.tsv`,
+1. **Read:** `$CHF_EPHE/decompiled-ida/steam/all_ida.c` (+ `all_ida.asm`, `functions_ida.tsv` + what IDA missed: `tools/ida/missed.tsv`,
    `data_xrefs.tsv`, `strings_ida.tsv`); `python3 tools/ida/show.py VA [--asm|--raw]`. Check the
    crosswalk (`tools/xgame/`) for a Recettear twin and openrecet's port of it: a head start, never proof.
 2. **Write** the C port with retail semantics; retail globals as retail-layout structs bound to
@@ -51,8 +51,8 @@ D3D8/EGS rhost (same import set: `docs/reference/vendor-exe.md`).
 4. **Commit with an evidence line:** `rhost shadow: N calls / K scenarios, 0 divergences; replace:
    corpus --check PASS` (or the divergence and why).
 **The product = the standalone** (data sections of the user's exe only, `.text` = INT3, every executed instruction ours). Gate today:
-`corpus --check --hybrid "--extra=--standalone-lib"` (the game's range `0x401000..0x47f000` INT3, the libraries retail's). To build once the
-libraries are ported: `corpus --check --standalone`, `prove_no_retail_code.py` (`docs/FRONT.md`).
+`corpus --check --hybrid "--extra=--standalone-lib"` (all INT3 but the library functions of `tools/rhost/still_retail.tsv` without a port row). To build once
+none is left: `corpus --check --standalone`, `prove_no_retail_code.py` (`docs/FRONT.md`).
 **Agents play the game** (`rd`, legs chained by `save:DIGEST`, `docs/game/` knowledge base); human
 recordings are optional extras for feel, never a blocker.
 

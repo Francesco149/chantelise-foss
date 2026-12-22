@@ -1,0 +1,5 @@
+{
+ "body": "The three jumps the linker made to system functions; each goes through the exe's import table, as retail's.",
+ "note": "`--probe`: a stand-in in the import table's slot",
+ "progress": "the linker's three jumps into the system (`Direct3DCreate8`, `DirectInput8Create`, `DirectXFileCreate`): {probes} probes, 0 divergences; {bugs}."
+}

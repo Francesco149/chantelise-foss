@@ -37,8 +37,8 @@ A static helper or macro belongs to every retail function that reaches it: its p
   that fails it is `BAD`, listed, not used. Every probe gets its baseline, also those no mutant needed.
 - A pass looks only at the pages the kernel saw written (soft-dirty bits, `rh_state.c`), not at 207 MB: ~0.1 s a probe → a few ms; plain `--probe` runs too. Checked once a probe
   against a whole compare. On Windows: whole compares.
-- **Fault, exit, no return = caught**, with the reason in the results. A fault, `rh_fatal` or `ExitProcess` inside the mutant jumps back to the loop and the state is put back; a watch thread does the same after 0.5 s of
-  processor time (20 s of clock). Retail's code and resources are read-only meanwhile, so that a runaway loop faults before it reaches rhost's data.
+- **Fault, no return = caught**, with the reason in the results; an exit is an outcome like a return (caught unless retail exits with the same code). A fault or `rh_fatal` inside the mutant jumps back to the loop and the state is put back; a watch thread does the same after 0.5 s of
+  processor time (20 s of clock). Retail's code and resources and rhost's copy of the state are read-only meanwhile, so that a runaway loop or a stray write faults instead of spoiling what is compared.
 - After every catch the baseline runs again: if it no longer holds, the process ends (`damaged`) and the driver starts another. A process stuck outside the guard for 30 s ends itself.
 - The processes share the list through files (`LIST.claims/mN`), each starting at another function. A mutant claimed without a result = `took its process down` (caught); if the claim says
   that a probe's own first run did it, `not run`.
@@ -50,13 +50,13 @@ A static helper or macro belongs to every retail function that reaches it: its p
   terminator all zero; malloc rounding a size away (stand in for it); a callee's arguments not hashed.
 
 ## Limits
-- After `__amsg_exit` a stand-in returns and retail itself writes through null: error exits cannot be probed, their mutants survive.
+- A stand-in for a callee that never returns (`__amsg_exit`) must not return: `noreturn` in `Fakes` (`probelib.py`), else retail itself writes through null after it.
 - Writes outside retail's state (the port's own locals, the host's heap) are not compared, as in every shadow.
 - Float code: a planted choice may move an x87 spill. The baseline shows it (probes `BAD`); none so far (`ailord.c`, batch 95: 702 of 702 equal).
 
 ## Measured (2026-12-22, 4 processes, the machine shared, load 30 .. 45)
 | file | probes | mutants run | caught | survived | whole / runs |
 |---|---|---|---|---|---|
-| `crt_init.c` | 1512 | 1700 | 1680 | 20 (8 of them in exits where retail writes through null) | ~4 min / 98 s |
+| `crt_init.c` | 1514 | 1700 | 1688 | 12 | ~4 min / 98 s |
 | `crt_pure.c` | 2529 | 499 | 472 | 27 | 223 s / 137 s |
 | `ailord.c` | 702 | 1538 | 1420 | 118 | ~7 min / 274 s |

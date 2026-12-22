@@ -11,19 +11,19 @@ licensed (our code only; no rights to the original game are granted).
 
 **Showcase:** <https://francesco149.github.io/chantelise-foss/> (built from `site/` by `tools/showcase/build.py`).
 
-## Status (2026-12-22): most of the game's own code is ported, the libraries inside it are not — nothing to play yet
+## Status (2026-12-22): the game's own code is ported, most of the libraries inside it are not — nothing to play yet
 
 There is no download and no playable build. What the numbers below mean, with pictures: the showcase page.
 
-- **About 98% of the game's own code is written in C** (`src/`) and runs inside the test harness in place of the original's. Missing: 14 map scripts,
-  overlooked until 2026-12-22, and the frame clock, which the harness supplies.
+- **The game's own code is written in C** (`src/`) and runs inside the test harness in place of the original's. Missing: the frame clock, which the
+  harness supplies, and compiler leftovers.
 - **Not yet ported: most of the libraries linked into the exe.** Direct3D 8's helper library (textures, fonts, models, shaders), libpng and zlib are
   still the original's code; the C runtime is mostly done. The map: [docs/findings/d3dx-map.md](docs/findings/d3dx-map.md).
 - **Verified over a whole playthrough:** 34 recorded scenarios, 24 of them one playthrough from the first scene to the credits (619,043 frames,
   played by AI agents). With the port in place, the end state and every drawing call must equal the original's.
 - **Not verified:** what no recording reaches (some side content, a few menu rows and spells) is checked on made-up inputs only, or not yet at all.
   The list is in [docs/FRONT.md](docs/FRONT.md).
-- **No run without any original code yet.** Runs with the game's own code blanked out and only the libraries left have begun.
+- **No run without any original code yet.** With the game's own code blanked out and only the libraries left, the recorded playthrough runs from the first scene to the credits.
 - Chantelise runs on the same EasyGameStation engine as **Recettear**, the subject of the sibling project
   [openrecet](https://github.com/Francesco149/openrecet): 1,332 functions have a Recettear twin, the libraries match almost completely, the game code
   shares about a quarter of its bytes ([docs/findings/engine-overlap.md](docs/findings/engine-overlap.md)).

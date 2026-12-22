@@ -28,6 +28,8 @@ Retail: `python3 tools/ida/show.py VA [--asm]`, `tools/ida/spdelta.py`, `tools/i
 5. `land.json` filled in (`body`, `note`, `progress`), so that landing needs no more words. Then commit.
 
 **Rules of the machine**
+- The machine ran out of memory on 2026-12-22 and took every session down. `git merge master` first if your worktree is older than that day's memory limit (`tools/job.py` has `SLICE`). Your own
+  scripts that read whole exports or logs: `CAP_SLICE=chf.slice /opt/src/nix-lab/utils/cap-run.sh -m 1500 -- python3 ..`. rc 137 = out of memory: use less, do not raise the limit.
 - No tool call and no idle wait over 4 minutes (poll `pb wait M --budget 200`, exit 75 = pending; also when it waits for its turn behind another module). Every poll re-reads your whole
   context: write the next module function, the reasons or `land.json` meanwhile instead of polling often; read files in parts, print little. Runs only through `pb` / `tools/job`; heavy commands under `cap-run.sh`. Another gate runs beside you:
   if `pb` says there is no room, wait and try again.

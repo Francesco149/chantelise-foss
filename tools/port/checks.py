@@ -50,12 +50,31 @@ def union(key):
     return out
 
 
+def bad_steal(f):
+    """the first `steal` bytes run from a copy, with a jump back behind them: whole instructions, none that is relative to its place"""
+    exe = os.path.join(EPHE, "game", "chantelise.unpacked.exe")
+    t = subprocess.run(["objdump", "-d", "-w", "-M", "intel", f"--start-address={f.va:#x}", f"--stop-address={f.va + f.steal + 16:#x}", exe], capture_output=True, text=True, check=True).stdout
+    ends, at = [], f.va
+    for m in re.finditer(r"^\s*([0-9a-f]+):\t((?:[0-9a-f]{2} )+)\s*\t(\S+)", t, re.M):
+        if at >= f.va + f.steal:
+            break
+        if m[3].startswith(("j", "call", "loop")):
+            return [f"{f.name}: steal {f.steal} takes along a {m[3]} at 0x{m[1]}, which is relative to its place"]
+        at = int(m[1], 16) + len(m[2].split())
+        ends.append(at - f.va)
+    ok = [n for n in ends if n >= 5]
+    return [] if f.steal in ok else [f"{f.name}: steal {f.steal} ends inside an instruction (or is under 5); {next(iter(ok), 'more')} does not"]
+
+
 def static(m):
     """→ (problems, gate rows [(site, fn, offset)] as the disassembly gives them)"""
     st, bad, rows = m.static, [], []
     if set(st) - STATIC_KEYS:
         return [f"static: unknown keys {sorted(set(st) - STATIC_KEYS)}"], []
     args, own, exe = union("args"), union("own"), Exe()
+    for f in m.functions:
+        if f.steal:
+            bad += bad_steal(f)
     com = {int(k, 16): n for k, n in st.get("com_args", {}).items()}
     site_args = {int(k, 16): n for k, n in st.get("site_args", {}).items()}
     tail = {int(x, 16) for x in st.get("tail", [])}

@@ -1,6 +1,6 @@
 """crt_init's probes: what the CRT sets up before WinMain, over a made-up system (system.c: code pages, environment, start-up info, time zone).
-The roads into __amsg_exit (no memory at start-up; it does not return) are probed only where the retail code behind the call can run on a
-stand-in that returns: see the probes, and mutants.py for the rest."""
+__amsg_exit has two stand-ins: FAKE's returns (it can prepare what the code behind the call reads), QUIT's ends the probe with the error's
+number, as the real one ends the program."""
 import os, struct
 
 from probelib import *
@@ -8,6 +8,7 @@ from probelib import *
 FAKE = Fakes(ctype=(0x4C80DB, 2), free=(0x4C2140, 1), exit=(0x4C2FBF, 1), realloc=(0x4C7DCC, 2), calloc=(0x4C453F, 2), wtomb=(0x4CFE60, 0), setmbcp=(0x4C8DAE, 1),
              mbctable=(0x4C9172, 0), tzset=(0x4CE591, 0), malloc=(0x4C22AD, 1),
              parse=(0x4C9608, 3), coll=(0x4CFE21, 3), cvtdate=(0x4CE99B, 11))
+QUIT = Fakes(malloc=(0x4C22AD, 1), exit=(0x4C2FBF, noreturn()))
 SLOTS = dict(GetOEMCP=0x4d10c0, GetACP=0x4d10c4, GetCPInfo=0x4d10c8,
              WideCharToMultiByte=0x4d1180, GetEnvironmentStringsW=0x4d10ac, GetEnvironmentStrings=0x4d10b0, FreeEnvironmentStringsW=0x4d10b4, FreeEnvironmentStringsA=0x4d10b8,
              GetStartupInfoA=0x4d1138, GetFileType=0x4d10d4, GetStdHandle=0x4d10d8, SetHandleCount=0x4d10dc, GetModuleFileNameA=0x4d110c,
@@ -180,6 +181,10 @@ def make(build):
     # nothing is written through null. __initstdio with both tables refused, __onexitinit without its block
     add(0x4cd66f,'-',{**mem(S1=b''.join(W(h,0) for h in (0x10,0x11,0x12))),0x9ea14e0:i(S1),0x9ea12a0:'0',**fake(calloc=0,exit=Runs(store(0x9ea0284,BUF)))})
     add(0x4c26f0,'-',{**fake(malloc=0,exit=Runs(store(0x9ea1610,BUF))),BUF:'1234'})
+    # … and the two after which retail goes on with the null it keeps in esi: here the exit ends the probe. _setenvp without its list (9), __ioinit
+    # without its first block (27)
+    add(0x4c94b6,'-',{**mem(S1=b'A=1\0\0\0'),0x9e9ff18:i(S1),0x9ea1608:'1',**QUIT(malloc=0,exit=0)})
+    add(0x4c7aa7,'-',{**fos(),**none,**QUIT(malloc=0,exit=0)})
     # __tzset: the code page it converts with; -1 in the two years not there yet
     other={0x5384f8:'7',0x5384e8:'7'}
     add(0x4ce591,'-',NB({**fos(),**mem(FDATA=tz()),**ENV0(None),0x9ea00c8:'4e4',0x9ea00cc:'0',**other}))

@@ -31,28 +31,33 @@
  ],
  [
   "Game code in C",
-  "nearly",
-  "Missing: 14 map scripts, overlooked until 2026-12-22 (our tools did not list them), and the frame clock, which the harness supplies."
+  "ported",
+  "All but the frame clock (the harness supplies it) and compiler leftovers. 14 map scripts overlooked until 2026-12-22 are in; a check now looks for code our tools do not list."
  ],
  [
   "C runtime in C",
-  "mostly",
-  "Memory, strings, numbers, formatted text, files and start-up done; the rest in work."
+  "ported",
+  "Every function of it that can run in this game: start-up, exit, memory, strings, numbers, formatted text, files. Only the compiler's own helper routines (747 bytes) still run as original code; they go with the last library code that calls them."
  ],
  [
   "D3DX8, libpng, zlib in C",
-  "not ported",
-  "Only D3DX8's matrix math is. The original code still does textures, fonts, models, images and decompression."
+  "begun",
+  "Of D3DX8 the matrix math and the base (vertex formats, buffers) are ported. The original code still does textures, fonts, models, images and decompression."
+ ],
+ [
+  "Documentation",
+  "first full version",
+  "How the engine works (10 documents), the file formats (8) and 45 recorded quirks of the original, written from the ported source and checked against it."
  ],
  [
   "Verification of the port",
   "partial",
-  "Some ported functions are reached by no test run: the end of one boss fight, one exchange screen, four lasting spells, a second prologue, some menu rows, the fishing gauge and others."
+  "Some ported functions are reached by no test run: the end of one boss fight, one exchange screen, four lasting spells, a second prologue, some menu rows, the fishing gauge, six map scripts and others. Those are checked on made-up inputs only, or not yet."
  ],
  [
   "Standalone (no original code executed)",
   "early",
-  "Game code blanked with the libraries still original: 2 short scenarios run through. No run without any original code, and no proof tool yet."
+  "With the game's own code blanked out and only the libraries left original, all 34 scenarios end in the same state, with the same picture hashes, as the untouched game. No run without any original code yet, and no proof tool."
  ],
  [
   "Playable build",

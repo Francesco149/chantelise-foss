@@ -72,6 +72,7 @@ static void cpuid_install(void)
 {
     for (size_t i = 0; i < N_SITES; i++) {
         uint8_t *p = (uint8_t *)(uintptr_t)CPU_SITES[i];
+        if (O.sa_lib && p[0] == 0xcc && p[1] == 0xcc) continue;          /* taken out with its function (rh_sa_lib) */
         if (p[0] != 0x0f || p[1] != 0xa2) rh_fatal("pin: no cpuid at %08x (%02x %02x)", CPU_SITES[i], p[0], p[1]);
         p[0] = 0xcc; p[1] = 0x90;
     }

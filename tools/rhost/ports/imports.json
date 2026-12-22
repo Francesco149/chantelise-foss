@@ -1,0 +1,18 @@
+{
+ "title": "the linker's jumps to Direct3DCreate8, DirectInput8Create and DirectXFileCreate",
+ "sources": ["src/imports.c", "src/imports.h"],
+ "headers": ["imports.h"],
+ "functions": [
+  {"name": "import_directinput8_create", "va": "0x47fb60", "call": "import_directinput8_create(a[0], a[1], a[2], a[3], a[4])", "pops": 20, "stride": 0},
+  {"name": "import_direct3d_create8", "va": "0x4c2090", "call": "import_direct3d_create8(a[0])", "pops": 4, "stride": 0},
+  {"name": "import_directxfile_create", "va": "0x4c2096", "call": "import_directxfile_create(a[0])", "pops": 4, "stride": 0}
+ ],
+ "gates": [
+  ["0x47fb60", "0x47fb60", "-0x18", "tail jump into the system"], ["0x4c2090", "0x4c2090", "-0x8", "tail jump into the system"], ["0x4c2096", "0x4c2096", "-0x8", "tail jump into the system"]
+ ],
+ "static": {
+  "com_args": {"0x47fb60": 5, "0x4c2090": 1, "0x4c2096": 1},
+  "pops": {"0x47fb60": ["0x47fb60=0x14"], "0x4c2090": ["0x4c2090=0x4"], "0x4c2096": ["0x4c2096=0x4"]},
+  "tail": ["0x47fb60", "0x4c2090", "0x4c2096"]
+ }
+}

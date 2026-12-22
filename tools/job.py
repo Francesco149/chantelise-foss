@@ -27,6 +27,25 @@ PENDING = 75
 EPHE = os.environ.get("CHF_EPHE", "/mnt/ephemeral/chantelise-foss")
 JOBS = os.path.join(EPHE, "jobs")
 CAP = "/opt/src/nix-lab/utils/cap-run.sh"
+SLICE, SLICE_MB = "chf.slice", int(os.environ.get("CHF_MEM_MB", "9000"))      # ALL runs of this project together, whatever their own caps (2026-12-22: the machine ran out)
+SLICE_CG = f"/sys/fs/cgroup/user.slice/user-{os.getuid()}.slice/user@{os.getuid()}.service/{SLICE}"
+
+
+def project_slice():
+    """the project's one hard memory limit: set it, and send every cap-run.sh of this process and its children there"""
+    if os.environ.get("CAP_SLICE") != SLICE:
+        subprocess.run(["systemctl", "--user", "set-property", "--runtime", SLICE, f"MemoryMax={SLICE_MB}M", "MemorySwapMax=0"], check=True)
+        os.environ["CAP_SLICE"] = SLICE
+
+
+def slice_free_mb():
+    """what the project may still take: of its slice, and of the machine (4 GB stay free for everybody else)"""
+    avail = next(int(l.split()[1]) // 1024 for l in open("/proc/meminfo") if l.startswith("MemAvailable:"))
+    used = 0
+    if os.path.exists(SLICE_CG + "/memory.current"):
+        stat = dict(l.split() for l in open(SLICE_CG + "/memory.stat"))
+        used = (int(open(SLICE_CG + "/memory.current").read()) - int(stat["inactive_file"]) - int(stat["active_file"])) >> 20
+    return min(avail - 4000, SLICE_MB - used)
 
 
 def budget(b=None):
@@ -44,6 +63,7 @@ def _dir(jid):
 
 def start(argv, label=None, env=None, cwd=None, meta=None):
     """CMD detached → job id; output (stdout + stderr) in the job's log, exit code in rc once it ends"""
+    project_slice()
     os.makedirs(JOBS, exist_ok=True)
     for j in os.listdir(JOBS):                                    # finished jobs older than 3 days go
         jd = os.path.join(JOBS, j)
@@ -60,7 +80,7 @@ def start(argv, label=None, env=None, cwd=None, meta=None):
     json.dump(info, open(os.path.join(d, "cmd.json"), "w"))
     log, rc = os.path.join(d, "log"), os.path.join(d, "rc")
     sh = '"$@" >"$JOB_LOG" 2>&1 </dev/null; echo $? >"$JOB_RC.tmp"; mv "$JOB_RC.tmp" "$JOB_RC"'
-    e = dict(env if env is not None else os.environ, JOB_LOG=log, JOB_RC=rc, JOB_ID=jid, PYTHONUNBUFFERED="1")
+    e = dict(env if env is not None else os.environ, CAP_SLICE=SLICE, JOB_LOG=log, JOB_RC=rc, JOB_ID=jid, PYTHONUNBUFFERED="1")
     p = subprocess.Popen(["sh", "-c", sh, "sh"] + list(argv), env=e, cwd=cwd, start_new_session=True,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     open(os.path.join(d, "pid"), "w").write(str(p.pid))
