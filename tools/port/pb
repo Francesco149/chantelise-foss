@@ -158,7 +158,7 @@ def cmd_probe(a):
             raise SystemExit(f"{n} failed:\n" + "\n".join([l for l in t.splitlines() if "error" in l][:12] or t.splitlines()[-12:]))
     if "build" in steps:
         runs.record_build(before)
-    runs.wait_room(0, 7500)      # memory only: niced, and usually beside a gate
+    runs.wait_room(0, 5000)      # memory only: niced
     va = lambda ls: [int(l.split()[1], 16) for l in ls]
     for n, ls in {**files, **bugs}.items():
         path = os.path.join(work, n + ".txt")

@@ -1214,6 +1214,15 @@ def cmd_prune(a):
                   f"\"pruned $n run dir(s)\"").strip())
 
 
+def own_memory():
+    """a run on this machine never outside the project's memory limit (tools/job.py), however it was called"""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import job
+    if job.SLICE not in open("/proc/self/cgroup").read() and os.path.exists(job.CAP):
+        job.project_slice()
+        os.execv(job.CAP, [job.CAP, "-m", str(job.SLICE_MB), "--", sys.executable, *sys.argv])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -1271,6 +1280,8 @@ def main():
     p = sp.add_parser("prune", help="old run dirs on Windows; --target wine: the local runs' dumps, logs kept"); p.add_argument("--hours", type=float, default=48)
     p.add_argument("--target", choices=["win", "wine"], default="win"); p.set_defaults(fn=cmd_prune)
     a = ap.parse_args()
+    if getattr(a, "target", None) == "wine":
+        own_memory()
     sys.exit(a.fn(a) or 0)
 
 

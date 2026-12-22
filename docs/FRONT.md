@@ -17,8 +17,9 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 - `pb gate` = 14 runs, ~25 min, 6.6 GB (`--heads`). Last: 34/34 on `03b83bf` + `_isctype`.
 
 ## ★ Next
-1. **Gate** what is merged since the last one: `rooms`, `crt_text`, `crt_start`, `d3dx_core` (`pb gate`, now with the game's code blanked): running 2026-12-22 08:30.
+1. **Gate** what is merged since the last one: `rooms`, `crt_text`, `crt_start`, `d3dx_core`: `pb pure` (rhost's core changed), then `pb gate` (now with the game's code blanked), ALONE.
    Then batch 107: what the C runtime still lacks (above); 8 reasons "ends in __amsg_exit" in `tests/probes/crt_init/mutants.py` can be probes now (`Fakes` `noreturn`).
+   Memory: all runs share `chf.slice` (9 GB, `tools/job.py`); at most two module agents, none beside a gate (the machine ran out on 2026-12-22, 08:51).
 2. **D3DX8** in the map's order, each module one agent with `tools/port/BRIEF.md`: M2 M5 M15 M17 (running) M10 M11 M13 M14 M19, then M3 M4 M8 M12 M16, then M6 M7 M9 M18. The bodies of the PNG,
    JPEG and inflate readers never run: a trap that names itself.
 3. **The standalone's first frame** (step 6), then its gate record and the proof (models: `../DioramaEngine/tools/standalone/`, `../OpenSummoners/tools/standalone/`).

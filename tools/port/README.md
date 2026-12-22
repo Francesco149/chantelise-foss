@@ -26,6 +26,8 @@ tools/port/pb gate              # the corpus replaced, the game's own code all I
 tools/port/pb wait M|gate|pure  # exit 75 = PENDING: call again. pb status = all runs
 git commit; CHF_AI_COAUTHOR='<model> <noreply@anthropic.com>' tools/port/pb land M.. --from WORKTREE [--dry-run]     # in the checkout that gets it
 ```
+**Memory:** every run of the project, from every worktree, lives in one slice with one hard limit (`chf.slice`, 9 GB: `tools/job.py`, `CHF_MEM_MB`); when it is full one of OURS dies (rc 137), never
+the desktop. `pb` starts nothing that does not fit and leaves 4 GB to the others. Never start a run around it, nor a script that loads whole exports without `cap-run.sh`.
 Runs go through `tools/job` under `cap-run.sh`; records in `build/port/` of the worktree (`runs/<label>.json`), so labels never collide.
 Each record holds a digest of what the run depends on: edit `src/`, `tools/rhost/`, a scenario or (probes) the module's probes and the run no longer
 counts. READMEs and `land.json` do not matter. Several modules at once: put their files into one worktree, `check` and `probe` each, one `gate`, one `land`.
