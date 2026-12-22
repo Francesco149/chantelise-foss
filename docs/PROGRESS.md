@@ -833,3 +833,5 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
 - The bug step's "`004de000` changed, unseen by the kernel's page map" (4 times on 4 pages): stray writes of mutants into rhost's copy of the state, a 20th of all addresses. The copy is read-only now: in the next
   run 2 of 109 faults were such writes, and it ended by itself.
 - A mutant's run did not find a function's variable arguments on the stack (the first run left them there, later ones did not): `crt_snprintf`, the first that looks, showed it.
+- `d3dx_vcache` (M5): 18 fns, 2,690 bytes: 2,552 probes, 0 divergences; 498 of 504 changes caught, 6 without effect; shadow on `intro-event`, `leg-01-plains`: 0 divergences.
+- An unwritten local passed the probes (a leftover 0 on the stack): the port's half starts on junk now. All 11 modules with probes run again that way: 0 divergences.
