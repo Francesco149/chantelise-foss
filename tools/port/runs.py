@@ -298,6 +298,10 @@ def probes_clean(r, digest=None):
         n = len(r["lines"])
         if not any(f"probe-result compared={n} diverge=0 skipped=0\n" in t for t in r.texts().values()):
             out.append(f"{r.label}: not all of its {n} probes were compared: " + "; ".join(l for t in r.texts().values() for l in re.findall(r"^probe-(?:result .*)", t, re.M)))
+    if out and r.d and r.rc is not None:                      # died on the way: at which probe
+        for t in r.texts().values():
+            died = [] if re.search(r"^probe-result ", t, re.M) else re.findall(r"^(exception .*)\n(exception in probe .*)", t, re.M)
+            out += [f"{r.label}: {x[:300]}" for x in (died[-1] if died else ())]
     return out
 
 
