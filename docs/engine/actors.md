@@ -204,10 +204,8 @@ What the harm is: [combat.md](combat.md). What it does to the actor (`actor_met(
 
 ## Dying
 
-`actor_hurt()` at HP 0 or less sets state 2 and, at once, gives the **drops**, in this order:
-
-1. money; 2. **one** thing: its own certain one (+0xacc) if the map gave it one, else by chance the place's food or one of six treasures; 3. besides, the kind's own thing, with its chance in 1000 (from a model
-straight into the bag). The amounts, chances and what the emblems change: [combat.md](combat.md#what-a-hit-and-a-kill-give).
+`actor_hurt()` at HP 0 or less sets state 2 and, at once, gives the **drops**: money; then one thing, its own certain one (+0xacc) if the map gave it one, else by chance the place's food or one of six treasures; and besides
+the kind's own thing (from a model straight into the bag). The amounts, chances and what the emblems change: [combat.md](combat.md#what-a-hit-and-a-kill-give).
 
 In the town, on map kind 42 and before the end of the first lessons nothing is dropped (`map_kind_1_open()`, `0x44b770`).
 

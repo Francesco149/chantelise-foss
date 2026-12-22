@@ -312,7 +312,7 @@ hidden chests of all the 35 places in the list at `0x529e28` (the ruins and the 
 Sixty floors, each one of the other places' maps with its enemies, in one go. It is open once the Zephyran boss is beaten (slot `+0x37ba`). The run is Practice Mode (`0x9b272b0` = 1) with `0x9b272b8` = 1;
 `0x9b272bc` is the floor, counted from 0.
 
-**Which maps.** `worldmap_shuffle()` (`0x477430`) mixes three of each of 24 kinds (2 to 4, 6, 7, 9 to 14, 16, 18 to 22, 24, 26 to 30, 32), then sets the bosses:
+**Which maps.** `worldmap_shuffle()` (`0x477430`) mixes a list of 72, three of each of 24 kinds (2 to 4, 6, 7, 9 to 14, 16, 18 to 22, 24, 26 to 30, 32), of which 60 are used, and writes the bosses over six of them:
 
 | floor | place | first time its chest gives |
 |---|---|---|
