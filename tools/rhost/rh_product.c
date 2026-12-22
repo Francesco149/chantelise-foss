@@ -230,6 +230,7 @@ static void verify(void)
 volatile LONG rh_main_waits;
 static struct { CRITICAL_SECTION cs; CONDITION_VARIABLE cv; volatile DWORD owner; int depth, loader_waits; uint32_t loader_turns; } T;
 static CRITICAL_SECTION g_one_loader;
+static double g_last_drop;                           /* when the main thread took its turn last */
 static rh_ctx g_ctx[2];                              /* the main thread's, the loader's */
 static volatile LONG g_loaders;
 static char g_held_by[200], g_wait_for[200];         /* where the loader was when it gave the turn back; that of the longest wait */
@@ -248,7 +249,7 @@ static void turn_take(void)
     LeaveCriticalSection(&T.cs);
     WakeAllConditionVariable(&T.cv);
     rh_ctx_load(&g_ctx[loader]);
-    if (!loader) { const double d = now_ms() - t; g_wait_all += d; if (d > g_wait_most) { g_wait_most = d; memcpy(g_wait_for, g_held_by, sizeof g_wait_for); } }
+    if (!loader) { g_last_drop = now_ms(); const double d = g_last_drop - t; g_wait_all += d; if (d > g_wait_most) { g_wait_most = d; memcpy(g_wait_for, g_held_by, sizeof g_wait_for); } }
 }
 static int turn_drop(void)                           /* whatever its depth; → the depth, for turn_back */
 {
@@ -265,12 +266,15 @@ static int turn_drop(void)                           /* whatever its depth; → 
 static void turn_back(int d) { if (d) { turn_take(); T.depth = d; } }
 static void turn_give(void) { if (T.depth > 1) T.depth--; else turn_drop(); }
 void rh_loader_yield(void) { if (GetCurrentThreadId() != g_main_tid) turn_back(turn_drop()); }
-/* the last 3 ms before a frame the pacer only looks at the clock, over and over: while something is being loaded, a millisecond of that is the loader's */
-static void turn_offer(void)
+/* once a turn of the main loop, while something is being loaded. No frame due: a millisecond is the loader's (the last 3 ms before a frame the pacer only looks at
+ * the clock). A machine too slow for 60 frames a second has a frame due always and never sleeps (seen: 60 ms of work took 5.5 s): half as long as the main
+ * thread has had it without a break is the loader's */
+static void turn_offer(int idle)
 {
-    if (!g_loaders) return;
+    const double held = now_ms() - g_last_drop;
+    if (!g_loaders || (!idle && held < 12)) return;
     const int d = turn_drop();
-    Sleep(1);
+    Sleep(idle ? 1 : held > 50 ? 25 : (DWORD)(held / 2));
     turn_back(d);
 }
 
@@ -407,7 +411,7 @@ static BOOL WINAPI my_PeekMessageA(LPMSG m, HWND w, UINT lo, UINT hi, UINT how)
     static double t;
     if (GetCurrentThreadId() == g_main_tid) {
         if (!hooked && (O.n_shot || O.shot_every)) hooked = rh_present_hook();
-        if (g_frame == drawn) turn_offer();
+        turn_offer(g_frame == drawn);
         drawn = g_frame;
         if (O.log_every && g_frame - told >= O.log_every) {
             uint16_t cw; __asm__ volatile("fnstcw %0" : "=m"(cw));
