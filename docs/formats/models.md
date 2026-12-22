@@ -29,9 +29,10 @@ It does not parse `.x`; it counts lines. A map exported differently will load wr
 Everything else (normals, texture coordinates) is passed over. All 119 `map:` files read to the end this way, with every mesh.
 
 ## Map pictures (`D3DXLoadMeshFromX`)
-One mesh a file; it is converted to position + normal + colour + one texture coordinate (FVF `0x152`), and each material's ambient colour is set to its
-diffuse. Textures are looked for beside the `.x` file, shared by name across the map's parts, at most 100 a map (a "texture over" box beyond that). A
-name that is the beginning of an already loaded name counts as that name.
+A file may hold many meshes (most map parts do, up to 93 in one); they become one (below). That mesh is converted to position + normal + colour +
+one texture coordinate (FVF `0x152`), and each material's ambient colour is set to its diffuse. Textures are looked for beside the `.x` file, shared
+by name across the map's parts, at most 100 a map (a "texture over" box beyond that). A name that is the beginning of an already loaded name counts
+as that name.
 
 **The texture's file name sets how it is drawn** (`map_material()` `0x431480`, `src/fielddraw.c`):
 
