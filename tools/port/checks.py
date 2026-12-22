@@ -3,7 +3,7 @@
 What a run would show late or never: a constant only one side has, a retail call the port lacks, a gate at no call, a wrong callee, a string
 at the wrong call, an indirect call nobody counted, a gate row that is not depth - 4 x arguments. The module's registry file says under
 `static` what the disassembly cannot: see tools/port/README.md."""
-import os, re, struct, subprocess, sys
+import json, os, re, struct, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools", "rhost"))
@@ -142,7 +142,8 @@ def write_rows(m, rows):
     """`pb rows M`: the derived rows into the registry file, nothing else of it touched"""
     p = os.path.join(portreg.DIR, m.name + ".json")
     s = open(p).read()
-    cell = [f'["0x{a:x}", "0x{f:x}", "{hex(o)}"]' for a, f, o in rows]
+    note = {int(g[0], 16): f', {json.dumps(g[3], ensure_ascii=False)}' for g in json.loads(s)["gates"] if len(g) > 3}
+    cell = [f'["0x{a:x}", "0x{f:x}", "{hex(o)}"{note.get(a, "")}]' for a, f, o in rows]
     new, n = re.subn(r'"gates": \[(?:\s*\[[^\[\]]*\],?)*\s*\]', lambda _: '"gates": [\n  ' + ",\n  ".join(", ".join(cell[i:i + 4]) for i in range(0, len(cell), 4)) + "\n ]", s)
     if n != 1:
         raise SystemExit(f"{p}: want one \"gates\": [..]")

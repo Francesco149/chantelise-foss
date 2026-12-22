@@ -1,0 +1,87 @@
+"""mutants.py — the bug step of `pb probe` (its default): every small change of the module's .c files (mutate.py, MUTATE.md) against its probes.
+
+A change no probe notices must get a probe, or a line in tests/probes/<module>/mutants.py that says why nobody could notice it:
+  NO_EFFECT = [("function", "its source line, stripped", "before", "after", "why"), ..]        one entry a change; the same change twice in a line: two entries
+`pb probe` writes the ones still open as such entries, reason empty, to build/port/<module>/mutants/open.txt. An entry whose change is caught by now is refused too.
+
+prepare / verdict: the interface of planted.py. whole(run, text) → what is wrong with one run, instead of the count of its probes."""
+import collections, hashlib, json, os, re, shutil
+
+import mutate, runs
+
+JOBS = 4
+
+
+def _dir(m):
+    return os.path.join(runs.STATE, m.name, "mutants")
+
+
+def _gen(path, out, first):
+    """mutate.gen, kept by what it depends on: some 1700 compiler runs a time"""
+    dep = [path, os.path.join(runs.ROOT, "tools/rhost/build.sh"), mutate.__file__] + [os.path.join(runs.ROOT, f) for f in runs.files(runs.ROOT, "src") if f.endswith(".h")]
+    h = hashlib.sha1(b"\0".join(open(p, "rb").read() for p in dep) + b"%d" % first).hexdigest()[:16]
+    kept = os.path.join(runs.STATE, "mutants-kept", f"{os.path.basename(path)[:-2]}-{h}")
+    if not os.path.exists(os.path.join(kept, "mutants.txt")):
+        mutate.gen(path, kept + ".new", first=first)
+        shutil.rmtree(kept, ignore_errors=True)
+        os.rename(kept + ".new", kept)
+    shutil.copytree(kept, out)
+    return json.load(open(os.path.join(out, "mutants.json")))["mutants"]
+
+
+def prepare(m, tree, probes, spec):
+    d, n, lst = _dir(m), 0, ""
+    for p in [p for p in m.sources if p.endswith(".c")]:
+        out = os.path.join(d, os.path.basename(p)[:-2])
+        ms = _gen(os.path.join(runs.ROOT, p), out, n)
+        shutil.copyfile(os.path.join(out, os.path.basename(p)), os.path.join(tree, p))
+        lst += open(os.path.join(out, "mutants.txt")).read()
+        n += len(ms)
+    path = os.path.join(d, "mutants.txt")
+    with open(path, "w") as f:
+        f.write(lst)
+    os.makedirs(path + ".claims")
+    lines = [probes.line(p) for p in probes.all]
+    return {k + 1: (lines, f"--mutants Z:{path} --mutant-part {k}/{JOBS}") for k in range(JOBS)}
+
+
+def whole(r, text):
+    return [] if re.search(r"^mutants-done$|^RESULT status=damaged", text, re.M) else ["it did not come to the end of the list"]
+
+
+def verdict(m, spec, texts):
+    d = _dir(m)
+    res = mutate.collect(texts, os.path.join(d, "mutants.txt"))
+    missed = [f"a probe that port and retail do not agree on, or that breaks the process: {x}" for x in mutate.bad_probes(texts)]
+    open_, caught, n = collections.defaultdict(list), 0, 0
+    for p in [p for p in m.sources if p.endswith(".c")]:
+        j = json.load(open(os.path.join(d, os.path.basename(p)[:-2], "mutants.json")))
+        src = open(j["src"]).read().split("\n")
+        for x in j["mutants"]:
+            if x["status"] != "live":
+                continue
+            n += 1
+            r = res[x["n"]]
+            if r["result"] == "caught":
+                caught += 1
+            elif r["result"] == "not run":
+                missed.append(f"change {x['n']} was not tried ({r['why'] or 'its process ended first'}): `pb probe` again")
+            else:
+                open_[(x["name"], src[x["line"] - 1].strip(), x["before"], x["after"])].append((p, x, r))
+    said = collections.defaultdict(list)
+    for *k, why in getattr(spec, "NO_EFFECT", ()):
+        said[tuple(k)].append(why.strip())
+    lines = []
+    for k, xs in open_.items():
+        why = said.pop(k, [])
+        if len(why) == len(xs) and all(why):
+            continue
+        for p, x, r in xs:
+            missed.append(f"{p}:{x['line']} {x['name']}: {x['before'][:80]!r} -> {x['after'][:80]!r}" + (" (no probe of its function)" if r["result"] == "noprobe" else f" ({r['tried']} probes)"))
+            lines.append(repr((*k, "")) + ",\n")
+    missed += [f"NO_EFFECT has {k[0]}: {k[2][:60]!r} -> {k[3][:60]!r}, which is caught or not there any more: take it out" for k in said]
+    with open(os.path.join(d, "open.txt"), "w") as f:
+        f.writelines(lines)
+    if lines:
+        print(f"{len(lines)} changes no probe notices: {os.path.join(d, 'open.txt')}")
+    return caught, n, missed

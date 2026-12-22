@@ -48,13 +48,15 @@ def hooks(tree):
 
 def bugs_verdict(m, d, root):
     """the bug step's verdict, once its runs are known to be whole → (caught, planted, missed)"""
-    texts, digest = [], runs.probe_digest(m.name, root)
+    texts, digest, step = [], runs.probe_digest(m.name, root), importlib.import_module(d["step"])
+    counted = lambda r, t: [] if (x := re.search(r"^probe-result compared=(\d+) diverge=\d+ skipped=(\d+)$", t, re.M)) and int(x[1]) + int(x[2]) == len(r["lines"]) else ["not all its probes ran"]
     for l in d["bugs"]:
         r = Run(l)
         t = "".join(r.texts().values()) if r.d else ""
-        got = re.search(r"^probe-result compared=(\d+) diverge=\d+ skipped=(\d+)$", t, re.M)
-        if not r.d or r.rc not in ("0", "1") or r["digest"] != digest or "FATAL" in t or not got or int(got[1]) + int(got[2]) != len(r["lines"]):
-            return 0, 0, [f"{l}: not finished, stopped by a FATAL, or of another state of the worktree"]
+        bad = [w for w, x in (("never run", not r.d), ("not finished", r.d and r.rc not in ("0", "1")), ("of another state of the worktree", r.d and r["digest"] != digest),
+                              ("stopped by a FATAL", "FATAL" in t)) if x] or getattr(step, "whole", counted)(r, t)
+        if bad:
+            return 0, 0, [f"{l}: {', '.join(bad)}"]
         texts.append(t)
     p = os.path.join(root, "tests", "probes", m.name, d["step"] + ".py")
     spec = None
@@ -62,7 +64,7 @@ def bugs_verdict(m, d, root):
         s = importlib.util.spec_from_file_location(f"bugs_{m.name}", p)
         spec = importlib.util.module_from_spec(s)
         s.loader.exec_module(spec)
-    return importlib.import_module(d["step"]).verdict(m, spec, texts)
+    return step.verdict(m, spec, texts)
 
 
 def evidence(m, root):
@@ -95,7 +97,7 @@ def evidence(m, root):
         replaced.append(short)
         n, of, missed = bugs_verdict(m, d, root) if d["bugs"] else (0, 0, ["no bugs were planted"])
         bad += [f"planted bug not caught, {x}" for x in missed]
-        values.update(probes=f"{sum(len(r['lines']) for r in probed):,}", bugs=f"{of} planted bugs, {n} caught")
+        values.update(probes=f"{sum(len(r['lines']) for r in probed):,}", bugs=f"{of} planted bugs, {n} caught" + (f", {of - n} without effect (each looked at)" if n < of else ""))
     if bad:
         refuse("\n".join(f"{m.name}: {x}" for x in bad))
     tot = {}

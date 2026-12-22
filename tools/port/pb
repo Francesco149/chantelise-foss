@@ -183,7 +183,7 @@ def probe_verdict(name):
         print(f"{r.label}: {len(r['lines'])} probes, {'0 divergences, end state = pure' if not b else 'NOT CLEAN'}")
     if d["bugs"]:
         n, of, missed = land.bugs_verdict(m, d, ROOT)
-        print(f"planted bugs: {n} of {of} caught")
+        print(f"planted bugs: {n} of {of} caught" + (f", {of - n - len(missed)} looked at and without effect" if of - n > len(missed) else ""))
         out += [f"planted bug not caught, {x}" for x in missed]
     else:
         out.append("no planted bugs tried")
@@ -286,7 +286,7 @@ def main():
         return p
     cmd("rows", cmd_rows, "module")
     cmd("check", cmd_check, "modules")
-    cmd("probe", cmd_probe, "module", budget=True).add_argument("--bugs", default="planted", help="the step that breaks the port: a module of tools/port, or none")
+    cmd("probe", cmd_probe, "module", budget=True).add_argument("--bugs", default="mutants", help="the step that breaks the port, a module of tools/port: mutants (every small change), planted (a list by hand), none")
     p = cmd("shadow", cmd_shadow, "module", budget=True)
     p.add_argument("--only", required=True, help="regex over scenario names")
     p.add_argument("--frames", type=int, help="stop there")

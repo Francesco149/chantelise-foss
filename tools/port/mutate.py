@@ -319,8 +319,8 @@ def compile_one(path, text, how):
     return hashlib.sha1(re.sub(rb'^\s*\.(file|ident).*$', b"", r.stdout, flags=re.M)).hexdigest()
 
 
-def gen(path, out, workers=12):
-    """write out/<name>.c (every live mutant planted), out/mutants.json, out/mutants.txt (rhost's list) → the mutants"""
+def gen(path, out, workers=12, first=0):
+    """write out/<name>.c (every live mutant planted), out/mutants.json, out/mutants.txt (rhost's list) → the mutants, numbered from first + 1"""
     path = os.path.abspath(path); src = open(path).read(); os.makedirs(out, exist_ok=True)
     fns, macros = functions(src)
     parts = {n: (body, False) for n, (_, body) in fns.items()} | {n: (body, True) for n, body in macros.items()}
@@ -346,7 +346,7 @@ def gen(path, out, workers=12):
         for s, e, before, after, op, wrap in Body(src, body, macro, loops).edits:
             edits.append((s, e, wrap, dict(fn=owners(name), name=name, line=bisect.bisect_right(lines, s) + 1, col=s - ([0] + lines)[bisect.bisect_right(lines, s)], op=op, before=before, after=after)))
     edits.sort(key=lambda x: (x[0], -x[1]))
-    for n, (s, e, wrap, m) in enumerate(edits, 1):
+    for n, (s, e, wrap, m) in enumerate(edits, first + 1):
         ms.append(dict(n=n, **m, status="live"))
     pool = cf.ThreadPoolExecutor(workers)
     whole = compile_one(path, src, ["-S"]); assert whole, f"{path} does not compile"
@@ -370,7 +370,7 @@ def gen(path, out, workers=12):
     if compile_one(path, text, ["-S"]) is None:      # compiles as a plain change, not as a choice: a constant is needed there
         for n, c in zip(sorted(live), pool.map(lambda n: compile_one(path, plant({n}), ["-fsyntax-only"]), sorted(live))):
             if c is None:
-                ms[n - 1]["status"] = "does not compile"; live.discard(n)
+                ms[n - 1 - first]["status"] = "does not compile"; live.discard(n)
         text = plant(live); assert compile_one(path, text, ["-S"]), "the mutants do not compile together"
     pool.shutdown()
     open(os.path.join(out, os.path.basename(path)), "w").write(text)
@@ -397,6 +397,24 @@ def build(out):
 
 
 LINE = re.compile(r"^mutant (\d+) (caught|survived|noprobe)(?: probe=(\d+))? tried=(\d+)(?: fn=\w+)? ?(.*)$", re.M)
+
+
+def collect(texts, lst):
+    """the runs' rhost.log → {number: result} for every mutant of the list"""
+    claims, res = lst + ".claims", {}
+    for t in texts:
+        for m in LINE.finditer(t):
+            res[int(m[1])] = dict(result=m[2], probe=m[3] and int(m[3]), tried=int(m[4]), why=m[5].strip())
+    taken = {int(x[1:]) for x in os.listdir(claims) if x[0] == "m"}
+    for k in {int(l.split()[0]) for l in open(lst)} - res.keys():
+        note = open(os.path.join(claims, f"m{k}")).read() if k in taken else ""
+        gone = k in taken and "itself" not in note   # else a probe kills the process with nothing planted: no verdict
+        res[k] = dict(result="caught" if gone else "not run", why="took its process down " + note if gone else note, probe=None, tried=0)
+    return res
+
+
+def bad_probes(texts):
+    return sorted({l for t in texts for l in re.findall(r"^mutant-base BAD (.{0,200})", t, re.M)})
 
 
 def run(out, probes, jobs=4, scenario="leg-01-plains", restarts=12, mem=2000, again=False):
@@ -433,18 +451,10 @@ def run(out, probes, jobs=4, scenario="leg-01-plains", restarts=12, mem=2000, ag
             taken = {int(x[1:]) for x in os.listdir(claims) if x[0] == "m"}
             if want - taken and n < jobs + restarts:
                 print(f"[mutate] a process ended with {len(want - taken)} mutants to go: another one ({name})", flush=True); start(part)
-    txt = [open(l, errors="replace").read() for l in logs]; res = {}
-    for t in txt:
-        for m in LINE.finditer(t):
-            res[int(m[1])] = dict(result=m[2], probe=m[3] and int(m[3]), tried=int(m[4]), why=m[5].strip())
-    taken = {int(x[1:]) for x in os.listdir(claims) if x[0] == "m"}
-    for k in want - res.keys():
-        note = open(os.path.join(claims, f"m{k}")).read() if k in taken else ""
-        gone = k in taken and "itself" not in note   # else a probe kills the process with nothing planted: no verdict
-        res[k] = dict(result="caught" if gone else "not run", why="took its process down " + note if gone else note, probe=None, tried=0)
+    txt = [open(l, errors="replace").read() for l in logs]; res = collect(txt, lst)
     base = {int(a): b for t in txt for a, b in re.findall(r"^mutant-base (\d+) (ok|bad)", t, re.M)}
     info = dict(seconds=round(time.time() - t0), processes=n, logs=logs, probes=len(open(probe).read().splitlines()), base_ok=sum(v == "ok" for v in base.values()),
-                base_bad=sorted({l for t in txt for l in re.findall(r"^mutant-base BAD (.{0,200})", t, re.M)}), damaged=re.findall(r"^mutants: the process is damaged after.*", "\n".join(txt), re.M))
+                base_bad=bad_probes(txt), damaged=re.findall(r"^mutants: the process is damaged after.*", "\n".join(txt), re.M))
     if old:
         res = {int(k): v for k, v in old["results"].items()} | {k: v | dict(result=old["results"][str(k)]["result"] if v["result"] in ("noprobe", "not run") else v["result"], tried=v["tried"] + old["results"][str(k)]["tried"]) for k, v in res.items()}; o = old["info"]
         info = dict(seconds=o["seconds"] + info["seconds"], processes=o["processes"] + n, logs=o["logs"] + logs, probes=o["probes"] + info["probes"], base_ok=o["base_ok"] + info["base_ok"],
