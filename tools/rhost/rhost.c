@@ -71,6 +71,7 @@ void rh_log_flush(void) { if (g_logf) fflush(g_logf); fflush(stdout); }
 void rh_fatal(const char *fmt, ...)
 {
     char b[512]; va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
+    if (rh_mutant_out) rh_mutant_out(b);
     if (rh_sa_counting) rh_sa_report();
     rh_log("FATAL %s\nRESULT status=fatal frame=%u\n", b, g_frame);
     rh_log_flush();
@@ -827,6 +828,7 @@ static void finish(const char *why)
 }
 static VOID WINAPI my_ExitProcess(UINT code)
 {
+    if (rh_mutant_out) rh_mutant_out("ExitProcess");
     if (!g_finished) { rh_log("game: ExitProcess(%u) from %p (f%u)\n", code, __builtin_return_address(0), g_frame); finish("game-exit"); }
     ExitProcess(code);
 }
@@ -937,6 +939,8 @@ static void parse(int argc, char **argv)
         else if (!strcmp(a, "--standalone-survey")) O.survey = 1;
         else if (!strcmp(a, "--funcs")) O.funcs = ARG();
         else if (!strcmp(a, "--probe")) O.probe = ARG();
+        else if (!strcmp(a, "--mutants")) O.mutants = ARG();
+        else if (!strcmp(a, "--mutant-part")) { char *e; O.mutant_part = strtoul(ARG(), &e, 10); if (*e == '/') O.mutant_parts = strtoul(e + 1, 0, 10); }
         else if (!strcmp(a, "--hook-after")) O.hook_after = strtoul(ARG(), 0, 0);
         else if (!strcmp(a, "--survey-cap")) O.survey_cap = strtoul(ARG(), 0, 0);
         else if (!strcmp(a, "--watch-write")) {   /* up to 4 dword VAs: log every write (x86 debug registers) */

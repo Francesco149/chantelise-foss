@@ -32,5 +32,6 @@ Gate per batch as before: probes or shadow with planted bugs (each switched on a
 - The system: compile it. A few C functions built to a flat blob, put over retail's import slots by the probe line, every argument into a hash (files, handles, clocks, code pages).
   Do not trim the blob: the zeros at its end can be a `ret 4`'s.
 - A probe must not make the heap commit new pages (skipped, and the run's end state is off): stand in for `_malloc`.
+- Planted bugs are made and judged by `tools/port/mutate.py` (`tools/port/MUTATE.md`): every small change of the file, not the ones the author thought of. Batch 105: 125 of 1699 survived its probes, 93 of them for want of a probe.
 - Planted bugs caught by a few probes only need every probe of their function, not a sample; one that changes nothing is replaced by one that does.
-- Cost: ~0.1 s a probe beside a full gate (two compare passes over 207 MB).
+- Cost: a few ms a probe under wine (only the pages the kernel saw written are compared; before, ~0.1 s for two passes over 207 MB).

@@ -4157,9 +4157,56 @@ void rh_hooks_report(void)
  * frees textures; the full-state
  * shadow's compare); then undo it all. The run's own end state must still equal the pure one: a probe leaves nothing. ---- */
 extern uint32_t g_gesp;
+static struct { uint32_t at, was; } g_ptext[1024]; static int g_nptext;
+/* the probe after its frame and VA: arguments into fr (→ how many), the state put aside, the dwords written */
+static int probe_set(char *p, uint32_t va, hframe *fr, const char *line)
+{
+    memset(fr, 0, sizeof *fr);
+    for (int i = 0; i < H_N; i++) if (H[i].va == va) fr->h = &H[i];
+    if (!fr->h || !fr->h->post) rh_fatal("--probe: %08x has no shadow row", va);
+    int n = 0;
+    while (*p == ' ') p++;
+    if (*p == '@') { fr->ecx = strtoul(p + 1, &p, 16); if (*p == ',') p++; }   /* this */
+    if (*p == '-') p++;                              /* no arguments */
+    else while (*p && *p != ' ' && *p != '\n') {
+        fr->a[n++] = strtoul(p, &p, 16);
+        if (*p == ',' && n < 16) p++;
+        else if (*p && *p != ' ' && *p != '\n') rh_fatal("--probe: bad arguments (none = -): %s", line);
+    }
+    rh_probe_save();
+    for (;;) {
+        while (*p == ' ') p++;
+        if (!*p || *p == '\n') break;
+        const uint32_t at = strtoul(p, &p, 16);
+        if (*p++ != '=') rh_fatal("--probe: bad line %s", line);
+        if (at < 0x4de000u) {                        /* retail's code, its imports: a callee stubbed for both sides */
+            DWORD old;
+            if (g_nptext == 1024 || !VirtualProtect((void *)(uintptr_t)at, 4, PAGE_EXECUTE_READWRITE, &old)) rh_fatal("--probe: cannot stub %08x", at);
+            g_ptext[g_nptext].at = at; g_ptext[g_nptext++].was = G32(at);
+        }
+        else rh_probe_poke(at);
+        G32(at) = strtoul(p, &p, 16);
+    }
+    fr->esp = g_gesp - 4u * (uint32_t)n - 4u;
+    return n;
+}
+static void probe_undo(void)
+{
+    rh_probe_restore();
+    while (g_nptext) { g_nptext--; G32(g_ptext[g_nptext].at) = g_ptext[g_nptext].was; }
+}
+static void probe_retail(hframe *fr, uint32_t va, int n)
+{
+    pre_fs(fr);
+    fr->r_eax = gate_call(va, g_gesp, fr->ecx, fr->a, n);
+    if (fr->h->fret) __asm__ volatile("fstpl %0" : "=m"(fr->r_st0));
+}
+
+#include "rh_mutants.h"                              /* --mutants LIST: the probes against every planted change */
 void rh_probe_boundary(void)
 {
-    static FILE *f; static char line[32768]; static struct { uint32_t at, was; } text[1024]; int n_text = 0; static int held, done; static long n_ok, n_bad, n_skip;
+    static FILE *f; static char line[32768]; static int held, done; static long n_ok, n_bad, n_skip;
+    if (O.mutants) { probe_mutants(); return; }
     if (done) return;
     if (!f && !(f = fopen(O.probe, "r"))) rh_fatal("--probe: cannot read %s", O.probe);
     for (;;) {
@@ -4174,43 +4221,14 @@ void rh_probe_boundary(void)
         if (held) return;
         if (frame < g_frame) continue;
         const uint32_t va = strtoul(p, &p, 16);
-        hframe fr; memset(&fr, 0, sizeof fr);
-        for (int i = 0; i < H_N; i++) if (H[i].va == va) fr.h = &H[i];
-        if (!fr.h || !fr.h->post) rh_fatal("--probe: %08x has no shadow row", va);
-        int n = 0;
-        while (*p == ' ') p++;
-        if (*p == '@') { fr.ecx = strtoul(p + 1, &p, 16); if (*p == ',') p++; }   /* this */
-        if (*p == '-') p++;                          /* no arguments */
-        else while (*p && *p != ' ' && *p != '\n') {
-            fr.a[n++] = strtoul(p, &p, 16);
-            if (*p == ',' && n < 16) p++;
-            else if (*p && *p != ' ' && *p != '\n') rh_fatal("--probe: bad arguments (none = -): %s", line);
-        }
-        char why[64]; snprintf(why, sizeof why, "%.60s", line);
-        rh_probe_save();
-        for (;;) {
-            while (*p == ' ') p++;
-            if (!*p || *p == '\n') break;
-            const uint32_t at = strtoul(p, &p, 16);
-            if (*p++ != '=') rh_fatal("--probe: bad line %s", line);
-            if (at < 0x4de000u) {                    /* retail's code, its imports: a callee stubbed for both sides */
-                DWORD old;
-                if (n_text == 1024 || !VirtualProtect((void *)(uintptr_t)at, 4, PAGE_EXECUTE_READWRITE, &old)) rh_fatal("--probe: cannot stub %08x", at);
-                text[n_text].at = at; text[n_text++].was = G32(at);
-            }
-            else rh_probe_poke(at);
-            G32(at) = strtoul(p, &p, 16);
-        }
+        hframe fr;
+        const int n = probe_set(p, va, &fr, line);
         const long sk = fr.h->skipped, dv = fr.h->diverge;
-        fr.esp = g_gesp - 4u * (uint32_t)n - 4u;
-        pre_fs(&fr);
-        fr.r_eax = gate_call(va, g_gesp, fr.ecx, fr.a, n);
-        if (fr.h->fret) __asm__ volatile("fstpl %0" : "=m"(fr.r_st0));
+        probe_retail(&fr, va, n);
         post_gen(&fr);
         if (fr.h->skipped != sk) { n_skip++; rh_log("probe SKIP %s: %s\n", fr.h->name, line); }
         else if (fr.h->diverge != dv) { n_bad++; rh_log("probe DIVERGE %s: %s\n", fr.h->name, line); }
         else n_ok++;
-        rh_probe_restore();
-        while (n_text) { n_text--; G32(text[n_text].at) = text[n_text].was; }
+        probe_undo();
     }
 }
