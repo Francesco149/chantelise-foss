@@ -811,3 +811,5 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
 - `corpus --heads`: 20 of the 34 scenarios are the beginning of a longer one and are checked inside it: 14 runs, 620,000 frames instead of 2.66 million.
 - Gate rows and redirects by hash instead of a search through 5,423 rows: that search was half the time of a replaced run.
 - `--verify`: 10 functions reached only through a pointer left out of `VERIFY_HOOKS` (no shadow can enter them; the run stopped at its start).
+- Gate of the merged tree (`pb gate`: pb, mutants, `_isctype`, hashed lookups, `--heads`): replaced corpus 34/34 PASS, drawing streams equal (1083 samples / 14 runs), **24.5 min instead of 67**, 6.6 GB instead of 12.5.
+- `docs/engine/` (10 documents) and `docs/formats/` (8): the engine and its files, from the ported source.
