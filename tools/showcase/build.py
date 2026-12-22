@@ -217,7 +217,7 @@ tested by putting it in place of the original functions inside our test harness.
         g = port["game"]
         P.append("""</table><p class="small dim">A function counts as ported when our source cites it as its original
 (counted by %s; thunks and functions under 8 bytes left out). The %d game functions not counted take %s bytes: by the
-project notes, the frame clock (the test harness supplies it) and compiler leftovers.
+project notes, 14 map scripts, the frame clock (the test harness supplies it) and compiler leftovers.
 The library total is everything linked into the exe, including what the game never calls. Ported is not the same as
 verified: see the status table.</p>""" % (doc("tools/showcase/build.py"), g["functions"] - g["ported"], f"{g['bytes'] - g['ported_bytes']:,}"))
     P.append("""<h2><a name="shots"></a>Screenshots (original game, played by AI agents in the test harness)</h2>

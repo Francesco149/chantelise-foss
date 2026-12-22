@@ -31,8 +31,8 @@
  ],
  [
   "Game code in C",
-  "ported",
-  "All but the frame clock (the harness supplies it) and compiler leftovers."
+  "nearly",
+  "Missing: 14 map scripts, overlooked until 2026-12-22 (our tools did not list them), and the frame clock, which the harness supplies."
  ],
  [
   "C runtime in C",

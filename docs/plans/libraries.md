@@ -1,6 +1,6 @@
 # The library stage: CRT, D3DX8, libpng, zlib (2026-12-20)
 
-The game's own code is ported (batches 1 .. 99; left: the clock `0x465f30`, rhost's, and compiler leftovers). What the standalone still lacks is
+The game's own code is ported (batches 1 .. 99; left: 14 map scripts found missing on 2026-12-22, `docs/FRONT.md`; the clock `0x465f30`, rhost's, and compiler leftovers). What the standalone still lacks is
 the statically linked part, `0x47f000` .. `0x4d0bb7`; `--standalone-lib` runs the game's part alone. Map: which library functions `src/` calls, what hangs below each, what the corpus reaches:
 
 | part | reached by the corpus | way |

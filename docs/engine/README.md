@@ -417,5 +417,5 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 
 ## Not in `src/`
 
-The game's own code is ported. Most of the libraries linked into the exe are not: D3DX8's textures, fonts, models and shaders, libpng, zlib and others (see the project's README). The port runs inside the test harness;
+The game's own code is ported but for 14 map scripts (`map_tick()`; in work). Most of the libraries linked into the exe are not: D3DX8's textures, fonts, models and shaders, libpng, zlib and others (see the project's README). The port runs inside the test harness;
 there is no stand-alone game yet. Findings from the reverse engineering, older than the port: [../findings/](../findings/).

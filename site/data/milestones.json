@@ -36,8 +36,8 @@
  },
  {
   "date": "2026-12-20",
-  "title": "The game's own code ported",
-  "text": "Port batches 1 to 99: engine and game logic in C, but for the frame clock (the harness supplies it) and small leftovers. Some functions are reached by no test run yet."
+  "title": "The game's own code ported, so we thought",
+  "text": "Port batches 1 to 99: engine and game logic in C, but for the frame clock (the harness supplies it) and small leftovers. Two days later a run with the original code blanked showed 14 map scripts that had been overlooked. Some functions are reached by no test run yet."
  },
  {
   "date": "2026-12-20",

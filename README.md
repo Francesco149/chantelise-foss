@@ -11,12 +11,12 @@ licensed (our code only; no rights to the original game are granted).
 
 **Showcase:** <https://francesco149.github.io/chantelise-foss/> (built from `site/` by `tools/showcase/build.py`).
 
-## Status (2026-12-22): the game's own code is ported, the libraries inside it are not — nothing to play yet
+## Status (2026-12-22): most of the game's own code is ported, the libraries inside it are not — nothing to play yet
 
 There is no download and no playable build. What the numbers below mean, with pictures: the showcase page.
 
-- **The game's own code is written in C** (`src/`), all but the frame clock and compiler leftovers. It runs inside the test harness in place of the
-  original's.
+- **About 98% of the game's own code is written in C** (`src/`) and runs inside the test harness in place of the original's. Missing: 14 map scripts,
+  overlooked until 2026-12-22, and the frame clock, which the harness supplies.
 - **Not yet ported: most of the libraries linked into the exe.** Direct3D 8's helper library (textures, fonts, models, shaders), libpng and zlib are
   still the original's code; the C runtime is mostly done. The map: [docs/findings/d3dx-map.md](docs/findings/d3dx-map.md).
 - **Verified over a whole playthrough:** 34 recorded scenarios, 24 of them one playthrough from the first scene to the credits (619,043 frames,

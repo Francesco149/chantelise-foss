@@ -1,8 +1,8 @@
 {
  "game": {
-  "functions": 799,
+  "functions": 813,
   "ported": 663,
-  "bytes": 493295,
+  "bytes": 500543,
   "ported_bytes": 490994
  },
  "library": {
