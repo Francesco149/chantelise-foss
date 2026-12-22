@@ -1195,13 +1195,19 @@ def prune_local(hours=PRUNE_DUMPS_H):
         for at, _, files in os.walk(top):
             for f in files:
                 q = os.path.join(at, f)
-                if (f.endswith((".rhs", ".bin")) or f in ("trace.jsonl", "save.dat")) and not os.path.islink(q) and os.path.getmtime(q) < cut:
-                    freed += os.path.getsize(q); os.remove(q)
+                try:
+                    if (f.endswith((".rhs", ".bin")) or f in ("trace.jsonl", "save.dat")) and not os.path.islink(q) and os.path.getmtime(q) < cut:
+                        n = os.path.getsize(q); os.remove(q); freed += n
+                except FileNotFoundError:                     # another run prunes at the same time
+                    pass
     bins, week = os.path.join(WINE_ROOT, "bin"), time.time() - 7 * 86400
     for d in os.listdir(bins) if os.path.isdir(bins) else []:
         q = os.path.join(bins, d)
-        if re.fullmatch(r"[0-9a-f]{12}", d) and d not in busy and max(os.path.getmtime(q), *(os.path.getatime(os.path.join(q, f)) for f in os.listdir(q)), 0) < week:
-            freed += sum(os.path.getsize(os.path.join(q, f)) for f in os.listdir(q)); shutil.rmtree(q)
+        try:
+            if re.fullmatch(r"[0-9a-f]{12}", d) and d not in busy and max(os.path.getmtime(q), *(os.path.getatime(os.path.join(q, f)) for f in os.listdir(q)), 0) < week:
+                n = sum(os.path.getsize(os.path.join(q, f)) for f in os.listdir(q)); shutil.rmtree(q); freed += n
+        except FileNotFoundError:                             # the same
+            pass
     return freed
 
 
