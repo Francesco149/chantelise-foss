@@ -844,3 +844,5 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
 - The junk under a probe's port half covers the game's stack too: 7 changes of `d3dx_image` had gone unnoticed because retail's half leaves the same words in the frame the port's buffer lies in.
 - **Gate of the merged tree** (`2ddc7be`: M2 M5 M11 M13 M14 M15 M17, batch 107, `gate_call` with ESI as an argument, the libraries blanked but for `still_retail.tsv`: 140 functions, 46,534 bytes): replaced corpus
   **34/34 PASS on one tree**, drawing streams equal (1,083 samples / 14 runs), 17.8 min; pure run of the new rhost core 34/34, 10.6 min. All 14 modules with probes again on the wider junk (`tools/port/sweep.sh`): 0 divergences.
+- `d3dx_asmin` (M10): 10 fns, 6,474 bytes (with `def` and the error list, which the game never reaches): 7,362 probes, 0 divergences; 1,059 of 1,094 changes caught, 35 without effect; shadow on `intro-event`,
+  `leg-01-plains`: 0 divergences. What a shader text may hold: `engine/rendering.md` "Writing a shader text", quirk 48. Never run: a `#line` name over 531 bytes (retail writes over its caller's frame).
