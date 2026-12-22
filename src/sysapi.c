@@ -19,7 +19,9 @@ static uint32_t s_font(int32_t h, int32_t w, uint32_t cs, uint32_t q, uint32_t p
 static uint32_t s_selobj(uint32_t dc, uint32_t o) { return (uint32_t)(uintptr_t)SelectObject((HDC)(uintptr_t)dc, (HGDIOBJ)(uintptr_t)o); }
 static uint32_t s_delobj(uint32_t o) { return (uint32_t)DeleteObject((HGDIOBJ)(uintptr_t)o); }
 static int s_ini(const char *sec, const char *k, int32_t d, const char *f) { return (int)GetPrivateProfileIntA(sec, k, d, f); }
-sysapi_t g_sys = { s_tgt, s_qpc, s_qpf, s_sleep, s_close, s_thread, s_msgbox, s_wsprintf, s_ccdc, s_font, s_selobj, s_delobj, s_post, s_ini };
+static void s_cpuid(uint32_t leaf, uint32_t r[4])
+{ __asm__ volatile("cpuid" : "=a"(r[0]), "=b"(r[1]), "=c"(r[2]), "=d"(r[3]) : "a"(leaf), "c"(0)); }
+sysapi_t g_sys = { s_tgt, s_qpc, s_qpf, s_sleep, s_close, s_thread, s_msgbox, s_wsprintf, s_ccdc, s_font, s_selobj, s_delobj, s_post, s_ini, s_cpuid };
 #else
 sysapi_t g_sys;
 #endif

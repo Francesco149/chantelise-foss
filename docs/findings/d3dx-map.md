@@ -11,7 +11,7 @@ other names are descriptions (`C…` classes: ours). Left out: the CRT, `src/d3d
   DIB in this order (`0x49b164`), so every TGA first runs libjpeg up to "not a JPEG" and libpng's signature check.
 - **zlib 1.1.3 and libpng 1.0.5 are the stock sources** (libpng with features switched off); libjpeg is 6a plus an MMX patch: section 2. They may be compiled, not ported.
 - **The X file parser is not in the exe**: `0x492e98` loads `d3dxof.dll` and calls its `DirectXFileCreate`; the exe only walks `IDirectXFileData` objects.
-- The survey sees IDA's functions only. **Reached but not on the worklist**: `0x4a4dd4` (95 bytes, x87 D3DXVec3TransformNormal: jmp slot 6 of `0x4800fa`; not in `src/`), `0x499e2e` (JPEG error exit: its
+- The survey sees IDA's functions only. **Reached but not on the worklist**: `0x4a4dd4` (95 bytes, x87 D3DXVec3TransformNormal: jmp slot 6 of `0x4800fa`; ported with M1), `0x499e2e` (JPEG error exit: its
   `longjmp` returns to `0x499e49`), `0x499e4a` and `0x4a7a3e`, `0x4a7be5` (heads of `0x499e4e`, `0x4a7a42`, `0x4a7be9`: IDA cut them off).
 
 ## 2. Versions
@@ -45,7 +45,7 @@ and add three functions only if JPEGs matter. All three allocate through `malloc
 
 Plus the import thunks `0x47fb60` `0x4c2090` `0x4c2096`.
 
-**M1 core** (31, 3885 B): 4800fa 6 D3DXVec3TransformNormal (slot 6); 4814d8 6 D3DXMatrixTransformation (slot 39); 482b53 692 its C body; 4834e3 83 **D3DXCreateBuffer**; 483536 168 **D3DXGetFVFVertexSize**; 48374d 200 FVF -> layout struct; 483815 28 put normal; 483831 28 put blend index dword?; 483871 65 texcoord sizes [8]; 483be3 34 vector ctor loop; 483c8e 3 empty ctor; 4851d4 360 converter init (from, to); 48533c 555 convert one vertex; 485567 22 stride of an FVF; 48557d 278 **D3DXComputeBoundingSphere** (centroid, radius); 4911e4 120 union of two FVFs; 4945db 92 read a registry value; 494637 37 CPUID has MMX; 49465c 153 MMX allowed (registry `DisableMMX`, cached); 49472d 165 Intel SSE / SSE2 bits; 4947d2 180 CPU feature, by OS version; 494886 221 fill the math table; 494963 21 CBuffer dtor; 494978 38 CBuffer init(size); 4949ab 32 Release; 4949cb 10 GetBufferPointer; 494b78 28 del-dtor; 494bdb 24 CBuffer ctor; 494cd2 144 D3DXDebugMute? (`DebugSetMute` of d3d8 / d3d8d); 49505e 32 put uv; 4a5107 60 x87 asm into slots 0..7.
+**M1 core** (31, 3885 B; **ported: `src/d3dx_core.c`**, with `0x4a4dd4`, `0x4800ed`, `0x4814c7`): 4800fa 6 D3DXVec3TransformNormal (slot 6); 4814d8 6 D3DXMatrixTransformation (slot 39); 482b53 692 its C body; 4834e3 83 **D3DXCreateBuffer**; 483536 168 **D3DXGetFVFVertexSize**; 48374d 200 FVF -> layout struct; 483815 28 put normal; 483831 28 put the matrix indices (LASTBETA_UBYTE4: where the last weight would be); 483871 65 texcoord sizes [8]; 483be3 34 vector ctor loop; 483c8e 3 empty ctor; 4851d4 360 converter init (from, to); 48533c 555 convert one vertex; 485567 22 stride of an FVF; 48557d 278 **D3DXComputeBoundingSphere** (centroid, radius); 4911e4 120 union of two FVFs; 4945db 92 read a registry value; 494637 37 CPUID has MMX; 49465c 153 MMX allowed (CPUID asked once, registry `DisableMMX` every time); 49472d 165 Intel SSE / SSE2 bits; 4947d2 180 CPU feature, by OS version; 494886 221 fill the math table; 494963 21 CBuffer dtor; 494978 38 CBuffer init(size); 4949ab 32 Release; 4949cb 10 GetBufferPointer; 494b78 28 del-dtor; 494bdb 24 CBuffer ctor; 494cd2 144 **D3DXDebugMute** (`DebugSetMute` of d3d8 / d3d8d, asked once: d3d8.dll has it, wine's too); 49505e 32 put uv; 4a5107 60 x87 asm into slots 0..7.
 
 **M2 mesh** (28, 4501 B): 48392c 16 UnlockVertexBuffer; 48393c 35 LockIndexBuffer; 48395f 16 UnlockIndexBuffer; 48396f 10 GetNumFaces; 483979 10 GetFVF; 483983 10 GetOptions (skin: GetNumBones); 48398d 64 GetAttributeTable; 4839cd 122 CMesh16 dtor; 483a47 28 AddRef; 483a63 42 GetDevice; 483a8d 35 LockVertexBuffer; 483ab0 48 LockAttributeBuffer; 483ae0 5 UnlockAttributeBuffer; 483b53 10 GetNumVertices; 483b97 38 GetVertexBuffer; 483bbd 38 GetIndexBuffer; 483c50 31 lock IB, inner; 483c6f 31 lock VB, inner; 48412b 138 grow a DWORD array; 487547 294 DrawSubset; 487aa7 1204 resize: new VB / IB, vertex-cache query; 488491 518 copy contents of a mesh; 489e66 56 Release; 48a95e 352 CMesh16 ctor; 48aabe 457 CloneMeshFVF; 48ac87 445 clone faces, attributes, table; 48bb54 213 clone vertices (converts FVF); 48c4dd 235 **D3DXCreateMeshFVF**.
 
@@ -100,6 +100,9 @@ Plus the import thunks `0x47fb60` `0x4c2090` `0x4c2096`.
 
 ## 4. Classes and structs
 
+**`src/d3dx.h` has them all as C structs, sizes and offsets asserted, with the vtable and table addresses and the COM slots: use it, do not define again.** Where it and this table differ, it is right
+(each field read in the code; `unknown_xx` = nobody saw a use).
+
 Vtables are `.rdata`: in the standalone their slots still hold retail VAs; the port must fill in its own.
 
 | class | size | vtable | ctor / dtor | fields |
@@ -109,23 +112,23 @@ Vtables are `.rdata`: in the standalone their slots still hold retail VAs; the p
 | .. name table | 0x18 | `0x4d7778` | `0x494bf3` `0x494c25` | pointers grow up from +0x10, text down from +0x14; full: x1.2 |
 | CMesh (ID3DXMesh, 26 slots + 1 internal) | 0x70 | 16-bit `0x4d6320`, 32-bit `0x4d62b0` | `0x48a95e` `0x4839cd` | +4 FVF, +8 options, +0xc flags, +0x10 / 14 IB / VB pool, +0x18 / 1c IB / VB usage, +0x20 IDirect3D8, +0x24 device, +0x28 VB, +0x2c stride, +0x30 / 34 vertices / room, +0x38 vertex remap, +0x3c IB, +0x40 locked indices, +0x44 adjacency (3 WORDs), +0x48 attributes, +0x4c face remap, +0x50 / 54 attribute table (20 B rows) / count, +0x58 / 5c faces / room, +0x60 refs, +0x64 outer object, +0x68 / 6c cache size / restart length |
 | .. flags +0xc | | | | 1 +0x44 valid, 2 +0x38, 4 +0x48, 8 +0x4c, 0x10 table, 0x20 VB shared, 0x80 ATI R100 |
-| CSkinMesh (ID3DXSkinMesh, 28 slots) | 0x54 | 16-bit `0x4d6408`, 32-bit `0x4d6398` | `0x489efa` `0x48616d` | +4 bones, +8 count, +0xc most influences a vertex, +0x10 influences of each, +0x14 / 18 bone / weight tables (vertex x most), +0x1c the mesh (owned ref), +0x20 attributes in use, +0x2c valid bits, +0x30 refs, +0x34 blend matrices of the device, +0x38 / 3c caps flags |
+| CSkinMesh (ID3DXSkinMesh, 28 slots) | 0x54 | 16-bit `0x4d6408`, 32-bit `0x4d6398` | `0x489efa` `0x48616d` | +4 bones, +8 count, +0xc most influences a vertex, +0x10 influences of each, +0x14 / 18 bone / weight tables (vertex x most), +0x1c the mesh (owned ref), +0x20 attributes in use (a bit mask), +0x28 most influences a face, +0x2c valid bits (1 +0xc, 2 +0x28, 4 the tables), +0x30 refs, +0x34 blend matrices of the device, +0x38 caps asked with software processing off (mixed device), +0x3c indexed blending or vs >= 1.1, +0x40 / 44 matrices / room, +0x48 / 4c / 50 vertices / room / bytes a vertex behind position and normal (GenerateSkinnedMesh) |
 | bone | 0xc | | `0x4834b7` `0x4834c4` | n, vertices, weights; count before the array |
 | FVF layout | 0x40 | | `0x48374d` | +0 FVF, +4 stride, +8 normal, +0xc point size, +0x10 / 14 diffuse / specular, +0x18 texcoords[8], +0x38 weights, +0x3c texcoord count |
-| FVF converter | ~0x120 | | `0x4851d4` | from +0 (sizes +0x40), to +0x60 (sizes +0xa0), what to copy +0xc0 .. +0x11c |
-| X vertex / face / corner | 68 / 44 / 32 | | `0x495090` `0x4951a6` `0x4957c8` | vertex: position, +0xc colour, +0x1c uv, +0x24 normal, +0x30 first copy, +0x34 ring of copies, +0x38 set, +0x40 FVFData row; face: 3 points, +0xc flags, +0x10 colour, +0x20 material, +0x24 attribute, +0x28 needs a normal |
-| valence lists / FIFO | 0x24 / 0x14 | | `0x484d9b` `0x484eaf` | mesh, adjacency, +8 heads[4], +0x10 faces (6 B: taken, valence, previous, next), +0x14 first, +0x16 count / head +4, fill +8, size +0xc, entries +0x10 |
+| FVF converter | 0x124 | | `0x4851d4` | from +0 (sizes +0x40), to +0x60 (sizes +0xa0), what to copy +0xc0 .. +0x120 (the last: a weight that becomes 1 - the others) |
+| X vertex / face / corner | 68 / 44 / 32 | | `0x495090` `0x4951a6` `0x4957c8` | vertex: position, +0xc colour, +0x1c uv, +0x24 normal, +0x30 first copy, +0x34 ring of copies, +0x38 set (byte), +0x3a smoothing group, +0x3c normals summed (words), +0x40 FVFData row; face: 3 points, +0xc flags (1 colour, 4 material, 8 needs a normal; the high four bits stay unwritten), +0x10 colour, +0x20 material, +0x24 attribute, +0x28 smoothing group (word); corner: point, face, +8 flags (1 normal, 2 uv), +0xc uv, +0x14 normal |
+| valence lists / FIFO | 0x24 / 0x14 | | `0x484d9b` `0x484eaf` | mesh, adjacency, +8 heads[4], +0x10 faces (6 B: taken, valence, previous, next), +0x14 first, +0x16 count, +0x18 room, +0x20 a DWORD a face or 0 / next place +4, pushed in all +8, size +0xc, entries +0x10 |
 | CImage | 0x54 | | `0x49968a` `0x4996a3` | +0 format, +4 pixels, +8 palette, +0xc w h d, +0x18 box, +0x30 / 34 pitches, +0x38 / 3c owns pixels / palette, +0x40 load pixels, +0x44 resource type, +0x48 file type, +0x4c next mip, +0x50 next face |
-| CLockSurface | 0x10 | | `0x4a5143` `0x49ec0e` | flags, surface, +8 staging surface, +0xc device |
+| CLockSurface | 0x10 | | `0x4a5143` (the assembler's stack has the same one) `0x49ec0e` | flags, surface, +8 staging surface, +0xc device |
 | blt side | 0x4c | | | pixels, format, 2 pitches, +0x10 whole box, +0x28 box, +0x40 dither, +0x44 colour key, +0x48 palette |
 | CBlt | 0xc | | `0x49b339` `0x49b343` | source codec, destination codec, filter |
 | CCodec | 0x106c (YUV 0x109c, DXT 0x10c4) | `0x4d7ee8` R8G8B8, `0x4d7f08` A8R8G8B8, 35 more to `0x4d816c`; slots: dtor, decode row, encode row, quantise key | `0x49fbd5` `0x49f40b` | +4 format, +8 kind, +0xc packed, +0x10 key, +0x14 palettised, +0x18 pixels, +0x1c key as floats, +0x2c dither table, +0x30 palette (256 x 4 floats), +0x1030 box, +0x1048 / 104c conversion / its row, +0x1050 / 54 pitches, +0x1058 w h d, +0x1064 row bytes, +0x1068 pixel bytes |
 | CFont (ID3DXFont) | 0x50 | `0x4d77dc` (11) | `0x496294` `0x4960ce` | +4 refs, +8 HFONT, +0xc LOGFONTA, +0x48 cache, +0x4c device |
 | glyph cache, one a device | 0xb0 | list `0x9e9fe60`, next +0xac | `0x4a53ea` `0x4a5435` | refs, device, +8 current, +0xc sprite, +0x10 textures[8], +0x30 surfaces[8], +0x50 dynamic, +0x54 format, +0x58 64 x 16, +0x60 begun, +0x64 / 68 state blocks, +0x6c DC, +0x70 bitmap header, +0x98 DIB, +0xa0 its bits |
-| CSprite (ID3DXSprite) | 0x20 | `0x4d7808` (10) | `0x496d3b` `0x4962af` | +4 refs, +8 device, +0xc begun, +0x10 / 14 state blocks, +0x18 / 1c caps |
-| CAssembler | ~0x3e8 | | `0x496d59` `0x496e02` | 7 DWORD stacks from +0x14, errors +0x84, +0xa0 bytes out, +0xac pixel shader, +0xb0 debug, +0xb4 version, +0xb8 .. c4 source, +0xc8 token, +0x1d0 line, +0x1d4 file; `0x9e9fe38` = the current one |
+| CSprite (ID3DXSprite) | 0x20 | `0x4d7808` (10) | `0x496d3b` `0x4962af` | +4 refs, +8 device, +0xc begun, +0x10 / 14 state blocks, +0x18 blends by source alpha, +0x1c clips transformed vertices (or a pure device) |
+| CAssembler | 0x3e8 | | `0x496d59` `0x496e02` | 7 DWORD stacks from +0x14, errors +0x84, +0x98 failed, +0x9c / a0 bytes of code / of debug tokens, +0xa4 error count, +0xac pixel shader, +0xb0 debug, +0xb4 version, +0xb8 .. c4 source, +0xc8 token[256], +0x1c8 / 1cc opcode / its modifiers, +0x1d0 line, +0x1d4 file[256], +0x2d4 / 2d8 the last debug line / file, +0x3d8 inside a statement, +0x3dc its line, +0x3e0 / 3e4 errors name another line; `0x9e9fe38` = the current one |
 
-Data: format table `0x4d7078` .. `*0x533510` (43 rows of 36 B: format, kind, bits, ?, A R G B bits, may be chosen; `0x4d7050` = the unknown format), kind table `0x4d7688` (5 x 5); dither tables `0x534238` (flat 0.5) and `0x5342b8` (4 x 4);
+Data: format table `0x4d7078` .. `*0x533510` (43 rows of 36 B: format, kind, bits, bits that are no colour (luminance of a bump map, lockable ..), A R G B bits, may be chosen; `0x4d7050` = the unknown format), kind table `0x4d7688` (5 x 5); dither tables `0x534238` (flat 0.5) and `0x5342b8` (4 x 4);
 texcoord sizes `0x4d6298`; DDS formats `0x533d68`; parser tables `0x533588`..; box pointers `0x534230` / `34`; X template ids `0x4d6518`..; vertex-cache answer `0x9e9f248`...
 Filters: 1 none, 2 point, 3 linear, 4 triangle, 5 box; 0x10000 .. 0x40000 mirror, 0x80000 dither; default 0x80004 (mips 5).
 
@@ -191,11 +194,25 @@ ConvertToBlendedMesh `0x48fd7a`, GenerateSkinnedMesh `0x48f982`, UpdateSkinnedMe
 **Traps.** `0x49179c` and `0x4991c7` set LC_NUMERIC to "C" and back (`_strdup`: heap traffic). Freed blocks stay in the compared heap: a class must also write its vtable pointer and unused fields as retail does (FRONT, the dither table left in a freed codec).
 `HeapValidate(GetProcessHeap())` runs in `0x48412b` and `0x4952a8`. `src/xfile.c:826` calls `0x48557d` a bounding box: it is centre + radius.
 
+**What M1 learnt, for the next modules** (tools: `tools/port/README.md`)
+- **NaNs**: `fadd / fsub / fmul dword` with two NaNs of which one signals gives the one in the register; gcc loads whichever it likes. `x87_adds / x87_subs / x87_muls` (`src/x87.h`; the memory
+  operand by pointer) keep retail's order, `x87_moved` a float copied by `fld` / `fstp`. M15, M17, M16, M8: look at which operand retail loads, probe with signalling NaNs from the start.
+- **CPUID**: `g_sys.cpuid`; a probe brings its own processor with `probelib.cpu(rows)`. All the others ask `0x49465c` (M16) through a gate: it has gates of its own.
+- **Functions IDA missed** go into `tools/ida/extra_functions.tsv` (then `show.py --raw`, `spdelta.py`, `pb rows` know them). M14 needs four: `0x499e2e`, `0x499e4a`, `0x4a7a3e`, `0x4a7be5`.
+- **`and esp, -16` frames**: `"aligned": 16` in the registry. A function under 5 bytes (`0x483c8e`) has no room for the standalone's jump: `"hybrid": false`, and its callers do not call it.
+- `dx_construct` (`0x483be3`) skips the empty constructor, so M8, M15 .. M17 gate it like any function; its 256 calls in the codec's constructor cost nothing.
+- M2: `0x4851d4` + `0x48533c` have no gates but `0x4851d4`'s own callees are C: both may be called as C (`own`). The converter leaves the entries of texture coordinates past the common count unwritten.
+- M2, M4, M12: `0x494cd2` is reached with 1 before and 0 after a call that may fail; its EAX is what `DebugSetMute` leaves there: nobody reads it.
+- M5: the lists' heads are WORDs, `0xffff` ends them; `dx_valence.order` exists only when the last argument of `0x489b87` asks for it. `dx_fifo.pushed` counts all pushes, not the fill.
+- M10, M11: `0x4991c7` makes its two buffers with `0x494bdb` + slot 6 itself, not with `0x4834e3`; the parser finds its object in `0x9e9fe38`, set by the constructor.
+- M13: `0x49b164` frees by the owner flags +0x38 / +0x3c between readers but leaves +0 and the sizes from the reader that failed: a reader's early writes show in the next one's image.
+- M15: slots 1 and 2 take (y, z, float[4] row): `pixels + z * slice + y * pitch`; the dither row is `table + 32 (y & 3) + 4 (z & 3)`, then x & 3. The constructor writes the palette only for formats 40, 41.
+- M19: with +0x1c 0 the sprite draws untransformed vertices (FVF 0x142) under matrices of its own, else 0x144.
+
 ## 7. Open
 
 - 8.1, 8.1a or 8.1b: no SDK at hand to compare; the exe has no Rich header.
 - The twelve libpng / zlib functions below 90 %: only `png_handle_tRNS` was read whole against the source; for the others constants and structure offsets were compared. Probes with real PNGs settle it.
 - libjpeg's two C IDCTs: whether they give stock's results (matters only for a JPEG).
-- Fields read from few places: CSkinMesh +0x38 / 3c, CSprite +0x18 / 1c, the corner, CAssembler's size.
 - A real GPU's answer to GetInfo(4) (face order, `--target win` against headless): not measured.
 - `d3dxof.dll` is the system's: an input the standalone still has (wine against Windows).

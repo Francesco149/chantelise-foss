@@ -38,9 +38,11 @@ class Fn:
         self.stride = 0 if self.replace_only or (d.get("entry") and not d.get("steal")) else d.get("stride", 1)   # every Nth call compared; 0: not in VERIFY_HOOKS (no shadow can enter a function reached through a pointer only)
         self.hybrid = d.get("hybrid", True)
         self.buf = num(d["buf"]) if "buf" in d else 0          # g_gate.buf: the frame depth of its lowest local the port uses
-        self.aligned = d.get("aligned", False)                 # push ebp; mov ebp, esp; and esp, -8: offsets count from the aligned base
+        self.aligned = d.get("aligned", False)                 # push ebp; mov ebp, esp; and esp, -8 (true) or -16 (16): offsets count from the aligned base
         if not re.fullmatch(r"[a-z][a-z0-9_]*", self.name) or self.ret not in RET or not 0x401000 <= self.va < 0x4d1000:
             raise ValueError(f"{self.name}: bad name, va or ret")
+        if self.aligned not in (False, True, 16) or self.aligned == 1 and self.aligned is not True:
+            raise ValueError(f"{self.name}: aligned is true (8) or 16")
         for k in ("pops", "steal", "stride"):
             if type(getattr(self, k)) is not int or getattr(self, k) < 0:
                 raise ValueError(f"{self.name}: bad {k}")
@@ -122,7 +124,7 @@ def fragments(mods):
         "port_sites.inc": "".join(f"    /* {m.name} */\n" + "".join(map(site, m.gates)) for m in mods),
         "port_dispatch.inc": each(lambda m, f: case(f)),
         "port_rows.inc": each(lambda m, f: row(f)),
-        "port_bases.inc": each(lambda m, f: f"    if (fn == 0x{f.va:x}u) return (entry - 4) & ~7u;\n" if f.aligned else ""),
+        "port_bases.inc": each(lambda m, f: f"    if (fn == 0x{f.va:x}u) return (entry - 4) & ~{7 if f.aligned is True else 15}u;\n" if f.aligned else ""),
         "port_bufs.inc": each(lambda m, f: f'    if (fn == 0x{f.va:x}u) return (char *)(uintptr_t)(gc_ctx((int)fn, "buf") - 0x{f.buf:x}u);\n' if f.buf else ""),
     }
 

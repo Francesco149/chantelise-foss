@@ -1,0 +1,5 @@
+{
+ "body": "The core of the linked D3DX 8.1 (module M1 of docs/findings/d3dx-map.md): vertex format sizes and layouts, the vertex converter, D3DXComputeBoundingSphere, ID3DXBuffer, the MMX / SSE / 3DNow! questions, the registry, D3DXDebugMute, the filling of the math table, D3DXVec3TransformNormal (x87) and D3DXMatrixTransformation behind it. Not probed: more than 2^31 points in a sphere; the handler for a processor without CPUID.",
+ "note": "`--probe`: vertex formats in bulk (every position kind x normal, point size, colours x 0 .. 15 sets of texture coordinates), every pair of components in the converter, signalling NaNs, a made-up registry, Windows and processor (`probelib.cpu`); `dx_no_constructor` `0x483c8e` (3 bytes) stays unhooked, `dx_construct` does not call it",
+ "progress": "D3DX core (M1: vertex formats, converter, bounding sphere, ID3DXBuffer, processor questions, math table), 34 fns, and `src/d3dx.h`, the library's objects in retail layout: {probes} probes, 0 divergences; {bugs}. Replaced {gate} PASS, drawing streams equal ({streams})."
+}

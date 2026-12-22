@@ -227,6 +227,9 @@ void rh_d3dprobe_device(void);
 /* rh_pin.c — host pins (reference answers for CPUID, OS, registry, metrics, GetProcAddress, display mode) */
 void rh_pin_install(void);
 void rh_pin_report(char *buf, size_t n);
+void rh_pin_cpuid(uint32_t leaf, uint32_t r[4]);
+#define RH_PROBE_CPU 0x9c47fc0u                     /* a probe's own processor (tools/port/probelib.py cpu()): in retail's memory, so that the questions are compared */
+#define RH_PROBE_CPU_MAGIC 0x55504321u
 
 /* rh_hooks.c */
 void rh_hooks_install(void);

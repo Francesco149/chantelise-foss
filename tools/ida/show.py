@@ -21,6 +21,12 @@ def load_funcs(d):
         for line in f:
             c = line.rstrip("\n").split("\t")
             rows[int(c[0], 16)] = c
+    if os.path.basename(os.path.normpath(d)) == "steam":      # what IDA missed
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "extra_functions.tsv"), encoding="utf-8") as f:
+            for line in f:
+                if not line.startswith("#") and line.strip():
+                    c = line.rstrip("\n").split("\t")
+                    rows.setdefault(int(c[0], 16), [*c, "0", "", "", "", "", ""])
     return rows
 
 
