@@ -50,8 +50,9 @@ D3D8/EGS rhost (same import set: `docs/reference/vendor-exe.md`).
    + replace (hybrid corpus end state, sem series, fb-hash pixels equal to pure retail).
 4. **Commit with an evidence line:** `rhost shadow: N calls / K scenarios, 0 divergences; replace:
    corpus --check PASS` (or the divergence and why).
-**The product = the standalone** (data sections of the user's exe only, `.text` = INT3, every
-executed instruction ours), gated by `corpus --check --standalone` + `prove_no_retail_code`.
+**The product = the standalone** (data sections of the user's exe only, `.text` = INT3, every executed instruction ours). Gate today:
+`corpus --check --hybrid "--extra=--standalone-lib"` (the game's range `0x401000..0x47f000` INT3, the libraries retail's). To build once the
+libraries are ported: `corpus --check --standalone`, `prove_no_retail_code.py` (`docs/FRONT.md`).
 **Agents play the game** (`rd`, legs chained by `save:DIGEST`, `docs/game/` knowledge base); human
 recordings are optional extras for feel, never a blocker.
 
@@ -62,8 +63,8 @@ recordings are optional extras for feel, never a blocker.
   Port with `-std=gnu11`; mind literal types (`0.9` ≠ `0.9f`).
   Built with `-ffloat-store -fno-strict-aliasing` (`tools/rhost/build.sh`): a float store rounds; what retail
   keeps in st0 past an `fst` is a `long double`.
-- **D3DX8 is statically linked** (0x478c50.. with libpng/zlib/CRT): port or bind it explicitly,
-  never assume system d3dx behaviour (`docs/findings/engine-overlap.md`).
+- **D3DX8 is statically linked** (`0x47f000..0x4c208f` with libpng/zlib/libjpeg, then the CRT): port it, never assume system d3dx
+  behaviour (`docs/findings/d3dx-map.md`).
 - **Never ship an approximation** (curve fit, guessed order, "close enough"). If a probe can't show
   the truth, improve the probe. LOOK at frames yourself before reporting visual work done.
 - **Full port, not MVP:** shortcuts tagged `PORT-DEBT(tag, …)` + row in `docs/port-debt.md`.

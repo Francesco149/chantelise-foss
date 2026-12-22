@@ -2,7 +2,7 @@
 """fuzzy.py — tier F of the Chantelise↔Recettear crosswalk: game-code functions whose bytes differ.
 
 Why: the exact tiers (crosswalk.py B/M/S/P) match ~100 % of the static libraries (D3DX8, libpng/zlib,
-MSVC6 CRT: Chantelise 0x478c50..) but ~5 % of the game code below. Recettear's game code keeps frame
+MSVC6 CRT: Chantelise 0x47f000..) but ~5 % of the game code below. Recettear's game code keeps frame
 pointers (push ebp/mov ebp,esp) where Chantelise's mostly does not, so instruction sequences shift.
 This tier scores codegen-robust features instead:
   K  immediate constants (non-address, not 0/1/-1; floats appear as their bit patterns via .rdata refs
@@ -63,7 +63,7 @@ def wjac(a, b):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--min", type=float, default=0.55)
-    ap.add_argument("--chan-hi", type=lambda s: int(s, 0), default=0x478C50, help="end of Chantelise game code")
+    ap.add_argument("--chan-hi", type=lambda s: int(s, 0), default=0x47F000, help="end of Chantelise game code")
     ap.add_argument("--recet-hi", type=lambda s: int(s, 0), default=0x49097C, help="end of Recettear game code")
     a = ap.parse_args()
     fp = {}

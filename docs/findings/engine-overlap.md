@@ -11,8 +11,8 @@ code under rhost is the only proof.
 
 | layer | Chantelise VA range | overlap with Recettear |
 |---|---|---|
-| game code (EGS engine + game logic) | `0x401000..0x478c4f` (760 fns ≥ 8 B, 472 KB) | 131 twins: 3.0 % of bytes byte-identical, 24.4 % incl. fuzzy/graph twins (F=66, G=20) |
-| static libraries | `0x478c50..0x4d0bb7` | ~100 %: D3DX8, libpng, zlib 1.1.3, MSVC6 CRT, same order as Recettear's `0x49097c..` |
+| game code (EGS engine + game logic) | `0x401000..0x47efff`; counted here: `..0x478c4f` (760 fns ≥ 8 B, 472 KB), the ~40 fns above it were taken for library code until 2026-12-22 | 131 twins: 3.0 % of bytes byte-identical, 24.4 % incl. fuzzy/graph twins (F=66, G=20) |
+| static libraries | `0x47f000..0x4d0bb7` | ~100 %: D3DX8, libpng, zlib 1.1.3, MSVC6 CRT, same order as Recettear's `0x49097c..` |
 | PE layout | | same sections; `.data1` (0x8e0 bytes) **byte-identical**; `.data` BSS 0x99c3614 vs 0x9126838 |
 | imports | | 148 vs 164; Chantelise's set ⊂ Recettear's + `GDI32!GetTextExtentPoint32A` |
 | toolchain | | MSVC6 (linker 6.0) both; CRT entry identical (OEP `0x4c2ec9` ≙ Recettear `0x5046c7`) |

@@ -1119,8 +1119,8 @@ def cmd_survey(a):
             f.write(f"{va:08x}\t{nm}\t{sz}\t{int(lib)}\t{int(va in cited)}\t{','.join(sorted(g['kinds']))}\t{g['n']}\t{len(g['scen'])}\t"
                     f"{g['first']}\t{g['ret_r']:08x}\t{g['ret_p']:08x}\n")
     tot = sum(names_ida.get(va, ("", 0, False))[1] for va in agg)
-    game = [va for va in agg if va < 0x478c50]
-    print(f"worklist: {len(agg)} retail functions reached ({tot} bytes; game code < 0x478c50: {len(game)}), "
+    game = [va for va in agg if va < 0x47f000]
+    print(f"worklist: {len(agg)} retail functions reached ({tot} bytes; game code < 0x47f000: {len(game)}), "
           f"{sum(1 for _, g in rows if g['kinds'] & front)} on the frontier → {out}")
     for va, g in rows[:a.top]:
         nm, sz, lib = names_ida.get(va, ("?", 0, False))
