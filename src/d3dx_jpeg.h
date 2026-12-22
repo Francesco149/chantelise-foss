@@ -6,6 +6,11 @@
 #pragma once
 #include <stdint.h>
 
+/* _setjmp3's buffer filled so that retail's _longjmp and the port's jump both come back here; `own` keeps the port's registers
+ * until then. d3dx_image.c's PNG reader uses it too: libpng leaves through the same kind of buffer. */
+typedef struct { uint32_t ebp, ebx, esi, edi, eip; } dx_jmp_regs;
+__attribute__((returns_twice)) int dx_setjmp(uint32_t *buffer, dx_jmp_regs *own);
+
 typedef struct dx_jpeg_image dx_jpeg_image;        /* CImage as far as this reader writes it: dwords at the offsets in the source */
 
 uint32_t dx_jpeg_load(dx_jpeg_image *self, uint32_t data, uint32_t size);      /* 0x499e70: 0, E_FAIL, E_OUTOFMEMORY */
