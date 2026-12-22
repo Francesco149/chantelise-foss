@@ -26,6 +26,7 @@ import time
 PENDING = 75
 EPHE = os.environ.get("CHF_EPHE", "/mnt/ephemeral/chantelise-foss")
 JOBS = os.path.join(EPHE, "jobs")
+CAP = "/opt/src/nix-lab/utils/cap-run.sh"
 
 
 def budget(b=None):
@@ -48,6 +49,9 @@ def start(argv, label=None, env=None, cwd=None, meta=None):
         jd = os.path.join(JOBS, j)
         if os.path.exists(os.path.join(jd, "rc")) and time.time() - os.path.getmtime(os.path.join(jd, "rc")) > 3 * 86400:
             shutil.rmtree(jd, ignore_errors=True)
+    if os.path.exists(CAP) and not any(os.path.basename(x) == "cap-run.sh" for x in argv):       # never without a hard memory cap; more: CMD's own cap-run.sh, or JOB_MEM
+        label = label or " ".join(argv)[:120]
+        argv = [CAP, "-m", os.environ.get("JOB_MEM", "8000"), "--"] + list(argv)
     jid = time.strftime("%m%d-%H%M%S") + f"-{os.getpid() % 100000:05d}"
     d = os.path.join(JOBS, jid)
     os.makedirs(d)
