@@ -861,7 +861,7 @@ def corpus_compare(exp, got):
     return out
 
 
-FUNCS_FOR_RUNS = [None]   # set by the survey: prep_run copies it into each run dir
+FUNCS_FOR_RUNS = [None]   # set by the survey and by --standalone-lib: prep_run copies it into each run dir
 
 
 def ida_funcs():
@@ -871,13 +871,24 @@ def ida_funcs():
     return funcs.rows()
 
 
-def write_funcs_txt():
-    """the function entries as rhost's --funcs file ("va size")"""
-    out = os.path.join(EPHE, "standalone", "funcs.txt")
+STILL_RETAIL = os.path.join(HERE, "still_retail.tsv")
+
+
+def still_retail():
+    """the library functions a --standalone-lib run may still execute → {va: (size, name, who takes it)}: the list without what a module has ported since"""
+    done = {f.va for f in portreg.functions()}
+    rows = [l.rstrip("\n").split("\t") for l in open(STILL_RETAIL, encoding="utf-8") if l.strip() and not l.startswith("#")]
+    return {int(r[0], 16): (int(r[1]), r[2], r[3]) for r in rows if int(r[0], 16) not in done}
+
+
+def write_funcs_txt(kept=()):
+    """the function entries as rhost's --funcs file ("va size", " k" behind those kept: still retail's)"""
+    out = os.path.join(EPHE, "standalone", "funcs.txt") if not kept else os.path.join(ROOT, "build", "rhost", "funcs-kept.txt")
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    with open(out, "w") as f:
-        for c in ida_funcs().values():
-            f.write(f"{c[0]} {c[1]}\n")
+    with open(out + ".tmp", "w") as f:
+        for va, c in ida_funcs().items():
+            f.write(f"{c[0]} {c[1]}{' k' if va in kept else ''}\n")
+    os.replace(out + ".tmp", out)
     return out
 
 
@@ -1282,6 +1293,9 @@ def main():
     a = ap.parse_args()
     if getattr(a, "target", None) == "wine":
         own_memory()
+    if "--standalone-lib" in (getattr(a, "extra", None) or "") and "--funcs" not in a.extra:     # which library functions stay: read from the run dir
+        a.extra += " --funcs funcs.txt"
+        FUNCS_FOR_RUNS[0] = write_funcs_txt(still_retail())
     sys.exit(a.fn(a) or 0)
 
 

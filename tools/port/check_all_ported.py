@@ -7,7 +7,8 @@
 Walks the machine code from the entry point, WinMain and every code pointer in initialised data (tables of functions, static constructors) through
 calls, jumps, jump tables and code addresses in instructions (window procedures, threads). An ENTRY = the target of a call, of a pointer, or of a jump out of its function.
 Each entry in the game's range must have a row in rh_hooks.c or tools/rhost/ports/, or a line in no_row.tsv. An entry in no function at all
-(IDA's and tools/ida/missed.tsv) is reported as such: 14 map scripts went unseen that way until 2026-12-22, reached by tail jumps only."""
+(IDA's and tools/ida/missed.tsv) is reported as such: 14 map scripts went unseen that way until 2026-12-22, reached by tail jumps only.
+Of the libraries it counts what still runs as retail's code: tools/rhost/still_retail.tsv without what has a port row by now."""
 import argparse, bisect, os, re, struct, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -169,6 +170,21 @@ def reasons():
     return out
 
 
+def kept(have):
+    """tools/rhost/still_retail.tsv against the rows → (functions, bytes, [what is wrong])"""
+    known, n, size, bad = funcs.rows(), 0, 0, []
+    for line in open(os.path.join(ROOT, "tools", "rhost", "still_retail.tsv"), encoding="utf-8"):
+        if not line.strip() or line.startswith("#"):
+            continue
+        va, sz, name, who = line.rstrip("\n").split("\t")
+        v = int(va, 16)
+        if v not in have:
+            n, size = n + 1, size + int(sz)
+        if v < HI or v not in known or known[v][1:3] != [sz, name]:
+            bad.append(f"still_retail.tsv: {va} {sz} {name} is no such function of the libraries")
+    return n, size, bad
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-v", action="store_true", help="also: jumps into the middle of another function, reasons in use")
@@ -201,8 +217,11 @@ def main():
             print("odd    ", x)
         idle = [v for v in w.fns if LO <= v < HI and v not in w.entries]
         print(f"functions nothing leads to: {len(idle)}, without a row: {' '.join(hex(v) for v in idle if v not in have) or 'none'}")
+    n, size, wrong = kept(have)
+    bad += wrong
     for x in bad:
         print("BAD ", x)
+    print(f"libraries: {n} functions, {size} bytes still retail's in a --standalone-lib run")
     print(f"check_all_ported: {len(mine)} entries of the game, {len(mine) - len(bare)} with a port row, {len(bare) - sum(v not in why for v in bare)} without one for a reason, {len(bad)} bad")
     return 1 if bad or len(mine) < 900 else 0
 

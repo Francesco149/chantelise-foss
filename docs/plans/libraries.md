@@ -1,7 +1,7 @@
 # The library stage: CRT, D3DX8, libpng, zlib (2026-12-20)
 
 The game's own code is ported (batches 1 .. 99 and `rooms`; left: the clock `0x465f30`, rhost's, and compiler leftovers). What the standalone still lacks is
-the statically linked part, `0x47f000` .. `0x4d0bb7`; `--standalone-lib` runs the game's part alone. Map: which library functions `src/` calls, what hangs below each, what the corpus reaches:
+the statically linked part, `0x47f000` .. `0x4d0bb7`; `--standalone-lib` runs without the game's code and without every library function that is ported or that no run is known to reach (`tools/rhost/still_retail.tsv`: 261 functions, 77,528 bytes left on 2026-12-22, all but 765 of them the modules M2 .. M19). Map: which library functions `src/` calls, what hangs below each, what the corpus reaches:
 
 | part | reached by the corpus | way |
 |---|---|---|
@@ -26,7 +26,7 @@ Order: each step leaves fewer gates from `src/` into the libraries.
 Tool: `tools/port/pb` (`tools/port/README.md`), one module = new files only, in a worktree of its own. Gate per batch as before: probes or shadow with planted bugs (each switched on alone), replaced corpus 34/34, drawing streams equal.
 
 ## What of the C runtime cannot run (2026-12-22)
-Read from the exe, not from the corpus. In the standalone each is a trap that names itself:
+Read from the exe, not from the corpus. In the standalone each is a trap that names itself; `pb gate` runs without them (none is in `still_retail.tsv`):
 - **The locale's set-up**: `___init_time` `0x4cae30`, `___init_numeric` `0x4cb39f`, `___init_monetary` `0x4cb5ab`, `___init_ctype` `0x4cb7e6` and what only they call (`__get_lc_time`, `__free_lc_time`,
   `__get_lc_lconv`, `__free_lc_lconv`, `_fix_grouping`, `___getlocaleinfo`, `___crtGetStringTypeW`, `___crtGetLocaleInfoA/W`). `setlocale` has two callers (`0x49179c`, `0x4991c7`, both D3DX): each asks
   for the numbers' locale, sets "C" only if it is another one, and puts the old one back. At start it is "C" and nobody sets another. The one way in: `_strdup` of the name "C" fails (no memory).

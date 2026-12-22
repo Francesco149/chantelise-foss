@@ -22,7 +22,7 @@ tools/port/pb check M           # static checks, gate rows, build, host tests, c
 tools/port/pb probe M           # probes, every small change of the source, a short replaced run, side by side (--bugs none while drafting: never lands)
 tools/port/pb shadow M --only '^leg-01-plains$' [--frames N]    # functions the corpus reaches: compared call by call
 tools/port/pb pure              # pure retail run for the drawing streams: once per rhost core, shared in $CHF_EPHE/port/
-tools/port/pb gate              # the corpus replaced, the game's own code all INT3 (`--standalone-lib`): 34 scenarios in 14 runs, 6.6 GB (waits for the room, or starts nothing), ~25 min
+tools/port/pb gate              # the corpus replaced, all INT3 but the library functions still retail's (`--standalone-lib`, `tools/rhost/still_retail.tsv`): 34 scenarios in 14 runs, 6.6 GB (waits for the room, or starts nothing), ~25 min
 tools/port/pb wait M|gate|pure  # exit 75 = PENDING: call again. pb status = all runs
 git commit; CHF_AI_COAUTHOR='<model> <noreply@anthropic.com>' tools/port/pb land M.. --from WORKTREE [--dry-run]     # in the checkout that gets it
 ```
