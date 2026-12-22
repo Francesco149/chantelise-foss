@@ -204,6 +204,13 @@ typedef struct dx_xcorner {                          /* 0x4957c8, 0x495890 */
     float uv[2], normal[3];
 } dx_xcorner;
 DX_SIZE(dx_xcorner, 0x20); DX_AT(dx_xcorner, flags, 8); DX_AT(dx_xcorner, uv, 0xc); DX_AT(dx_xcorner, normal, 0x14);
+typedef struct dx_xfvfdata {                         /* the FVFData template of a mesh: 0x49179c makes it, 0x495890 reads it */
+    uint32_t fvf;                                    /* what a row holds; rows have no position */
+    uint32_t row_bytes;                              /* from one row to the next, read in whole dwords */
+    uint32_t data;                                   /* the rows: a vertex's is number dx_xvertex.row */
+    uint32_t sets_before;                            /* texture coordinate sets of the mesh that the row's sets follow */
+} dx_xfvfdata;
+DX_SIZE(dx_xfvfdata, 0x10);
 
 /* ---- the vertex-cache order ---- */
 typedef struct dx_valence_face {                     /* 0x4850d3, 0x485157, 0x489b87 */
