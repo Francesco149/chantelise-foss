@@ -207,6 +207,8 @@ ConvertToBlendedMesh `0x48fd7a`, GenerateSkinnedMesh `0x48f982`, UpdateSkinnedMe
 - M10, M11: `0x4991c7` makes its two buffers with `0x494bdb` + slot 6 itself, not with `0x4834e3`; the parser finds its object in `0x9e9fe38`, set by the constructor.
 - M13: `0x49b164` frees by the owner flags +0x38 / +0x3c between readers but leaves +0 and the sizes from the reader that failed: a reader's early writes show in the next one's image.
 - M15: slots 1 and 2 take (y, z, float[4] row): `pixels + z * slice + y * pitch`; the dither row is `table + 32 (y & 3) + 4 (z & 3)`, then x & 3. The constructor writes the palette only for formats 40, 41.
+- M17, M16: the linear weights `0x49db3b` take the target size in EBX, the source size in EDI, wrap on the stack (`gcr1`, `src/gate.h`); they leave the FPU's control word in `0x9e9fe3c`, its
+  high half whatever lay on the stack. The filters answer E_FAIL for "not my case", TRIANGLE also when its weights find no memory; BOX 3D cuts an odd source even in the codec itself.
 - M19: with +0x1c 0 the sprite draws untransformed vertices (FVF 0x142) under matrices of its own, else 0x144.
 
 ## 7. Open

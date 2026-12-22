@@ -440,7 +440,8 @@ static uint32_t __attribute__((noinline)) gate_call(uint32_t fn, uint32_t sp, ui
 {
     g_gate_calls++;
     rh_sa_gate(fn);
-    uint32_t here, old = g_hook_top, wold = g_whook_top, r;
+    uint32_t here, old = g_hook_top, wold = g_whook_top, r, ebx = g_gate.ebx, edi = g_gate.edi;   /* gcr1's */
+    g_gate.ebx = g_gate.edi = 0;
     __asm__ volatile("mov %%esp, %0" : "=r"(here));
     sp = below_me(sp, here);
     uint32_t top = sp - 4u * (uint32_t)n;
@@ -449,10 +450,10 @@ static uint32_t __attribute__((noinline)) gate_call(uint32_t fn, uint32_t sp, ui
     else if (here <= WHOOK_TOP && here > WHOOK_TOP - 0x100000u) g_whook_top = (here - 512) & ~15u;
     __asm__ volatile(
         "mov %%esp, %%esi\n\t"
-        "mov %[top], %%esp\n\t"
-        "call *%[fn]\n\t"
+        "mov %%eax, %%esp\n\t"
+        "call *%%edx\n\t"
         "mov %%esi, %%esp\n\t"
-        : "=a"(r), "+c"(ecx) : [top] "r"(top), [fn] "r"(fn) : "esi", "edx", "memory", "cc");
+        : "=a"(r), "+c"(ecx), "+d"(fn), "+b"(ebx), "+D"(edi) : "0"(top) : "esi", "memory", "cc");
     g_hook_top = old; g_whook_top = wold;
     return r;
 }
