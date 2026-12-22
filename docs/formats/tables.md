@@ -12,7 +12,7 @@ Readers: `src/tables.c` (`tables_load()` `0x4619a0`, once at start-up). Every ta
 One block per place, opened by `stage:N-M`. The blocks fill records of 6968 bytes starting at `0x9c5af18`, in file order; that position is the **map number**
 (`0x9b272dc`), and the count is at `0x9b273b0`.
 
-The text after `stage:` gives the place's **kind**, which is what the game's code switches on (map scripts, music, needed models, fish):
+The text after `stage:` gives the place's **kind**, which is what the game's code switches on (map scripts, music, needed models, fish; [../engine/maps.md](../engine/maps.md#the-two-numbers-of-a-place)):
 
 | names | kind |
 |---|---|
@@ -22,7 +22,7 @@ The text after `stage:` gives the place's **kind**, which is what the game's cod
 | anything else | 20 |
 
 Kinds 17 and 25 are never produced by a name. The file has 45 blocks
-(there is no `1-4`), with no unknown keys.
+(there is no `1-4`, so kind 5 is not used either), with no unknown keys.
 
 ### Keys
 "Off." is the field's offset in the record. "Used" is the number of the 45 blocks that set it (`map:` counts lines). "Default" is what a block starts with.
@@ -35,11 +35,11 @@ Kinds 17 and 25 are never produced by a name. The file has 45 blocks
 | `fishmap:` | `0x1814` | BMP | where which fish live (below). `floor_mask()` | | 45 |
 | `waterfile:` | `0x1920` | name stem | water frames `<stem>00.bmp`, `<stem>01.bmp`, ... `field_load()` | none | 45 |
 | `wateranimnum:` | `0x1a20` | int | number of water frames | 1 | 45 |
-| `wateranimspeed:` | `0x1a24` | int | drawn water frames per texture frame. `water_draw()` | 4 | 45 |
+| `wateranimspeed:` | `0x1a24` | int | drawn frames of the game per water frame. `water_draw()` | 4 | 45 |
 | `watersize:` | `0x1a28` | int | width and height of a water frame | 64 | 45 |
 | `maptype:` | `0x00` | int | 2: one fixed map. Any other value makes the wall rays repeat the mesh every `mapz` along z (`wall_ray_tiled()`). Always 2 | 0 | 45 |
 | `startpos:` | `0x1914` | `x:y:z` ints | where the heroine starts. `map_start()` | 0:0:0 | 45 |
-| `deathheight:` | `0x1b18` | int | the camera does not follow her below this height (`src/fieldcam.c`); the name suggests more, no other reader was found | -70 | 21 |
+| `deathheight:` | `0x1b18` | int | the bottom of the map. More than 2 below it she is hurt and put back (`fall_check()`), below it an actor drawn as a sprite dies (`actors_run()`); the camera does not follow her below it (`camera_tick()`). -1000: touching water counts as falling | -70 | 21 (one -1000) |
 | `farclip:` | `0x1a60` | int | far plane of the projection the map and the actors are drawn with (`map_far`; the sky and some effects use a fixed one) | 500 | 1 |
 | `mapviewarea:` | `0x1a78` | int | models of the map farther from the camera than this (in x/z) are not drawn; 0 = draw all | 0 | 45 |
 | `drawcode:` | `0x1a40` | int | colour operation of the map's textures, `map_blend()`: value mod 7 picks SELECTARG1, MODULATE, MODULATE2X, ADD, ADDSIGNED, SUBTRACT, ADDSMOOTH | 0 | 45 |
@@ -58,7 +58,7 @@ Kinds 17 and 25 are never produced by a name. The file has 45 blocks
 | `sunpos:` | `0x1a7c` | `x:y:z`, or `off` | a sun there (flag `0x1a88` = 1): lens glare, and light or shadow decided by a ray to it | off | 25 (2 `off`) |
 | `sunset:` | `0x1a7c` | `x:y:z` | the same with flag 2 (another glare picture) | | 1 |
 | `moonpos:` | `0x1a7c` | `x:y:z` | the same position field, flag `0x1a8c`: drawn without glare | | 0 |
-| `waterheight:` | `0x1a74` | int | stored; no reader was found | -1000 | 5 |
+| `waterheight:` | `0x1a74` | int | stored; nothing in the exe reads it | -1000 | 5 |
 | `waterdrawcode:` | `0x1a44` | int | `drawcode` of the water | 0 | 45 (31 blocks give it twice, the later wins) |
 | `wateralpha:` | `0x1a48` | 0..255 | the water's alpha | 127 | 44 |
 | `wateralpha_fish:` | `0x1a4c` | 0..255 | alpha while the heroine is fishing; -1 = same | -1 | 0 |
@@ -72,11 +72,11 @@ Kinds 17 and 25 are never produced by a name. The file has 45 blocks
 | `houshi:` | `0x1b28` | (no value) | effect 88 every 2 ticks (*houshi*: spores) | off | 1 |
 | `windbouble:` | `0x1b2c` | (no value) | effect 86 every 32 ticks | off | 3 |
 | `windfire:` | `0x1b30` | (no value) | effect 63 every 15 ticks | off | 5 |
-| `smallwater:` | `0x1b34` | (no value) | shallow water: no splash and drop effects | off | 5 |
+| `smallwater:` | `0x1b34` | (no value) | she and her fishing float make no splashes, ripples and drops in the water | off | 5 |
 | `mapcamera:` | `0x10c` + 256·i | path | a camera track (`map-files.md`); at most 2, the count at `0x30c` | none | 0 |
-| `loopcamera:` | `0x310` | (no value) | stored; no reader was found | off | 0 |
+| `loopcamera:` | `0x310` | (no value) | stored; nothing in the exe reads it | off | 0 |
 | `mapx:` `mapz:` | `0x1a30`, `0x1a34` | int | `mapz` is the period of a repeating map and sets the default camera length; `mapx` has no reader | 0 | 0 |
-| `mapnumx:` `mapnumz:` `scroll:` | `0x1a64`, `0x1a68`, `0x1a6c` | | stored; no reader was found | 0 | 0 |
+| `mapnumx:` `mapnumz:` `scroll:` | `0x1a64`, `0x1a68`, `0x1a6c` | | stored; nothing in the exe reads them | 0 | 0 |
 | `mapposy:` | `0x1a70` | float | height offset between repeats of a repeating map | 0 | 0 |
 
 The effect numbers' looks are not named here; the names of the keys are the file's.
@@ -92,11 +92,11 @@ colon, stays empty. This release has 127 numbered lines, 95 with a body; every o
 | price | 4 | shop price. -1 would mean "cannot be sold" | 500 .. 200000 |
 | effect | 8 | the amount, by kind | -10 .. 100 |
 | kind | 12 | see below | |
-| max | 16 | how many of this kind can be worn at once | 1 .. 3 |
+| max | 16 | how many of this *kind* can be worn at once | 1 .. 3 |
 | text1, text2 | 84, 340 | two description lines; text2 also ends at `/` | ≤ 51 |
 
 Read by the shops (`src/shoptick.c`, `src/shopdraw.c`), the pause pages (`src/pausepages.c`, `src/pausedraw.c`) and the equipment bonus
-(`item_bonus_469c90()`, `0x469c90`).
+(`item_bonus_469c90()`, `0x469c90`). What each piece does when worn is decided by its number: [../engine/heroine.md](../engine/heroine.md#equipment).
 
 | kind | what the code does | numbers in the file |
 |---|---|---|
@@ -120,12 +120,12 @@ picture's file name at 308, text at 564). The picture is `xfile/fish_model/<pict
 
 | col. | record off. | meaning | range |
 |---|---|---|---|
-| c1 | 4 | size of the shadow in the water: 0.8, 1.2, 1.6 or 2.0; some rods favour 0-1 or 2-3 | 0..3 |
+| c1 | 4 | size of the shadow in the water: 0.8, 1.2, 1.6 or 2.0. The rods go by it ([../engine/heroine.md](../engine/heroine.md#fishing)) | 0..3 |
 | c2 | 16 | shortest catch, in tenths of the unit shown | 100..3000 |
-| c3 | 20 | longest catch | 200..5500 |
+| c3 | 20 | longest catch; it is never reached, the most is one tenth less ([engine-quirks.md](../findings/engine-quirks.md) 41) | 200..5500 |
 | c4 | 48 | ticks in which the bite can be answered | 10..40 |
-| c5 | 24 | width of the good part of a pull: farther off than half of it, the fish loses nothing | 4..20 |
-| c6 c7 c8 | 28, 32, 36 (floats) | speed of the gauge in the 1st, 2nd and 3rd round | 0.5..3.0 |
+| c5 | 24 | width of the good part of a pull: the fish loses the less the farther off the aim is; at half of this width or more it is gone | 4..20 |
+| c6 c7 c8 | 28, 32, 36 (floats) | speed of the gauge in the 1st, 2nd and 3rd round, a tick | 0.5..3.0 |
 | c9 | 40 | the picture's shift in the fish album, pixels | 0..25 |
 | c10 | 44 | its turn there, degrees | 0..270 |
 
@@ -158,12 +158,12 @@ Header, one item per line (comment lines starting `/` or `[` are skipped before 
 Then the **clips**. Every line starting `/` begins the next clip (its text is a comment; the order is what counts). A step is a line of six numbers:
 five picture numbers, one per direction, and a duration in ticks. A line `HALT` stores 1023 in all six. A step takes 24 bytes; a clip has room for 42.
 
-- `anim_step()` (`0x46c800`): after the duration the next step is taken. A picture of **1023** holds the step before it; **-1** restarts the clip.
+- `anim_step()` (`0x46c800`): after the duration the next step is taken. A first picture of **1023** holds the step before it; **-1** restarts the clip.
 - The -1 is written when the next `/` line is met. Every file therefore ends with a last `/` line and no steps, which closes the real last clip.
 - The five columns are the front, back, front-side, back-side and side views (from the files' comments); eight facings map to them by a table with three of
   them mirrored (`sheet_draw()`, `0x4346d0`).
 
-In the files: at most 19 clips (counting the closing one) and 16 steps; 181 clips loop, 51 hold; picture numbers 0..234, durations 2..24.
+In the files: at most 18 clips (and the closing line) and 16 steps; 152 clips loop, 51 hold; picture numbers 0..234, durations 2..24.
 
 ## `config.idx`: not read
 Key:value lines (message speed, magic-circle colours, step speed, developer switches). Neither the exe nor `src/` names the file. The defaults that

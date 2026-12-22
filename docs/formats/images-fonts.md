@@ -15,14 +15,14 @@ Two loaders, each trying a loose file and then the archive:
 | | `read_asset()` `0x45e2e0` (2D pictures, sprite sheets, backgrounds) | `texture_load()` `0x45e4b0` (textures of models) |
 |---|---|---|
 | size | the size the **code** asks for; D3DX resamples a picture of another size | the file's own; with `texlevel` in `chante.ini`, a loose file's size divided by 2 or 4 |
-| mip levels | 1 | a full chain (`usemipmap` in `chante.ini` limits it) |
+| mip levels | 1 | `usemipmap` in `chante.ini`: 0, the default, is a full chain |
 | transparency | **pure green (0,255,0) is transparent if the name contains `.b` or `.B`**; TGA uses its alpha | pure green is transparent in every file |
 | failure | "Not File Found" box | the same |
 
 So green is the colour key of the BMPs: 269 of the 652 contain at least a run of it. At most 160 `read_asset` textures are alive at once (the table at
 `0x9e0cf38`); each carries a group number by which a scene frees its own.
 
-The buffer for a `read_asset` file is w·h·8 bytes, w and h being the asked size: a replacement file must not be larger.
+The buffer for a `read_asset` file is w·h·8 bytes, w and h being the asked size; for a model's texture it is 8 MiB. Neither checks: a replacement file must not be larger.
 
 `fishmap:` pictures are not textures: `map-files.md`.
 
@@ -80,7 +80,7 @@ wide space 32).
 | a two-byte code from `0x883f` on (kanji) | code − `0x861f` |
 | any other two-byte code | no glyph |
 
-`~` in a string is replaced by the wide tilde and drawn narrower.
+`~` in a string is replaced by the wide tilde and drawn narrower; this overwrites the byte behind it ([engine-quirks.md](../findings/engine-quirks.md) 30).
 
 The exe still contains the generator of both files (`glyph_files()` `0x466670`, `src/hostbits.c`): it renders a system font with `GetGlyphOutlineA` and
 draws the 4-pixel outline. It runs only if a flag at `0x9e6f6e0` is set.

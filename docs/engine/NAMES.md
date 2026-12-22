@@ -75,23 +75,15 @@ Found while documenting. To be renamed in one go, when no port module is in work
 | `shottick.c` `web()` | a web | the lord's yellow glue |
 | `shots.h` "the 512 enemy shots" | only enemies' | hers too |
 | `ailord.c` `kind_38_over()` (`0x446ba0`) | map 38 is over | the float has hit an actor there: the hidden chest appears |
-| `caverns.c` `lord_beaten()` (`0x446dd0`) | a boss is beaten | the map's hidden chest appears (each map has its own condition) |
-| `smallbits.c` `map_kind_1_open()` (`0x44b770`) | a map of kind 1 is open | whether enemies and things may drop anything here |
 | `smallbits.c` `number_digits()` (`0x4467c0`) | digits of a number | drops coins of 100, 50 and 10 |
 | `effecttick.c` kind 0x6e "falls out as a coin", `effectdraw.c` `coins()` | a coin | a stone |
 | `fieldhp.c` `actor_hurt()` `kills` | the blow kills | 0 a plain blow (a skeleton gets up again), 1 magic, 2 a crystal's |
 | `ailord.c`, `lord_struck()`, `caverns.c` `lord_brood()` | the first round's lord | Reginald Drisby (kind 29), the boss of the Rat Hole |
-| `caverns.c` `stone_lord_tick()` (`0x44e7c0`) | a lord of stone | the Electrojelly's map |
-| `caverns.c` `tempest_tick()` (`0x453840`), `wyvern_tick()` (`0x453f50`) | the tempest; the wyvern | the wyvern's map; the scene on map 30, without a wyvern |
-| `caverns.c` `last_stair_tick()` (`0x455f70`), `showdown_tick()` (`0x4567e0`) | a stair; the showdown | the Archdevil's map (The Showdown); his last form's (The Last Battle) |
-| `caverns.c` `lord_beaten()` (`0x446dd0`), `lord_room_set()` (`0x43f260`) | a lord is beaten; sets his room | opens a map's hidden chest; starts a boss' closing scene |
 | `lastmaps.c` `map_tick_48()` (`0x44d990`) | map kind 48 | map kind 47 |
 | `ai.c` `eater_*`, `twin_*`, `lead_*` | a pickup eater; twins; their leader | Shadow Elise (66); the Archdevil's hands (63, 64); his body (62) |
 | `ai.c` `sway_to()` comment | behind the player | ahead of her, as the camera looks |
 | `actor.c` `drop_push()` (`0x42c830`), `s_drop` | drops | the list of the killed: map, number in the map's rows |
 | `actorrun.c` comment on `push()` | kinds 15 push each other | a kind 15 and any other actor |
-| `shottick.c` comment on shot 27 | on her, while she rolls | the float of her fishing line |
-| `smallbits.c` `worldmap_music()` (`0x477510`) | the world map's music | the map of the dungeon's next floor |
 | `JAPANESE` (`text.c`, `quads.c`, `titledraw.c`, `maplists.c`, `overlay.c`) | Japanese text | `fontmode2`: all text in a Windows font |
 | `smallbits.c` `banner_draw()` (`0x479a40`) | a banner | the yes / no box |
 | `smallbits.c` `speech_reset()` (`0x430df0`) | speech | sets up the priest's screen |
@@ -117,3 +109,8 @@ Found while documenting. To be renamed in one go, when no port module is in work
 | `fieldpass.c` `party_draw()` | draws the party | the fairy's shine and the see-through models |
 | `overlay.c` `player_rings_draw()`, `quads.c` `small_texture()` | rings round her; a small texture | the magic circle, into its render target |
 | `actorpass.c` `STONE`, `stones()` | stones to pick up | rocks (`train_iwa.x`) |
+| `caverns.c`, `hertick.c` `ENDED`; `lastmaps.c` `STAGE` | ended; a stage | the script's phase (`0x9b27394`) |
+| `fieldparts.c` `first_time()` comment "103: money" | money | item 96, a Thankful Statue |
+| `tables.c` `item_line()` comment `NAME#kind#price#..#..` | the order of the fields | name, price, effect, kind, most worn |
+| `hertick.c` `bite_speed()` comment "early bites ease it" | an early answer | a late one: fewer than 10 ticks left |
+| `save.c` comment on the tail, `[4] ?` | unknown | the fairy's advice, 1 = off |

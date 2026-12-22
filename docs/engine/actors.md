@@ -204,21 +204,8 @@ What the harm is: [combat.md](combat.md). What it does to the actor (`actor_met(
 
 ## Dying
 
-`actor_hurt()` at HP 0 or less sets state 2 and, at once, gives the **drops**, in this order:
-
-1. **Money**: the kind's coins in pix, as pieces of 100, 50 and 10; twice with the Coin Emblem. In the Archdevil's room a stone instead.
-2. Its own certain thing (+0xacc), if the map gave it one; then row 3 and 4 are left out.
-3. 1 in 30 (with the Food Emblem a second try): food by place: Walnut Bread up to map kind 16, Egg Toast for 18 to 24 and 26 to 32, else Roast Chicken. With the emblem one better.
-4. Else, one after another until one comes, the six treasures, 1 in n:
-
-   | map kinds | Thankful Statue | Golden Scales | Golden Pedestal | Unthankful Statue | Gold Candy | Hawk Statue |
-   |---|---|---|---|---|---|---|
-   | 2, 3, 4, 6, 7, 9 | 300 | 200 | 200 | 800 | 1000 | 2000 |
-   | 10 to 14, 16 | 500 | 200 | 100 | 800 | 1000 | 2000 |
-   | 18 to 22, 24 | 800 | 500 | 300 | 200 | 800 | 1000 |
-   | 26 to 30, 32 | 1000 | 800 | 500 | 300 | 200 | 1000 |
-   | all others | 1000 | 1000 | 800 | 500 | 200 | 200 |
-5. In any case the kind's own thing, with its chance in 1000. From a model it goes straight into the bag.
+`actor_hurt()` at HP 0 or less sets state 2 and, at once, gives the **drops**: money; then one thing, its own certain one (+0xacc) if the map gave it one, else by chance the place's food or one of six treasures; and besides
+the kind's own thing (from a model straight into the bag). The amounts, chances and what the emblems change: [combat.md](combat.md#what-a-hit-and-a-kill-give).
 
 In the town, on map kind 42 and before the end of the first lessons nothing is dropped (`map_kind_1_open()`, `0x44b770`).
 
@@ -389,7 +376,7 @@ Their function is `ai_426f60()` (`0x426f60`) for 9, 10, 31 to 33 and 57 to 61: t
 
 ## Oddities
 
-- **+0x434 is never counted down** for ordinary actors (only the loose parts of the golem and the wyvern do it). Whatever a Tornado has lifted falls and leaps at a tenth for the rest of its life. The original's code is the same.
+- **+0x434 is never counted down** for ordinary actors (only the loose parts of the golem and the wyvern do it). Whatever a Tornado has lifted falls and leaps at a tenth for the rest of its life ([engine-quirks.md](../findings/engine-quirks.md) 26).
 - The tenth of HP by the save flag is taken again each time a hand of the Archdevil comes back.
 - An actor that finds no free record is not placed and not counted, and the numbers of all after it shift by one. No map comes near 128.
 - Two of the parts' ways to come loose (the wyvern's horns falling off) have code that nothing reaches: a dead horn is simply gone.

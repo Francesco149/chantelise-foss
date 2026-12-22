@@ -71,7 +71,7 @@ lies over the field, shots stand still and effects go on.
 
 +0xa0, +0xa8, +0x100, +0x108 and +0x110 are not touched by any of these.
 
-**What birth leaves alone** (quirks: the new shot has what the record's last one left there). Hers: owner, +0x70, +0xba. Actors': +0x10, +0x70, +0x7c, +0xac, +0xb4, +0xb8, +0xb9. So kind 59 homes on a point beside her that an earlier
+**What birth leaves alone** (the new shot has what the record's last one left there: [engine-quirks.md](../findings/engine-quirks.md) 27). Hers: owner, +0x70, +0xba. Actors': +0x10, +0x70, +0x7c, +0xac, +0xb4, +0xb8, +0xb9. So kind 59 homes on a point beside her that an earlier
 shot chose, and a side-2 shot in a record where a numbing spell was numbs whom it meets.
 
 **No room.** `shots_spawn()` writes the pattern's number to the debug text and gives up; `0x527650` holds the last record used, −1 if none was free (the wyvern's mind reads it). The others give up without a word.
@@ -153,7 +153,7 @@ Numbers of damage and the stones' mixes are in [heroine.md](heroine.md#magic). R
 | 26 | sting | 18, 53 | blow, paralyses | −1.5 | 1 .. 29 | same | | 30 |
 | 17 | heavy blow or blast | bosses, bombs | blow | [below](#heavy-blows) | | | | |
 | 21 | charge | 15 | blow | 5 | 1 | 2 ahead, 2 up | | 1 |
-| 34 | the lord's body: attack / 4 | 29 | blow | 3 | 1 | 1 ahead, 1 up | | 1 |
+| 34 | Drisby's body: attack / 4 | 29 | blow | 3 | 1 | 1 ahead, 1 up | | 1 |
 | 39 | thrust | 36, 78 | blow | 0.5 | 5 .. 15 | 0.5 | through | 30 |
 | 41 | flying cut, three in a fan | 36, 78 | blow | 0.5 | 5 .. 299 | 0.3 | through | 300 |
 | 56 | sphere | 64 | blow | 2 | every | 0.5 | stop | 300 |
@@ -261,7 +261,7 @@ Kinds 5, 6, 9 to 13, 18 and 19 (doors, lifts and the like) are never met.
 7. Paralysis and poison: [States](#states).
 8. `actor_hurt()`: the number over it, its health bar for 30 ticks, its health, its end.
 
-**A quirk of direction.** The way is the shot's velocity. Shots that stand still have none, and the code then takes +z of the world: enemies struck by a charged blow, Hammerball, Fire Wall or a landed Meteor Impact fly towards +z, wherever she stands.
+**A quirk of direction** ([engine-quirks.md](../findings/engine-quirks.md) 24). The way is the shot's velocity. Shots that stand still have none, and the code then takes +z of the world: enemies struck by a charged blow, Hammerball, Fire Wall or a landed Meteor Impact fly towards +z, wherever she stands.
 A Clusterbomb's burst throws along the bomb's own way.
 
 ### Her sword
@@ -273,7 +273,8 @@ n = A − D / 4 (kinds 4, 22, 25, 62, 63, 66, 69) or A / 2 − D / 4 (all others
 
 - **The random part** (`spread()`): below 1 it becomes 1. Then below 5: + 0 or 1. From 5 on: + 0 to n / 5 − 1, so 5 to 9 stay as they are.
 - **0** if the actor guards (+0xad4) or the blow struck armour. Actor 12 has no random part and no least: the sword must bring more than 40 before the factors.
-- **Guard.** The great mushrooms (22 .. 25, 80) guard while they stand and she is within 10; not while they spit or walk. The knights (36, 78) guard against any blow of the sword that comes from their front half. Spells pass the mushrooms' guard; the knights take no harm from spells at all.
+- **Guard.** The hermits (22 .. 25, 80) guard while they stand and she is within 10; not while they spit or walk. The knights (36, 78) guard against the sword when the blow *goes* against their front half: her facing
+  counts, not where she stands. Spells pass the hermits' guard; the knights take no harm from spells at all.
 - **Skeletons** (3, 38) that fall to a plain blow get up after 100 ticks with full health, as often as you like. They stay down after a spell, after poison, after the float, or if she wears the Fire, Water, Earth or Air Crystal.
 
 ### Her spells
@@ -294,7 +295,7 @@ and the mix: [heroine.md](heroine.md#magic).
 | 24 Tornado | wind | 40 | 2 |
 | 35 Fire Wall | fire | 90 | 5 |
 
-Opposites: fire and water, wind and earth. An actor's element is its kind's, unless it has taken another (+0xa88): Shadow Elise and the lord of the Rat Hole from the stones they eat, the Archdevil from the spirit that struck its light. An actor of no element takes the plain harm.
+Opposites: fire and water, wind and earth. An actor's element is its kind's, unless it has taken another (+0xa88): Shadow Elise and Reginald Drisby from the stones they eat, the Archdevil from the spirit that struck its light. An actor of no element takes the plain harm.
 0 comes out only for what is hard to magic (36, 78, the shut jelly's body, the Archdevil in its shell) and for actor 12, which has no random part here either.
 
 ### Worked examples
@@ -303,8 +304,8 @@ Opposites: fire and water, wind and earth. An actor's element is its kind's, unl
 |---|---|---|---|
 | first blow, attack 24, on a slime (1: D 40) | 12 − 10 = 2 | 2 or 3 | 3, 2 |
 | third blow on it | 24 − 10 = 14 | 14 or 15 | 15 |
-| critical third blow on a crawler (2: D 10) | 24 − 2.5 → 21, × 3 = 63 | 63 .. 74 | |
-| Thunderball, magic 5, on a floating eye (0: M 30, earth) | 90 − 5 = 85, × 2 = 170 | 170 .. 203 | 178 |
+| critical third blow on a caterpillar (2: D 10) | 24 − 2.5 → 21, × 3 = 63 | 63 .. 74 | |
+| Thunderball, magic 5, on a yellow eyeball (0: M 30, earth) | 90 − 5 = 85, × 2 = 170 | 170 .. 203 | 178 |
 | same on the Golem (M 0, earth) | 90 + 2 = 92, × 2 = 184 | 184 .. 219 | 216 to 218 |
 | green, then red, on the Golem | 90 × 2.5 = 225, + 2, × 2 = 454 | 454 .. 543 | 475 to 508 |
 | Aqua Splash on the crab (M 250, fire) | 80 − 60 = 20, × 2 = 40 | 40 .. 47 | 45 |
@@ -325,8 +326,8 @@ Opposites: fire and water, wind and earth. An actor's element is its kind's, unl
 - They are set, not added. The crystal's 120 are set even by a blow that was guarded; the mix's only if nothing was armoured or hard.
 - "Any hit": the crystal is asked for each shot of side 0, whatever its kind.
 
-**After a Tornado** a small actor that was thrown up keeps a mark (+0x434) which scales its upward and downward steps by 0.1. It is counted down only for the bosses' loose parts, so for a common enemy it seems to stay for good: it falls and jumps at a tenth from then on. *(Read from the
-code; not looked for in play.)*
+**After a Tornado** a small actor that was thrown up keeps a mark (+0x434) which scales its upward and downward steps by 0.1. It is counted down only for the bosses' loose parts, so a common
+enemy falls and jumps at a tenth for the rest of its life ([engine-quirks.md](../findings/engine-quirks.md) 26; read from the code, not looked for in play).
 
 ### Poise and bosses
 
@@ -334,14 +335,15 @@ Some actors gather blows in +0x438, which their mind lowers by 1 a tick (so not 
 
 | actor | each hit | above | then |
 |---|---|---|---|
-| 29, lord | 30, only while not steadfast; 29 ticks of stagger | 70: three quick ones | down for 120 ticks, then gets up in 39 with a quake (28); cannot be met all that time |
+| 29, Drisby | 30, only while not steadfast; 29 ticks of stagger | 70: three quick ones | down for 120 ticks, then gets up in 39 with a quake (28); cannot be met all that time |
 | 34, crab | 40, only for harm above 0 | 70: two quick ones | 60 ticks of stagger, thrown 1.8 along the blow and 0.8 up. Below −10 (a pit) it comes up turned over: all harm × 2 for 180 ticks |
 | 47, 90, 93, wyvern in the air | 40 | 30: the first | comes down |
 
 - **Electrojelly:** a hit on an arm, even for 0, puts it down after 30 ticks, for 600 or more. With both down the cap opens for 510 ticks. While it is shut a hit on the body harms by the sword only.
 - **Archdevil (62):** can be harmed for 600 ticks after a spirit has struck its light (`light_hit()`, `0x471060`).
 
-(The crab is pushed 1.8 × the blow's unit way in x; in z the original multiplies by the way's length where it should divide. For the sword the length is 1 and it does not show.)
+(The crab is pushed 1.8 × the blow's unit way in x; in z the original multiplies by the way's length where it should divide. For the sword the length is 1 and it does not show; a spell
+that flies slower pushes it mostly along x: [engine-quirks.md](../findings/engine-quirks.md) 40.)
 
 ### What a hit and a kill give
 
@@ -352,7 +354,7 @@ The colour (`coin_kind()`, `0x4383c0`): 1 in 4 each; every other stone is of the
 
 **A kill** (`actor_hurt()`), in this order:
 
-1. **Coins:** the kind's amount, twice with the Coin Emblem, in pieces of 100, 50 and 10 (`number_digits()`, `0x4467c0`). It handles amounts up to 990: for 1000 no piece at all comes out. So actor 80 (500) gives *nothing* to who wears the Coin Emblem. On map kind 38 a stone falls instead.
+1. **Coins:** the kind's amount, twice with the Coin Emblem, in pieces of 100, 50 and 10 (`number_digits()`, `0x4467c0`). It handles amounts up to 990: for 1000 no piece at all comes out. So actor 80 (500) gives *nothing* to who wears the Coin Emblem ([engine-quirks.md](../findings/engine-quirks.md) 25). On map kind 38 a stone falls instead.
 2. **One thing:** the one the map's list gives this actor (+0xacc); else 1 in 30 (a second try with the Food Emblem) the place's food; else the first that comes up of six treasures:
 
 | map kinds | food (with the emblem) | Thankful Statue | Golden Scales | Golden Pedestal | Unthankful Statue | Gold Candy | Hawk Statue |
@@ -363,27 +365,15 @@ The colour (`coin_kind()`, `0x4383c0`): 1 in 4 each; every other stone is of the
 | 26 .. 30, 32 | same | 1000 | 800 | 500 | 300 | 200 | 1000 |
 | all others | up to 16 Walnut Bread; 23, 31 Egg Toast; 17, 25 and from 33 on Roast Chicken (Ham Sandwich) | 1000 | 1000 | 800 | 500 | 200 | 200 |
 
-3. **The kind's own thing**, besides: skeletons Charred Lizard, mushrooms (16, 17) Water Shroom, bombs (41 .. 43, 96) Gunpowder, fish Shark Fin, jellyfish Jellystone, mouths (87 .. 89) Toothpicks, ghosts Broken Seal: 5 in 1000 (77: 10; 85: 3). Giant ones: 19 Slime Liver 300, 81 Charred Lizard 100, 82 Broken Seal 100, 15 Insect King Shell 300,
+3. **The kind's own thing**, besides: skeletons Charred Lizard, mushrooms (16, 17) Water Shroom, bombs (41 .. 43, 96) Gunpowder, fish Shark Fin, jellyfish Jellystone, porcupines (87 .. 89) Toothpicks, ghosts Broken Seal: 5 in 1000 (77: 10; 85: 3). Giant ones: 19 Slime Liver 300, 81 Charred Lizard 100, 82 Broken Seal 100, 15 Insect King Shell 300,
    30 Honey 100, 35 Jellystone 100. Horns: 48, 49 Wyvern Horn 50; 91, 92 Black Horn and 94, 95 Gold Horn always. A large actor's goes straight into the bag.
 
 What lies about and how it is picked up: [maps.md](maps.md), [heroine.md](heroine.md). The actor's end itself (bombs burst, giants fall): [actors.md](actors.md).
 
 ## Things that are struck
 
-`things()`, `thing_met()`. Kinds of the record's +0x88; +0x260 is what it can stand, −1: any amount. A first or second blow takes 1, a third blow 2, every other shot 5.
-
-| kind | what *(by its model's file)* | stands | gives, once |
-|---|---|---|---|
-| 0, 2 | tree, a taller grass | −1 | earth stone at the first hit |
-| 1 | grass | −1 | by its number: every third a wind stone, every third 10 coins. Only the sword's blows meet it |
-| 3 | torch | 5 | fire stone when it goes out |
-| 4 | barrel | 3 | water stone when it breaks; five barrels in the game hold food (list at `0x5274a4`), once until the list of found things is emptied |
-| 7, 8 | chest | 1 | `chest_opened()`; only a blow of the sword or the fishing float opens it |
-| 14 | candle stand | 3 | nothing |
-| 21 | *(model not looked up)* | 1 | nothing; it is gone |
-| 15, 16, 17, 20 | | −1 | nothing |
-
-"A blow of the sword" here is 2, 3, 4, 22, 25: the charged blows do not open chests. The numbers of the hits a thing has met are kept as for actors. Only the first blow (2) counts as "met something" for the next link of the chain when it strikes a thing.
+`things()`, `thing_met()`: grass, trees, torches, barrels, chests. What each kind stands, what a blow takes from it and what it gives: [maps.md](maps.md#hitting-them). The numbers of the hits a thing has met are
+kept as for actors. Only the first blow (2) counts as "met something" for the next link of the chain when it strikes a thing.
 
 ## What she loses
 
@@ -424,7 +414,7 @@ So against the last form **Defense** counts for its spheres and **M-Defense** fo
 
 - The way is the shot's velocity; if it stands still, away from it.
 - Hit stop 4. What a hit does not break: [heroine.md](heroine.md#magic).
-- **Paralysis, 300 ticks:** the sting (26), the jellyfish (55), the lord's foul breath. **Held fast, 500:** the glue (31).
+- **Paralysis, 300 ticks:** the sting (26), the jellyfish (55), Drisby's foul breath. **Held fast, 500:** the glue (31).
 - Bodies alone do no harm: only the jellyfish wears a shot (9) all its life. All others hurt by the shot they make when they strike.
 
 ## Things that last
@@ -497,97 +487,96 @@ Bursts with several records often start one after another (the clock begins belo
 
 ## The actors' numbers
 
-From the kinds' table in the exe (`0x5249f8`, 100 bytes a kind): +0x8 health, +0xc coins, +0x10 attack, +0x14 defense, +0x18 magic, +0x1c M-defense, +0x20 element, +0x24 size, +0x2c and +0x30 (× size: h, w), +0x0 mark L, +0x40 N, +0x44 H, +0x48 M, +0x4c stone,
-+0x5c and +0x60 own thing and its chance. At birth health is × S, the place's factor (and × 0.1 if the save slot's +0x37ab is set). The wayside people (7 to 10, 26, 31 to 33, 56 to 61, 67, 68, 73) are left out.
+From the kinds' table in the exe (`0x5249f8`; its layout, and every kind's health, attack, defense, magic, M-defense, element, coins and stones: [actors.md](actors.md#the-table-of-kinds)). Here: how large a target each is
+(w = +0x30 × size, h = +0x2c × size) and the marks the rules above ask for (+0x0 L, +0x40 N, +0x44 H, +0x48 M). The wayside people (7 to 10, 26, 31 to 33, 56 to 61, 67, 68, 73) are left out.
 
 Marks: **L** large (3D model): no paralysis. **N** never staggers and is not thrown back (the crab: [above](#poise-and-bosses)). **H** sounds and sparks as if hard; the harm is the same. **M** spells bounce off.
 
-| kind | what | health | attack | D | magic | M | element | w | h | marks | stone % | coins |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | floating eye | 25 | 30 | 10 | 24 | 30 | earth | 1.50 | 1.50 |  | 30 | 40 |
-| 1 | slime | 30 | 15 | 40 | 0 | 10 | water | 1.60 | 1.60 |  | 20 | 30 |
-| 2 | crawler (`omu`) | 60 | 20 | 10 | 0 | 30 | earth | 2.00 | 2.00 |  | 25 | 20 |
-| 3 | skeleton | 80 | 15 | 10 | 0 | 40 | earth | 2.00 | 2.00 |  | 25 | 70 |
-| 4 | Terran Golem | 1500 | 30 | 60 | 30 | 0 | earth | 5.20 | 5.20 | LNH | 35 | 0 |
-| 5 | its arm | 350 | 20 | 40 | 30 | 100 | earth | 2.60 | 2.60 | LNH | 25 | 290 |
-| 6 | its arm | 350 | 20 | 40 | 30 | 100 | earth | 2.60 | 2.60 | LNH | 25 | 290 |
-| 11 | slime | 30 | 15 | 20 | 0 | 0 | wind | 1.20 | 1.20 |  | 20 | 10 |
-| 12 | slime, hard | 10 | 15 | 160 | 0 | 500 | none | 1.20 | 1.20 | NH | 20 | 130 |
-| 13 | slime | 40 | 15 | 20 | 0 | 10 | earth | 0.80 | 0.80 |  | 20 | 10 |
-| 14 | crawler (`omu`) | 60 | 20 | 10 | 20 | 30 | earth | 2.20 | 2.20 |  | 25 | 20 |
-| 15 | insect king | 2000 | 45 | 60 | 0 | 0 | earth | 4.20 | 4.20 | LNH | 25 | 300 |
-| 16 | mushroom | 40 | 13 | 0 | 0 | 30 | earth | 1.60 | 1.60 |  | 25 | 20 |
-| 17 | mushroom | 80 | 20 | 0 | 0 | 30 | fire | 1.60 | 1.60 |  | 25 | 20 |
-| 18 | bee | 15 | 10 | 10 | 0 | 30 | wind | 0.60 | 0.60 |  | 25 | 10 |
-| 19 | slime, giant | 1000 | 15 | 50 | 0 | 10 | water | 2.80 | 2.80 | N | 20 | 300 |
-| 20 | slime, young of 19 | 30 | 15 | 0 | 0 | 10 | water | 0.80 | 0.80 |  | 1 | 0 |
-| 21 | mouth | 60 | 20 | 10 | 0 | 30 | earth | 1.40 | 1.40 |  | 25 | 10 |
-| 22 | great mushroom | 60 | 20 | 10 | 0 | 30 | earth | 1.80 | 1.80 |  | 25 | 20 |
-| 23 | great mushroom | 60 | 20 | 30 | 0 | 30 | fire | 2.00 | 2.00 |  | 25 | 20 |
-| 24 | great mushroom | 60 | 20 | 60 | 0 | 30 | none | 2.00 | 2.00 | NH | 25 | 20 |
-| 25 | great mushroom | 60 | 20 | 100 | 0 | 30 | none | 2.00 | 2.00 |  | 0 | 20 |
-| 27 | slime | 30 | 15 | 20 | 0 | 0 | wind | 1.80 | 1.80 |  | 20 | 10 |
-| 28 | slime | 30 | 15 | 20 | 0 | 0 | water | 1.20 | 1.20 |  | 20 | 10 |
-| 29 | lord of the Rat Hole | 3000 | 20 | 60 | 15 | 20 | none | 3.00 | 8.00 | L | 100 | 300 |
-| 30 | hive (drops honey) | 200 | 0 | 0 | 0 | 0 | earth | 1.50 | 1.50 | LN | 25 | 300 |
-| 34 | Volcanic Crab | 3000 | 30 | 80 | 20 | 250 | fire | 3.00 | 4.00 | LNH | 30 | 300 |
-| 35 | Electrojelly | 2000 | 20 | 60 | 25 | 0 | water | 4.20 | 2.80 | LN | 100 | 300 |
-| 36 | knight | 200 | 20 | 30 | 0 | 30 | none | 1.80 | 1.80 | M | 25 | 20 |
-| 37 | (no actor) | 25 | 10 | 10 | 0 | 0 | earth | 1.50 | 1.50 |  | 30 | 40 |
-| 38 | skeleton | 80 | 15 | 10 | 0 | 40 | earth | 2.00 | 2.00 |  | 25 | 70 |
-| 39 | floating eye | 85 | 30 | 10 | 30 | 30 | fire | 1.50 | 1.50 |  | 30 | 40 |
-| 40 | slime | 40 | 15 | 20 | 0 | 10 | fire | 2.00 | 2.00 |  | 20 | 10 |
-| 41 | bomb | 80 | 25 | 10 | 0 | 40 | fire | 2.00 | 2.00 |  | 25 | 70 |
-| 42 | bomb | 80 | 35 | 10 | 0 | 40 | water | 2.00 | 2.00 |  | 25 | 70 |
-| 43 | bomb | 60 | 45 | 10 | 0 | 40 | wind | 2.00 | 2.00 |  | 25 | 70 |
-| 44 | ghost | 75 | 30 | 0 | 0 | 30 | fire | 1.50 | 1.50 |  | 30 | 100 |
-| 45 | floating eye | 25 | 30 | 10 | 0 | 30 | fire | 1.50 | 1.50 |  | 30 | 60 |
-| 46 | bomb, giant | 500 | 25 | 10 | 0 | 40 | fire | 4.60 | 4.60 | N | 25 | 70 |
-| 47 | Aeolian Wyvern | 1000 | 40 | 20 | 35 | 350 | wind | 3.00 | 8.00 | LNH | 30 | 300 |
-| 48 | its horn | 500 | 40 | 20 | 35 | 350 | wind | 3.00 | 1.00 | LNH | 30 | 300 |
-| 49 | its horn | 500 | 40 | 20 | 35 | 350 | wind | 3.00 | 1.00 | LNH | 30 | 300 |
-| 50 | fish | 25 | 30 | 10 | 0 | 30 | fire | 0.90 | 0.90 |  | 30 | 50 |
-| 51 | fish | 25 | 30 | 10 | 20 | 30 | water | 0.90 | 0.90 |  | 30 | 70 |
-| 52 | fish | 25 | 23 | 10 | 20 | 30 | wind | 0.90 | 0.90 |  | 30 | 50 |
-| 53 | fish | 50 | 25 | 10 | 20 | 30 | earth | 1.05 | 1.05 |  | 30 | 50 |
-| 54 | fish | 25 | 30 | 10 | 20 | 30 | none | 1.50 | 1.50 | NH | 30 | 40 |
-| 55 | jellyfish | 25 | 30 | 10 | 0 | 30 | fire | 1.50 | 1.50 |  | 100 | 30 |
-| 62 | Archdevil | 3000 | 50 | 20 | 30 | 250 | none | 3.00 | 6.00 | LNH | 30 | 0 |
-| 63 | its hand | 300 | 30 | 20 | 50 | 250 | none | 3.00 | 6.00 | LNH | 50 | 0 |
-| 64 | its hand | 300 | 30 | 20 | 50 | 250 | none | 3.00 | 6.00 | LNH | 50 | 0 |
-| 65 | its part | 300 | 50 | 20 | 50 | 250 | none | 3.00 | 6.00 | LNH | 30 | 0 |
-| 66 | Shadow Elise | 2000 | 15 | 10 | 30 | 600 | none | 2.00 | 3.00 | NH | 0 | 0 |
-| 69 | Archdevil, last form | 2000 | 10 | 20 | 20 | 250 | none | 3.00 | 6.00 | LNH | 30 | 0 |
-| 70 | its hand | 300 | 10 | 20 | 20 | 250 | none | 3.00 | 6.00 | LNH | 30 | 0 |
-| 71 | its hand | 300 | 10 | 20 | 20 | 250 | none | 3.00 | 6.00 | LNH | 30 | 0 |
-| 72 | its part | 300 | 10 | 20 | 0 | 250 | none | 3.00 | 6.00 | LNH | 30 | 0 |
-| 74 | floating eye | 95 | 30 | 10 | 30 | 30 | water | 1.50 | 1.50 |  | 30 | 40 |
-| 75 | floating eye | 105 | 30 | 10 | 30 | 30 | wind | 1.50 | 1.50 |  | 30 | 40 |
-| 76 | ghost | 65 | 30 | 10 | 30 | 30 | wind | 1.50 | 1.50 |  | 30 | 40 |
-| 77 | ghost | 85 | 30 | 10 | 40 | 30 | earth | 1.50 | 1.50 |  | 30 | 40 |
-| 78 | knight | 200 | 20 | 70 | 0 | 30 | none | 1.80 | 1.80 | M | 25 | 20 |
-| 79 | mushroom, giant | 600 | 13 | 0 | 20 | 30 | earth | 3.00 | 3.00 | N | 25 | 400 |
-| 80 | great mushroom, giant | 600 | 20 | 10 | 15 | 30 | earth | 4.00 | 4.00 | N | 25 | 500 |
-| 81 | skeleton, giant | 800 | 15 | 10 | 0 | 40 | earth | 3.00 | 3.00 | N | 25 | 250 |
-| 82 | ghost, giant | 800 | 30 | 10 | 0 | 30 | wind | 2.10 | 2.10 | N | 30 | 40 |
-| 83 | bomb, giant | 500 | 35 | 10 | 15 | 40 | water | 4.60 | 4.60 | N | 25 | 70 |
-| 84 | bomb, giant | 500 | 45 | 10 | 20 | 40 | wind | 4.60 | 4.60 | N | 25 | 70 |
-| 85 | skeleton, called by 82 | 30 | 15 | 10 | 0 | 40 | earth | 1.40 | 1.40 |  | 5 | 10 |
-| 86 | floating eye, giant | 800 | 30 | 10 | 35 | 30 | earth | 3.45 | 2.30 | N | 30 | 40 |
-| 87 | mouth | 60 | 60 | 10 | 0 | 30 | fire | 1.40 | 1.40 |  | 25 | 10 |
-| 88 | mouth | 60 | 20 | 10 | 0 | 30 | water | 1.20 | 1.20 |  | 25 | 10 |
-| 89 | mouth | 60 | 20 | 10 | 0 | 30 | earth | 1.40 | 1.40 |  | 25 | 10 |
-| 90 | wyvern 2 | 1000 | 40 | 20 | 35 | 350 | wind | 3.00 | 8.00 | LNH | 30 | 300 |
-| 91 | its horn | 500 | 40 | 20 | 35 | 350 | wind | 3.00 | 1.00 | LNH | 30 | 300 |
-| 92 | its horn | 500 | 40 | 20 | 35 | 350 | wind | 3.00 | 1.00 | LNH | 30 | 300 |
-| 93 | wyvern 3 | 1000 | 40 | 20 | 35 | 350 | none | 3.00 | 8.00 | LNH | 30 | 300 |
-| 94 | its horn | 500 | 40 | 20 | 35 | 350 | none | 3.00 | 1.00 | LNH | 30 | 300 |
-| 95 | its horn | 500 | 40 | 20 | 35 | 350 | none | 3.00 | 1.00 | LNH | 30 | 300 |
-| 96 | bomb, of 62 | 80 | 25 | 10 | 0 | 40 | fire | 2.00 | 2.00 |  | 25 | 70 |
+| kind | what | w | h | marks |
+|---|---|---|---|---|
+| 0 | eyeball, yellow | 1.50 | 1.50 |  |
+| 1 | slime, blue | 1.60 | 1.60 |  |
+| 2 | caterpillar | 2.00 | 2.00 |  |
+| 3 | skeleton | 2.00 | 2.00 |  |
+| 4 | Terran Golem | 5.20 | 5.20 | LNH |
+| 5 | its arm, at yaw − 90° | 2.60 | 2.60 | LNH |
+| 6 | its arm, at yaw + 90° | 2.60 | 2.60 | LNH |
+| 11 | slime, green | 1.20 | 1.20 |  |
+| 12 | slime, purple | 1.20 | 1.20 | NH |
+| 13 | slime, yellow | 0.80 | 0.80 |  |
+| 14 | flame caterpillar | 2.20 | 2.20 |  |
+| 15 | Insect King (three of them) | 4.20 | 4.20 | LNH |
+| 16 | mushroom, red | 1.60 | 1.60 |  |
+| 17 | mushroom, purple | 1.60 | 1.60 |  |
+| 18 | bee | 0.60 | 0.60 |  |
+| 19 | crown slime | 2.80 | 2.80 | N |
+| 20 | its young | 0.80 | 0.80 |  |
+| 21 | porcupine, grey | 1.40 | 1.40 |  |
+| 22 | hermit mushroom, red | 1.80 | 1.80 |  |
+| 23 | hermit, magenta | 2.00 | 2.00 |  |
+| 24 | hermit, grey and orange | 2.00 | 2.00 | NH |
+| 25 | hermit, grey and blue | 2.00 | 2.00 |  |
+| 27 | slime, green, with mist | 1.80 | 1.80 |  |
+| 28 | slime, blue, of the water | 1.20 | 1.20 |  |
+| 29 | Reginald Drisby | 3.00 | 8.00 | L |
+| 30 | beehive | 1.50 | 1.50 | LN |
+| 34 | Volcanic Crab | 3.00 | 4.00 | LNH |
+| 35 | Electrojelly | 4.20 | 2.80 | LN |
+| 36 | armoured knight | 1.80 | 1.80 | M |
+| 37 | (no actor) | 1.50 | 1.50 |  |
+| 38 | skeleton lying in wait | 2.00 | 2.00 |  |
+| 39 | eyeball, red | 1.50 | 1.50 |  |
+| 40 | slime, red | 2.00 | 2.00 |  |
+| 41 | fireball (bomb), red | 2.00 | 2.00 |  |
+| 42 | bomb, blue | 2.00 | 2.00 |  |
+| 43 | bomb, green | 2.00 | 2.00 |  |
+| 44 | ghost, dark | 1.50 | 1.50 |  |
+| 45 | eyeballs, three of which one is solid | 1.50 | 1.50 |  |
+| 46 | giant fireball | 4.60 | 4.60 | N |
+| 47 | Aeolian Wyvern | 3.00 | 8.00 | LNH |
+| 48 | its horn | 3.00 | 1.00 | LNH |
+| 49 | its horn | 3.00 | 1.00 | LNH |
+| 50 | fish, red | 0.90 | 0.90 |  |
+| 51 | fish, blue | 0.90 | 0.90 |  |
+| 52 | fish, green | 0.90 | 0.90 |  |
+| 53 | fish, yellow | 1.05 | 1.05 |  |
+| 54 | fish, pale | 1.50 | 1.50 | NH |
+| 55 | jellyfish | 1.50 | 1.50 |  |
+| 62 | Archdevil | 3.00 | 6.00 | LNH |
+| 63 | his hand, at x = 10 | 3.00 | 6.00 | LNH |
+| 64 | his hand, at x = −10 | 3.00 | 6.00 | LNH |
+| 65 | a part of his | 3.00 | 6.00 | LNH |
+| 66 | Shadow Elise | 2.00 | 3.00 | NH |
+| 69 | Archdevil, last form | 3.00 | 6.00 | LNH |
+| 70 | his arm | 3.00 | 6.00 | LNH |
+| 71 | his arm | 3.00 | 6.00 | LNH |
+| 72 | a part of his | 3.00 | 6.00 | LNH |
+| 74 | eyeball, blue | 1.50 | 1.50 |  |
+| 75 | eyeball, green | 1.50 | 1.50 |  |
+| 76 | ghost, purple | 1.50 | 1.50 |  |
+| 77 | ghost, orange | 1.50 | 1.50 |  |
+| 78 | knight of the last palace | 1.80 | 1.80 | M |
+| 79 | giant mushroom | 3.00 | 3.00 | N |
+| 80 | giant hermit | 4.00 | 4.00 | N |
+| 81 | giant skeleton | 3.00 | 3.00 | N |
+| 82 | giant ghost | 2.10 | 2.10 | N |
+| 83 | giant bomb, blue | 4.60 | 4.60 | N |
+| 84 | giant bomb, green | 4.60 | 4.60 | N |
+| 85 | small skeleton | 1.40 | 1.40 |  |
+| 86 | giant eyeball | 3.45 | 2.30 | N |
+| 87 | porcupine, red | 1.40 | 1.40 |  |
+| 88 | porcupine, blue | 1.20 | 1.20 |  |
+| 89 | porcupine, yellow | 1.40 | 1.40 |  |
+| 90 | dark wyvern | 3.00 | 8.00 | LNH |
+| 91 | its horn | 3.00 | 1.00 | LNH |
+| 92 | its horn | 3.00 | 1.00 | LNH |
+| 93 | Gold Wyvern | 3.00 | 8.00 | LNH |
+| 94 | its horn | 3.00 | 1.00 | LNH |
+| 95 | its horn | 3.00 | 1.00 | LNH |
+| 96 | the Archdevil's bomb | 2.00 | 2.00 |  |
 
 ## Not known
 
 - Kinds 45, 46 and 53 of the enemies' shots and 22 of hers have code and nothing in `src/` that makes them.
 - What +0x104 of a shot was for.
 - Whether the mark a Tornado leaves (+0x434) is seen in play.
-- What thing kind 21 looks like.

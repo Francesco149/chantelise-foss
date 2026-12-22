@@ -6,7 +6,7 @@
 | `docs/FRONT.md` | open work only, ★ next, human queue | every arc |
 | `docs/PROGRESS.md` | append-only changelog | when an arc lands |
 | `docs/plans/*.md` | multi-session plans | by hand |
-| `docs/findings/*.md` + `INDEX.md` | RE writeups, retail ground truth | per finding |
+| `docs/findings/*.md` + `INDEX.md` | what the engine and format docs do not hold: how something was measured, addresses for the tools, libraries, Recettear, quirks | per finding |
 | `docs/findings/engine-quirks.md` | retail behaviour quirks, `[shared]`/`[chantelise]` | per quirk |
 | `docs/findings/engine-overlap.md` | the Recettear overlap index | after crosswalk re-runs |
 | `docs/engine/` | how the game works, by subsystem, from the ported source | when a subsystem's understanding changes |
@@ -40,7 +40,10 @@ sentences where a sentence helps, tables where it is a table.
   know (seen in play, text in the game's files, openrecet), or mark it *(name is a guess)*. "Unknown" is a good answer.
 - Structures as tables: offset, type, meaning, who writes it. Numbers that decide how the game plays (speeds, timers, damage) belong here, with their units (ticks: 60 a second).
 - No decompiled code, no text of the game beyond a name or a short phrase needed to recognise a thing.
-- A finding file whose content has moved here whole becomes a line that points here.
+- A finding file whose content has moved here is cut to what is only there (measurements, the tools' addresses) and points here; its file name and the headings the tools cite stay (cut 2026-12-22:
+  `dialogue`, `field-state`, `map-collision`, `map-exits`, `screen-text`, `title-flow`).
+- **One home a fact.** A second document that needs it links. Homes that are not obvious: `engine/README.md`, "Subjects that several files share". An oddity of the original a player, speedrunner or modder could notice:
+  an entry in `findings/engine-quirks.md` (proven in the disassembly, numbered on), the document links to it by number.
 - **Checked line by line.** After writing, go through the document from the top and open the code for every statement (not from memory, not a sample): the first two documents had 4 wrong or
   loose statements in 15. Typical: "always", "never", "only", "every" where the code has an exception; a condition's edge; a field's writer that is not the only one; a name taken for a fact.
   Note how many you had to correct; if it is more than one in twenty, go through it again.

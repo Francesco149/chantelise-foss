@@ -174,7 +174,7 @@ With **Winged Boots** a dodge can start in the air, as often as she likes: press
 
 **Ground** (`ground_at()`, `0x42ebd0`). She stands on the highest surface at most 1.5 above her feet (but the face of a step higher than 0.7 is
 a wall to the feelers, below). Coming down, she is set onto the ground as soon as it is less than 0.5 below:
-small steps down do not make her fall. Surfaces have a kind, from the name of their material (table in [../findings/map-collision.md](../findings/map-collision.md)):
+small steps down do not make her fall. Surfaces have a kind, from the name of their material (table in [maps.md](maps.md#the-ground)):
 
 - steeper than 60° (the normal's height under 0.5), or of kind 1, 2 or 7: she slides, 0.1 × the normal a tick is added to her speed.
 - kinds 1 and 2 are not to be stepped on ("ledges"): the step is turned along the edge of the triangle it would cross. If it lies lower than the ground she stands on, she does go, and has no control while she drops to it (`0x9c48ecc`).
@@ -323,7 +323,7 @@ Tornado and Fire Wall count each hit alone, so a whole Fire Wall is the stronges
 | Fire Wall | three, size 0.8 | twice as long | | paralysis 150 |
 
 Where both wind and fire are in it, fire's size counts. A colour is never mix to itself. Paralysis does not take on large enemies; small ones it also stuns, for longer than the ticks given here ([combat.md](combat.md#what-a-hit-on-an-actor-does)). (`shot_spawn()`, `0x441450`, `shotspawn.c`. A quirk: the count of "goes on after" is not cleared for a new shot; a record that was used before
-can still hold one.)
+can still hold one: [engine-quirks.md](../findings/engine-quirks.md) 27.)
 
 **Super Armor:** 1800 ticks (30 seconds). Damage to her / 2, no knockdown while she lives. Fire: the sword × 1.2, × 2. Wind: faster by 0.03, 0.06. Water: damage / 3, / 4.
 
@@ -395,7 +395,7 @@ There is no experience. Attack 24, Defense 13, Magic 5 and M-Defense 10 are writ
 
 | what | how |
 |---|---|
-| **full health** (slot +0xc), 30 at first, at most 999 | Ferromin + 10, G + 12, FX + 14, R + 16, S + 18, L + 20, Omega + 25, on buying or finding it; health rises by as much. The fortune teller takes 0 to 10 of it for a hint |
+| **full health** (slot +0xc), 30 at first, at most 999 | Ferromin + 10, G + 12, FX + 14, R + 16, S + 18, L + 20, Omega + 25, on buying or finding it; health rises by as much. The priest takes 0 to 10 of it for a hint ([ui.md](ui.md#the-church-scene-11)) |
 | stones a spell (slot +0x26) | 2, 3, 4 with the story |
 | places for equipment (slot +0x24) | 2, 3, 4, 5 with the story |
 | the four values | equipment only |
@@ -436,12 +436,12 @@ There is no experience. Attack 24, Defense 13, Magic 5 and M-Defense 10 are writ
 
 ## Fishing
 
-With a rod, state 12 throws the line (`line_thrown()`, `0x46f060`). It settles after 65 to 125 ticks; unless the float is in water, with water all round it at a distance of 4 too, she stops. The water calls up to five fish by the place's list in `fish.txt`; which list, a picture of the map tells.
+With a rod, state 12 throws the line (`line_thrown()`, `0x46f060`). It settles after 65 to 125 ticks; unless the float is in water, with water all round it at a distance of 4 too, she stops. The water calls up to five fish by the place's list in `fish.txt`; which list, a picture of the map tells ([../formats/tables.md](../formats/tables.md#fishtxt-fish-and-where-they-bite)).
 
 - **Bite** (14): when the fish lets go of the float, attack must come within a time of the fish's own (`fish.txt`, mostly 10 to 40 ticks): 15. Too early, or up to 30 ticks too late: 17. When nothing pulls: the line comes in (from tick 35).
 - **Reeling** (15): a mark `0x9c48d50` runs from 0 to 100 and back, up to three rounds, each with its own speed. First press: the strength h. Second press, while it comes back near 0: the aim. The fish has 100 `0x9c48d80`. A round takes 80 × (1 − cos(π h / 200)), 100 for a press past 99,
-  times how near the aim was within half the fish's zone `0x9c48d68`. Outside the zone the fish is gone (18).
-- At 0 it is caught: size at random between the fish's least and most; the slot keeps the record and the count.
+  times how near the aim was within half the fish's zone `0x9c48d68`. At the zone's edge and outside it the fish is gone (18). Who answers a bite with fewer than 10 ticks left has a slower mark in all rounds (× 0.8 to 0.98).
+- At 0 it is caught: size at random from the fish's least up to one tenth under its most; the slot keeps the record and the count.
 - The rods: the second slows the mark to 0.9, the third to 0.8 for the two smaller sizes, the fourth to 0.8 for the two larger. The third keeps the largest size away, the fourth the two smaller.
 
 She is safe while fishing (from state 13 on, 5 ticks set anew each tick).

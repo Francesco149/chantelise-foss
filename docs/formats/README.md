@@ -17,7 +17,7 @@ checked against the game's own files. Where a field's *meaning* is only a readin
 ## Common to all of them
 - Paths are relative to the game's folder and use `/`.
 - The game's text is Shift-JIS; the English release's strings are mostly plain ASCII.
-- Binary numbers in the archive's files are **big-endian**; `save.dat`, BMP and TGA are little-endian.
+- Binary numbers are **big-endian** in the archive's indices and in `formdata.bin`; in `fontidx.bin`, `save.dat`, BMP and TGA they are little-endian.
 - A tick is 1/60 s of game logic.
 
 ## Where the files are

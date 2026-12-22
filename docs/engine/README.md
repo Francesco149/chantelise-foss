@@ -17,6 +17,20 @@ How Chantelise (`chantelise.exe`, v1.16) works, read from the C port in `src/`. 
 
 File formats are in [../formats/](../formats/).
 
+**Subjects that several files share,** and where each is told:
+
+| subject | where |
+|---|---|
+| fishing | how it goes and what the rods do: [heroine.md](heroine.md#fishing). The fish and where they bite: [../formats/tables.md](../formats/tables.md#fishtxt-fish-and-where-they-bite). Its gauge and the album: [ui.md](ui.md#the-hud). What the catch buys: [ui.md](ui.md#the-exchange) |
+| the Survival Dungeon | [maps.md](maps.md#the-survival-dungeon) |
+| Practice Mode (`0x9b272b0`) | what scripts do in it: [maps.md](maps.md#map-scripts); its pause menu: [ui.md](ui.md#the-pause-menu-scene-9) |
+| saving | from the pause menu, on any map (not in the opening of a new game); there are no saving places. When and what: [system.md](system.md#saving-and-loading), the file: [../formats/save-dat.md](../formats/save-dat.md) |
+| hidden chests | their conditions: [maps.md](maps.md#all-kinds), the chests: [maps.md](maps.md#chests), the priest who sells hints: [ui.md](ui.md#the-church-scene-11) |
+| money, prices, drops | drops: [combat.md](combat.md#what-a-hit-and-a-kill-give), prices: [ui.md](ui.md#the-shops) |
+| damage | in both directions: [combat.md](combat.md) |
+| spirits (four stones of a colour) | [heroine.md](heroine.md#the-spirits) |
+| the original's oddities | [../findings/engine-quirks.md](../findings/engine-quirks.md) |
+
 **What is certain.** The order of calls, the addresses, sizes and numbers come from the ported code, which is compared with the original (the few parts no recorded run reaches:
 the list in [../FRONT.md](../FRONT.md)). What a thing *is* (a name) is often our reading; where it matters it is marked *(name is a guess)*. "Her" means the heroine. Times are in
 **ticks**, one logic step, 60 a second.
@@ -132,7 +146,7 @@ The scene number is `g_scene` (`0x9b27284`). Most have a logic handler here, a d
 | 8 | world map | `worldmap_tick()` | `scene_8_draw()` | map scripts, pause menu, a continued save, a practice map done or lost |
 | 9 | pause menu | `pause_menu_tick()` | `pause_menu_draw()` | the pause button, where `pause_request()` allows it |
 | 10 | the text crawl (prologue) | `prologue_tick()` | `prologue_draw()` | the plains' script in a new game (map 1, tick 1); a second scenario's, which no menu starts |
-| 11 | fortune teller's screen | `map_teller_tick()` | `map_teller_draw()` | the town's script |
+| 11 | the priest's hints, at the church | `map_teller_tick()` | `map_teller_draw()` | the town's script |
 
 While an event is running (`0x9b2728c`), scenes 0, 1 and 3 run `evt_tick()` in place of their own handler. The flag is 2 while the event loads (then `evt_tick()` does not run
 yet) and 1 when it runs; `evt_tick()` returning nonzero ends it. In scenes 0 and 3 it is drawn as `event_draw()` over `staff_draw()`, or alone if its script has full-screen
@@ -150,8 +164,8 @@ the shots and the map script stand still:
 |---|---|---|
 | `0x9b27290` | `shop_tick()` | shop opened over the field |
 | `0x9b27294` | `exchange_tick()` | exchange list |
-| `0x9b27298` | `shop_started()` → `map_teller_tick()` | the fortune teller's screen over the field; nothing sets this flag |
-| `0x9b2729c` | `dungeon_tick()` | the dungeon gate's menu |
+| `0x9b27298` | `shop_started()` → `map_teller_tick()` | the priest's screen over the field; nothing sets this flag |
+| `0x9b2729c` | `dungeon_tick()` | the list at the forest's gate |
 | `0x9b2728c` | `evt_tick()` | event |
 
 The free field is `field_step()` (`0x440890`, `fieldstep.c`), then `bubble_tick()` (`0x4076a0`):
@@ -217,7 +231,7 @@ After drawing (or trying to recover), `frame_draw()` counts frames and computes 
 |---|---|---|
 | never by the game | `save_load()` reads it, the options write it | options and unlocks: the tail of the file block ([system.md](system.md#saving-and-loading)) |
 | with its slot | `save_slot_fresh()` (`0x4647b0`): a slot deleted or never used | the live slot: play time, highest HP, money, items, story flags, best times. A fresh one has 30 HP and 500 coins |
-| at a new game or a continue (tick 30 of leaving the title), when the world map or a menu made from it (fortune teller, dungeon gate) opens, on being sent back to the town, on a restart from the pause menu | `slot_reset_437690()` (`0x437690`) | HP back to the highest, the held stones gone, equipment effects worked out again |
+| at a new game or a continue (tick 30 of leaving the title), when the world map or a menu made from it (the priest's, the forest's gate) opens, on being sent back to the town, on a restart from the pause menu | `slot_reset_437690()` (`0x437690`) | HP back to the highest, the held stones gone, equipment effects worked out again |
 | when a place is chosen on the world map, at a new game or a continue | `map_state_reset()` (`0x437710`) | who was killed and what was found on which map (lists of pairs at `0x5dbc24` and `0x5ddc98`): until then a killed actor stays away when she walks back into a map. Also emptied by a restart and at each map of a dungeon run |
 | at every map start | `map_start()` (`0x437740`, `mapstart.c`) | nearly all else of the field: her place and state, actors, shots, effects, pickups, map objects, the script's phase `0x9b27394` and clock `0x9b27398`. **Not** her HP and stones: they go from map to map |
 
@@ -237,12 +251,12 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `0x57fd30` | `0xb20` × 128 | **actors**: enemies and characters; kind +0x420, state +0x424 (0 free) | `actor.c`, `actorrun.c`, `ai.c` |
 | `0x9cb0008` | 276 × 512 | **shots** | `shots.c`, `shottick.c` |
 | `0x9d2e598` | 144 × 4096 | **effects**; kind +0x30 (0 free) | `effects.c`, `effecttick.c` |
-| `0x9cd2808` | 128 × 512 | pickups: stones, coins | `fieldstep.c` |
+| `0x9cd2808` | 128 × 512 | pickups: stones, coins, items | `fieldstep.c` |
 | `0x9ce2808` | 484 × 8 | the fish in the water: a record holds a row number of `fish.txt` (`effecttick.c` calls them stones) | `effecttick.c`, `hertick.c` |
-| `0x9ce3728` | 668 × 100 | **map objects**: doors, lifts, gates | `mapobj.c` |
+| `0x9ce3728` | 668 × 100 | **map objects**: chests, doors, barrels, plants | `mapobj.c` |
 | `0x9c3be38` | 28 × 32 | number popups | `smallbits.c`, `huddraw.c` |
 | `0x9c5af18` | 6968 × 50 (what fits before the next block; the game has 45, count at `0x9b273b0`) | **map records**, from `idx/stage.idx`; `0x9c5af10` points at the current one. The map *number* `g_map` (`0x9b272dc`) is the place in that file, the *kind* (+0x104) names the script | `tables.c` |
-| `0x5e1490` | `0x2f8020` × 50 | **collision meshes** of the current map (count at `0x9aa1b70`; up to 20480 triangles of 152 bytes each) | `ground.c` |
+| `0x5e1490` | `0x2f8020` × 50 | **collision meshes** of the current map (count at `0x9aa1b70`; up to 10240 triangles of 152 bytes each, and a second copy) | `ground.c` |
 | `0x9b27800` | 20568 × 55 | animation clips of the 2D characters (from each one's file name on; its picture's name lies 32 bytes before) | `tables.c`, `actor.c` |
 | `0x5249f8` | 100 a kind | actor kind table (in the exe) | actors |
 | `0x9e8bc70` | 596 × 128 | items, from `item.txt` | `tables.c` |
@@ -390,7 +404,7 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `meadow.c` | the first map's lessons |
 | `ruins.c` | the first ruin's rooms |
 | `caverns.c` | rooms of the later ruins and the palace, the bosses' stages, the last fight |
-| `lastmaps.c` | rarely met map scripts: the hidden maps, the way to the dungeon, its keeper |
+| `lastmaps.c` | the Familiar Forest's scripts, the Survival Dungeon's merchant and end |
 
 [events.md](events.md)
 
@@ -411,11 +425,11 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `menu.c` | pause menu logic, item lists, shop stock |
 | `pausedraw.c` | pause menu drawing |
 | `pausepages.c` | pause menu pages |
-| `lastmenus.c` | exchange, dungeon gate, the leave menu, the fishing line's throw |
+| `lastmenus.c` | exchange, the forest gate's list, the leave menu, the fishing line's throw |
 | `shoptick.c` | the shop's logic |
 | `shopdraw.c` | the shop's drawing |
-| `shops.c` | window frame, exchange and fortune teller screens |
-| `teller.c` | equipment box, fortune teller's tick |
+| `shops.c` | window frame, the exchange's and the priest's screens |
+| `teller.c` | equipment box, the priest's tick |
 | `screens.c` | fade over the frame, frame counter, world map picture, three pause pages' input, release of all textures |
 | `huddraw.c` | the HUD |
 | `overlay.c` | loading sign, item notice, speech bubble, staff roll picture, shared textures |
