@@ -32,6 +32,7 @@ hook stack's top) is one per process, and `rhost.exe` runs the loader alone betw
 **So one thread runs the game's code at a time, by turns:**
 - the main thread gives its turn away where it waits anyway (Sleep, WaitMessage, a message box, the window's own loops) and once between two frames; when frames come late and it never waits, half as long as it has had the turn;
 - the loader gives it back at the next port function it enters once the main thread wants it, except while the C runtime, the archive's decoder, D3DX's shader assembler or its letters' caches are at work;
+- while the system reads an `.x` file for the loader (`CreateEnumObject`, `GetNextDataObject`: up to 1.4 s for a big map) the turn is lent: the main thread may take it, the loader then waits for it when the call is over;
 - each thread has its own trampoline state, exchanged with the turn; its stack, x87 state and exception list are its own anyway;
 - one loader after the other, in the order they were started: they share the handle at `0x9dc0f80` and the loader's stack.
 
@@ -40,7 +41,7 @@ the original's two threads could have had; those left out are the ones that brea
 filled at the start, so every shared one is an address the source names; writes through a pointer are in this list): the shader parser's stacks and `0x9e9fe38` (assembler), the list at `0x9e9fe60` (letters' caches; its destructor
 `0x4a5435` is only called from inside the guarded range), and answers that are the same whoever asks: the maths table, `0x533514`, `0x533518`, `0x534230`, the mute flags, the vertex cache's size, the control word `0x9e9fe40`.
 **What would not be safe:** a loader calling into the window of the main thread (SendMessage) while that waits for its turn. None does; a loader's message box gives the turn away first.
-**What it costs:** the longest wait of a frame is the loader's longest piece without a function entry, ~0.1 s while the system parses an `.x` file (seen under wine). The log has a line for each load: time, processor time, frames drawn, longest wait and
+**What it costs:** the longest wait of a frame is the loader's longest piece without a function entry, ~10 ms on the first map since the turn is lent (before: 66 to 88, on big maps up to 1412: `docs/findings/product-tests.md`). The log has a line for each load: time, processor time, frames drawn, longest wait and
 what it waited for.
 
 ## The proof

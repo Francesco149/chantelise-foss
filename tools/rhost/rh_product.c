@@ -12,6 +12,7 @@
  *   CreateThread, Sleep, WaitMessage, PeekMessageA, DefWindowProcA, MessageBoxA, RegisterClassExA   the two threads' turns, below
  *   ExitProcess, UnhandledExceptionFilter   the log's last line, a message instead of a silent end
  *   SetUnhandledExceptionFilter   Windows never gets the address of the game's own filter ("errors", below)
+ *   DirectXFileCreate   the turn is lent while an .x file is read ("the two threads' turns")
  *   Direct3DCreate8   full screen is a window over the whole monitor ("the device") */
 #include "rhost.h"
 #include <d3d8.h>
@@ -231,11 +232,13 @@ static void verify(void)
  * of them at once. Our trampoline has state of its own that is one per process. So here only one of the two runs the game's code at a time:
  *   - the main thread gives its turn away where it waits anyway: Sleep, WaitMessage, a message box, the window's own loops, and between two frames;
  *   - the loader gives it back at the next port function it enters once the main thread wants it, unless a function of the C runtime, of the archive's decoder,
- *     of D3DX's shader assembler or of its letters' caches is under way (rh_hooks.c hook_enter): those are never interrupted.
+ *     of D3DX's shader assembler or of its letters' caches is under way (rh_hooks.c hook_enter): those are never interrupted;
+ *   - while the system reads an .x file for the loader (up to 1.4 s for a big map) the turn is lent: the main thread may take it, and the loader waits for it
+ *     when it comes back. Nobody took it: nothing happened.
  * What one of them sees of the other is always something the original's threads could show each other too; what is left out is the broken part.
  * One loader at a time, in the order they were started (they share the handle at 0x9dc0f80 and the loader's stack). */
 volatile LONG rh_main_waits;
-static struct { CRITICAL_SECTION cs; CONDITION_VARIABLE cv; volatile DWORD owner; int depth, loader_waits; uint32_t loader_turns; } T;
+static struct { CRITICAL_SECTION cs; CONDITION_VARIABLE cv; volatile DWORD owner; int depth, loader_waits; uint32_t loader_turns; int lent; uint32_t lends; } T;      /* lent: 1 to be had, 2 taken */
 static CRITICAL_SECTION g_one_loader;
 static double g_last_drop;                           /* when the main thread took its turn last */
 static rh_ctx g_ctx[2];                              /* the main thread's, the loader's */
@@ -250,7 +253,8 @@ static void turn_take(void)
     const double t = now_ms();
     EnterCriticalSection(&T.cs);
     if (loader) T.loader_waits++; else rh_main_waits = 1;
-    while (T.owner != 0 || (loader && rh_main_waits)) SleepConditionVariableCS(&T.cv, &T.cs, INFINITE);
+    while ((T.owner != 0 && (loader || T.lent != 1)) || (loader && rh_main_waits)) SleepConditionVariableCS(&T.cv, &T.cs, INFINITE);
+    if (!loader && T.owner != 0) { T.lent = 2; T.lends++; }
     if (loader) { T.loader_waits--; T.loader_turns++; } else rh_main_waits = 0;
     T.owner = me; T.depth = 1;
     LeaveCriticalSection(&T.cs);
@@ -271,6 +275,27 @@ static int turn_drop(void)                           /* whatever its depth; → 
     return d;
 }
 static void turn_back(int d) { if (d) { turn_take(); T.depth = d; } }
+static int turn_lend(void)                           /* → the depth, for turn_regain; 0: nothing lent */
+{
+    if (GetCurrentThreadId() == g_main_tid || T.owner != GetCurrentThreadId() || rh_whole()) return 0;
+    const int d = T.depth;
+    rh_hooks_where(g_held_by, sizeof g_held_by);
+    rh_ctx_save(&g_ctx[1]);
+    EnterCriticalSection(&T.cs);
+    T.lent = 1;
+    LeaveCriticalSection(&T.cs);
+    WakeAllConditionVariable(&T.cv);
+    return d;
+}
+static void turn_regain(int d)
+{
+    if (!d) return;
+    EnterCriticalSection(&T.cs);
+    const int taken = T.lent == 2;
+    T.lent = 0;
+    LeaveCriticalSection(&T.cs);
+    if (taken) { turn_take(); T.depth = d; }
+}
 static void turn_give(void) { if (T.depth > 1) T.depth--; else turn_drop(); }
 int rh_my_turn(void) { return T.owner == GetCurrentThreadId(); }
 void rh_loader_yield(void) { if (GetCurrentThreadId() != g_main_tid) turn_back(turn_drop()); }
@@ -286,6 +311,25 @@ static void turn_offer(int idle)
     turn_back(d);
 }
 
+/* the system's reader of .x files (d3dxof.dll): opening one and fetching its next object are its long calls. It has a heap of its own and calls nothing of the game's */
+static void slot_patch(void **slot, void *fn, void **was);
+static HRESULT (WINAPI *r_DirectXFileCreate)(void **);
+static HRESULT (WINAPI *r_x_open)(void *, void *, DWORD, void **), (WINAPI *r_x_next)(void *, void **);
+static HRESULT WINAPI my_x_next(void *e, void **data) { const int d = turn_lend(); const HRESULT r = r_x_next(e, data); turn_regain(d); return r; }
+static HRESULT WINAPI my_x_open(void *x, void *source, DWORD how, void **e)
+{
+    const int d = turn_lend();
+    const HRESULT r = r_x_open(x, source, how, e);
+    turn_regain(d);
+    if (r >= 0 && *e) slot_patch(&(*(void ***)*e)[3], (void *)my_x_next, (void **)&r_x_next);       /* IDirectXFileEnumObject::GetNextDataObject */
+    return r;
+}
+static HRESULT WINAPI my_DirectXFileCreate(void **x)
+{
+    const HRESULT r = r_DirectXFileCreate(x);
+    if (r >= 0 && *x) slot_patch(&(*(void ***)*x)[3], (void *)my_x_open, (void **)&r_x_open);       /* IDirectXFile::CreateEnumObject */
+    return r;
+}
 typedef struct { LPTHREAD_START_ROUTINE fn; LPVOID arg; } job_t;
 static LONG WINAPI crashed(EXCEPTION_POINTERS *e);
 static int __cdecl loader_fault(EXCEPTION_RECORD *r, void *frame, CONTEXT *c, void *unused)
@@ -617,6 +661,8 @@ static void install(void)
         { "ExitProcess", my_ExitProcess }, { "UnhandledExceptionFilter", crashed },
         { "SetUnhandledExceptionFilter", my_SetUnhandledExceptionFilter } };
     for (size_t i = 0; i < sizeof k / sizeof *k; i++) iat_override(k[i].name, k[i].fn);
+    r_DirectXFileCreate = iat_lookup("DirectXFileCreate");
+    iat_override("DirectXFileCreate", my_DirectXFileCreate);
     r_Direct3DCreate8 = iat_lookup("Direct3DCreate8");
     iat_override("Direct3DCreate8", my_Direct3DCreate8);
     r_DirectInput8Create = iat_lookup("DirectInput8Create");

@@ -59,7 +59,9 @@ static int retail_map(const char *path, retail_image_t *out, int resolve_imports
         DWORD old;
         if (VirtualProtect((void *)(uintptr_t)ib, sz, PAGE_EXECUTE_READWRITE, &old)) {
             base = (uint8_t *)(uintptr_t)ib;
+#ifndef RH_PRODUCT                       /* there it is the .bss as the system gave it: writing zeros over it made 150 MB of it real memory */
             memset(base, 0, sz);
+#endif
         }
     }
     if (base != (uint8_t *)(uintptr_t)ib) {

@@ -450,6 +450,7 @@ void rh_ctx_new(rh_ctx *c)
 }
 void rh_ctx_save(rh_ctx *c) { c->hd = g_hd; c->gn = g_gc_n; c->top = g_hook_top; c->wtop = g_whook_top; }
 void rh_ctx_load(const rh_ctx *c) { g_hf = c->hf; g_gc_kind = c->gk; g_gc_esp = c->ge; g_hd = c->hd; g_gc_n = c->gn; g_hook_top = c->top; g_whook_top = c->wtop; }
+int rh_whole(void) { return g_hd > 0 && g_hf[g_hd - 1].whole; }
 void rh_hooks_where(char *out, size_t n)
 {
     size_t o = 0;
