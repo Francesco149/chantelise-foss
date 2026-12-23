@@ -42,7 +42,7 @@
  [
   "D3DX8, libpng, zlib in C",
   "ported",
-  "Everything the game uses of it: maths, textures and image files, fonts, sprites, models and skinning, the shader assembler, decompression. Left out: what it never calls, and the variants for newer processors (SSE, 3DNow!), so the last digits of some results can differ from the original on a modern PC."
+  "Everything the game uses of it: maths, textures and image files, fonts, sprites, models and skinning, the shader assembler, decompression. The faster maths for newer processors (SSE2) is included, because the original uses it on every modern PC. Left out: what it never calls, and the variants for processors of around 2000 (SSE, 3DNow!)."
  ],
  [
   "Documentation",

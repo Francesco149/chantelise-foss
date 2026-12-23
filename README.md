@@ -16,8 +16,9 @@ licensed (our code only; no rights to the original game are granted).
 What the numbers below mean, with pictures: the showcase page.
 
 - **Everything the game runs is written in C** (`src/`): its own code, the C runtime, and what it uses of Direct3D 8's helper library, libpng and zlib
-  ([docs/findings/d3dx-map.md](docs/findings/d3dx-map.md)). Left out: what never runs, and that library's variants for newer processors (SSE, 3DNow!), so
-  the last digits of some results can differ from the original on a modern PC.
+  ([docs/findings/d3dx-map.md](docs/findings/d3dx-map.md)). That library's faster maths for newer
+  processors (SSE2) is included, because the original uses it on every modern PC. Left out: what never runs, and the variants for processors of around 2000
+  (SSE, 3DNow!).
 - **It runs without any of the original's code.** Only the data sections of your own exe are loaded. All scenarios below end that way in the same state as
   the untouched game, and a separate tool proves that nothing of the original is in our program ([tools/standalone/README.md](tools/standalone/README.md)).
 - **Verified over a whole playthrough:** 34 recorded scenarios, 24 of them one playthrough from the first scene to the credits (619,043 frames,
