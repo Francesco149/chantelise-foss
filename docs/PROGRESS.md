@@ -857,7 +857,8 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
   stays a writable one, so `remove_migration_pte()` (`mm/migrate.c`) maps the page writable and unmarked: no fault at the next write, no mark, until the next clearing. `clear_soft_dirty_pmd()` has the same gap, hidden on x86: `pmd_mkdirty()` sets the mark again.
   `change_protection()` does it right (makes the entry readable). Until 055267feaecc (2024-02, "preserve exact soft-dirty state") a moved dirty page came back marked in any case, which hid it. Linux master of 2026-12-22 (204d9a62039b) still
   has it; 0bd74db2c585 (2026-12-10) fixed the same mistake in `PAGEMAP_SCAN` only.
-  In a VM with two memory nodes, pages moved all the time: 1,038,076 of 23.5 million writes lost on that master, 0 with `fix.diff`.
+  In a VM with two memory nodes, pages moved all the time: 1,038,076 of 23.5 million writes lost on that master, 0 with `fix.diff`. Reported by the owner 2026-12-23:
+  <https://lore.kernel.org/linux-mm/CAKUCg-YXscUjKwuYsn53ue4ZYEvWAaS5yhDYdu5NUOp0NGLZYw@mail.gmail.com/> (answers appear there).
 - `d3dx_optimize` (M4): 13 fns: 5,405 probes, 0 divergences; 1,539 of 1,561 changes caught, 22 without effect; shadow on `intro-event`, `leg-01-plains`: compaction, sort, vertex order, callback, 0 divergences.
 - `d3dx_texture` (M12): 15 fns, 5,633 bytes: 11,106 probes; 1,643 of 1,688 changes caught, 45 without effect; shadow on `intro-event`, `leg-01-plains`: 0 divergences. The dither field `0x4934ae` never writes explains
   the codec table that differed between the real device and the headless one (`findings/d3dx-map.md`). What happens to a replacement picture: `formats/images-fonts.md`.
