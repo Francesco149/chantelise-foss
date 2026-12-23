@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Exit 0 only when chantelise-standalone.exe exists and its gate passed on exactly this source: the precondition of any release.
+
+  tools/ci/standalone_ready            exit 0 ready / 1 not ready, one line saying why
+  tools/ci/standalone_ready --built    … and build/ holds the very product that was proven (sha256: two builds of one source are equal, whatever machine)
+  tools/ci/standalone_ready --record   after `tools/port/gate.sh` passed: write tools/ci/standalone_gate.json, then commit it
+
+What must hold (model: ../DioramaEngine/tools/ci/standalone_ready):
+  1. tools/rhost/build.sh builds the product.
+  2. The COMMITTED record says PASS: every scenario ran with the data sections of the user's exe only (--extra=--standalone), its end state,
+     series and drawing stream equal to pure retail's; and PROVEN: tools/standalone/prove_no_retail_code.py over rhost.exe, the product and
+     the audit of every one of those runs.
+  3. The record is of this source: `inputs` = sha256 over `git ls-tree -r HEAD` of INPUTS (documents aside). Any later change makes it stale.
+
+--record takes nobody's word: it judges the gate's run itself (tools/port/runs.py gate_verdict, the worktree's state included), counts the audits
+and runs the prover. Anything short of that writes a FAIL record. The game is needed for it, so CI can only read the record."""
+import argparse
+import datetime as dt
+import glob
+import hashlib
+import json
+import os
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PRODUCT = "build/rhost/chantelise-standalone.exe"
+BUILDER = "tools/rhost/build.sh"
+RECORD = "tools/ci/standalone_gate.json"
+INPUTS = ("src", "tools/rhost", "tools/standalone", "tests/scenarios", "flake.nix", "flake.lock")      # the flake: the compiler
+GATE = "tools/port/gate.sh"
+
+
+def git(*args, check=True):
+    return subprocess.run(("git", "-C", ROOT) + args, capture_output=True, text=True, check=check)
+
+
+def product_sha():
+    p = os.path.join(ROOT, PRODUCT)
+    return hashlib.sha256(open(p, "rb").read()).hexdigest() if os.path.exists(p) else None
+
+
+def document(path):
+    return path.endswith(".md") or path == "tools/standalone/RELEASE-README.txt"
+
+
+def inputs_hash():
+    lines = [l for l in git("ls-tree", "-r", "HEAD", "--", *INPUTS).stdout.splitlines() if not document(l.split("\t", 1)[1])]
+    if not lines:
+        raise SystemExit("standalone_ready: no inputs in HEAD")
+    return hashlib.sha256("\n".join(lines).encode()).hexdigest()
+
+
+def why_not(built):
+    if os.path.basename(PRODUCT) not in open(os.path.join(ROOT, BUILDER)).read():
+        return f"no standalone: {BUILDER} does not build {PRODUCT}"
+    shown = git("show", f"HEAD:{RECORD}", check=False)          # the committed one: a record nobody committed certifies nothing
+    if shown.returncode:
+        return f"no committed gate record: {GATE}, then tools/ci/standalone_ready --record, then commit {RECORD}"
+    r = json.loads(shown.stdout)
+    at = f"{r.get('commit', '?')[:8]} ({r.get('date', '?')})"
+    if r.get("result") != "PASS" or r.get("proof") != "PROVEN":
+        return f"the gate at {at}: {r.get('result')}, {r.get('proof')}: {'; '.join(r.get('problems', []))[:300]}"
+    if r.get("inputs") != inputs_hash():
+        return f"the gate record is stale: passed at {at}, {' / '.join(INPUTS)} changed since"
+    if built and product_sha() != r.get("product"):
+        return f"{PRODUCT} is " + (f"{product_sha()[:16]}.., the proven one {str(r.get('product'))[:16]}.." if product_sha() else "not built")
+    return None
+
+
+def record():
+    dirty = [l for l in git("status", "--porcelain", "--", *INPUTS).stdout.splitlines() if not document(l[3:])]
+    if dirty:
+        print("standalone_ready: nothing recorded, uncommitted changes:\n" + "\n".join(dirty))
+        return 2
+    sys.path.insert(0, os.path.join(ROOT, "tools", "port"))
+    import runs   # noqa: E402
+    if not runs.built():
+        print("standalone_ready: nothing recorded, build/rhost is not of these sources (tools/port/pb check M)")
+        return 2
+    problems, passed, drawn = runs.gate_verdict()
+    gate = runs.Run("gate")
+    if gate.d and "--extra=--standalone" not in gate["args"]:
+        problems.append("the gate ran with retail's library code mapped, not --standalone")
+    audits = sorted(glob.glob(os.path.join((gate.d and gate.dir) or "/nonexistent", "*", "standalone_audit.txt")))
+    if len(audits) != runs.scenarios():
+        problems.append(f"{len(audits)} audits for {runs.scenarios()} scenarios")
+    if not product_sha():
+        problems.append(f"{PRODUCT} not built")
+    cmd = [sys.executable, "tools/standalone/prove_no_retail_code.py", "--binary", "build/rhost/rhost.exe", "--binary", PRODUCT]
+    for a in audits:
+        cmd += ["--audit", a]
+    p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    checks = [l for l in p.stdout.splitlines() if l.startswith(("PASS ", "FAIL "))]
+    failed = [l for l in checks if l.startswith("FAIL")]
+    skipped = [l for l in p.stdout.splitlines() if l.startswith("skip ")]       # a check that did not run proves nothing
+    proven = p.returncode == 0 and bool(checks) and not failed and not skipped
+    if not proven:
+        problems += [x[:200] for x in failed + skipped] or [f"the prover: exit {p.returncode}: {p.stderr[-200:].strip()}"]
+    r = {"gate": GATE, "result": "FAIL" if problems else "PASS", "scenarios": passed, "drawing": drawn, "audits": len(audits),
+         "proof": "PROVEN" if proven else "NOT PROVEN", "checks": f"{len(checks) - len(failed)}/{len(checks)}", "problems": problems, "product": product_sha(),
+         "inputs": inputs_hash(), "commit": git("rev-parse", "HEAD").stdout.strip(), "date": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")}
+    with open(os.path.join(ROOT, RECORD), "w") as f:
+        json.dump(r, f, indent=1)
+        f.write("\n")
+    print(f"standalone_ready: {r['result']}, {r['proof']} {r['checks']}, {passed or 'no'} scenarios, {len(audits)} audits → {RECORD} (commit it)")
+    for x in problems:
+        print("  " + x)
+    return 1 if problems else 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--built", action="store_true", help="build/ must hold the proven product")
+    ap.add_argument("--record", action="store_true", help="judge the last gate and write the record")
+    a = ap.parse_args()
+    if a.record:
+        return record()
+    why = why_not(a.built)
+    print(f"standalone: {why}" if why else f"standalone ready: {PRODUCT}, {GATE} passed and proven on this source")
+    return 1 if why else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

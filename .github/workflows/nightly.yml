@@ -1,0 +1,65 @@
+# One rolling pre-release, tag `nightly`: chantelise-standalone.exe and how to use it. Started by tools/ci/daily_build.py or by hand
+# (`gh workflow run nightly.yml`), never by a push or a clock. The first step refuses a source whose gate record is missing, stale or not PROVEN
+# (tools/ci/standalone_ready). No game file is here or needed: the program reads the player's own. One release whose files are replaced: watchers
+# are told of new releases only. Model: ../DioramaEngine/.github/workflows/nightly.yml.
+name: nightly
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: nightly
+  cancel-in-progress: true
+env:
+  FILES: build/release/chantelise-standalone.exe build/release/chantelise-standalone-README.txt
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The gate record is of this source
+        run: python3 tools/ci/standalone_ready
+      - uses: DeterminateSystems/nix-installer-action@main
+      - name: Build, and every check that needs no game
+        run: SHELL_ATTR=.#ci bash tools/ci/build_all.sh
+      - name: The files
+        run: |
+          python3 tools/ci/standalone_ready --built
+          mkdir -p build/release
+          cp build/rhost/chantelise-standalone.exe build/release/
+          sed 's/$/\r/' tools/standalone/RELEASE-README.txt > build/release/chantelise-standalone-README.txt
+          sha256sum $FILES
+      - name: Notes
+        run: |
+          prev=$(git rev-parse -q --verify 'refs/tags/nightly^{commit}' || true)
+          {
+            echo "Automated test build, not signed. **Bring your own game**: it contains nothing of Chantelise and reads your own copy."
+            echo
+            echo "- **chantelise-standalone.exe**: the Steam release of *Chantelise - A Tale of Two Sisters* on open source code. Copy it into the game's folder, beside \`chantelise.exe\`, and start it. None of the original's code runs, only its data is read."
+            echo "- **chantelise-standalone-README.txt**: what it needs, where its log is, what to do when something goes wrong."
+            echo
+            echo "Source: \`${GITHUB_SHA}\`, built $(date -u '+%Y-%m-%d %H:%M UTC')."
+            echo
+            if [ -n "$prev" ] && git merge-base --is-ancestor "$prev" HEAD; then
+              echo "### Since the build before ([all changes](https://github.com/${GITHUB_REPOSITORY}/compare/${prev}...${GITHUB_SHA}))"
+              git log --no-merges -40 --pretty='- %s (%h)' "$prev..HEAD"
+            else
+              echo "### The latest changes"
+              git log --no-merges -15 --pretty='- %s (%h)'
+            fi
+          } > notes.md
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          retry() { local n; for n in 1 2 3; do "$@" && return 0; sleep 10; done; return 1; }
+          git tag -f nightly "$GITHUB_SHA"
+          git push -f origin refs/tags/nightly
+          if gh release view nightly >/dev/null 2>&1; then
+            retry gh release edit nightly --prerelease --latest=false --title Nightly --notes-file notes.md --target "$GITHUB_SHA"
+          else
+            retry gh release create nightly --prerelease --latest=false --title Nightly --notes-file notes.md --target "$GITHUB_SHA"
+          fi
+          retry gh release upload nightly --clobber $FILES
