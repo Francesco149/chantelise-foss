@@ -176,7 +176,7 @@ FN float dx_sse2_mat_determinant(const float *m)
     const v4 d2 = SWIZ(d, 0x4e);
     const v4 cd = mul4(d, c), cd2 = mul4(d2, c), cd3 = mul4(c, SWIZ(d2, 0x39));
     const v4 u = mul4(sub4(SWIZ(cd3, 0x4e), cd3), SWIZ(b, 0x39));
-    const v4 b2 = SWIZ(SWIZ(b, 0x39), 0x39);
+    const v4 b1 = SWIZ(b, 0x39), b2 = SWIZ(b1, 0x39);
     v4 x = mul4(b, sub4(SWIZ(cd2, 0x39), SWIZ(cd, 0x4e)));
     const v4 y = mul4(b2, sub4(cd2, SWIZ(cd, 0x39)));
     x = add4(add4(x, u), y);
@@ -210,7 +210,8 @@ FN float *dx_sse2_mat_inverse(float *out, float *determinant, const float *m)
     o0 = sub4(o0, mul4(c3, t_));
     const v4 three_b = mul4(t_, c0);
 
-    t = SWIZ(mul4(SWIZ(c1, 0x4e), c3), 0xb1);
+    const v4 c1_ = SWIZ(c1, 0x4e);
+    t = SWIZ(mul4(c1_, c3), 0xb1);
     o0 = add4(mul4(c2_, t), o0);
     t_ = SWIZ(t, 0x4e);
     const v4 two_a = mul4(t, c0);                                    /* o2 */
@@ -387,7 +388,7 @@ FN float *dx_sse2_vec4_cross(float *out, const float *v1, const float *v2, const
     const v4 c2 = SWIZ(c, 0x4e);
     const v4 t = mul4(SWIZ(c2, 0x39), b), u = mul4(c2, b), w = mul4(b, c);
     const v4 first = mul4(sub4(SWIZ(t, 0x4e), t), SWIZ(a, 0x39));
-    const v4 a2 = SWIZ(SWIZ(a, 0x39), 0x39);
+    const v4 a1 = SWIZ(a, 0x39), a2 = SWIZ(a1, 0x39);
     const v4 second = mul4(a, sub4(SWIZ(u, 0x39), SWIZ(w, 0x4e)));
     v4 r = add4(second, first);
     r = add4(r, mul4(a2, sub4(u, SWIZ(w, 0x39))));
@@ -591,7 +592,8 @@ FN float *dx_sse2_quat_yaw_pitch_roll(float *out, uint32_t yaw, uint32_t pitch, 
     const v4 half = mul4(SHUF(low, high, 0x11), quad(K(0x9ea22b0u)));  /* (roll, pitch, yaw, 0) / 2 */
     v4 s, c;
     sines_cosines(half, &s, &c);
-    v4 a = SWIZ(SHUF(s, c, 0x00), 0x8a);
+    const v4 both = SHUF(s, c, 0x00);
+    v4 a = SWIZ(both, 0x8a);
     v4 b = SHUF(s, c, 0x99);
     v4 first = a;
     a = SWIZ(a, 0x8a);
@@ -644,7 +646,9 @@ FN float *dx_sse2_mat_shadow(float *out, const float *light, const float *plane)
     const v4 minus = _mm_xor_ps(quad(K(0x5355e0u)), n);
     const v4 each = mul4(n, l);
     const v4 two = add4(each, HIGH(each, each));
-    const v4 dot = SWIZ(add1(two, SWIZ(two, 0x01)), 0x00);
+    const v4 odd = SWIZ(two, 0x01);
+    const v4 sum4 = add1(two, odd);
+    const v4 dot = SWIZ(sum4, 0x00);
     const v4 row1 = add4(mul4(SWIZ(minus, 0x55), l), _mm_and_ps(quad(K(0x5355f0u)), dot));
     const v4 row2 = add4(mul4(SWIZ(minus, 0xaa), l), _mm_and_ps(quad(K(0x535600u)), dot));
     const v4 row3 = add4(mul4(SWIZ(minus, 0xff), l), _mm_and_ps(quad(K(0x535610u)), dot));
