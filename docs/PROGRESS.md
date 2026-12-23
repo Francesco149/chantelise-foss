@@ -879,3 +879,8 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
 - `d3dx_xtop` (M9): 6 fns, 3,759 bytes: 1,533 probes, 0 divergences; 764 of 772 changes caught, 8 without effect; shadow on `intro-event`, `leg-01-plains`: the two material functions, 893 calls, 0 divergences; replaced on
   `title-newgame`: 23 files, 754 objects walked, 101 joins. How a file's frames, meshes and materials become one mesh, and what fails a load: `formats/models.md`, quirk 50.
 - `spdelta.py` did not know what D3DX's math jumps (`0x47fdd7` ..) pop: 2 of 2,553 gate rows it can judge lay 8 bytes too deep (`0x481665`, `0x486e7f`): only where dead stack comes to lie.
+- `d3dx_xread` (M7): 15 fns, 5,888 bytes, the reader of a mesh (`0x49179c`, 4,634 bytes) in one function a template: 821 probes, 0 divergences; 1,584 of 1,631 changes caught, 47 without effect; shadow on `intro-event`,
+  `leg-01-plains`: the buffers, the name table and the arrays, 0 divergences; replaced on `title-newgame`: 163 meshes. **The last D3DX module.** Quirk 51, `formats/models.md`.
+- `crt_vector` (`0x4c25ef`, `0x4c271f`, what makes and unmakes an array of objects): 69 probes, 0 divergences; 15 of 15 changes caught.
+- **2026-12-23, 01:22: `title-newgame` with no code of retail's in memory** (`--standalone`: 1,266 jumps into the port, the rest of the code range INT3, 0 of 1,391 windows of retail's code present): 1,719 frames, end state and series =
+  pure retail. `intro-event`, `leg-01-plains` (18,369 frames), `shop`, `pause-pages` too.

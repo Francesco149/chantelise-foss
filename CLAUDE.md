@@ -50,9 +50,8 @@ D3D8/EGS rhost (same import set: `docs/reference/vendor-exe.md`).
    + replace (hybrid corpus end state, sem series, fb-hash pixels equal to pure retail).
 4. **Commit with an evidence line:** `rhost shadow: N calls / K scenarios, 0 divergences; replace:
    corpus --check PASS` (or the divergence and why).
-**The product = the standalone** (data sections of the user's exe only, `.text` = INT3, every executed instruction ours). Gate today:
-`corpus --check --hybrid "--extra=--standalone-lib"` (all INT3 but the library functions of `tools/rhost/still_retail.tsv` without a port row). To build once
-none is left: `corpus --check --standalone`, `prove_no_retail_code.py` (`docs/FRONT.md`).
+**The product = the standalone** (data sections of the user's exe only, `.text` = INT3 but a jump at every ported entry, every executed instruction ours). Gate: `corpus --check --hybrid --extra=--standalone`; proof:
+`tools/standalone/prove_no_retail_code.py`; the exe a player starts: `chantelise-standalone.exe` (`tools/standalone/README.md`).
 **Agents play the game** (`rd`, legs chained by `save:DIGEST`, `docs/game/` knowledge base); human
 recordings are optional extras for feel, never a blocker.
 

@@ -33,7 +33,7 @@ One agent a module, `sonnet`, effort `high`, `isolation: worktree`; at most two 
 5. What is particular: where order or ties decide, x87 (assembly decides, `src/x87.h`), stand-in device / files / heap and which `tests/probes/*/system.c` to build on, every allocation and call refused in turn, inputs to cover.
 6. Standing traps: the port's half starts on junk `0xa5a5a5a5`; nothing in `probes.py` sized from a made-up input without a bound; own scripts under `cap-run.sh -m 1500` in `chf.slice`, rc 137 = use less; `pb probe` of a big
    module through `tools/job run`, `pb wait M --budget 170`; no call and no idle wait over 3 minutes; never end the turn to wait; plain shell syntax (bash and zsh); no `pb gate`, no `pb land`.
-7. Shadow on `^(intro-event|leg-01-plains)$` (`--fns` for what a driver hides; `"stride": 0` with the reason for what cannot run twice), once `title-newgame` with `--hybrid --extra=--standalone-lib`, the docs lines
+7. Shadow on `^(intro-event|leg-01-plains)$` (`--fns` for what a driver hides; `"stride": 0` with the reason for what cannot run twice), once `title-newgame` with `--hybrid --extra=--standalone`, the docs lines
    (map, `engine/README.md`, what a modder wants to know), a report of at most 40 lines.
 
 When it reports: read its `mutants.py` reasons and the hardest function against the assembly, `usage grade`, `git merge --no-ff` into `blank`, probes once more on the merged tree (`tools/port/sweep.sh M`), PROGRESS and FRONT,
