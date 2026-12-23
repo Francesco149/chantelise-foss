@@ -29,7 +29,7 @@ run() {
 }
 JP='ゲーム ソ表'; FR='Jeux à part'; END='status=ok'; NO='status=refused'
 for d in "$JP" "$FR" plain; do folder "$d"; done
-rm -rf "$T/away" "$T/遊び"; mkdir -p "$T/away" "$T/遊び"
+rm -rf "$T/away" "$T/遊び" "$T/chantelise-foss"; mkdir -p "$T/away" "$T/遊び"
 for d in "$JP" "$FR" plain away 遊び; do cp "$exe" "$T/$d/chantelise-standalone.exe"; done
 w() { printf 'Z:%s' "$T/$1" | tr / '\\'; }
 run beside-plain "$T/plain" chantelise-standalone.exe "$END" 'plain/chantelise-foss/*' --frames 240

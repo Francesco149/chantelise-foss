@@ -232,12 +232,13 @@ static void tables_load(const char *exe_abs)
     fclose(f);
 }
 static char g_audit[RH_PATH + 64];
+static FILE *g_auditf;                               /* open while the seal writes its 1,300 lines: opening the file for each took the product 0.2 s */
 static void sa_audit(const char *fmt, ...)
 {
-    FILE *f = fopen(g_audit, "a");
+    FILE *f = g_auditf ? g_auditf : fopen(g_audit, "a");
     if (!f) return;
     va_list ap; va_start(ap, fmt); vfprintf(f, fmt, ap); va_end(ap);
-    fclose(f);
+    if (!g_auditf) fclose(f);
 }
 static void sa_seal(const char *exe_abs, const retail_image_t *img)
 {
@@ -255,6 +256,7 @@ static void sa_seal(const char *exe_abs, const retail_image_t *img)
     if (gdep) gdep(GetCurrentProcess(), &depf, &perm);
     snprintf(g_audit, sizeof g_audit, "%s\\standalone_audit.txt", O.rundir);
     rh_remove(g_audit);
+    g_auditf = fopen(g_audit, "w");
     sa_audit("# chantelise-foss standalone audit: every byte taken from the game's files, and the code range\n");
     sa_audit("exe %s image %08x..%08x\n", exe_abs, RT_IMG_LO, RT_IMG_LO + img->size);
     int bad = 0;
@@ -344,6 +346,7 @@ static void sa_seal(const char *exe_abs, const retail_image_t *img)
     sa_audit("exec_outside_code_range %u\n", xout);
     sa_audit("dep set=%d flags=%lx permanent=%d\n", set, (unsigned long)depf, perm);
     sa_audit("verdict %s\n", bad ? "FAIL" : "OK");
+    if (g_auditf) { fclose(g_auditf); g_auditf = NULL; }
     rh_log("standalone: %d thunks, code range %u bytes (%u INT3, %u other), retail code windows identical %u/%u, "
            "exec outside the code range %u, DEP %s — audit %s (%s)\n", g_nsa, RT_TEXT_SZ, int3, other, same, windows, xout,
            depf & 1 ? "on" : "off", bad ? "FAIL" : "OK", g_audit);

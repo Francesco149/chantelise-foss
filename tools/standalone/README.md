@@ -6,20 +6,22 @@
 | `build/rhost/rhost.exe --standalone` | the same port objects on the harness' deterministic platform | the gate |
 
 ## The product (`tools/rhost/rh_product.c`)
-- **Built from** the port's objects as rhost has them, and `rhost.c` (log, import table, stacks), `rh_hooks.c`, `rh_sa.c`, `rh_shot.c`, `rh_product.c` with `-DRH_PRODUCT`. Nothing else of the harness is in it. Hook set:
+- **Built from** the port's objects as rhost has them, and `rhost.c` (log, import table, stacks), `rh_hooks.c`, `rh_sa.c`, `rh_shot.c`, `rh_enlarge.c`, `rh_product.c` with `-DRH_PRODUCT`. Nothing else of the harness is in it. Hook set:
   `rhost.py standalone-spec` = the gate's and the clock (`src/clock.c`, whose place in rhost a virtual one takes). Base 0x100000 and the check of the game's range as for rhost.
-- **The exe**: a path as argument (file or folder), else `exe=` in `chantelise-standalone.ini` beside it, else its own folder. sha256 of the file as Steam installs it or of the unpacked one, else a message with what was found.
+- **The exe**: a path as argument (file or folder), else `exe=` in `chantelise-standalone.ini` beside it, else its own folder; names in UTF-8, any letters (`play/folders.sh`). sha256 of the file as Steam installs it or of the unpacked one, else a message with what was found.
   The entry point is a constant: SteamStub's file names its own. `.bind` is not mapped.
 - **From the code section** come two tables of DirectInput's library, lists of a keyboard's and a joystick's objects (`rh_sa.c` `TABLES`): read into memory of their own, each row checked. The headless harness never looked at them.
 - **What stands between game and system**: the list at the top of `rh_product.c`. The x87 control word is the game's own doing: it does not ask for FPU_PRESERVE and sets 53 bits after the device is made (`win_main()`).
 - **D3DX's maths is the processor's**: SSE2 as the original takes it (`src/d3dx_sse2.c`). 3DNow! is hidden, and SSE where there is no SSE2 (then x87): those two sets are not ported (PORT-DEBT `d3dx-simd`).
-- **Log and audit**: `<game>\chantelise-foss\`, else `%LOCALAPPDATA%\chantelise-foss\`. A place that is not ported, or a crash: address, the port functions being run, a message box. No manifest on purpose: with one, Windows would no longer
+- **Log and audit**: `<game>\chantelise-foss\`, else (no game there, or not writable) `%LOCALAPPDATA%\chantelise-foss\`. A place that is not ported, or a crash: address, the port functions being run, a message box. No manifest on purpose: with one, Windows would no longer
   redirect writes under Program Files, and saves would lie elsewhere than the original's.
 - **Errors**: a fault nobody takes ends in a message box with its address, on both threads. Windows never gets the address of the game's own filter (`0x4ceba6`): it asks on threads of its own, and the
   trampoline there belongs to the thread at work: the question alone broke the main thread's lists (2026-12-23). Seen on cutestation with Windows' "reduced colour mode", where a thread of Direct3D's jumps to 0 while the full-screen
   device is made. That fault is the system's and ends the program in the original too (4 of 20 starts; ours 9 of 28, without a word but for the log's line "the system asks about exception"): `docs/findings/product-windows.md`. A call out of the game that comes back with functions left
-  behind (Windows swallows faults in a window procedure) has its lists put right and a line in the log. `--fault main|loader|system|window` makes each of them.
-- **Full screen** (`winmode=0`) is a window without a frame or menu over the whole monitor, the picture (size by `screen`) stretched to 4 : 3 by Present, the pointer hidden (`rh_product.c` "the device"). The original's own way fails on
+  behind (Windows swallows faults in a window procedure) has its lists put right and a line in the log. `--fault main|loader|system|window` makes each of them;
+  `--fault reset`: every 600 frames the device is "lost" and the game resets it (`frame_draw()`'s `reset()`, which no recorded run reaches): looked at in full screen and in a window, title, field, pause menu: whole.
+- **Full screen** (`winmode=0`) is a window without a frame or menu over the whole monitor, the picture (size by `screen`) enlarged to 4 : 3 with a linear filter (`rh_enlarge.c`: copied into a texture, drawn over a swap chain of
+  the monitor's size, every state put back; Present's own stretch takes the nearest pixel on Windows, and stays the way out where a card refuses), the pointer hidden (`rh_product.c` "the device"). The original's own way fails on
   today's machines twice: the card refuses the 16-bit mode, and Direct3D 8 on Windows 11 can die on a thread of its own while it takes the screen; after a failed try Windows also puts the exe under a compatibility layer by itself
   (registry `AppCompatFlags\Layers`, `DWM8And16BitMitigation`). No device at all is a message, not a crash.
 - **Test runs**: `--frames N`, `--shot-at F,..`, `--shot-every N` (pictures of the back buffer), `--log-every N`, `--run DIR`.

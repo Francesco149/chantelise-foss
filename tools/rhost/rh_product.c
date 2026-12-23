@@ -16,6 +16,7 @@
  *   Direct3DCreate8   full screen is a window over the whole monitor ("the device") */
 #include "rhost.h"
 #include <d3d8.h>
+#include <bcrypt.h>
 #include <shlobj.h>
 #include <ctype.h>
 
@@ -36,54 +37,6 @@ extern const char g_sa_spec[];                       /* build.sh: rhost.py stand
 static DWORD g_main_tid;
 static LARGE_INTEGER g_t0, g_qf;
 static double now_ms(void) { LARGE_INTEGER t; QueryPerformanceCounter(&t); return (double)(t.QuadPart - g_t0.QuadPart) * 1000.0 / (double)g_qf.QuadPart; }
-
-/* ---- sha256 (FIPS 180-4) ---- */
-typedef struct { uint32_t h[8]; uint64_t n; uint8_t b[64]; uint32_t k; } sha256_t;
-static const uint32_t K256[64] = {
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01,
-    0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc,
-    0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147,
-    0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08,
-    0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
-    0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2 };
-#define ROR(x, n) (((x) >> (n)) | ((x) << (32 - (n))))
-static void sha_block(sha256_t *s, const uint8_t *p)
-{
-    uint32_t w[64], a[8];
-    for (int i = 0; i < 16; i++) w[i] = (uint32_t)p[4 * i] << 24 | (uint32_t)p[4 * i + 1] << 16 | (uint32_t)p[4 * i + 2] << 8 | p[4 * i + 3];
-    for (int i = 16; i < 64; i++) {
-        uint32_t s0 = ROR(w[i - 15], 7) ^ ROR(w[i - 15], 18) ^ (w[i - 15] >> 3), s1 = ROR(w[i - 2], 17) ^ ROR(w[i - 2], 19) ^ (w[i - 2] >> 10);
-        w[i] = w[i - 16] + s0 + w[i - 7] + s1;
-    }
-    memcpy(a, s->h, sizeof a);
-    for (int i = 0; i < 64; i++) {
-        uint32_t t1 = a[7] + (ROR(a[4], 6) ^ ROR(a[4], 11) ^ ROR(a[4], 25)) + ((a[4] & a[5]) ^ (~a[4] & a[6])) + K256[i] + w[i];
-        uint32_t t2 = (ROR(a[0], 2) ^ ROR(a[0], 13) ^ ROR(a[0], 22)) + ((a[0] & a[1]) ^ (a[0] & a[2]) ^ (a[1] & a[2]));
-        memmove(a + 1, a, 7 * sizeof *a);
-        a[4] += t1; a[0] = t1 + t2;
-    }
-    for (int i = 0; i < 8; i++) s->h[i] += a[i];
-}
-static void sha_init(sha256_t *s)
-{
-    static const uint32_t h0[8] = { 0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19 };
-    memcpy(s->h, h0, sizeof h0); s->n = 0; s->k = 0;
-}
-static void sha_add(sha256_t *s, const uint8_t *p, size_t n)
-{
-    s->n += n;
-    while (n--) { s->b[s->k++] = *p++; if (s->k == 64) { sha_block(s, s->b); s->k = 0; } }
-}
-static void sha_hex(sha256_t *s, char out[65])
-{
-    uint64_t bits = s->n * 8;
-    uint8_t pad = 0x80, z = 0;
-    sha_add(s, &pad, 1);
-    while (s->k != 56) sha_add(s, &z, 1);
-    for (int i = 7; i >= 0; i--) { uint8_t c = (uint8_t)(bits >> (8 * i)); sha_add(s, &c, 1); }
-    for (int i = 0; i < 8; i++) snprintf(out + 8 * i, 9, "%08x", s->h[i]);
-}
 
 /* ---- names of files: UTF-8 here, UTF-16 to the system. The *A calls lose every letter the system's code page has not, and in some (932) a letter's second byte
  * is a backslash ---- */
@@ -194,7 +147,7 @@ static int writable_dir(const char *d)
     return 1;
 }
 static const char USAGE[] =
-    "chantelise-standalone.exe [PATH] [--run DIR] [--frames N] [--shot-at F,..] [--shot-every N] [--log-every N] [--fault main|loader|system|window]\n\n"
+    "chantelise-standalone.exe [PATH] [--run DIR] [--frames N] [--shot-at F,..] [--shot-every N] [--log-every N] [--fault main|loader|system|window|reset]\n\n"
     "PATH: your chantelise.exe, or the folder that holds it (else: exe= in chantelise-standalone.ini beside this program, else the folder this program is in).\n"
     "--run: where the log goes. --frames / --shot-*: test runs (end after N frames; the picture of a frame as PNG beside the log). --fault: a fault on purpose, to see what becomes of it.";
 static const char *g_fault = "";
@@ -245,16 +198,21 @@ static void paths(void)
 static void verify(void)
 {
     static uint8_t buf[1 << 16];
-    char hex[65]; DWORD n; uint64_t total = 0; sha256_t s; wpath_t w;
+    char hex[65] = ""; uint8_t sum[32]; DWORD n; uint64_t total = 0; wpath_t w;
+    BCRYPT_ALG_HANDLE alg = NULL; BCRYPT_HASH_HANDLE sha = NULL;
     if (!is_file(g_exe))
         refuse("The game is not here:\n%s\n\nPut chantelise-standalone.exe into the folder of your copy of Chantelise, beside " RH_EXE_NAME
                " (Steam: right-click the game, Manage, Browse local files), or start it with the path of that folder.", g_exe);
     HANDLE f = CreateFileW(wide(g_exe, w), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
     if (f == INVALID_HANDLE_VALUE) refuse("%s cannot be read (error %lu).", g_exe, GetLastError());
-    sha_init(&s);
-    while (ReadFile(f, buf, sizeof buf, &n, NULL) && n) { sha_add(&s, buf, n); total += n; }
+    NTSTATUS st = BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, NULL, 0);
+    if (st >= 0) st = BCryptCreateHash(alg, &sha, NULL, 0, NULL, 0, 0);
+    while (st >= 0 && ReadFile(f, buf, sizeof buf, &n, NULL) && n) { st = BCryptHashData(sha, buf, n, 0); total += n; }
+    if (st >= 0) st = BCryptFinishHash(sha, sum, sizeof sum, 0);
+    if (st < 0) refuse("%s cannot be checked: Windows gives no SHA-256 (error %08lx).", g_exe, (unsigned long)st);
+    BCryptDestroyHash(sha); BCryptCloseAlgorithmProvider(alg, 0);
     CloseHandle(f);
-    sha_hex(&s, hex);
+    for (int i = 0; i < 32; i++) snprintf(hex + 2 * i, 3, "%02x", sum[i]);
     rh_log("exe: %s, %llu bytes, sha256 %s\n", g_exe, (unsigned long long)total, hex);
     for (size_t i = 0; i < sizeof KNOWN / sizeof *KNOWN; i++) if (!strcmp(hex, KNOWN[i].sha)) { rh_log("exe: Chantelise 1.16, %s\n", KNOWN[i].what); return; }
     refuse("%s is not the version of the game this program can use.\n\nFound: %llu bytes, sha256\n%s\n\nWanted: the " RH_EXE_NAME " of the Steam release "
@@ -484,8 +442,10 @@ static __attribute__((noinline)) void swallowed(void)      /* a function of the 
     if (!__builtin_setjmp(g_back)) { tib->ExceptionList = (void *)&here; ((LONG (WINAPI *)(void *))0x4ceba6u)(NULL); }
     ((NT_TIB *)NtCurrentTeb())->ExceptionList = here.before;
 }
+static int g_lost;                                   /* --fault reset, every 600 frames: 1 the next Present says the device is lost, 2.. TestCooperativeLevel says so, then "reset it" */
 static void fault_now(void)
 {
+    if (!strcmp(g_fault, "reset")) g_lost = 1;
     if (!strcmp(g_fault, "main")) *g_nowhere = 1;
     if (!strcmp(g_fault, "window")) swallowed();
     if (!strcmp(g_fault, "system")) CloseHandle(CreateThread(NULL, 0, system_thread, NULL, 0, NULL));
@@ -555,7 +515,7 @@ static BOOL WINAPI my_PeekMessageA(LPMSG m, HWND w, UINT lo, UINT hi, UINT how)
     if (GetCurrentThreadId() == g_main_tid) {
         if (!hooked && (O.n_shot || O.shot_every)) hooked = rh_present_hook();
         turn_offer(g_frame == drawn);
-        if (*g_fault && g_frame == 60) { fault_now(); if (strcmp(g_fault, "loader")) g_fault = ""; }
+        if (*g_fault && g_frame % 600 == 60) { fault_now(); if (strcmp(g_fault, "loader") && strcmp(g_fault, "reset")) g_fault = ""; }
         drawn = g_frame;
         if (O.log_every && g_frame - told >= O.log_every) {
             uint16_t cw; __asm__ volatile("fnstcw %0" : "=m"(cw));
@@ -614,12 +574,16 @@ static LONG WINAPI crashed(EXCEPTION_POINTERS *e)
  * Full screen the game asks for R5G6B5 and nothing else (0x464c90), goes on without a device when that is refused, and crashes at its first texture: every card of today
  * refuses. In 32 bits Direct3D 8 on Windows 11 sometimes jumps to 0 on a thread of its own while it takes the screen, and the program is gone (2026-12-23, cutestation;
  * docs/findings/product-windows.md). So full screen here is a window without a frame over the whole monitor: the display's mode stays, no device is lost by Alt+Tab,
- * nothing of that runs. The picture keeps the size chosen in chante.ini and is stretched to 4 : 3 by Present. The change is made in the game's own
+ * nothing of that runs. The picture keeps the size chosen in chante.ini and is enlarged to 4 : 3 (rh_enlarge.c, else Present's stretch). The change is made in the game's own
  * D3DPRESENT_PARAMETERS (0x9e6dc48), which Reset takes again. */
 typedef HRESULT (WINAPI *create_device_t)(IDirect3D8 *, UINT, D3DDEVTYPE, HWND, DWORD, D3DPRESENT_PARAMETERS *, IDirect3DDevice8 **);
 typedef HRESULT (WINAPI *present_t)(IDirect3DDevice8 *, const RECT *, const RECT *, HWND, const RGNDATA *);
 static create_device_t r_create_device;
+typedef HRESULT (WINAPI *reset_t)(IDirect3DDevice8 *, D3DPRESENT_PARAMETERS *);
+typedef HRESULT (WINAPI *level_t)(IDirect3DDevice8 *);
 static present_t r_present;
+static reset_t r_reset;
+static level_t r_level;
 static void slot_patch(void **slot, void *fn, void **was)
 {
     DWORD old;
@@ -653,10 +617,22 @@ static void paint_bars(HDC dc)                       /* black beside the picture
 }
 static HRESULT WINAPI my_present(IDirect3DDevice8 *d, const RECT *from, const RECT *to, HWND w, const RGNDATA *r)
 {
-    RECT c;
-    if (g_cover && !to && picture_at(&c)) to = &c;
+    RECT c; HRESULT done;
+    if (g_lost == 1) { g_lost = 2; return D3DERR_DEVICELOST; }
+    if (g_cover && !to && picture_at(&c)) { to = &c; if (rh_enlarge(d, g_cover, to, &done)) return done; }
     return r_present(d, from, to, w, r);
 }
+static HRESULT WINAPI my_reset(IDirect3DDevice8 *d, D3DPRESENT_PARAMETERS *pp)
+{
+    static uint32_t n; static HRESULT was;
+    rh_enlarge_forget();
+    const HRESULT r = r_reset(d, pp);
+    if (r >= 0) g_lost = 0;
+    if (!n++ || r != was) rh_log("the device was lost: Reset %u = %08lx (frame %u)\n", n, (unsigned long)r, g_frame);
+    was = r;
+    return r;
+}
+static HRESULT WINAPI my_level(IDirect3DDevice8 *d) { return g_lost < 2 ? r_level(d) : g_lost++ < 8 ? D3DERR_DEVICELOST : D3DERR_DEVICENOTRESET; }
 static HRESULT WINAPI my_create_device(IDirect3D8 *d, UINT adapter, D3DDEVTYPE type, HWND w, DWORD how, D3DPRESENT_PARAMETERS *pp, IDirect3DDevice8 **out)
 {
     D3DDISPLAYMODE m;
@@ -669,7 +645,12 @@ static HRESULT WINAPI my_create_device(IDirect3D8 *d, UINT adapter, D3DDEVTYPE t
         rh_log("full screen: a window over the monitor (%ux%u, format %d), the picture %ux%u\n", m.Width, m.Height, (int)m.Format, pp->BackBufferWidth, pp->BackBufferHeight);
     }
     const HRESULT r = r_create_device(d, adapter, type, w, how, pp, out);
-    if (r >= 0 && g_cover) slot_patch(&(*(void ***)*out)[15], (void *)my_present, (void **)&r_present);
+    if (r >= 0) {
+        void **vt = *(void ***)*out;
+        slot_patch(&vt[14], (void *)my_reset, (void **)&r_reset);
+        if (g_cover || !strcmp(g_fault, "reset")) slot_patch(&vt[15], (void *)my_present, (void **)&r_present);
+        if (!strcmp(g_fault, "reset")) slot_patch(&vt[3], (void *)my_level, (void **)&r_level);
+    }
     if (r < 0) rh_log("CreateDevice(flags %02lx) = %08lx\n", (unsigned long)how, (unsigned long)r);
     if (r < 0 && how == D3DCREATE_SOFTWARE_VERTEXPROCESSING) {       /* the last the game tries */
         char b[256];
@@ -740,7 +721,7 @@ int main(void)
     install();
     rh_hooks_install();
     rh_sa_install(g_exe, &img);
-    rh_log("game %s, log %s\n", g_gamedir_abs, g_run);
+    rh_log("game %s, log %s; its first instruction after %.0f ms\n", g_gamedir_abs, g_run, now_ms());
     __asm__ volatile("fninit\n\tfldcw %0" : : "m"(*(const uint16_t[]){ 0x27f }));
     rh_on_main_stack((void *)(uintptr_t)VA_START, NULL);
     quit("entry-returned", 0);

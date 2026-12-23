@@ -900,3 +900,5 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
   read an `.x` file; now 19..22 ms on five heavy maps, the original the same) and 150 MB too much memory (the game's empty range was wiped page by page; now 670 MB, the original 660).
 - **2026-12-23, 05:22: the gate with both fixes**, `deb3189`: 34/34 without retail's code, 1,083 drawing samples equal, PROVEN 111/111, product sha256 `9e55fb7b..`.
 - After it: the game's folder can have any name (found on Windows: `ゲーム` on code page 1252; the original starts there). `tools/standalone/play/folders.sh`, 10 of 10 cases under wine.
+- Full screen: the picture is enlarged with a linear filter (`rh_enlarge.c`), not by Present, which takes the nearest pixel on Windows. The start: Windows' own SHA-256 and one opening of the audit file instead of 1,300: the game's
+  first instruction after 0.5 .. 0.7 s instead of 1.1 under wine. `--fault reset`: the game's way through a lost device, run for the first time, 3 resets in each mode, pictures whole.

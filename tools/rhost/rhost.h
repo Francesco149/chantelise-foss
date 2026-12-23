@@ -295,5 +295,8 @@ void rh_hooks_where(char *out, size_t n);                   /* the port function
 extern volatile LONG rh_main_waits;                         /* the main thread wants its turn: the loader gives it at the next function it enters .. */
 void rh_loader_yield(void);                                 /* .. unless one is under way that a second thread must not enter */
 int rh_whole(void);                                         /* such a one is under way in the thread whose turn it is (rh_hooks.c) */
+struct IDirect3DDevice8;
+int rh_enlarge(struct IDirect3DDevice8 *d, HWND w, const RECT *to, HRESULT *result);   /* rh_enlarge.c: full screen, the picture smoothly enlarged */
+void rh_enlarge_forget(void);
 int rh_my_turn(void);                                       /* the thread that asks is the one whose trampoline state is live */
 #endif
