@@ -45,7 +45,7 @@ def ps(script):
     """a script file, never code through a pipe"""
     name = f"{int(time.time() * 1000)}.ps1"
     rhost.ssh_win(f"New-Item -ItemType Directory -Force {W}\\run | Out-Null; exit 0")
-    put(script, f"C:/chf-product/run/{name}", text=True)
+    put("[Console]::OutputEncoding = New-Object Text.UTF8Encoding $false\n" + script, f"C:/chf-product/run/{name}", text=True)     # a path with é comes back over ssh
     out = rhost.ssh_win(f"powershell -NoProfile -ExecutionPolicy Bypass -File {W}\\run\\{name}; $c = $LASTEXITCODE; Remove-Item {W}\\run\\{name}; exit $c")
     return out
 
@@ -111,9 +111,11 @@ def run(a):
     if a.steps:
         put("\n".join(x.strip() for x in a.steps.split(";") if x.strip()) + "\n", f"C:/chf-product/run/{job}.steps", text=True)
         extra = f" -Steps {q(W + chr(92) + 'run' + chr(92) + job + '.steps')} -Sample {a.sample}"
-    put(f"& {W}\\windows.ps1 -Exe {q(a.exe)} -ExeArgs {q(a.args)} -Keys {q(a.keys)} -Seconds {a.seconds} -Compat {q(a.compat)}{' -NoRun' if a.norun else ''} -GameDir {q(game)} -Out {q(W + chr(92) + 'run' + chr(92) + a.name)}{extra}\n",
+    put(f"& {W}\\windows.ps1 -Exe {q(a.exe)} -ExeArgs {q(a.args)} -Keys {q(a.keys)} -Seconds {a.seconds} -Compat {q(a.compat)}{' -NoRun' if a.norun else ''} -GameDir {q(game)} -Out {q(W + chr(92) + 'run' + chr(92) + a.name)}{extra} | Out-Null\n",      # what it says is in watch.txt, and the queue's channel is not UTF-8
         f"C:/chf-product/run/{job}.ps1", text=True)
-    print(rhost.win_job(job, f"{W}\\run\\{job}.ps1"))
+    out = rhost.win_job(job, f"{W}\\run\\{job}.ps1").strip()
+    if out:
+        print(out)
     d = os.path.join(DEST, a.name)
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(DEST, exist_ok=True)
@@ -122,6 +124,7 @@ def run(a):
     print(d + ": " + " ".join(sorted(os.listdir(d))))
     watch = os.path.join(d, "watch.txt")
     text = open(watch, encoding="utf-8", errors="replace").read() if os.path.exists(watch) else ""
+    print(text.rstrip())
     if "REFUSED" in text or "ABORT" in text:
         sys.exit(3)
     if "STEP FAILED" in text:

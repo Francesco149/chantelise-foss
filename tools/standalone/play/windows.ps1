@@ -87,7 +87,7 @@ public static class Mixer {
   public static int Mute(uint pid) { int n = 0; IDevice d; if (((IDevices)(new Devices())).GetDefault(0, 0, out d) != 0) return -1; Guid id = typeof(IManager).GUID; object o; d.Activate(ref id, 23, IntPtr.Zero, out o); ISessions s; ((IManager)o).GetSessions(out s); int c; s.GetCount(out c);
   for (int i = 0; i < c; i++) { ISession e; s.GetSession(i, out e); uint p; e.GetProcessId(out p); if (p == pid) { ((IVolume)e).SetMute(true, IntPtr.Zero); n++; } } return n; } }
 '@
-function Say($t) { $line = '{0,7:n2} {1}' -f $clock.Elapsed.TotalSeconds, $t; $line; Add-Content "$Out\watch.txt" $line }
+function Say($t) { $line = '{0,7:n2} {1}' -f $clock.Elapsed.TotalSeconds, $t; $line; Add-Content -Encoding UTF8 "$Out\watch.txt" $line }
 function Shot($name) {                                  # the game's own window, whatever lies over it: never the screen, that is the owner's
   $r = New-Object W+RECT; [void][W]::GetWindowRect($win, [ref]$r); $w = $r.r - $r.l; $h = $r.b - $r.t; if ($w -le 0 -or $h -le 0) { return }
   $b = New-Object Drawing.Bitmap $w, $h; $g = [Drawing.Graphics]::FromImage($b); $dc = $g.GetHdc(); [void][W]::PrintWindow($win, $dc, 2); $g.ReleaseHdc($dc); $b.Save("$Out\$name.png"); $g.Dispose(); $b.Dispose() }
