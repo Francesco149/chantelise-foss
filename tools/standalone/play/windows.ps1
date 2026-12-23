@@ -34,7 +34,7 @@ public static class W {
   [DllImport("user32.dll")] public static extern uint GetMenuState(IntPtr m, uint i, uint flags);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetMenuStringW(IntPtr m, uint i, StringBuilder s, int n, uint flags);
   [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr h, Cb c, IntPtr p);
-  public static long Mem(IntPtr p, long at, int n) { byte[] b = new byte[8]; IntPtr got; if (!ReadProcessMemory(p, new IntPtr(at), b, n, out got) || got.ToInt64() != n) throw new Exception("memory at 0x" + at.ToString("x")); return BitConverter.ToInt64(b, 0); }
+  public static long Mem(IntPtr p, long at, int n) { byte[] b = new byte[8]; IntPtr got; if (!ReadProcessMemory(p, new IntPtr(at), b, n, out got) || got.ToInt64() != n) throw new Exception("memory at 0x" + at.ToString("x")); return n == 4 ? BitConverter.ToInt32(b, 0) : BitConverter.ToInt64(b, 0); }
   public static float MemF(IntPtr p, long at) { byte[] b = new byte[4]; IntPtr got; if (!ReadProcessMemory(p, new IntPtr(at), b, 4, out got)) throw new Exception("memory at 0x" + at.ToString("x")); return BitConverter.ToSingle(b, 0); }
   public static string Children(IntPtr h) { StringBuilder o = new StringBuilder(); EnumChildWindows(h, (c, p) => { StringBuilder s = new StringBuilder(2000); GetWindowTextW(c, s, 2000); if (s.Length > 0) o.Append(s.ToString().Replace("\r", "").Replace("\n", "\\n")).Append(" | "); return true; }, IntPtr.Zero); return o.ToString(); }
   public static string Menu(IntPtr m, string path) { StringBuilder o = new StringBuilder(); int n = GetMenuItemCount(m); for (int i = 0; i < n; i++) { StringBuilder s = new StringBuilder(200); GetMenuStringW(m, (uint)i, s, 200, 0x400); IntPtr sub = GetSubMenu(m, i); uint st = GetMenuState(m, (uint)i, 0x400);
@@ -101,7 +101,7 @@ $MemR = @{ px = 0x9c48d90; py = 0x9c48d94; pz = 0x9c48d98; hp = 0x9c48f44; wt = 
 function G($n) { if ($MemR.ContainsKey($n)) { return [W]::MemF($p.Handle, $MemR[$n]) }; if ($n -eq 'loading') { return [int]((G hold1) -or (G hold2) -or (G sign)) }; if ($n -eq 'settled') { return [int](-not (G loading) -and (G fade) -eq 0 -and -not (G warp)) }; return [int][W]::Mem($p.Handle, $MemI[$n], 4) }
 function Word($at) { return [int][W]::Mem($p.Handle, $at, 4) }
 function Info { try { return 'scene={0} map={1} tsub={2} loading={3} fade={4} event={5} pausec={6} frames={7} fps={8} px={9:n1} pz={10:n1} hp={11:n0}' -f (G scene), (G map), (G tsub), (G loading), (G fade), (G event), (G pausec), (G frames), (G fpsc), (G px), (G pz), (G hp) } catch { return '(no memory to read)' } }
-$mem = @{ frame = -1; at = 0.0; gap = 0.0; gapAll = 0.0; nextSample = 0.0; lastF = 0; lastT = 0.0; nextSlow = 0.0; cover = $null; min = $false; twin = $null; twinMute = 0 }
+$mem = @{ looked = 0.0; frame = -1; at = 0.0; gap = 0.0; gapAll = 0.0; nextSample = 0.0; lastF = 0; lastT = 0.0; nextSlow = 0.0; cover = $null; min = $false; twin = $null; twinMute = 0 }
 function Sample($tag) {
   if ($p.HasExited) { return }; $p.Refresh(); $f = 0; $sc = -1; $m = -1; try { $f = G frames; $sc = G scene; $m = G map } catch { }
   $t = $clock.Elapsed.TotalSeconds; $rate = if ($t -gt $mem.lastT) { ($f - $mem.lastF) / ($t - $mem.lastT) } else { 0 }
@@ -112,6 +112,8 @@ function Look {                                         # what every turn of eve
   if ($p.HasExited) { throw 'the program has ended' }
   if (-not (Alone)) { throw "ABORT: somebody came to the machine (last input $([int][W]::Idle()) s ago)" }
   if ($t -gt $Seconds) { throw "out of time ($Seconds s)" }
+  if ($t - $mem.looked -gt 0.1) { $mem.at = $t }       # the watcher itself was away (a picture, a focus change): what the game did meanwhile is not a wait of the game's
+  $mem.looked = $t
   if ($muted -lt 3 -or $t -gt $script:nextLook) { try { $n = [Mixer]::Mute([uint32]$p.Id); if ($n -gt 0) { if (-not $script:muted) { Say "muted in the mixer ($n)" }; $script:muted++ } } catch { } }
   if ($mem.twin -and -not $mem.twin.HasExited) { try { [void][Mixer]::Mute([uint32]$mem.twin.Id) } catch { } }
   if ($t -gt $script:nextLook -or $win -eq [IntPtr]::Zero) {
@@ -144,9 +146,10 @@ function Press($k, [scriptblock]$until, $limit = 30, $every = 0.4, $what = '') {
   while (-not (& $until)) { if ($clock.Elapsed.TotalSeconds -gt $end) { throw "timeout pressing $k for $what ($(Info))" }; Tap $k; $t = $clock.Elapsed.TotalSeconds + $every; Wait { (& $until) -or $clock.Elapsed.TotalSeconds -gt $t } 60 $what } }
 function Title-Ready { return (G scene) -eq 0 -and (G tsub) -eq 0 -and (G tfade) -eq 0 -and (G tcount) -gt 0 -and -not (G tstart) -and -not (G tbox) -and (G settled) }
 function Title($limit = 60) { Wait { Title-Ready } $limit 'the title menu'; Say 'title ready'; Ticks 10 }
-function Load($slot) {
+function Choose($slot) {                                # title -> Start Game -> the slot; does not wait for the load
   Title; Press 'up' { (G tcur) -eq 0 } 15 0.4 'the row Start Game'; Press 'return' { (G tsub) -eq 1 } 30 0.4 'the slot page'; Wait { (G tsub) -eq 1 -and (G tfade) -eq 10 } 20 'the slots'
-  Press 'down' { (G tslot) -eq $slot } 30 0.4 "slot $slot"; Ticks 3; Press 'return' { (G tstart) -gt 0 -or (G scene) -ne 0 } 30 0.4 'the choice'; Wait { (G scene) -ne 0 } 30 'leaving the title'; Wait { (G settled) } 120 'the load'; Say "loaded: $(Info)" }
+  Press 'down' { (G tslot) -eq $slot } 30 0.4 "slot $slot"; Ticks 3; Press 'return' { (G tstart) -gt 0 -or (G scene) -ne 0 } 30 0.4 'the choice' }
+function Load($slot) { Choose $slot; Wait { (G scene) -ne 0 } 30 'leaving the title'; Wait { (G settled) } 120 'the load'; Say "loaded: $(Info)" }
 function Events($limit = 180) { $end = $clock.Elapsed.TotalSeconds + $limit
   while ((G event) -or (G shop) -or ((G scene) -eq 1 -and -not (G settled))) { if ($clock.Elapsed.TotalSeconds -gt $end) { throw "an event does not end ($(Info))" }; if ((G event) -eq 1) { Tap 'return' }; Nap 0.15 } }
 function Walk($x, $z, $tol = 1.5, $leave = $false) {    # the default camera: left = +x, up = +z
@@ -224,6 +227,7 @@ function Step($line) {
   switch ($op) {
     'title' { if ($r) { Title ([double]$r[0]) } else { Title } }
     'load' { Load ([int]$r[0]) }
+    'choose' { Choose ([int]$r[0]) }
     'events' { Events }
     'wait' { $c = $r[0]; $limit = 30; if ($r.Count -gt 1) { $limit = [double]$r[1] }; Wait { foreach ($q in $c -split '&') { if ($q -notmatch '^(\w+)(!=|>=|<=|=|>|<)(-?[\d.]+)$') { throw "bad condition $q" }; $x = G $matches[1]; $y = [double]$matches[3]
           $ok = switch ($matches[2]) { '=' { $x -eq $y } '!=' { $x -ne $y } '>' { $x -gt $y } '<' { $x -lt $y } '>=' { $x -ge $y } '<=' { $x -le $y } }; if (-not $ok) { return $false } }; return $true } $limit $c }
