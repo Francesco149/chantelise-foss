@@ -491,9 +491,9 @@ void rh_product_present(void)
 /* ---- errors ----
  * A fault nobody takes ends in crashed(): on the main thread by the C runtime's frame around WinMain (src/crt_start.c), which asks UnhandledExceptionFilter; on the
  * loader's by the frame loader_body() puts under it. The original leaves both to Windows, which since Windows 8 ends the program without a word.
- * The filter the game registers (0x4ceba6) is another matter: the system calls it on any thread, its own too, also for faults it goes on from (Direct3D's while it
- * makes a device). The original's says "not mine" to all but its own C++ exceptions. Ours would run on a trampoline that belongs to the thread at work: on
- * 2026-12-23 a system thread's fault left its frame in the main thread's list, 2 starts of 5. So the system gets not_mine(), which touches nothing. */
+ * The filter the game registers (0x4ceba6) is another matter: the system calls it on any thread, its own too, and may go on afterwards. The original's says "not mine"
+ * to all but its own C++ exceptions. Ours would run on a trampoline that belongs to the thread at work: on 2026-12-23 a fault on a thread of Direct3D's left its
+ * frame in the main thread's list. So the system gets not_mine(), which touches nothing. What becomes of the fault is the system's affair, as in the original. */
 static LPTOP_LEVEL_EXCEPTION_FILTER g_filter;
 static LONG WINAPI not_mine(EXCEPTION_POINTERS *e)
 {
