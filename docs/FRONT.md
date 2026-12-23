@@ -6,7 +6,7 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 - **Every function a run reaches is ported**: the game's own code, the C runtime, D3DX8 (19 modules, `findings/d3dx-map.md`). Left out with a reason each: `tools/port/no_row.tsv`, `plans/libraries.md` "cannot run", the bodies of the PNG,
   JPEG and inflate readers and the other forms of skinning (traps that name themselves), 9 compiler helpers (489 bytes) that only retail's code called.
 - **The standalone**: `corpus --check --hybrid --extra=--standalone` maps the data sections of the user's exe only, a jump into the port at every ported entry (`rh_sa.c`). **34/34 = pure retail** on
-  `d854553` (2026-12-23 02:57; 1,083 drawing samples equal; PROVEN 111/111 over the 14 runs' audits; `tools/ci/standalone_gate.json`).
+  `deb3189` (2026-12-23 05:22; 1,083 drawing samples equal; PROVEN 111/111 over the 14 runs' audits; `tools/ci/standalone_gate.json`).
 - **The proof**: `tools/standalone/prove_no_retail_code.py` (`tools/standalone/README.md`): no code and no data of retail's in our build.
 - **The product** `build/rhost/chantelise-standalone.exe` (`tools/rhost/rh_product.c`): real clock, window, sound, input; reads `chantelise.exe` as Steam installed it. Plays under wine: title, New Game, first event, walking, fighting; loads a save, writes one the original loads.
   **Runs on Windows 11** (2026-12-23, 03:07): start, title, New Game, prologue, first map, quit; 60 fps, a map load holds no frame longer than 16 ms (`tools/standalone/play/windows.py`). Its maths is D3DX's SSE2 set, as the original's on a PC of today; full screen is a window over the monitor. PORT-DEBT `product-windows`.
@@ -17,7 +17,8 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 ## ★ Next
 1. **Gate** after every change of rhost's core or a merge, ALONE; then `master` is fast-forwarded to `blank`. After a change of how rhost probes: `tools/port/sweep.sh`. Memory: all runs and `pb` share `chf.slice` (9 GB).
 2. **The product, tested.** Under wine: `findings/product-tests.md` (407 loads, 47 min, all saves both ways, the movie, 49 closes: no crash of ours); both faults found there are fixed (the turn is lent while an `.x` file is read; 150 MB). On Windows
-   (`tools/standalone/play/windows.py`, cutestation, only while nobody is at it): running, `findings/product-windows.md` on branch `win`. Candidate: sha256 `9e55fb7b..`. Left: the short repeat with the candidate, a pad (the owner), sound by ear (the owner).
+   (`tools/standalone/play/windows.py`, cutestation, only while nobody is at it): running, `findings/product-windows.md` on branch `win`. Gated: sha256 `9e55fb7b..`. Not gated yet: the folder names (`6f45485`, sha256 `fa90be62..`); one more gate when
+   the Windows list is through. Left: that, the short repeat with the last build, a pad (the owner), sound by ear (the owner).
 3. **After each gate** `tools/ci/standalone_ready --record`, commit it (`tools/standalone/README.md` "The record and the release"). The daily build and the push wait for the owner (`git config chantelise.dailybuild on`).
 4. Not planned: D3DX's SSE and 3DNow! sets (PORT-DEBT `d3dx-simd`): processors older than SSE2, or AMD's before 2011. The product uses x87 or SSE2 there.
 

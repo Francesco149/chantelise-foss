@@ -896,3 +896,7 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
 - With SSE2 the original itself plays another course than with x87 (`leg-01-plains`: the random generator ends at `5de034df`, plain `719ffddf`): the blessed references stay on the plain profile, `--pin-cpu sse2` compares pure against port.
 - Windows, first night: the product's full screen is a window over the monitor (the original's own crashes on a card without 16-bit modes, quirk 52; taking the screen can kill a Direct3D 8 program on Windows 11); Windows never enters the
   game on a thread of its own; a fault on the loader's thread is told. `--fault` makes each kind.
+- The long test under wine (`findings/product-tests.md`): 407 loads, 47 minutes, 49 closes without a crash; two faults of ours found and fixed: the loading picture stood still up to 1.4 s (the loader kept its turn while the system
+  read an `.x` file; now 19..22 ms on five heavy maps, the original the same) and 150 MB too much memory (the game's empty range was wiped page by page; now 670 MB, the original 660).
+- **2026-12-23, 05:22: the gate with both fixes**, `deb3189`: 34/34 without retail's code, 1,083 drawing samples equal, PROVEN 111/111, product sha256 `9e55fb7b..`.
+- After it: the game's folder can have any name (found on Windows: `ゲーム` on code page 1252; the original starts there). `tools/standalone/play/folders.sh`, 10 of 10 cases under wine.
