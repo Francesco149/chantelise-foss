@@ -30,7 +30,7 @@ The product changed while it was tested. Every number below carries its letter.
 | lost device; the 15-minute session in full screen | G |
 | full screen at `screen` 0 and 2, its movie, minimise / cover during a load | H |
 
-On H only the last row was run.
+On H the last row was run and, after the gate, saves both ways once more (`d0d3c04fae1659b7`, 4 runs, exit code 0 each): ours against the original's, and ours against the original's re-save: play time only.
 
 ## Faults found, all answered but the first as noted
 
