@@ -6,21 +6,6 @@ import random, subprocess, time
 minutes = float(args[0])
 rng = random.Random(1)
 counter = subprocess.Popen(["wine", args[1], "60"], stdout=open(f"{g.out}/handles.txt", "w"), stderr=subprocess.DEVNULL) if len(args) > 1 else None
-PLACE = 0x52d4a4   # src/worldmap.c s_place: 34 words a place
-
-
-def rows(place):
-    """how many rows the place's list has (worldmap_door_input())"""
-    word = lambda i: g.read(PLACE + 4 * (34 * place + i))
-    every = word(35)
-    n = 2 + sum(g.read(0x9c3c368 + 17068 * g.slot + 0x3a70 + word(4 + 4 * i), "B") != 0 for i in range(every - 1))
-    return min(n, every)
-
-
-def places():
-    return [g.read(0x9e887ac + 4 * i) for i in range(g.read(0x52d3d0))]
-
-
 def wander(seconds):
     end = time.time() + seconds
     while time.time() < end and g.scene == 1 and g.hp > 0 and not g.loading():
@@ -112,8 +97,8 @@ g.ticks(30)
 g.events()
 start, stage, visited, fails = time.time(), 0, {}, 0
 to_world()
-todo = [(p, r) for p in places() if 1 <= p <= 6 for r in range(1, rows(p))]
-print(f"tour: places {places()}, {len(todo)} stages in Practice Mode", flush=True)
+todo = [(p, r) for p in g.places() if 1 <= p <= 6 for r in range(1, g.rows(p))]
+print(f"tour: places {g.places()}, {len(todo)} stages in Practice Mode", flush=True)
 while time.time() - start < minutes * 60:
     place, row = todo[stage % len(todo)]
     stage += 1
@@ -135,7 +120,7 @@ while time.time() - start < minutes * 60:
         g.ticks(30)
         g.events()
         g.visit_shop()
-    if stage % 13 == 0 and 7 in places():   # the forest, then out by the title
+    if stage % 13 == 0 and 7 in g.places():   # the forest, then out by the title
         to_world()
         g.world(7)
         g.events()

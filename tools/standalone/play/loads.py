@@ -30,15 +30,12 @@ def to_world():
     g.wait(lambda: g.scene == 8 and g.settled(), 90, "the world map")
 
 
-def places():
-    return [g.read(0x9e887ac + 4 * i) for i in range(g.read(0x52d3d0))]
-
-
 def stage(i):
-    """on the world map: the i-th ruin or plains stage of those listed"""
-    ruins = [p for p in places() if 1 <= p <= 6]
+    """on the world map: the i-th ruin or plains stage of those listed, in Practice Mode"""
+    g.wait(lambda: g.scene == 8 and g.settled() and g.wt > 12, 90, "the world map")
+    ruins = [p for p in g.places() if 1 <= p <= 6]
     place = ruins[i % len(ruins)]
-    g.world(place, row=1 + (i // len(ruins)) % 6)
+    g.world(place, row=1 + (i // len(ruins)) % (g.rows(place) - 1))
 
 
 i = first

@@ -450,14 +450,56 @@ class Game:
         self.press("Escape", lambda: self.scene != 9, 20, every=1.0, what="closing the menu")
         self.wait(lambda: self.pausec == 0, 20, "the blur")
 
+    def places(self):
+        """the places the world map lists"""
+        return [self.read(0x9e887ac + 4 * i) for i in range(self.read(0x52d3d0))]
+
+    def rows(self, place):
+        """how many rows PLACE's list has (worldmap_door_input(); 34 words a place at s_place): story, then the stages reached"""
+        word = lambda i: self.read(0x52d4a4 + 4 * (34 * place + i))
+        every = word(35)
+        return min(2 + sum(self.read(0x9c3c368 + 17068 * self.slot + 0x3a70 + word(4 + 4 * i), "B") != 0 for i in range(every - 1)), every)
+
+    def route(self, to):
+        """the arrows from the place under the hand to TO (worldmap_place_input(), src/worldmap.c)"""
+        grid = [self.read(0x52d434 + 4 * i) for i in range(15)]
+        listed = {self.read(0x9e887ac + 4 * i) for i in range(self.read(0x52d3d0))}
+
+        def step(at, dx, dy):
+            i = grid.index(at)
+            c0, r0 = i % 3, i // 3
+            c, w = c0, r0
+            for turn in (0, 1):
+                for _ in range(5):
+                    c, w = (dx + c + 3) % 3, (dy + w + 5) % 5
+                    p = grid[3 * w + c]
+                    if p == -1 or p not in listed or (c, w) == (c0, r0) or p == at:
+                        continue
+                    return p
+                if turn or dx == 0:
+                    return at
+                c, w = c0, (r0 + 6) % 5
+            return at
+
+        paths = {self.wplace: []}
+        todo = [self.wplace]
+        for at in todo:
+            for k, d in (("Left", (-1, 0)), ("Right", (1, 0)), ("Up", (0, -1)), ("Down", (0, 1))):
+                p = step(at, *d)
+                if p not in paths:
+                    paths[p] = paths[at] + [k]
+                    todo.append(p)
+        if to not in paths:
+            raise Fail(f"no way to place {to} from {self.wplace} on the world map")
+        return paths[to]
+
     def world(self, place, row=0):
         """on the world map: go to PLACE (0 town, 1 plains, 2.. ruins) and take row ROW of its list (0: story)"""
         self.wait(lambda: self.scene == 8 and self.settled() and self.wt > 12, 90, "the world map")
-        for k in ["Up", "Up", "Up", "Up", "Up", "Right", "Up", "Up", "Up", "Up", "Up", "Right", "Up", "Up", "Up", "Up", "Up", "Left", "Down", "Down", "Down"] * 2:
-            if self.wplace == place:
-                break
-            self.tap(k)
-            self.ticks(12)
+        for k in self.route(place):
+            was = self.wplace
+            self.press(k, lambda: self.wplace != was, 10, every=0.3, what=f"the next place ({k})")
+            self.ticks(8)
         if self.wplace != place:
             raise Fail(f"place {place} not reached on the world map ({self.wplace})")
         self.ticks(8)

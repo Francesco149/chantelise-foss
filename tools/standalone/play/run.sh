@@ -22,7 +22,7 @@ if [ -n "${PLAY_SLOT:-}" ]; then
     fi
     [ -d "$prefix" ] || cp -a "$P/prefix" "$prefix"
 fi
-[ ! -f "$1" ] || set -- "$(realpath "$1")" "${@:2}"   # the script: we change directory below
+if [ -f "$1" ]; then set -- "$(realpath "$1")" "${@:2}"; elif [ -f "$here/$1" ]; then set -- "$here/$1" "${@:2}"; fi   # the script: we change directory below
 mkdir -p "$out"
 [ -f "$P/asound.conf" ] || printf 'pcm.!default { type null }\nctl.!default { type hw card 0 }\n' >"$P/asound.conf"
 export ALSA_CONFIG_PATH=$P/asound.conf WINEPREFIX=$prefix WINEDEBUG=${WINEDEBUG:--all} DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent \
