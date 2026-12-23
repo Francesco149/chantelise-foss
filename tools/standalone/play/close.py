@@ -90,8 +90,9 @@ elif moment == "worldload":
     g.up("Return")
 elif moment == "shopload":
     in_town()
-    g.walk(-34, -40)
-    g.walk(-34, -15)
+    g.walk(-27, -40, tol=1.0)
+    g.walk(-27, -15, tol=1.0)
+    g.walk(-31.5, -15, tol=1.5)
     g.down("z")
     until(lambda: g.scene == 6 or g.shop, "the shop", 15)
     g.up("z")

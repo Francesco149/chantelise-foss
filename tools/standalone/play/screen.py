@@ -9,9 +9,9 @@ def geom(tag):
 
 def walk(tag):
     a = (g.px, g.pz)
-    g.down("Down"); g.sleep(0.6); g.up("Down"); g.down("Up"); g.sleep(0.9); g.up("Up")
+    g.down("Up"); g.sleep(0.7); g.up("Up"); b = (g.px, g.pz); g.down("Down"); g.sleep(0.5); g.up("Down")   # south of -50 is the world map
     g.sleep(1.0)
-    print(f"screen: {tag}: walked {a[0]:.1f},{a[1]:.1f} -> {g.px:.1f},{g.pz:.1f}", flush=True)
+    print(f"screen: {tag}: walked {a[0]:.1f},{a[1]:.1f} -> {b[0]:.1f},{b[1]:.1f} -> {g.px:.1f},{g.pz:.1f} scene={g.scene}", flush=True)
     g.shot(tag)
     geom(tag)
 

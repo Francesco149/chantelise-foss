@@ -4,7 +4,7 @@ with run.sh, which gives it the X server. SCRIPT: a .py file (run with `g` = the
 title | load SLOT | tap KEY [HOLD] | hold KEY SEC | sleep S | wait EXPR [S] | walk X Z | pause save|title|world|restart|resume | shot NAME | close |
 events | info. EXPR is Python over the names in Game.V (scene, map, tsub, px, ..).
 Both programs map the game's data at the same addresses, so what is on screen is read from the process' memory: no guessed delays."""
-import argparse, ctypes, math, os, re, select, shlex, signal, struct, subprocess, sys, time
+import argparse, ctypes, math, os, re, select, shlex, signal, struct, subprocess, sys, threading, time
 
 # name: (address, struct code). docs/engine/ui.md, tools/drive/vars.json, src/{scene,fade,worldmap,movie,framedraw}.c
 V = {n: (a, c) for n, a, c in (
@@ -28,12 +28,66 @@ class Fail(Exception):
     pass
 
 
+class Watch(threading.Thread):
+    """every 3 ms: the loaders' flags and the frame counter. -> loads.tsv: each load's length and the longest time without a new frame around it"""
+    def __init__(self, g):
+        super().__init__(daemon=True)
+        self.g, self.loads, self.stalls = g, [], []
+
+    def run(self):
+        g, last, changed, load, path = self.g, None, time.time(), None, os.path.join(self.g.out, "loads.tsv")
+        out = open(path, "w")
+        out.write("n\tat_s\tms\tlongest_frame_ms\tfrom_scene\tfrom_map\tscene\tmap\n")
+        before, told = (0, 0), False
+        while True:
+            time.sleep(0.003)
+            try:
+                f, busy, where = g.frames, g.loading(), (g.scene, g.map)
+                movie = g.graph
+            except (OSError, struct.error):
+                return
+            now = time.time()
+            if movie:
+                changed = now
+            if now - changed > 20 and not told:   # also when the player itself is stuck in a call to the X server
+                told = True
+                print(f"HANG: no new frame for {now - changed:.0f} s at {now - g.t0:.1f} s ({g.info()})", flush=True)
+                g.dump("hang", shot=False)
+            if f != last:
+                gap = now - changed
+                if load:
+                    load["gap"] = max(load["gap"], gap)
+                    if load.get("done"):   # the first frame after it
+                        self.loads.append(load)
+                        out.write(f"{len(self.loads)}\t{load['at']:.1f}\t{load['done'] * 1000:.0f}\t{load['gap'] * 1000:.0f}\t{load['from'][0]}\t{load['from'][1]}\t"
+                                  f"{load['to'][0]}\t{load['to'][1]}\n")
+                        out.flush()
+                        load = None
+                elif gap > 0.25 and last is not None:
+                    self.stalls.append((now - g.t0, gap, where))
+                    print(f"stall: {gap * 1000:.0f} ms without a frame outside a load at {now - g.t0:.1f} s scene={where[0]} map={where[1]}", flush=True)
+                last, changed = f, now
+            if busy and (not load or load.get("done")):
+                if not load:
+                    load = {"start": now, "at": now - g.t0, "gap": now - changed, "from": before}
+                else:
+                    del load["done"]
+            elif load and not busy and not load.get("done"):
+                load["done"], load["to"] = now - load["start"], where
+            if not busy:
+                before = where
+
+
 class Game:
-    V = V
+    V = V   # no method or attribute may have one of these names: it would hide the game's
 
     def __init__(self, cmd, out, wm=None):
         self.out, self.cmd = out, cmd
         os.makedirs(out, exist_ok=True)
+        # xvfb-run does not notice that its server failed to start: the display would be somebody else's
+        kids = open(f"/proc/{os.getppid()}/task/{os.getppid()}/children").read().split()
+        if not any(open(f"/proc/{k}/comm").read().strip() == "Xvfb" for k in kids if os.path.exists(f"/proc/{k}/comm")):
+            sys.exit("keys: FAIL the X server is not this run's own (its Xvfb did not start)")
         # wine hands the game's process to nobody (start.exe, double fork): take the orphans, so they stay descendants (yama lets us read only those)
         ctypes.CDLL(None).prctl(36, 1, 0, 0, 0)   # PR_SET_CHILD_SUBREAPER
         self.wm = None
@@ -81,6 +135,8 @@ class Game:
                             self.t0 = time.time()
                             self.pidfd = os.pidfd_open(p)
                             self.x("windowactivate" if self.wm else "windowfocus", self.win)
+                            self.watch = Watch(self)
+                            self.watch.start()
                             return self
                         os.close(m)
                     except OSError:
@@ -136,8 +192,7 @@ class Game:
 
     def check_boxes(self):
         for n in BOXES:
-            r = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "^" + re.escape(n) + ("" if n != "chantelise-foss" else "$")],
-                               capture_output=True, text=True).stdout.split()
+            r = self.x("search", "--onlyvisible", "--name", "^" + re.escape(n) + ("" if n != "chantelise-foss" else "$")).split()
             r = [w for w in r if w != self.win]
             if r:
                 self.shot("box-%d" % int(time.time() - self.t0))
@@ -178,7 +233,7 @@ class Game:
         f = self.frames
         self.wait(lambda: self.frames - f >= n, 60, f"{n} frames")
 
-    def dump(self, tag):
+    def dump(self, tag, shot=True):
         """where every thread is: pc, sp and the words on its stack that point into our code (resolve with nm)"""
         with open(os.path.join(self.out, f"{tag}-threads.txt"), "w") as out:
             out.write(self.info() + "\n")
@@ -193,11 +248,16 @@ class Game:
                         out.write("   ours on the stack: " + " ".join(f"{w:x}" for w in words if 0x101000 <= w < 0x400000) + "\n")
                 except (OSError, ValueError) as e:
                     out.write(f"tid {t}: {e}\n")
-        self.shot(tag)
+        if shot:
+            self.shot(tag)
 
     # ---- the keyboard and the window ----
     def x(self, *a):
-        return subprocess.run(["xdotool", *map(str, a)], capture_output=True, text=True).stdout.strip()
+        try:
+            return subprocess.run(["xdotool", *map(str, a)], capture_output=True, text=True, timeout=10).stdout.strip()
+        except subprocess.TimeoutExpired:
+            print(f"keys: xdotool {a[0]} did not return in 10 s", flush=True)
+            return ""
 
     def down(self, key):
         if key not in self.down_keys:
@@ -231,7 +291,10 @@ class Game:
 
     def shot(self, name):
         p = os.path.join(self.out, name + ".png")
-        subprocess.run(["import", "-window", "root", p], capture_output=True)
+        try:
+            subprocess.run(["import", "-window", "root", p], capture_output=True, timeout=20)
+        except subprocess.TimeoutExpired:
+            print(f"keys: no screenshot {name}: import did not return in 20 s", flush=True)
         return p
 
     def close(self):
@@ -282,6 +345,24 @@ class Game:
             if self.event == 1:
                 self.tap("Return")
             self.sleep(0.15)
+
+    def visit_shop(self):
+        """in the town: walk to Aira's door, go in, leave by EXIT"""
+        self.walk(-27, -40, tol=1.0)      # a wall at x -31 from where a loaded game stands, a planter x -19..-7
+        self.walk(-27, -15, tol=1.0)
+        self.walk(-31.5, -15, tol=1.5)
+        self.press("z", lambda: self.scene == 6 or self.event, 15, every=1.0, what="Aira's door")
+        if self.event:
+            self.events()
+        if self.scene == 6:
+            self.wait(self.settled, 60, "the shop")
+            self.ticks(40)
+            self.press("Right", lambda: self.shoptab == 3, 20, every=0.3, what="the tab EXIT")
+            self.ticks(5)
+            self.press("Return", lambda: self.scene != 6 or self.fade != 0, 30, every=1.5, what="EXIT")
+            self.wait(lambda: self.scene == 1, 60, "back from the shop")
+            self.wait(self.settled, 60, "the town again")
+            self.ticks(20)
 
     def walk(self, x, z, tol=1.5, timeout=25.0, leave=False):
         """steer with the arrows (the default camera: Left = +x, Up = +z); leave: a map or scene change counts as there"""
