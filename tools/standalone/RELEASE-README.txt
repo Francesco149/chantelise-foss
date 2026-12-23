@@ -23,6 +23,7 @@ To take it away again, delete it and the folder chantelise-foss it made. Nothing
 
 It can stand elsewhere too: give it the path of the game's folder, or put a file chantelise-standalone.ini beside it with
 one line:   exe=C:\path\to\Chantelise\chantelise.exe
+The folders can have any name, in any language.
 
 Saves and settings
 ------------------
@@ -44,8 +45,9 @@ for it. Your graphics driver's own setting works.
 If something goes wrong
 -----------------------
 A message box says what happened. The log is chantelise-foss\chantelise-standalone.log in the game's folder, or in
-%LOCALAPPDATA%\chantelise-foss\ when nothing can be written there. Beside it, standalone_audit.txt lists what was taken from
-your chantelise.exe. The log holds the path of your game's folder and nothing else about you.
+%LOCALAPPDATA%\chantelise-foss\ when the game was not found or its folder cannot be written to. Beside it,
+standalone_audit.txt lists what was taken from your chantelise.exe. The log holds the path of your game's folder and nothing
+else about you.
 
 "the game reached retail code at ..." means the game came to a place this project has not written yet. Please report it with
 the log and what you were doing: https://github.com/Francesco149/chantelise-foss/issues

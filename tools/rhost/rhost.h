@@ -3,6 +3,18 @@
  * virtual time, deferred loader threads, fixed-address heap arena, pinned seed,
  * scripted input, hermetic file overlay. See tools/rhost/README.md. */
 #pragma once
+/* our own paths: the harness names files in the system's code page; the product in UTF-8 (a player's folder can have any name), so there every file of ours is
+ * opened through rh_product.c. The game's calls are not touched: it asks for names relative to its folder */
+#include <stdio.h>
+#ifdef RH_PRODUCT
+#define RH_PATH (3 * 260)
+FILE *rh_fopen(const char *path, const char *mode);
+void rh_remove(const char *path);
+#define fopen rh_fopen
+#else
+#define RH_PATH 260                                         /* MAX_PATH */
+#define rh_remove DeleteFileA
+#endif
 #include "retail_map.h"
 #include <stdarg.h>
 

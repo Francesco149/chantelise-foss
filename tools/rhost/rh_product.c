@@ -31,7 +31,7 @@ static const struct { const char *sha, *what; } KNOWN[] = {
 #define VA_WNDPROC 0x4653c0u
 
 extern FILE *g_logf;
-extern char g_gamedir_abs[MAX_PATH];
+extern char g_gamedir_abs[RH_PATH];
 extern const char g_sa_spec[];                       /* build.sh: rhost.py standalone-spec */
 static DWORD g_main_tid;
 static LARGE_INTEGER g_t0, g_qf;
@@ -85,11 +85,26 @@ static void sha_hex(sha256_t *s, char out[65])
     for (int i = 0; i < 8; i++) snprintf(out + 8 * i, 9, "%08x", s->h[i]);
 }
 
+/* ---- names of files: UTF-8 here, UTF-16 to the system. The *A calls lose every letter the system's code page has not, and in some (932) a letter's second byte
+ * is a backslash ---- */
+#undef fopen
+typedef wchar_t wpath_t[2 * MAX_PATH];
+static const wchar_t *wide(const char *u, wpath_t w) { if (!MultiByteToWideChar(CP_UTF8, 0, u, -1, w, sizeof(wpath_t) / 2)) *w = 0; return w; }
+static void narrow(const wchar_t *w, char *u, size_t n) { if (!WideCharToMultiByte(CP_UTF8, 0, w, -1, u, (int)n, NULL, NULL)) *u = 0; }
+FILE *rh_fopen(const char *path, const char *mode) { wpath_t p, m; return _wfopen(wide(path, p), wide(mode, m)); }
+void rh_remove(const char *path) { wpath_t p; DeleteFileW(wide(path, p)); }
+
 /* ---- messages ---- */
-static char g_logpath[MAX_PATH];
+static char g_logpath[RH_PATH + 64];
+static void box(const char *text, UINT kind)
+{
+    static wchar_t w[4096];
+    if (!MultiByteToWideChar(CP_UTF8, 0, text, -1, w, sizeof w / 2)) w[sizeof w / 2 - 1] = 0;
+    MessageBoxW(NULL, w, L"" TITLE, kind);
+}
 static void message(const char *text)
 {
-    char b[2048];
+    char b[4096];
     HWND w = (HWND)(uintptr_t)(rh_stk ? G32(DAT_HWND) : 0);
     snprintf(b, sizeof b, "%s%s%s", text, *g_logpath ? "\n\nLog: " : "", g_logpath);
     if (w) {
@@ -98,7 +113,7 @@ static void message(const char *text)
         if (G32(0x9b2724cu) != 1) ChangeDisplaySettingsA(NULL, 0);
         ShowWindowAsync(w, SW_HIDE);
     }
-    MessageBoxA(NULL, b, TITLE, MB_OK | MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST);
+    box(b, MB_OK | MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST);
 }
 void rh_product_fatal(const char *text)
 {
@@ -112,16 +127,17 @@ void rh_product_fatal(const char *text)
 }
 static void refuse(const char *fmt, ...)
 {
-    char b[1536]; va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
+    char b[3072]; va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
     if (g_logf) rh_log("%s\nRESULT status=refused frame=0\n", b);
     message(b);
     ExitProcess(2);
 }
 
 /* ---- where the game is ---- */
-static char g_self_dir[MAX_PATH], g_exe[MAX_PATH], g_run[MAX_PATH];
-static int is_dir(const char *p) { DWORD a = GetFileAttributesA(p); return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY); }
-static int is_file(const char *p) { DWORD a = GetFileAttributesA(p); return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY); }
+static char g_self_dir[RH_PATH], g_exe[RH_PATH], g_run[RH_PATH];
+static DWORD attributes(const char *p) { wpath_t w; return GetFileAttributesW(wide(p, w)); }
+static int is_dir(const char *p) { DWORD a = attributes(p); return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY); }
+static int is_file(const char *p) { DWORD a = attributes(p); return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY); }
 static void dir_of(const char *path, char *out, size_t n)
 {
     snprintf(out, n, "%s", path);
@@ -129,7 +145,11 @@ static void dir_of(const char *path, char *out, size_t n)
     if (f > s) s = f;
     if (s) *s = 0; else snprintf(out, n, ".");
 }
-static void full(const char *in, char *out, size_t n) { if (!GetFullPathNameA(in, (DWORD)n, out, NULL)) snprintf(out, n, "%s", in); }
+static void full(const char *in, char *out, size_t n)
+{
+    wpath_t w, f; const DWORD l = GetFullPathNameW(wide(in, w), sizeof f / 2, f, NULL);
+    if (l && l < sizeof f / 2) narrow(f, out, n); else snprintf(out, n, "%s", in);
+}
 static void trim(char *s)
 {
     size_t l = strlen(s);
@@ -137,15 +157,24 @@ static void trim(char *s)
     char *p = s; while (*p == ' ' || *p == '\t' || *p == '"') p++;
     memmove(s, p, strlen(p) + 1);
 }
+/* a line somebody typed into a file: UTF-8, as today's Notepad saves it, else the system's code page */
+static void typed(char *s, size_t n)
+{
+    wchar_t w[RH_PATH];
+    if (!memcmp(s, "\xef\xbb\xbf", 3)) memmove(s, s + 3, strlen(s + 3) + 1);
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, s, -1, NULL, 0)) return;
+    if (MultiByteToWideChar(CP_ACP, 0, s, -1, w, sizeof w / 2)) narrow(w, s, n);
+}
 /* chantelise-standalone.ini beside this exe: exe=PATH (relative: from there) */
 static void read_ini(char *exe, size_t n)
 {
-    char p[MAX_PATH], line[MAX_PATH + 16];
+    char p[RH_PATH + 64], line[RH_PATH + 64];
     snprintf(p, sizeof p, "%s\\chantelise-standalone.ini", g_self_dir);
-    FILE *f = fopen(p, "r");
+    FILE *f = rh_fopen(p, "r");
     if (!f) return;
     while (fgets(line, sizeof line, f)) {
-        char *eq = strchr(line, '='), abs[2 * MAX_PATH];
+        typed(line, sizeof line);
+        char *eq = strchr(line, '='), abs[2 * RH_PATH];
         if (!eq || strchr(";#[", line[0])) continue;
         *eq = 0; trim(line); trim(eq + 1);
         if (_stricmp(line, "exe") || !eq[1]) continue;
@@ -156,10 +185,10 @@ static void read_ini(char *exe, size_t n)
 }
 static int writable_dir(const char *d)
 {
-    char p[MAX_PATH + 16];
-    CreateDirectoryA(d, NULL);
+    char p[RH_PATH + 16]; wpath_t w;
+    CreateDirectoryW(wide(d, w), NULL);
     snprintf(p, sizeof p, "%s\\.write-test", d);
-    HANDLE h = CreateFileA(p, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, NULL);
+    HANDLE h = CreateFileW(wide(p, w), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, NULL);
     if (h == INVALID_HANDLE_VALUE) return 0;
     CloseHandle(h);
     return 1;
@@ -170,18 +199,23 @@ static const char USAGE[] =
     "--run: where the log goes. --frames / --shot-*: test runs (end after N frames; the picture of a frame as PNG beside the log). --fault: a fault on purpose, to see what becomes of it.";
 static const char *g_fault = "";
 static volatile int *volatile g_nowhere;            /* 0 */
-static void paths(int argc, char **argv)
+static void paths(void)
 {
     const char *pos = NULL, *run = NULL;
-    char p[MAX_PATH];
+    char p[RH_PATH]; wpath_t w = { 0 };
+    int argc = 0; wchar_t **wargv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    char (*argv)[2 * RH_PATH] = calloc((size_t)argc + 1, sizeof *argv);
+    if (!wargv || !argv) refuse("The command line cannot be read.");
+    for (int i = 0; i < argc; i++) narrow(wargv[i], argv[i], sizeof *argv);
     O.standalone = O.no_vtime = O.no_defer = O.no_arena = O.no_overlay = O.no_pin = 1;
     O.log_every = 3600; O.hooks = g_sa_spec;
-    GetModuleFileNameA(NULL, p, sizeof p);
+    GetModuleFileNameW(NULL, w, sizeof w / 2 - 1);
+    narrow(w, p, sizeof p);
     dir_of(p, g_self_dir, sizeof g_self_dir);
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i], *v = i + 1 < argc ? argv[i + 1] : NULL;
         if (a[0] != '-') { if (pos) refuse("More than one path given: %s, %s\n\n%s", pos, a, USAGE); pos = a; continue; }
-        if (!strcmp(a, "--help") || !strcmp(a, "-h")) { MessageBoxA(NULL, USAGE, TITLE, MB_OK); ExitProcess(0); }
+        if (!strcmp(a, "--help") || !strcmp(a, "-h")) { box(USAGE, MB_OK); ExitProcess(0); }
         if (!v) refuse("%s: unknown, or its value is missing.\n\n%s", a, USAGE);
         i++;
         if (!strcmp(a, "--run")) run = v;
@@ -196,13 +230,14 @@ static void paths(int argc, char **argv)
     if (!*g_exe) snprintf(g_exe, sizeof g_exe, "%s", g_self_dir);
     if (is_dir(g_exe)) { snprintf(p, sizeof p, "%s\\" RH_EXE_NAME, g_exe); memcpy(g_exe, p, sizeof p); }
     dir_of(g_exe, g_gamedir_abs, sizeof g_gamedir_abs);
+    /* the log: in the game's folder; not where no game is (a wrong path must leave nothing behind), nor where nothing can be written */
     if (run) full(run, g_run, sizeof g_run);
     else snprintf(g_run, sizeof g_run, "%s\\" FOLDER, g_gamedir_abs);
-    if (!is_dir(g_gamedir_abs) || !writable_dir(g_run)) {
-        char la[MAX_PATH];
-        if (SHGetFolderPathA(NULL, CSIDL_LOCAL_APPDATA | CSIDL_FLAG_CREATE, NULL, 0, la) != S_OK) GetTempPathA(sizeof la, la);
-        snprintf(g_run, sizeof g_run, "%s\\" FOLDER, la);
-        CreateDirectoryA(g_run, NULL);
+    if ((!run && !is_file(g_exe)) || !writable_dir(g_run)) {
+        if (SHGetFolderPathW(NULL, CSIDL_LOCAL_APPDATA | CSIDL_FLAG_CREATE, NULL, 0, w) != S_OK) GetTempPathW(sizeof w / 2, w);
+        narrow(w, p, sizeof p);
+        snprintf(g_run, sizeof g_run, "%s\\" FOLDER, p);
+        CreateDirectoryW(wide(g_run, w), NULL);
     }
     snprintf(g_logpath, sizeof g_logpath, "%s\\chantelise-standalone.log", g_run);
     O.exe = g_exe; O.gamedir = g_gamedir_abs; O.rundir = g_run;
@@ -210,11 +245,11 @@ static void paths(int argc, char **argv)
 static void verify(void)
 {
     static uint8_t buf[1 << 16];
-    char hex[65]; DWORD n; uint64_t total = 0; sha256_t s;
+    char hex[65]; DWORD n; uint64_t total = 0; sha256_t s; wpath_t w;
     if (!is_file(g_exe))
         refuse("The game is not here:\n%s\n\nPut chantelise-standalone.exe into the folder of your copy of Chantelise, beside " RH_EXE_NAME
                " (Steam: right-click the game, Manage, Browse local files), or start it with the path of that folder.", g_exe);
-    HANDLE f = CreateFileA(g_exe, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+    HANDLE f = CreateFileW(wide(g_exe, w), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, NULL);
     if (f == INVALID_HANDLE_VALUE) refuse("%s cannot be read (error %lu).", g_exe, GetLastError());
     sha_init(&s);
     while (ReadFile(f, buf, sizeof buf, &n, NULL) && n) { sha_add(&s, buf, n); total += n; }
@@ -457,13 +492,14 @@ static void fault_now(void)
 }
 static VOID WINAPI my_ExitProcess(UINT code) { quit("game-exit", code); }
 static HMODULE WINAPI my_GetModuleHandleA(LPCSTR n) { return n ? GetModuleHandleA(n) : (HMODULE)(uintptr_t)RT_IMG_LO; }
+/* what the system would tell the game: its path in the system's code page, with ? for a letter that has none */
+static char g_exe_ansi[2 * MAX_PATH], g_cmdline[2 * MAX_PATH + 8];
 static DWORD WINAPI my_GetModuleFileNameA(HMODULE h, LPSTR buf, DWORD n)
 {
     if (h && h != (HMODULE)(uintptr_t)RT_IMG_LO) return GetModuleFileNameA(h, buf, n);
-    snprintf(buf, n, "%s\\" RH_EXE_NAME, g_gamedir_abs);
+    snprintf(buf, n, "%s", g_exe_ansi);
     return (DWORD)strlen(buf);
 }
-static char g_cmdline[MAX_PATH + 24];
 static LPSTR WINAPI my_GetCommandLineA(void) { return g_cmdline; }
 static HRESULT (WINAPI *r_DirectInput8Create)(HINSTANCE, DWORD, REFIID, LPVOID *, LPUNKNOWN);
 static HRESULT WINAPI my_DirectInput8Create(HINSTANCE h, DWORD v, REFIID i, LPVOID *o, LPUNKNOWN u)
@@ -667,7 +703,10 @@ static void install(void)
     iat_override("Direct3DCreate8", my_Direct3DCreate8);
     r_DirectInput8Create = iat_lookup("DirectInput8Create");
     iat_override("DirectInput8Create", my_DirectInput8Create);
-    snprintf(g_cmdline, sizeof g_cmdline, "\"%s\\" RH_EXE_NAME "\"", g_gamedir_abs);
+    char p[RH_PATH + 32]; wpath_t w;
+    snprintf(p, sizeof p, "%s\\" RH_EXE_NAME, g_gamedir_abs);
+    if (!WideCharToMultiByte(CP_ACP, 0, wide(p, w), -1, g_exe_ansi, sizeof g_exe_ansi, NULL, NULL)) snprintf(g_exe_ansi, sizeof g_exe_ansi, "%s", RH_EXE_NAME);
+    snprintf(g_cmdline, sizeof g_cmdline, "\"%s\"", g_exe_ansi);
 }
 
 /* rh_hooks.c's shadow half is compiled in and never reached: every row is a replaced one here (rh_hooks_install refuses others) */
@@ -679,15 +718,16 @@ uint32_t rh_dev_events(void) { return 0; }
 uint32_t g_va_input = VA_INPUT, g_va_tick = VA_TICK;
 volatile int chf_mut;                                /* tools/port/mutate.py builds this exe too, with planted changes in src/: always 0, none is on */
 
-int main(int argc, char **argv)
+int main(void)
 {
+    wpath_t w;
     QueryPerformanceFrequency(&g_qf); QueryPerformanceCounter(&g_t0);
     g_main_tid = GetCurrentThreadId();
-    paths(argc, argv);
+    paths();
     g_log = stdout;
-    g_logf = fopen(g_logpath, "w");
+    g_logf = rh_fopen(g_logpath, "w");
     verify();
-    if (!SetCurrentDirectoryA(g_gamedir_abs)) refuse("The folder of the game cannot be entered:\n%s", g_gamedir_abs);
+    if (!SetCurrentDirectoryW(wide(g_gamedir_abs, w))) refuse("The folder of the game cannot be entered:\n%s", g_gamedir_abs);
     InitializeCriticalSection(&T.cs); InitializeCriticalSection(&g_one_loader); InitializeConditionVariable(&T.cv);
     AddVectoredExceptionHandler(0, flush_veh);
     SetUnhandledExceptionFilter(not_mine);

@@ -40,7 +40,7 @@ rh_opts_t O;
 volatile uint32_t g_frame;
 FILE *g_log;
 FILE *g_logf;
-char g_gamedir_abs[MAX_PATH];
+char g_gamedir_abs[RH_PATH];
 volatile LONG g_live_threads, g_threads_created;
 #ifndef RH_PRODUCT
 static uint32_t g_vclock;
