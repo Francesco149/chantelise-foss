@@ -1,0 +1,92 @@
+[
+ {
+  "name": "forest",
+  "scenario": "leg-14-wyvern",
+  "leg": "09",
+  "from": 3340,
+  "to": 3940,
+  "title": "Ambush in the Forest of Miasma",
+  "text": "the first ten seconds of the Zephyran Ruins, among caterpillars and mushrooms.",
+  "poster": 53
+ },
+ {
+  "name": "golem",
+  "scenario": "leg-08b-jelly",
+  "leg": "03b",
+  "from": 73480,
+  "to": 73960,
+  "title": "The Terran Golem falls",
+  "text": "green and red stones together do 488, one more spell 216, and the first boss is down.",
+  "poster": 45
+ },
+ {
+  "name": "crab",
+  "scenario": "leg-08b-jelly",
+  "leg": "05c",
+  "from": 199600,
+  "to": 200300,
+  "title": "Crab in the lava",
+  "text": "driven into a pit, the Volcanic Crab is thrown out again on its back: now every side can be hit, for double damage.",
+  "poster": 57
+ },
+ {
+  "name": "jelly",
+  "scenario": "leg-08b-jelly",
+  "leg": "08b",
+  "from": 324540,
+  "to": 325020,
+  "title": "Under the Electrojelly",
+  "text": "Elma's fight at the end of Chapter 3: the cap is open, and one more spell ends it.",
+  "poster": 30
+ },
+ {
+  "name": "grounded",
+  "scenario": "leg-14-wyvern",
+  "leg": "14",
+  "from": 138380,
+  "to": 139080,
+  "title": "Bringing down the wyvern",
+  "text": "a spell from right below brings it to the ground; then the sword, while it lasts.",
+  "poster": 45
+ },
+ {
+  "name": "wyvern",
+  "scenario": "leg-14-wyvern",
+  "leg": "14",
+  "from": 140560,
+  "to": 140980,
+  "title": "The wyvern's last seconds",
+  "text": "the last blows of a five-minute fight in the snow, which she ends at full health.",
+  "poster": 85
+ },
+ {
+  "name": "shadows",
+  "scenario": "leg-19-showdown",
+  "leg": "18",
+  "from": 12300,
+  "to": 12900,
+  "title": "Two shadows, one health bar",
+  "text": "both Shadow Elises at once. They share their health (see the quirks below).",
+  "poster": 58
+ },
+ {
+  "name": "archdevil",
+  "scenario": "leg-19-showdown",
+  "leg": "19",
+  "from": 45960,
+  "to": 46600,
+  "title": "The Archdevil's window",
+  "text": "he can only be hurt for ten seconds after a summon of four stones. This was the last of six.",
+  "poster": 50
+ },
+ {
+  "name": "throw",
+  "scenario": "leg-19-showdown",
+  "leg": "19",
+  "from": 47290,
+  "to": 47690,
+  "title": "The final throw",
+  "text": "“Now!”, says the bubble. No button is read here: the script throws.",
+  "poster": 30
+ }
+]

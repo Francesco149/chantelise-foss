@@ -7,7 +7,8 @@
   clips.py fetch                                        the release's clips → site/clips/ (git-ignored): what .github/workflows/pages.yml runs before it deploys
 
 clips.json: [{"name", "scenario", "from", "to", "leg", "title", "text", "speed"?}]; frames as in the recording (60 a second; every 2nd is taken, speed 2: every 4th).
-One replay serves every clip of its scenario. Needs the game and wine (strip, render); silent: the harness has no sound."""
+One replay serves every clip of its scenario. Silent: the harness has no sound. --target win (the default) renders on the Windows box's graphics card, hidden, and
+only while nobody is at it; wine here draws in software: 50 frames a second and 3.5 cores a run, an hour for the later legs."""
 import argparse
 import glob
 import json
@@ -16,6 +17,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 EPHE = os.environ.get("CHF_EPHE", "/mnt/ephemeral/chantelise-foss")
@@ -24,14 +26,38 @@ CAP = "/opt/src/nix-lab/utils/cap-run.sh"
 SIZE, MAX_MB = "480:360", 2.5        # a page of a dozen clips stays light
 
 
-def replay(scenario, shots, last):
-    """→ {frame: png}: one run of the original in rhost, on the real (wine) device"""
-    n = sum((int(h) - int(l)) // int(s or 1) + 1 for l, h, s in re.findall(r"(\d+)-(\d+)(?:/(\d+))?", shots))
+def nobody_there():
+    """the Windows box is somebody's: nothing starts within 2 minutes of the last key or mouse move, or while the game is being played"""
+    sys.path.insert(0, os.path.join(ROOT, "tools", "rhost"))
+    import rhost   # noqa: E402
+    with tempfile.NamedTemporaryFile("w", suffix=".ps1", delete=False, encoding="utf-8-sig") as f:
+        f.write("""Add-Type @'
+using System; using System.Runtime.InteropServices;
+public class Seen { [StructLayout(LayoutKind.Sequential)] public struct I { public uint n; public uint t; } [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref I i);
+  public static double Idle() { I i = new I(); i.n = 8; GetLastInputInfo(ref i); return unchecked((uint)Environment.TickCount - i.t) / 1000.0; } }
+'@
+"IDLE $([int][Seen]::Idle()) GAMES $(@(Get-Process chantelise* -ErrorAction SilentlyContinue).Count)"
+""".replace("\n", "\r\n"))
+    rhost.scp(f.name, f"{rhost.WIN}:C:/chf-rhost/clips-idle.ps1")
+    os.unlink(f.name)
+    out = rhost.win_job(f"clips-idle-{os.getpid()}", "C:\\chf-rhost\\clips-idle.ps1")
+    rhost.ssh_win("Remove-Item C:\\chf-rhost\\clips-idle.ps1; exit 0")
+    m = re.search(r"IDLE (\d+) GAMES (\d+)", out)
+    if not m or int(m[1]) < 120 or int(m[2]):
+        sys.exit(f"clips: the Windows box is in use ({out.strip()}): later, or --target wine")
+
+
+def replay(scenario, shots, last, target):
+    """→ {frame: png}: one run of the original in rhost, on a real device"""
+    n = len({f for l, h, s in re.findall(r"(\d+)-(\d+)(?:/(\d+))?", shots) for f in range(int(l), int(h) + 1, int(s or 1))})
     if n > 4000:
         sys.exit(f"clips: {n} pictures, rhost takes 4096 a run")
-    p = subprocess.run([CAP, "-m", "3000", sys.executable, os.path.join(ROOT, "tools/rhost/rhost.py"), "run", scenario, "--target", "wine", "--frames", str(last + 60),
+    if target == "win":
+        nobody_there()
+    p = subprocess.run([CAP, "-m", "3000", sys.executable, os.path.join(ROOT, "tools/rhost/rhost.py"), "run", scenario, "--target", target, "--frames", str(last + 60),
                         "--shot-at", shots, "--wine-timeout", "7200"], cwd=ROOT, capture_output=True, text=True)
-    runs = sorted(glob.glob(os.path.join(EPHE, "rhost-runs", "*", scenario)), key=os.path.getmtime)
+    base = re.search(r"batch (\S+): ", p.stdout)         # "[wine batch 2026..: started → DIR]"
+    runs = glob.glob(os.path.join(EPHE, "rhost-*", "**", base[1], scenario), recursive=True) if base else []
     pngs = {int(re.search(r"_f(\d+)", f)[1]): f for f in glob.glob(os.path.join(runs[-1], "shot_f*.png"))} if runs else {}
     if len(pngs) < n:
         sys.exit(f"clips: {len(pngs)} of {n} pictures\n{(p.stdout + p.stderr)[-1500:]}")
@@ -40,7 +66,7 @@ def replay(scenario, shots, last):
 
 def strip(a):
     last = max(int(x) for x in re.findall(r"-(\d+)", a.ranges))
-    pngs, run = replay(a.scenario, a.ranges, last)
+    pngs, run = replay(a.scenario, a.ranges, last, a.target)
     out = a.out or os.path.join(EPHE, "tmp", f"strip-{a.scenario}.png")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     subprocess.run(["montage", "-label", "%t", *[pngs[f] for f in sorted(pngs)], "-resize", "240x180", "-tile", "8x", "-geometry", "+2+2", out], check=True)
@@ -54,7 +80,7 @@ def render(a):
     for scen in dict.fromkeys(c["scenario"] for c in clips):
         mine = [c for c in clips if c["scenario"] == scen]
         step = {c["name"]: 2 * c.get("speed", 1) for c in mine}
-        pngs, run = replay(scen, ",".join(f"{c['from']}-{c['to']}/{step[c['name']]}" for c in mine), max(c["to"] for c in mine))
+        pngs, run = replay(scen, ",".join(f"{c['from']}-{c['to']}/{step[c['name']]}" for c in mine), max(c["to"] for c in mine), a.target)
         for c in mine:
             frames = range(c["from"], c["to"] + 1, step[c["name"]])
             lst = os.path.join(run, c["name"] + ".txt")
@@ -95,8 +121,8 @@ def fetch(a):
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 sp = ap.add_subparsers(dest="cmd", required=True)
-p = sp.add_parser("strip"); p.add_argument("scenario"); p.add_argument("ranges"); p.add_argument("--out"); p.set_defaults(f=strip)
-p = sp.add_parser("render"); p.add_argument("names", nargs="*"); p.set_defaults(f=render)
+p = sp.add_parser("strip"); p.add_argument("scenario"); p.add_argument("ranges"); p.add_argument("--out"); p.add_argument("--target", choices=("win", "wine"), default="win"); p.set_defaults(f=strip)
+p = sp.add_parser("render"); p.add_argument("names", nargs="*"); p.add_argument("--target", choices=("win", "wine"), default="win"); p.set_defaults(f=render)
 sp.add_parser("publish").set_defaults(f=publish)
 sp.add_parser("fetch").set_defaults(f=fetch)
 if __name__ == "__main__":
