@@ -31,8 +31,8 @@ def rows(ed="steam", d=None):
             out[int(c[0], 16)] = c
     if ed == "steam":
         for va, size, name, cut in missed():
-            if va in out:                                   # a later export has it
+            if va in out and int(out[va][1]) >= size:       # a later export has it
                 continue
-            old = out.pop(cut, None) if cut else None
+            old = (out.pop(cut, None) if cut else None) or out.get(va)
             out[va] = ["%08x" % va, str(size), name] + (old[3:] if old else ["0"] + [""] * (COLS - 4))
     return dict(sorted(out.items()))
