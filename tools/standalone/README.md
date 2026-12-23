@@ -20,8 +20,8 @@
   device is made. That fault is the system's and ends the program in the original too (4 of 20 starts; ours 9 of 28, without a word but for the log's line "the system asks about exception"): `docs/findings/product-windows.md`. A call out of the game that comes back with functions left
   behind (Windows swallows faults in a window procedure) has its lists put right and a line in the log. `--fault main|loader|system|window` makes each of them;
   `--fault reset`: every 600 frames the device is "lost" and the game resets it (`frame_draw()`'s `reset()`, which no recorded run reaches): looked at in full screen and in a window, title, field, pause menu: whole.
-- **Full screen** (`winmode=0`) is a window without a frame or menu over the whole monitor, the picture (size by `screen`) enlarged to 4 : 3 with a linear filter (`rh_enlarge.c`: copied into a texture, drawn over a swap chain of
-  the monitor's size, every state put back; Present's own stretch takes the nearest pixel on Windows, and stays the way out where a card refuses), the pointer hidden (`rh_product.c` "the device"). The original's own way fails on
+- **Full screen** (`winmode=0`) is a window without a frame or menu over the whole monitor, the picture (size by `screen`) enlarged to 4 : 3 with a linear filter (`rh_enlarge.c`: copied into a texture, drawn into a swap chain of
+  the monitor's size with the black bars, every state put back; Present's own stretch takes the nearest pixel on Windows, and stays the way out where a card refuses), the pointer hidden (`rh_product.c` "the device"). The original's own way fails on
   today's machines twice: the card refuses the 16-bit mode, and Direct3D 8 on Windows 11 can die on a thread of its own while it takes the screen; after a failed try Windows also puts the exe under a compatibility layer by itself
   (registry `AppCompatFlags\Layers`, `DWM8And16BitMitigation`). No device at all is a message, not a crash.
 - **Test runs**: `--frames N`, `--shot-at F,..`, `--shot-every N` (pictures of the back buffer), `--log-every N`, `--run DIR`.

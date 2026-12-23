@@ -606,7 +606,7 @@ static int picture_at(RECT *c)                       /* 4 : 3, as large as fits,
     c->left = (c->right - wide) / 2; c->top = (c->bottom - high) / 2; c->right = c->left + wide; c->bottom = c->top + high;
     return 1;
 }
-static void paint_bars(HDC dc)                       /* black beside the picture, never over it: that would be a black flash until the next frame */
+static void paint_bars(HDC dc)                       /* before the first frame and beside a movie (else rh_enlarge.c): never over the picture, that would be a black flash until the next frame */
 {
     RECT all, p;
     GetClientRect(g_cover, &all);

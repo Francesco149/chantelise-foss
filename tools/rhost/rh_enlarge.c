@@ -1,13 +1,13 @@
 /* rh_enlarge.c — the product's full screen (rh_product.c "the device"): the finished picture enlarged with a linear filter.
  * The original changes the display's mode and the monitor or the card enlarges the picture, smoothly. Our full screen is a window, and Present's own stretch takes the
- * nearest pixel: 1024x768 on 1440x1080 has pixels one and two wide side by side. So the back buffer is copied into a texture, drawn once over the back buffer of a
- * swap chain as large as the picture on the monitor, and that one is presented. The game's device, back buffer and frame stay as they are: every state changed here is
+ * nearest pixel: 1024x768 on 1440x1080 has pixels one and two wide side by side. So the back buffer is copied into a texture, drawn once into the back buffer of a
+ * swap chain as large as the monitor, black beside the picture, and that one is presented: so nothing another window drew over the bars stays there. The game's device, back buffer and frame stay as they are: every state changed here is
  * read before and put back after (the device is never a "pure" one: src/window.c device_make). What a card refuses is left to Present's stretch. */
 #define COBJMACROS
 #include "rhost.h"
 #include <d3d8.h>
 
-static struct { IDirect3DSwapChain8 *chain; IDirect3DTexture8 *tex; IDirect3DSurface8 *in, *out; UINT w, h; LONG cw, ch; int refused; } E;
+static struct { IDirect3DSwapChain8 *chain; IDirect3DTexture8 *tex; IDirect3DSurface8 *in, *out; UINT w, h; LONG cw, ch; int refused; } E;     /* in: the texture's surface; out, cw x ch: the chain's back buffer */
 #define DROP(p) do { if (p) { IUnknown_Release((IUnknown *)(p)); (p) = NULL; } } while (0)
 
 /* before Reset, which fails while something of ours lives in the card's memory */
@@ -29,7 +29,7 @@ static int made(IDirect3DDevice8 *d, HWND w, const D3DSURFACE_DESC *b, LONG cw, 
         return 0;
     }
     E.w = b->Width; E.h = b->Height; E.cw = cw; E.ch = ch;
-    rh_log("full screen: %ux%u drawn over %ldx%ld with a linear filter\n", E.w, E.h, cw, ch);
+    rh_log("full screen: %ux%u drawn into %ldx%ld with a linear filter\n", E.w, E.h, cw, ch);
     return 1;
 }
 
@@ -44,12 +44,12 @@ static const struct { DWORD stage; D3DTEXTURESTAGESTATETYPE s; DWORD v; } TS[] =
     { 1, D3DTSS_COLOROP, D3DTOP_DISABLE }, { 1, D3DTSS_ALPHAOP, D3DTOP_DISABLE } };
 #define N(a) ((int)(sizeof(a) / sizeof *(a)))
 
-static HRESULT draw(IDirect3DDevice8 *d, IDirect3DSurface8 *back)
+static HRESULT draw(IDirect3DDevice8 *d, IDirect3DSurface8 *back, const RECT *to)
 {
     DWORD rs[N(RS)], ts[N(TS)], vs = 0, ps = 0; UINT stride = 0; D3DVIEWPORT8 vp;
     IDirect3DSurface8 *depth = NULL, *target = NULL; IDirect3DBaseTexture8 *tex = NULL; IDirect3DVertexBuffer8 *vb = NULL;
-    const float x = (float)E.cw - 0.5f, y = (float)E.ch - 0.5f;       /* a pixel's middle is at whole numbers there */
-    const struct { float x, y, z, w, u, v; } q[4] = { { -0.5f, -0.5f, 0, 1, 0, 0 }, { x, -0.5f, 0, 1, 1, 0 }, { -0.5f, y, 0, 1, 0, 1 }, { x, y, 0, 1, 1, 1 } };
+    const float l = (float)to->left - 0.5f, t = (float)to->top - 0.5f, x = (float)to->right - 0.5f, y = (float)to->bottom - 0.5f;   /* a pixel's middle is at whole numbers there */
+    const struct { float x, y, z, w, u, v; } q[4] = { { l, t, 0, 1, 0, 0 }, { x, t, 0, 1, 1, 0 }, { l, y, 0, 1, 0, 1 }, { x, y, 0, 1, 1, 1 } };
     HRESULT r = IDirect3DDevice8_CopyRects(d, back, NULL, 0, E.in, NULL);
     if (r < 0 || (r = IDirect3DDevice8_GetRenderTarget(d, &target)) < 0) return r;
     IDirect3DDevice8_GetDepthStencilSurface(d, &depth);
@@ -64,6 +64,7 @@ static HRESULT draw(IDirect3DDevice8 *d, IDirect3DSurface8 *back)
         for (int i = 0; i < N(TS); i++) IDirect3DDevice8_SetTextureStageState(d, TS[i].stage, TS[i].s, TS[i].v);
         IDirect3DDevice8_SetPixelShader(d, 0); IDirect3DDevice8_SetVertexShader(d, D3DFVF_XYZRHW | D3DFVF_TEX1);
         IDirect3DDevice8_SetTexture(d, 0, (IDirect3DBaseTexture8 *)E.tex);
+        IDirect3DDevice8_Clear(d, 0, NULL, D3DCLEAR_TARGET, 0, 1.0f, 0);
         if ((r = IDirect3DDevice8_BeginScene(d)) >= 0) {
             r = IDirect3DDevice8_DrawPrimitiveUP(d, D3DPT_TRIANGLESTRIP, 2, q, sizeof *q);
             IDirect3DDevice8_EndScene(d);
@@ -81,12 +82,12 @@ static HRESULT draw(IDirect3DDevice8 *d, IDirect3DSurface8 *back)
 /* 1: presented, *result is Present's; 0: nothing done, the caller presents */
 int rh_enlarge(IDirect3DDevice8 *d, HWND w, const RECT *to, HRESULT *result)
 {
-    const LONG cw = to->right - to->left, ch = to->bottom - to->top;
+    RECT all;
     IDirect3DSurface8 *back = NULL; D3DSURFACE_DESC b;
-    if (E.refused || IDirect3DDevice8_GetBackBuffer(d, 0, D3DBACKBUFFER_TYPE_MONO, &back) < 0) return 0;
+    if (E.refused || !GetClientRect(w, &all) || IDirect3DDevice8_GetBackBuffer(d, 0, D3DBACKBUFFER_TYPE_MONO, &back) < 0) return 0;
     int done = 0;
-    if (IDirect3DSurface8_GetDesc(back, &b) >= 0 && !((LONG)b.Width == cw && (LONG)b.Height == ch) && made(d, w, &b, cw, ch) && draw(d, back) >= 0) {
-        *result = IDirect3DSwapChain8_Present(E.chain, NULL, to, w, NULL);
+    if (IDirect3DSurface8_GetDesc(back, &b) >= 0 && made(d, w, &b, all.right, all.bottom) && draw(d, back, to) >= 0) {
+        *result = IDirect3DSwapChain8_Present(E.chain, NULL, NULL, w, NULL);
         done = 1;
     }
     DROP(back);
