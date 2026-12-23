@@ -58,7 +58,7 @@ Side content legs: Winged Boots (Ch2) → Miracle Charm, the Showdown and Last B
 
 ## Human queue (ranked by what it unblocks)
 - Cutestation, desktop shortcut "Chantelise FOSS (standalone)": a pad, full screen (`winmode=0` in `C:\chf-play\chante.ini`).
-- Report the kernel's lost soft-dirty mark to linux-mm, or not (`PROGRESS.md` "The kernel loses a written page").
+- Send `$CHF_EPHE/kernel-report/mail.txt` with the two files of `findings/kernel-soft-dirty/` to linux-mm (plain text), or not.
 
 ## Owner decisions
 - 2026-12-23: `master` pushed and the first release made on his word; the product may be tested on cutestation's desktop (silent, nobody at the machine). The daily build: on, as openrecet: over 24 h old and the program changed → a new release.

@@ -19,3 +19,4 @@ Cut on 2026-12-22 to what the engine and format docs do not hold:
 - `field-state.md` — measured movement, actors and stones as the legs met them, the meadow tutorial's order.
 - `map-exits.md` — the driver's names for exits, what was seen live, the Terran Ruins' lines (three of their scripts are not yet in `../engine/maps.md`).
 - `map-collision.md` — floor query exact against retail on 357,777 ticks, the audit of all 119 map files, measured player motion.
+- `kernel-soft-dirty/` — not the game: Linux loses the soft-dirty mark of pages being moved (`../PROGRESS.md`): a reproducer, and a patch to Linux (GPL-2.0).

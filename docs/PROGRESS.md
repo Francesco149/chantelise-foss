@@ -853,10 +853,11 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
   and unmarked. That was "changed, unseen by the kernel's page map" (8 runs on 2026-12-22, one of them before any planted change was on: the stray writes named above explain at most a part) and now and then a
   divergence that did not come again. `rh_state.c` looks at every page ever seen written, clears twice, and runs a probe again when the whole compare finds one. Tested with every 500th mark dropped on purpose:
   `d3dx_vcache` the same 0 divergences and 498 of 504. The gate and the corpus shadows never used the marks.
-  **Cause, read in the source of 7.3.6** (not proven with a patched kernel): `clear_soft_dirty()` (`fs/proc/task_mmu.c`) takes the write permission from a present page, but from a page being moved (a migration entry) only the mark. The entry
-  stays a writable one, so `remove_migration_pte()` (`mm/migrate.c`) maps the page writable and unmarked: no fault at the next write, no mark, until the next clearing. `clear_soft_dirty_pmd()` has the same gap for huge pages.
+  **Cause, proven with a patched kernel** (`findings/kernel-soft-dirty/`: reproducer and patch): `clear_soft_dirty()` (`fs/proc/task_mmu.c`) takes the write permission from a present page, but from a page being moved (a migration entry) only the mark. The entry
+  stays a writable one, so `remove_migration_pte()` (`mm/migrate.c`) maps the page writable and unmarked: no fault at the next write, no mark, until the next clearing. `clear_soft_dirty_pmd()` has the same gap, hidden on x86: `pmd_mkdirty()` sets the mark again.
   `change_protection()` does it right (makes the entry readable). Until 055267feaecc (2024-02, "preserve exact soft-dirty state") a moved dirty page came back marked in any case, which hid it. Linux master of 2026-12-22 (204d9a62039b) still
-  has it; 0bd74db2c585 (2026-12-10) fixed the same mistake in `PAGEMAP_SCAN` only. Not reported upstream (the owner's word).
+  has it; 0bd74db2c585 (2026-12-10) fixed the same mistake in `PAGEMAP_SCAN` only.
+  In a VM with two memory nodes, pages moved all the time: 1,038,076 of 23.5 million writes lost on that master, 0 with `fix.diff`.
 - `d3dx_optimize` (M4): 13 fns: 5,405 probes, 0 divergences; 1,539 of 1,561 changes caught, 22 without effect; shadow on `intro-event`, `leg-01-plains`: compaction, sort, vertex order, callback, 0 divergences.
 - `d3dx_texture` (M12): 15 fns, 5,633 bytes: 11,106 probes; 1,643 of 1,688 changes caught, 45 without effect; shadow on `intro-event`, `leg-01-plains`: 0 divergences. The dither field `0x4934ae` never writes explains
   the codec table that differed between the real device and the headless one (`findings/d3dx-map.md`). What happens to a replacement picture: `formats/images-fonts.md`.
