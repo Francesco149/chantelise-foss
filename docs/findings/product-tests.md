@@ -4,7 +4,8 @@
 Scripts: `tools/standalone/play/` (each has a usage line). A fault counts as ours only when the original does not have it.
 
 **Exe under test:** A, B, E, F sha256 `8a7f692c..`; C and D `db5c467a..` (same game code, built with Nix's extra flags). **The fixed candidate** `9e55fb7b..` (`candidate3.exe`: the loader
-lends its turn while the system reads an `.x` file, the empty image is not wiped again, full screen a window over the monitor, D3DX's SSE2 maths): [below](#the-fixed-candidate).
+lends its turn while the system reads an `.x` file, the empty image is not wiped again, full screen a window over the monitor, D3DX's SSE2 maths): [below](#the-fixed-candidate). **Later builds** `fa90be62..` (`candidate4.exe`, names of files), `ea380a8f..` (`candidate5.exe`, the full screen enlarged with a linear filter), `4201f163..`
+(`candidate7.exe`, the bars): [below](#later-builds).
 
 **How it was played:** `keys.py` presses real keys (XTEST) and reads what is on screen from the process' memory (both programs map the game's data at the same
 addresses), so no run depends on guessed delays. "Longest frame" = longest time without the frame counter `0x9e6e024` moving, sampled every 3 ms, the same for both.
@@ -28,6 +29,10 @@ Ranked by how much a player would mind. No crash, hang, box or lost save of ours
    "The two threads" has it (the loader gives its turn back only on entering a port function; it says ~0.1 s). Lead, not tried: give the turn away round the system's `.x` calls in `src/xfile.c`, as round `Sleep`.
 2. **Fixed in `9e55fb7b..`** (671 MB after the title; original 662). **~155 MB more memory than the original (ours only), constant.** Resident after the title: ~880 MB against ~722. The whole difference is the game's image `0x400000..0xbee7000`: 187 MB resident in
    ours, 40 in the original (`/proc/PID/smaps`). Read from the code, not tried: `retail_map()` (`tools/rhost/retail_map.h`) finds the range taken by its own image and `memset`s all of it to 0.
+
+3. **Fixed in `4201f163..`** **Full screen: what another window drew on the black bars stayed there** (ours only; found in `fa90be62..` and `ea380a8f..`). After Alt+Tab under openbox (no compositor) the switcher's white
+   frame stayed at x = 0..5, 1914..1919 and along the top beside the picture, with the pause menu open too, until a minimise and back; all four `screen` sizes on 1920x1080. The fix's author measured
+   6,184 such pixels before and 0 after (`screen.py`, full screen, `screen=0`); not run again here.
 
 Faults the original has as well, so not counted as ours: resident memory grows by ~2 MB a minute of play and had not levelled off after 47 min (B); full screen in a mode the screen lacks crashed
 both at start (E, the product fixed since); closing during a load can crash the original (F).
@@ -153,6 +158,39 @@ The product's log, the same runs: the longest wait of a load 58 ms, every other 
 
 **Memory** 5 s after the title menu is up, 3 starts each, resident MB (of which the game's image `0x400000..0xbee7000`): candidate 672, 671, 670 (39, 39, 38); original 658, 665, 662 (34, 38, 35);
 `8a7f692c..` 820, 819, 820 (187).
+
+## Later builds
+
+Window unless said; full screen is `winmode=0` on a 1920x1080 X server. The original's figures are those of A..F.
+
+| test | build | result |
+|---|---|---|
+| loads (`loads.sh`, 4 rounds) | `fa90be62..` | 33 loads, no crash, hang or box; ms median 48, most 950; longest frame median 19, 95% 24, most 71; the log's longest wait 59 ms |
+| closing (`closes.sh`, ours) | `fa90be62..` | 48 of 48 clean (boot, saved game's load and stage's load 10 more times each) |
+| screen modes (`screens.sh`, ours) | `ea380a8f..` | 9 of 9 clean: window and full screen × `screen` 0..3, and `screen=2` full screen on an 800x600 server; no device lost; all pictures looked at (also 9 of 9 clean with `fa90be62..`) |
+| closing in full screen | `ea380a8f..` | 10 of 10 clean: load (4), field, pause, Escape at the title, and No during a load, in the field, in the pause menu. The quit box lies over the picture every time |
+| 21 min of `tour.py`, window | `fa90be62..` | 35 stages, 32 maps, 153 loads, clean exit; fps median 60.0 |
+| 21 min of `tour.py`, full screen, `screen=0` | `ea380a8f..` | 36 stages, 32 maps, 156 loads, clean exit; fps median 59.5 |
+
+- **The enlarged picture** (`screen=0` on 1920x1080): 1440x1080 at x = 240, black on both sides; against the window's picture scaled up, the best match is at no shift (mean difference 7.1 of 255,
+  8 would be 2 px off; a compare across two runs, so coarse).
+- **One slow load** in the full-screen session: map 9 took 9.5 s (8.6 s of processor; the picture kept moving, longest frame 50 ms). The same load took 0.8..1.1 s in three other sessions and the
+  original's; the machine was busy (load ~18). Not repeated, not explained.
+
+**Memory over a session**, resident MB, the same measure as B (the original: its first 21 min there):
+
+| | minute 1 | 6 | 11 | 16 | 21 | grown in 21 min | grown to the 31st stage |
+|---|---|---|---|---|---|---|---|
+| original | 722 | 753 | 757 | 778 | 798 | 76 | 60 |
+| `8a7f692c..` (B) | 876 | 908 | 909 | 935 | 945 | 69 | 62 |
+| `fa90be62..` window | 731 | 769 | 775 | 808 | 860 | 129 | 63 |
+| `ea380a8f..` full screen | 773 | 888 | 897 | 910 | 915 | 142 | 143 |
+
+Both new sessions ended with more growth than the original. In the window it kept pace to the 31st stage (63 against 60) and then added 68 MB in four stages (15 in the original). In full screen
++86 MB came at once with the 9th stage (map 7) and stayed; from minute 6 on it grew 27 MB (original 45). The same step at map 7 came and went again in a first, cut-off full-screen session
+(819 → 788). One run each, and which part grows was not looked into. Handles 105..106 from the start to the end, threads and descriptors as before.
+
+The first full-screen session stopped at 12 min on the script's fault: a swing at the forest's merchant opened his shop, which `events()` did not leave (fixed).
 
 ## Not tested
 A pad (needs an input device the whole machine would see); Windows; sound (a null ALSA device: the game runs, nothing is heard); vertical sync and frame pacing as a player sees them
