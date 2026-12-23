@@ -18,21 +18,35 @@ def shots(*at):
 if mode == "end":
     shots(3, 10, 30, 60)
     g.wait(lambda: g.graph == 0, 300, "the movie's end")
+elif mode == "escape":   # Escape asks to quit, as at the title: answer no, the movie should be there still
+    shots(3, 6)
+    g.x("key", "Escape")
+    time.sleep(2)
+    box = g.x("search", "--onlyvisible", "--name", r"^\[?EXIT")
+    g.shot("escape-box")
+    print(f"movie: after Escape: box={bool(box)} playing={g.graph != 0}", flush=True)
+    if box:
+        g.x("key", "n")
+        time.sleep(3)
+        g.shot("after-no")
+        print(f"movie: after no: playing={g.graph != 0} frames={g.frames}", flush=True)
+        if g.graph:
+            g.tap("z", 0.15)
+            g.wait(lambda: g.graph == 0, 20, "z")
+            print("movie: z ended it", flush=True)
 else:
     shots(3, 6)
     if mode == "close":
         g.quit()
     else:
-        key = {"confirm": "Return", "jump": "x", "escape": "Escape"}[mode]
+        key = {"confirm": "Return", "jump": "x"}[mode]
         g.tap(key, 0.15)
         t = time.time() + 5
         g.wait(lambda: g.graph == 0 or time.time() > t, 30, "the key")
         g.sleep(1)
         g.shot("after-key")
         print(f"movie: after {key}: playing={g.graph != 0}", flush=True)
-        if mode == "escape":
-            g.quit()
-        elif g.graph:
+        if g.graph:
             g.tap("z", 0.15)
             g.wait(lambda: g.graph == 0, 20, "z")
             print("movie: z ended it", flush=True)

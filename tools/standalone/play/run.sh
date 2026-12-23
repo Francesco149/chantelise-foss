@@ -1,17 +1,30 @@
 #!/usr/bin/env bash
 # run.sh ours|orig SECONDS OUT SCRIPT [ARG..]: the product or the original in a copy of the game folder, its own X server (with openbox) and wine
 # prefix, no sound, under a 2000 MB cap; played by keys.py SCRIPT (its usage). Logs, screenshots and the program's exit code go to OUT.
-# env: CHF_EPHE ($CHF_EPHE/product: game/ and prefix/), PLAY_GAME, PLAY_PREFIX, PLAY_SAVE (copied to game/save.dat first), PLAY_INI ("screen=3,winmode=0",
+# env: CHF_EPHE ($CHF_EPHE/product: game/ and prefix/), PLAY_SLOT (N: a game folder and prefix of its own, slots/N, made if missing: runs side by side
+#      need one each), PLAY_GAME, PLAY_PREFIX, PLAY_SAVE (copied to game/save.dat first), PLAY_INI ("screen=3,winmode=0",
 #      for this run), PLAY_EXE (ours: the exe to copy in), PLAY_WM (openbox; "none": no window manager), PLAY_ARGS (more arguments for the program)
 set -euo pipefail
-[ $# -ge 4 ] || { sed -n '2,5p' "$0"; exit 2; }
+[ $# -ge 4 ] || { sed -n '2,6p' "$0"; exit 2; }
 here=$(dirname "$(realpath "$0")"); root=$(realpath "$here/../../..")
 which=$1; secs=$2; out=$(realpath -m "$3"); shift 3
 P=${CHF_EPHE:-/mnt/ephemeral/chantelise-foss}/product
 game=${PLAY_GAME:-$P/game}
+prefix=${PLAY_PREFIX:-$P/prefix}
+if [ -n "${PLAY_SLOT:-}" ]; then
+    game=$P/slots/$PLAY_SLOT/game prefix=$P/slots/$PLAY_SLOT/prefix
+    if [ ! -d "$game" ]; then   # links to the big read-only files; what the game writes is its own
+        mkdir -p "$game"
+        for f in "$P"/game/*; do
+            case ${f##*/} in save.dat | chantelise-foss | chantelise-standalone.exe) ;; chante.ini) cp "$f" "$game/" ;; *) ln -s "$(realpath "$f")" "$game/" ;; esac
+        done
+    fi
+    [ -d "$prefix" ] || cp -a "$P/prefix" "$prefix"
+fi
+[ ! -f "$1" ] || set -- "$(realpath "$1")" "${@:2}"   # the script: we change directory below
 mkdir -p "$out"
 [ -f "$P/asound.conf" ] || printf 'pcm.!default { type null }\nctl.!default { type hw card 0 }\n' >"$P/asound.conf"
-export ALSA_CONFIG_PATH=$P/asound.conf WINEPREFIX=${PLAY_PREFIX:-$P/prefix} WINEDEBUG=${WINEDEBUG:--all} DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent \
+export ALSA_CONFIG_PATH=$P/asound.conf WINEPREFIX=$prefix WINEDEBUG=${WINEDEBUG:--all} DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent \
        PULSE_SERVER=unix:/nonexistent CAP_SLICE=chf.slice
 wm=${PLAY_WM:-$(nix build --no-link --print-out-paths nixpkgs#openbox)/bin/openbox}
 [ -z "${PLAY_SAVE:-}" ] || install -m 644 "$PLAY_SAVE" "$game/save.dat"
