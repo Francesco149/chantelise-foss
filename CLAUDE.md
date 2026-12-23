@@ -15,7 +15,9 @@ its siblings (`docs/plans/phase0-foundation.md` "Carried over"); improve it, don
 ## Session start
 1. `git log -n 5 --oneline`
 2. `docs/FRONT.md`: active front, ★ next task, human queue.
-3. At session end: report pending human items (FRONT §Human queue), ranked by what they unblock.
+3. `python3 tools/ci/daily_build.py`: the daily build (owner 2026-12-23, as openrecet): release over 24 h old and the program changed since → it pushes master and publishes.
+   **`DUE` + exit 3 = the gate is yours to run now** (the line says how). Hooks run it after commits and merges on master too (log `.git/daily-build.log`).
+4. At session end: report pending human items (FRONT §Human queue), ranked by what they unblock.
 
 ## Hosts
 - **maximus**: this Arch box, primary agent host. Native `python3`/`gcc`/`i686-w64-mingw32-gcc`/
@@ -87,8 +89,8 @@ recordings are optional extras for feel, never a blocker.
 - **Terse prose** (owner policy, shared with siblings): telegraphic docs, commits, replies; code,
   hex, identifiers, paths, numbers verbatim. Reasoning depth stays.
 - Subagents: mechanical/search/driving; keep RE interpretation, parity adjudication and cross-subsystem decisions (`docs/AGENT-WORKFLOW.md`).
-- **Commits:** logical units, without being asked; `master` only; push only when asked (or the daily
-  build once it exists). Subject `area: summary` (area ∈ `repo docs ida xgame rhost port formats
+- **Commits:** logical units, without being asked; `master` only; push only when asked (or by the daily
+  build). Subject `area: summary` (area ∈ `repo docs ida xgame rhost port formats
   tools tests ci findings site drive`). Trailer: export `CHF_AI_COAUTHOR='<your exact model name>
   <noreply@anthropic.com>'`, the commit-msg hook adds it. Never write a model name you are not.
 - **Provenance:** a port fn cites its retail fn as `FUN_00xxxxxx`; an unported callee as a bare VA

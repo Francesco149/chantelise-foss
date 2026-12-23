@@ -67,4 +67,5 @@ Not proven here: that the port is right (the gates do that), and the resource se
 ## The record and the release
 `tools/port/gate.sh` (every scenario without the original's code), then `tools/ci/standalone_ready --record`: judges those runs itself, runs the proof over both exes and every run's audit, writes `tools/ci/standalone_gate.json` with the
 sha256 of the sources and of the product. Commit it. `tools/ci/standalone_ready` says whether the record is of the present source. Builds are equal byte for byte, so the release workflow (`.github/workflows/nightly.yml`) publishes only the
-very file that was proven. `tools/ci/daily_build.py` pushes and starts it; off until the owner runs `git config chantelise.dailybuild on`.
+very file that was proven. `tools/ci/daily_build.py` pushes and starts it when the release is over a day old and the program has changed (on since 2026-12-23: `git config chantelise.dailybuild`); it runs at session start and after
+commits and merges on master.

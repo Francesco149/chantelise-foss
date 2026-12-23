@@ -10,16 +10,16 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 - **The proof**: `tools/standalone/prove_no_retail_code.py` (`tools/standalone/README.md`): no code and no data of retail's in our build.
 - **The product** `build/rhost/chantelise-standalone.exe` (`tools/rhost/rh_product.c`): real clock, window, sound, input; reads `chantelise.exe` as Steam installed it. Plays under wine: title, New Game, first event, walking, fighting; loads a save, writes one the original loads.
   **Tested on Windows 11 and under wine** beside the original (`findings/product-windows.md`, `findings/product-tests.md`): saves both ways, hundreds of loads, sessions of 15 to 47 minutes, the movie, window sizes, 100 closes, folders of any
-  name; no fault of ours open. Full screen is a window over the monitor with a smooth picture (`rh_enlarge.c`). Its maths is D3DX's SSE2 set, as the original's on a PC of today. PORT-DEBT `product-windows`: pad, sound by ear, other PCs.
+  name; no fault of ours open. Full screen is a window over the monitor with a smooth picture (`rh_enlarge.c`). Its maths is D3DX's SSE2 set, as the original's on a PC of today. PORT-DEBT `product-windows`: pad, other PCs.
 - The game is played to the credits inside rhost: 34 scenarios, all blessed.
 - `pb gate` = 34 scenarios, ~21 min, 6.6 GB (`--heads`); `pb pure` ~13 min. `tools/port/gate.sh` does both and waits for a free machine; agents start no runs meanwhile.
 - Documentation: `docs/engine/` and `docs/formats/`, written from `src/` and checked.
 
 ## ★ Next
 1. **Gate** after every change of rhost's core or a merge, ALONE; then `master` is fast-forwarded to `blank`. After a change of how rhost probes: `tools/port/sweep.sh`. Memory: all runs and `pb` share `chf.slice` (9 GB).
-2. **The product: the owner's turn.** Gated, tested, published as the `nightly` pre-release: sha256 `d511f4e8..` (= `4201f163..`, what was tested, plus an icon of our own). He tests on cutestation (`C:\chf-play`, desktop shortcut). Left: a pad, sound by ear, full screen seen by an eye (flicker, tearing, the filter).
+2. **The product: the owner's turn.** Gated, tested, published as the `nightly` pre-release: sha256 `d511f4e8..` (= `4201f163..`, what was tested, plus an icon of our own). He tests on cutestation (`C:\chf-play`, desktop shortcut). Played by him in a window, 10 minutes, sound fine (2026-12-23). Left: a pad, full screen seen by an eye (flicker, tearing, the filter).
    Seen once under wine, not repeated: map 9 took 9.5 s to load in a full-screen session on a busy machine (else 0.8 to 1.1 s).
-3. **After each gate** `tools/ci/standalone_ready --record`, commit it (`tools/standalone/README.md` "The record and the release"). The daily build and the push wait for the owner (`git config chantelise.dailybuild on`).
+3. **After each gate** `tools/ci/standalone_ready --record`, commit it (`tools/standalone/README.md` "The record and the release"). The daily build is on: `tools/ci/daily_build.py` at session start; `DUE` = gate now.
 4. Not planned: D3DX's SSE and 3DNow! sets (PORT-DEBT `d3dx-simd`): processors older than SSE2, or AMD's before 2011. The product uses x87 or SSE2 there.
 
 ## Ported, not verified (no run reaches them; each needs a scenario or a probe)
@@ -57,12 +57,11 @@ Side content legs: Winged Boots (Ch2) → Miracle Charm, the Showdown and Last B
   fb, per-frame tolerance).
 
 ## Human queue (ranked by what it unblocks)
-- Cutestation, desktop shortcut "Chantelise FOSS (standalone)": a pad, sound, window and full screen (`winmode=0` in `C:\chf-play\chante.ini`).
-- The daily build on or off (`git config chantelise.dailybuild on`).
+- Cutestation, desktop shortcut "Chantelise FOSS (standalone)": a pad, full screen (`winmode=0` in `C:\chf-play\chante.ini`).
 - Report the kernel's lost soft-dirty mark to linux-mm, or not (`PROGRESS.md` "The kernel loses a written page").
 
 ## Owner decisions
-- 2026-12-23: `master` pushed and the first release made on his word; the product may be tested on cutestation's desktop (silent, nobody at the machine). The daily build: not decided, off.
+- 2026-12-23: `master` pushed and the first release made on his word; the product may be tested on cutestation's desktop (silent, nobody at the machine). The daily build: on, as openrecet: over 24 h old and the program changed → a new release.
 - 2026-12-09: `corpus` wine timeout floor **5400 s** (`rhost.py cmd_corpus`; `--verify` on the long legs exceeded 1800 s).
 - 2026-12-06: rhost heap **zeroes every allocation** (policy (a): undefined reads see 0; `engine-quirks.md` #6).
 - 2026-12-06: drivers (and the orchestrator) may drive the game on the Windows box as needed (`RD_HOST=win`).

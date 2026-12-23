@@ -340,7 +340,7 @@ Chantelise's own action-RPG half.</p>
 <tr><td>port 2</td><td>the C runtime (memory, text, numbers, files, start-up)</td><td class="ok">done</td></tr>
 <tr><td>port 3</td><td>D3DX8 textures, fonts, models; libpng, zlib</td><td class="ok">done but for the variants for newer processors</td></tr>
 <tr><td>standalone</td><td>first frame with no original code, the gate on it, the proof that none runs</td><td class="ok">done</td></tr>
-<tr><td>release</td><td>a program for players: long sessions, saves, Windows and full screen are tested, a test build can be downloaded; left: pads, sound by ear, more PCs</td><td class="mid">in test</td></tr>
+<tr><td>release</td><td>a program for players: long sessions, saves, Windows and full screen are tested, a test build can be downloaded; left: pads, more PCs</td><td class="mid">in test</td></tr>
 <tr><td>tooling</td><td>finer divergence finding, continuous integration</td><td class="mid">this page builds automatically; the rest pending</td></tr>
 </table>""")
     P.append("<h2><a name=\"log\"></a>Timeline</h2><table class=\"d\"><tr><th>date</th><th>what</th></tr>" + "".join(
