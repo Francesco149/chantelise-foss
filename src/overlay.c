@@ -12,7 +12,7 @@
 #define P(x) ((uint32_t)(uintptr_t)(x))
 #define DEV ((void *)(uintptr_t)W(0x9e6f69cu))
 #define VERTS W(0x57c98cu)                           /* vertices waiting at 0x539d88, 32 bytes each */
-#define JAPANESE (B(0x9b277b0u) & 1)                 /* the other text routine (lead) */
+#define WINFONT (B(0x9b277b0u) & 1)                  /* fontmode2: all text in a Windows font */
 #define SYSTEM_TEX 0x9e55a18u                        /* bmp/pc_gage.tga */
 typedef uint32_t (COM_STDCALL *com_fn7)(void *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 typedef struct rect { float x, y, w, h; } rect;      /* on the screen: place and size; in a texture: left, top, right, bottom */
@@ -55,7 +55,7 @@ void loading_draw(void)
 }
 
 /* FUN_0040ade0 */
-void player_rings_draw(void)
+void magic_circle_draw(void)
 {
     static const int32_t order[4] = { 0, 1, 3, 2 };
     if (W(0x57ce00u) != 0) W(0x57ce00u) = 0;
@@ -118,7 +118,7 @@ void item_box_draw(void)
     const rect to = { (float)((long double)x - 4.0f), y, 144.0f, h }, from = { 64.0f, 288.0f, 96.0f, (float)((long double)k * 32.0f + 288.0f) };
     quad(0x40b20b, 0x40b213, SYSTEM_TEX, &to, &from, colour);
     const uint32_t lx = bits((long double)x + 24.0f), ly = bits(104.0f - (long double)k * 8.0f);
-    if (JAPANESE) {
+    if (WINFONT) {
         gc0(0x40b221, 0x4063d0u);
         const uint32_t a[7] = { lx, ly, 0x9e8bc84u + 596u * W(0x57ce08u), 255, 255, 255, 0 };
         W(0x57cdd0u) = 0;
@@ -175,7 +175,7 @@ void speech_draw(void)
         quad(0x40aa3a, 0x40aa42, SYSTEM_TEX, &to, &from, 0x9bffffffu);
     }
     const float pitch = LINES == 4 ? 40.0f : 44.0f;
-    if (JAPANESE) {                                  /* every other frame */
+    if (WINFONT) {                                   /* every other frame */
         gc0(0x40aa76, 0x4063d0u);
         W(0x57cdd0u) = 0;
         if (W(0x57cdecu) == 1) W(0x57cdecu) = 0;

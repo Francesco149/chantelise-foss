@@ -105,22 +105,22 @@ static void cursor_step(uint32_t sound, uint32_t hand, int32_t by, int32_t last,
     gc2(hand, 0x468af0u, bits(x), bits((long double)(height * (at - TOP(p))) + y));
 }
 /* FUN_00468e10 */
-void menu_page_2(void)
+void magic_page_tick(void)
 {
-    const int16_t chapter = *(const int16_t *)(uintptr_t)(SLOT + 0x26);   /* (lead) */
+    const int16_t stones = *(const int16_t *)(uintptr_t)(SLOT + 0x26);    /* the stones she can load */
     PAGE = 2;
     if (KEYS & 0x20) {
         gc1(0x468e4b, SOUND, 317);
         W(0x9e88780u) = 0; W(0x9e88770u) = 0;
     } else {
-        const int32_t rows = chapter == 4 ? 16 : chapter == 3 ? 12 : 8;
+        const int32_t rows = stones == 4 ? 16 : stones == 3 ? 12 : 8;
         if ((KEYS & 0x40000) && CURSOR(2) > 0) cursor_step(0x468ea2, 0x468ef4, -1, 7, 32, 68.0f, 64.0f);
         if ((KEYS & 0x80000) && CURSOR(PAGE) < rows - 1) cursor_step(0x468f1a, 0x468f6f, 1, 7, 32, 68.0f, 64.0f);
     }
     hand_slide();
 }
 /* FUN_00468b30 */
-void menu_page_3(void)
+void options_page_tick(void)
 {
     static const struct { uint32_t at; int32_t most; } option[5] = {
         { 0x9c5a94cu, 9 }, { 0x9c5a948u, 9 }, { 0x9c5a950u, 9 }, { 0x9c5a958u, 2 }, { 0x9c5a954u, 1 } };
@@ -195,7 +195,7 @@ static void bag_sort(uint32_t slot)
     }
 }
 /* FUN_00468fd0 */
-void menu_page_1(void)
+void item_page_tick(void)
 {
 #define IN_GRID W(0x9e88788u)                        /* the three columns on the right have the hand */
 #define COL I(0x9e8878cu)

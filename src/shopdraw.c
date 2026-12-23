@@ -57,7 +57,7 @@ static int32_t price(uint32_t slot, int32_t item)
 {
     const int32_t full = I(0x9e8bc74u + ITEM(item));
     int32_t p = full;
-    if (TAB == 1) {                                  /* half; 3 % less for each one she bought already, never under a twentieth */
+    if (TAB == 1) {                                  /* half; 3 % less for each one she sold already, never under a twentieth */
         int32_t sold = I(slot + 0x342c + 4 * (uint32_t)item);
         if (full == -1) return -1;
         p = full / 2;

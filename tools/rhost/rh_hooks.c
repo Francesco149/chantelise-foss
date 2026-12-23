@@ -180,7 +180,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_ACTORS, H_PL_TAIL, H_ANIM_SET, H_ANIM_STEP, H_BUB_OPEN, H_FONT_CREATE, H_TREE_FREE, H_TABS, H_TABS2, H_SHOP_LIST, H_PAUSE_INIT, H_FIELD_LOAD,
        H_STAFF_TICK, H_ARCHIVE, H_WM_INIT, H_WM_TICK, H_PAUSE_TICK, H_PROLOGUE, H_FONT_DBG,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
-       H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_FREEZE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
+       H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_AFTER_IMAGE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
 #include "port_enum.inc"
        H_M_CRT_FOPEN, H_M_CRT_FSOPEN, H_M_CRT_OPENFILE, H_M_CRT_GETSTREAM, H_M_CRT_FCLOSE, H_M_CRT_FREAD, H_M_CRT_FWRITE, H_M_CRT_FTELL, H_M_CRT_FSEEK, H_M_CRT_FGETS, H_M_CRT_FREEBUF, H_M_CRT_FLUSH, H_M_CRT_FILBUF, H_M_CRT_FLSBUF, H_M_CRT_GETBUF, H_M_CRT_SOPEN, H_M_CRT_CLOSE, H_M_CRT_READ, H_M_CRT_WRITE, H_M_CRT_LSEEK, H_M_CRT_ISATTY, H_M_CRT_ALLOC_OSFHND, H_M_CRT_SET_OSFHND, H_M_CRT_FREE_OSFHND, H_M_CRT_GET_OSFHANDLE, H_M_CRT_DOSMAPERR, H_M_CRT_TIME,
@@ -191,27 +191,27 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_M_TEXT_DRAWN, H_M_MOVIE_BEGIN, H_M_WMA_BEGIN, H_M_ABOUT_BOX, H_M_GLYPH_FILES,
        H_M_SKIN_BLENDED, H_M_SKIN_SHADER, H_M_SKIN_INDEXED, H_M_SKIN_SOFTWARE, H_M_DRAW_INDEXED, H_M_DRAW_SOFTWARE, H_M_RESET_457C20, H_M_GAME_WINDOW, H_M_MOVIE_FREE, H_M_FONT_FREE,
        H_M_INPUT_POLL, H_M_KEY_FILE, H_M_FONT_NAME, H_M_FONT_GONE, H_M_EXE_FOLDER, H_M_LOADER_SHOP, H_M_LOADER_EXCHANGE, H_M_LOADER_DUNGEON, H_M_LOADER_START_SHOP, H_M_LOADER_START_EXCHANGE, H_M_LOADER_START_DUNGEON,
-       H_M_LINE_THROWN, H_M_EXCHANGE_TICK, H_M_DUNGEON_TICK, H_M_OVER_START, H_M_OVER_TICK, H_M_SCENE_LEFT, H_M_ENDING_TICK, H_M_SHOP_ASSETS, H_M_RESULT_ASSETS, H_M_OVER_ASSETS, H_M_OVER_ASSETS_FREE, H_M_TITLE_ASSETS_FREE, H_M_SHOP_STARTED, H_M_DUNGEON_DRAWN, H_M_NEVER,
+       H_M_LINE_THROWN, H_M_EXCHANGE_TICK, H_M_DUNGEON_TICK, H_M_LEAVE_MENU_START, H_M_LEAVE_MENU_TICK, H_M_SCENE_LEFT, H_M_SCENE_5_TICK, H_M_PRIEST_ASSETS, H_M_RESULT_ASSETS, H_M_OVER_ASSETS, H_M_OVER_ASSETS_FREE, H_M_TITLE_ASSETS_FREE, H_M_PRIEST_SCENE_TICK, H_M_DUNGEON_DRAWN, H_M_NEVER,
        H_M_AI_41FAA0, H_M_LORD_STRUCK, H_M_STONE_TAKEN, H_M_FOUND_NOTE, H_M_FOUND_IS, H_M_KIND_38_OVER,
        H_M_MAP_TICK_9, H_M_FOES_KEPT, H_M_MAP_TICK_32, H_M_MAP_TICK_42, H_M_MAP_TICK_43, H_M_KEEPER_TICK, H_M_LORD_GONE, H_M_MAP_TICK_48, H_M_WRAITHS_KEPT, H_M_DUNGEON_CHOICE, H_M_DUNGEON_MENU_RESET, H_M_LIST_MENU_RESET, H_M_KEEPER_STOCK,
        H_M_HELPER_3, H_M_HELPER_1, H_M_HELPER_0, H_M_HELPER_2, H_M_CAST_VOICE, H_M_FISH_PUT,
        H_M_AI_41C900, H_M_AI_41EF40, H_M_AI_425920, H_M_AI_426150, H_M_AI_4273A0,
        H_M_MAT_MUL, H_M_MAT_MUL_TRANSPOSE, H_M_MAT_TRANSPOSE, H_M_MAT_INVERSE, H_M_MAT_SCALING, H_M_MAT_TRANSLATION, H_M_MAT_ROTATION_X, H_M_MAT_ROTATION_Y, H_M_MAT_ROTATION_Z, H_M_MAT_ROTATION_AXIS, H_M_MAT_ROTATION_QUAT, H_M_MAT_SHADOW, H_M_MAT_LOOK_AT, H_M_MAT_PERSPECTIVE, H_M_QUAT_SLERP, H_M_PLANE_NORMALIZE, H_M_PLANE_FROM_POINT, H_M_VEC_NORMALIZE, H_M_VEC_TRANSFORM, H_M_VEC_TRANSFORM_COORD,
        H_M_WIN_MAIN, H_M_WINDOW_MAKE, H_M_WINDOW_PROC, H_M_WINDOWS_NOTE, H_M_WINDOWS_BACK, H_M_WINDOW_NOTED, H_M_WINDOW_PUT_BACK, H_M_DEVICE_MAKE, H_M_CAMERA_RESET, H_M_MODEL_SLOT_INIT, H_M_MODEL_SLOTS_INIT, H_M_INPUT_MAKE, H_M_PAD_FOUND, H_M_PAD_AXIS_FOUND, H_M_INPUT_DROP, H_M_ALL_DROP, H_M_SETTING_SAVE, H_M_SETTINGS_SAVE, H_M_RESTART, H_M_SOUND_MAKE, H_M_SOUND_UNLOAD, H_M_SOUND_DROP, H_M_STATICS_INIT,
-       H_M_FISH_LINE, H_M_ITEM_LINE, H_M_CLIPS_LOAD, H_M_TABLES_LOAD, H_M_RNG_SEED, H_M_SAMPLES_RESET, H_M_TITLE_BITS_RESET, H_M_QUADS_RESET, H_M_WORLD_RESET, H_M_SETTINGS_LOAD, H_M_SLOTS_RESET, H_M_STORAGE_SIZE, H_M_STORAGE_OPEN, H_M_FONT_FILES_LOAD,
+       H_M_FISH_LINE, H_M_ITEM_LINE, H_M_CLIPS_LOAD, H_M_TABLES_LOAD, H_M_RNG_SEED, H_M_DBG_TEXT_CLEAR, H_M_TITLE_BITS_RESET, H_M_QUADS_RESET, H_M_WORLD_RESET, H_M_SETTINGS_LOAD, H_M_GLYPHS_RESET, H_M_STORAGE_SIZE, H_M_STORAGE_OPEN, H_M_FONT_FILES_LOAD,
        H_M_EFFECTS_DRAW, H_M_HER_TICK, H_M_HUD_DRAW, H_M_SHOTS_TICK, H_M_EFFECTS_TICK, H_M_EFFECT_QUADS_FILL, H_M_SHOT_HITS, H_M_TOWN_TICK, H_M_LESSON_NEXT, H_M_LESSON_TALKED, H_M_LESSON_CLEARED, H_M_LESSON_0, H_M_LESSON_1, H_M_LESSON_2, H_M_LESSON_3, H_M_LESSON_4, H_M_LESSON_5, H_M_LESSON_6, H_M_LYING_TAKEN, H_M_PAIR_CLIP, H_M_LIGHT_HIT, H_M_THROWN_TICK, H_M_MARKS_STOOD, H_M_NAME_SHOW, H_M_BUBBLE_AT, H_M_BUBBLE_READ, H_M_FIELD_9DBE614, H_M_SUMMON_COUNT, H_M_CLEAR_9E6F6E8, H_M_HIDDEN_4, H_M_HIDDEN_23, H_M_HIDDEN_14_15, H_M_HIDDEN_12, H_M_HIDDEN_44, H_M_CLIP_TO, H_M_JELLY_ARM, H_M_JELLY_STRUCK, H_M_WYVERN_STRUCK, H_M_CRAB_STRUCK, H_M_HELD_BY, H_M_STILL_STRUCK, H_M_CHEST_HOLDS, H_M_LYING_PUT, H_M_FOUND_BEFORE, H_M_FOUND_HIDDEN, H_M_WARP_ARM, H_M_SHADE_FELL, H_M_SHOP_OPEN, H_M_CHEST_OPENED, H_M_SHOWDOWN_TICK, H_M_PALACE_GATE_TICK, H_M_SHADES_TICK, H_M_LAST_STAIR_TICK, H_M_CRAB_TICK, H_M_STORM_BROOD, H_M_TEMPEST_TICK, H_M_WYVERN_TICK, H_M_GOLEM_TICK, H_M_LORD_BROOD, H_M_LORD_BEATEN, H_M_LORD_ROOM_SET, H_M_LEDGE_PATH_TICK, H_M_STONE_LORD_TICK, H_M_SPIRIT_ROOM_TICK, H_M_TERRACES_TICK, H_M_ASCENT_TICK, H_M_WORM_HALL_TICK, H_M_AMBUSH_TICK, H_M_CLOISTER_TICK, H_M_FAR_SHORE_TICK, H_M_GARDEN_TICK, H_M_CRATES_TICK, H_M_NEST_HALL_TICK, H_M_NINE_MARKS_TICK, H_M_NEST_BRIDGE_TICK, H_M_RUIN_HALL_TICK, H_M_RUIN_GATE_TICK, H_M_PLAINS_TICK, H_M_MEADOW_TICK, H_M_MEADOW_STOCK, H_M_SHOT_SPAWN, H_M_LASTING_START, H_M_SPELL_CAST, H_M_HER_WALK, H_M_FOOTING, H_M_KEPT_OUTSIDE, H_M_AIMED_AT, H_M_BOTH_SIDES, H_M_SIDE_OF, H_M_SHOT_THROWN, H_M_MESH_SHADED, H_M_MAP_TALK_TICK, H_M_GAUGE_FRAME_DRAW, H_M_ACTOR_SIGHTED, H_M_SPELL_LINE, H_M_SEGMENTS_CROSS,
     H_M_EVENT_DRAW, H_M_QUAD_ADD_WHOLE, H_M_PAUSE_BLUR, H_M_VIEW_MADE, H_M_CAMERA_TICK, H_M_PART_POSE, H_M_MESH_SHOW, H_M_MESH_PLAIN, H_M_MESH_SKINNED, H_M_MODEL_POSE, H_M_MODEL_PLACE, H_M_MODEL_SHOW, H_M_PARTS_SHOW, H_M_FRAME_MATRICES, H_M_FRAME_CLEARED, H_M_POSE_ACTOR,
     H_M_DROPS_DRAW, H_M_BOUND_RESET, H_M_BOUND_TEXTURE, H_M_ACTORS_DRAW, H_M_SHADOWS_DRAW, H_M_QUAD_SHADE, H_M_WATER_DRAW, H_M_SUN_DRAW, H_M_FLARE_DRAW, H_M_VIEW_KEPT, H_M_VIEW_SET, H_M_ON_SCREEN, H_M_PROJECTED, H_M_VIEW_SCALE,
-    H_M_ACTOR_MODEL_DRAW, H_M_IN_SIGHT, H_M_SHEET_DRAW, H_M_PARTY_DRAW, H_M_OBJECTS_DRAW, H_M_FIELD_DRAW, H_M_WALKERS_DRAW_0, H_M_WALKERS_DRAW_1, H_M_LIGHT_SET, H_M_LIGHT_AGAIN, H_M_MAP_DRAW, H_M_MAP_DRAW_CLEAR, H_M_MAP_BLEND, H_M_MAP_STATES, H_M_MAP_MATERIAL, H_M_MESH_DRAW, H_M_SORT_PAIRS, H_M_FLAT_ACTORS_DRAW, H_M_MAP_PARTS,
-    H_M_SHOP_TICK, H_M_SHOP_RESTOCK, H_M_SHOP_SAY, H_M_ITEM_ROOM, H_M_SHOP_DRAW, H_M_PROLOGUE_DRAW, H_M_TITLE_SCREEN_DRAW, H_M_MAP_LIST_DRAW, H_M_EQUIP_BOX_DRAW, H_M_MAP_TELLER_TICK, H_M_ITEM_PAGE_DRAW, H_M_EQUIP_PAGE_DRAW, H_M_MAGIC_PAGE_DRAW, H_M_OPTIONS_PAGE_DRAW, H_M_FISH_PAGE_DRAW,
-       H_M_PAUSE_MENU_DRAW, H_M_GLYPH_GET, H_M_GLYPH_TGA, H_M_DBG_DRAW, H_M_MENU_PAGE_1,
-       H_M_WINDOW_FRAME, H_M_EXCHANGE_DRAW, H_M_MAP_TELLER_DRAW,
-       H_M_FADE_OVER_DRAW, H_M_COUNTER_DRAW, H_M_WORLDMAP_DRAW, H_M_MENU_PAGE_2, H_M_MENU_PAGE_3, H_M_SCREEN_RELEASE,
+    H_M_ACTOR_MODEL_DRAW, H_M_IN_SIGHT, H_M_SHEET_DRAW, H_M_FAIRY_SHINE_DRAW, H_M_OBJECTS_DRAW, H_M_FIELD_DRAW, H_M_WALKERS_DRAW_0, H_M_WALKERS_DRAW_1, H_M_LIGHT_SET, H_M_LIGHT_AGAIN, H_M_MAP_DRAW, H_M_MAP_DRAW_CLEAR, H_M_MAP_BLEND, H_M_MAP_STATES, H_M_MAP_MATERIAL, H_M_MESH_DRAW, H_M_SORT_PAIRS, H_M_FLAT_ACTORS_DRAW, H_M_MAP_PARTS,
+    H_M_SHOP_TICK, H_M_SHOP_RESTOCK, H_M_SHOP_SAY, H_M_ITEM_ROOM, H_M_SHOP_DRAW, H_M_PROLOGUE_DRAW, H_M_TITLE_SCREEN_DRAW, H_M_MAP_LIST_DRAW, H_M_EQUIP_BOX_DRAW, H_M_PRIEST_TICK, H_M_ITEM_PAGE_DRAW, H_M_EQUIP_PAGE_DRAW, H_M_MAGIC_PAGE_DRAW, H_M_OPTIONS_PAGE_DRAW, H_M_FISH_PAGE_DRAW,
+       H_M_PAUSE_MENU_DRAW, H_M_GLYPH_GET, H_M_GLYPH_TGA, H_M_DBG_DRAW, H_M_ITEM_PAGE_TICK,
+       H_M_WINDOW_FRAME, H_M_EXCHANGE_DRAW, H_M_PRIEST_DRAW,
+       H_M_FADE_OVER_DRAW, H_M_COUNTER_DRAW, H_M_WORLDMAP_DRAW, H_M_MAGIC_PAGE_TICK, H_M_OPTIONS_PAGE_TICK, H_M_SCREEN_RELEASE,
        H_M_TEXT_DRAW, H_M_TEXT_SHOWN,
-       H_M_QUAD_ADD, H_M_QUAD_ADD_MIRRORED, H_M_QUAD_ADD_PIXELS, H_M_QUAD_TURNED, H_M_TEXT_CENTRED, H_M_TEXT_REVEALED, H_M_WIDE_TEXTURE, H_M_SMALL_TEXTURE,
+       H_M_QUAD_ADD, H_M_QUAD_ADD_MIRRORED, H_M_QUAD_ADD_PIXELS, H_M_QUAD_TURNED, H_M_TEXT_CENTRED, H_M_TEXT_REVEALED, H_M_WIDE_TEXTURE, H_M_MAGIC_CIRCLE_TEXTURE,
        H_M_QUAD_FLUSH, H_M_TEXT_AT, H_M_FONT_SIZE, H_M_TARGET_BACK, H_M_TARGET_TAKE, H_M_PAIR_LISTED, H_M_ARROW_DRAW,
-       H_M_SPEECH_RESET, H_M_NUMBER_DIGITS, H_M_POPUP_ADD, H_M_PARTNER_HIT, H_M_MAP_KIND_1_OPEN, H_M_TABLE_9E0CF38_CLEAR, H_M_PAUSE_WASH,
-       H_M_SCREEN_TEXTURES, H_M_WORLDMAP_SHUFFLE, H_M_WORLDMAP_MUSIC, H_M_SLOT_336C_CLEAR, H_M_BANNER_DRAW, H_M_VALUE_5319D4, H_M_DRAW_STATES,
+       H_M_PRIEST_SETUP, H_M_COINS_DROP, H_M_POPUP_ADD, H_M_PARTNER_HIT, H_M_DROPS_ALLOWED, H_M_TABLE_9E0CF38_CLEAR, H_M_PAUSE_WASH,
+       H_M_SCREEN_TEXTURES, H_M_WORLDMAP_SHUFFLE, H_M_FLOOR_NEXT_MAP, H_M_SLOT_336C_CLEAR, H_M_ASK_DRAW, H_M_VALUE_5319D4, H_M_DRAW_STATES,
        H_M_LEAVE_MENU_DRAW,
        H_M_SAVE_PLACE, H_M_MAP_KIND_1_RESET, H_M_MAP_KIND_9, H_M_MAP_KIND_16, H_M_MAP_KIND_24, H_M_MAP_KIND_32, H_M_MAP_KIND_41, H_M_MAP_KIND_42,
        H_M_MAP_KIND_43, H_M_MAP_KIND_44, H_M_MAP_KIND_45, H_M_MAP_KIND_46, H_M_MAP_KIND_47,
@@ -220,9 +220,9 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_M_MAP_KIND_0, H_M_MAP_KIND_1, H_M_MAP_KIND_2, H_M_MAP_KIND_3, H_M_MAP_KIND_4, H_M_MAP_KIND_6, H_M_MAP_KIND_7, H_M_MAP_KIND_8,
        H_M_MAP_KIND_10, H_M_MAP_KIND_11, H_M_MAP_KIND_12, H_M_MAP_KIND_13, H_M_MAP_KIND_14, H_M_MAP_KIND_15, H_M_MAP_KIND_18, H_M_MAP_KIND_19,
        H_M_MAP_KIND_20, H_M_MAP_KIND_21, H_M_MAP_KIND_22, H_M_MAP_KIND_23, H_M_MAP_KIND_33, H_M_MAP_KIND_39,
-       H_M_LOADING_DRAW, H_M_PLAYER_RINGS_DRAW, H_M_ITEM_BOX_DRAW, H_M_SPEECH_DRAW, H_M_STAFF_DRAW, H_M_SHARED_TEXTURES_LOAD,
+       H_M_LOADING_DRAW, H_M_MAGIC_CIRCLE_DRAW, H_M_ITEM_BOX_DRAW, H_M_SPEECH_DRAW, H_M_STAFF_DRAW, H_M_SHARED_TEXTURES_LOAD,
        H_M_ACTOR_HURT, H_M_PLAYER_HURT, H_M_PLAYER_HEAL, H_M_PLAYER_GROW, H_M_NUMBER_SHOW, H_M_ITEM_ADD, H_M_MAP_ACTORS,
-       H_M_PATHS_TICK, H_M_PATH_START, H_M_LOADER_BUSY, H_M_LOAD_SCENE_2, H_M_LOAD_SCENE_7, H_M_TITLE_DRAW, H_M_PAIR_9E88928_RESET,
+       H_M_PATHS_TICK, H_M_PATH_START, H_M_EVENT_PICTURES, H_M_TEX_FREE2, H_M_TEX_FREE7, H_M_EVENT_SCENE_DRAW, H_M_PAIR_9E88928_RESET,
        H_M_PLAYER_OVERLAY, H_M_ITEM_NOTICE, H_M_VALUE_57CDE8, H_M_SCENE_8_DRAW, H_M_CAMERA_SET, H_M_DOWN_NOTICE,
        H_M_TITLE_MENU_TICK, H_M_FRAME_DRAW,
        H_M_AI_423FF0, H_M_AI_423800, H_M_AI_4217E0,
@@ -2362,7 +2362,7 @@ static void run_gen(void *u)
     case 0x446880u: r = (uint32_t)bits_spawn(a[0], a[1], a[2], a[3], a[4], (int32_t)a[5], u2f(a[6])); break;
     case 0x401540u: kill_401540(); r = f->eax; break;
     case 0x4011a0u: kill_4011a0(); r = f->eax; break;
-    case 0x458e40u: r = (uint32_t)scene_freeze((int32_t)a[0]); break;
+    case 0x458e40u: r = (uint32_t)after_image((int32_t)a[0]); break;
     case 0x404480u: r = model_render_state(f->ecx, a[0]); break;
     case 0x4043f0u: model_projection(f->ecx); r = f->eax; break;
     case 0x42ebd0u: r = (uint32_t)ground_at(u2f(a[0]), u2f(a[1]), u2f(a[2]), (ground_hit *)(uintptr_t)a[3]); break;
@@ -2545,16 +2545,16 @@ static void run_gen(void *u)
     case 0x46f060u: r = f->eax; line_thrown((int32_t)a[0]); break;
     case 0x430900u: r = (uint32_t)exchange_tick(); break;
     case 0x477180u: r = (uint32_t)dungeon_tick(); break;
-    case 0x47de90u: r = f->eax; over_start(); break;
-    case 0x47dec0u: r = f->eax; over_tick(); break;
+    case 0x47de90u: r = f->eax; leave_menu_start(); break;
+    case 0x47dec0u: r = f->eax; leave_menu_tick(); break;
     case 0x459130u: r = f->eax; scene_left(); break;
-    case 0x45ab90u: r = f->eax; ending_tick(); break;
-    case 0x45fdf0u: r = f->eax; shop_assets(); break;
+    case 0x45ab90u: r = f->eax; scene_5_tick(); break;
+    case 0x45fdf0u: r = f->eax; priest_assets(); break;
     case 0x45fbd0u: r = f->eax; result_assets(); break;
     case 0x45fb00u: r = f->eax; over_assets(); break;
     case 0x45faf0u: r = f->eax; over_assets_free(); break;
     case 0x45f940u: r = f->eax; title_assets_free(); break;
-    case 0x430e20u: r = shop_started(); break;
+    case 0x430e20u: r = priest_scene_tick(); break;
     case 0x477b50u: r = f->eax; dungeon_drawn(); break;
     case 0x47b5d0u: r = f->eax; r = (f->eax & ~0xffu) | never(); break;
     case 0x41faa0u: r = f->eax; ai_41faa0((uint8_t *)(uintptr_t)a[0]); break;
@@ -2635,12 +2635,12 @@ static void run_gen(void *u)
     case 0x463f30u: r = f->eax; clips_load(); break;
     case 0x4619a0u: r = f->eax; tables_load(); break;
     case 0x45d530u: r = f->eax; rng_seed(a[0]); break;
-    case 0x457d00u: r = samples_reset(); break;
+    case 0x457d00u: r = dbg_text_clear(); break;
     case 0x4584f0u: r = f->eax; title_bits_reset(); break;
     case 0x4058b0u: r = f->eax; quads_reset(); break;
     case 0x457c40u: r = f->eax; world_reset(); break;
     case 0x4643f0u: r = f->eax; settings_load(); break;
-    case 0x466470u: r = f->eax; slots_reset(); break;
+    case 0x466470u: r = f->eax; glyphs_reset(); break;
     case 0x42ff30u: r = storage_size((const char *)(uintptr_t)a[0]); break;
     case 0x42fd70u: r = f->eax; storage_open(); break;
     case 0x466590u: r = f->eax; font_files_load(); break;
@@ -2773,7 +2773,7 @@ static void run_gen(void *u)
     case 0x431ad0u: r = f->eax; actor_model_draw(a[0]); break;
     case 0x478b10u: r = (uint32_t)in_sight(u2f(a[0]), u2f(a[1]), u2f(a[2]), u2f(a[3])); break;
     case 0x4346d0u: r = f->eax; sheet_draw(a[0], (int32_t)a[1], (int32_t)a[2], a[3], a[4]); break;
-    case 0x432330u: r = f->eax; party_draw(); break;
+    case 0x432330u: r = f->eax; fairy_shine_draw(); break;
     case 0x433a60u: r = f->eax; objects_draw((int32_t)a[0]); break;
     case 0x434000u: r = f->eax; field_draw(); break;
     case 0x433fe0u: r = (uint32_t)walkers_draw_0(); break;
@@ -2798,7 +2798,7 @@ static void run_gen(void *u)
     case 0x47d3e0u: r = f->eax; title_screen_draw(); break;
     case 0x477b60u: r = f->eax; map_list_draw(); break;
     case 0x4072a0u: r = f->eax; equip_box_draw((int32_t)a[0], (int32_t)a[1], (int32_t)a[2]); break;
-    case 0x477800u: r = f->eax; map_teller_tick(); break;
+    case 0x477800u: r = f->eax; priest_tick(); break;
     case 0x46b230u: r = f->eax; item_page_draw(); break;
     case 0x469da0u: r = f->eax; equip_page_draw(); break;
     case 0x46a9b0u: r = f->eax; magic_page_draw(); break;
@@ -2812,15 +2812,15 @@ static void run_gen(void *u)
         break;
     }
     case 0x457d60u: r = f->eax; dbg_draw(); break;
-    case 0x468fd0u: r = f->eax; menu_page_1(); break;
+    case 0x468fd0u: r = f->eax; item_page_tick(); break;
     case 0x46b690u: r = f->eax; window_frame(a[0], a[1], a[2], a[3]); break;
     case 0x430af0u: r = f->eax; exchange_draw(); break;
-    case 0x430e30u: r = f->eax; map_teller_draw(); break;
+    case 0x430e30u: r = f->eax; priest_draw(); break;
     case 0x459790u: r = f->eax; fade_over_draw(); break;
     case 0x458320u: r = f->eax; counter_draw(); break;
     case 0x478690u: r = f->eax; worldmap_draw(a[0]); break;
-    case 0x468e10u: r = f->eax; menu_page_2(); break;
-    case 0x468b30u: r = f->eax; menu_page_3(); break;
+    case 0x468e10u: r = f->eax; magic_page_tick(); break;
+    case 0x468b30u: r = f->eax; options_page_tick(); break;
     case 0x4616f0u: r = f->eax; screen_release(); break;
     case 0x466d00u: r = f->eax; f->r_st0 = text_draw(a[0], a[1], a[2], a[3], a[4]); break;
     case 0x4676e0u: r = f->eax; f->r_st0 = text_shown(a[0], a[1], a[2], a[3], a[4], (int32_t)a[5]); break;
@@ -2831,7 +2831,7 @@ static void run_gen(void *u)
     case 0x467550u: r = f->eax; text_centred(a[0], a[1], a[2], a[3], a[4]); break;
     case 0x40a750u: r = (uint32_t)text_revealed(a[0], a[1], a[2], a[3], a[4], (int32_t)a[5]); break;
     case 0x464f40u: r = f->eax; wide_texture(); break;
-    case 0x464f90u: r = f->eax; small_texture(); break;
+    case 0x464f90u: r = f->eax; magic_circle_texture(); break;
     case 0x405e00u: r = f->eax; quad_flush(); break;
     case 0x4060d0u: r = (uint32_t)text_at(a[0], a[1], a[2], a[3], a[4], a[5]); break;
     case 0x4063d0u: r = f->eax; font_size(); break;
@@ -2839,18 +2839,18 @@ static void run_gen(void *u)
     case 0x4068d0u: r = f->eax; target_take(); break;
     case 0x42a1d0u: r = (uint32_t)pair_listed(a[0], a[1]); break;
     case 0x4307f0u: r = f->eax; arrow_draw(); break;
-    case 0x430df0u: r = f->eax; speech_reset(); break;
-    case 0x4467c0u: r = f->eax; number_digits(a[0], a[1], a[2], a[3], (int32_t)a[4]); break;
+    case 0x430df0u: r = f->eax; priest_setup(); break;
+    case 0x4467c0u: r = f->eax; coins_drop(a[0], a[1], a[2], a[3], (int32_t)a[4]); break;
     case 0x4469b0u: r = f->eax; popup_add(a[0], a[1], a[2], a[3], a[4]); break;
     case 0x4473a0u: r = f->eax; partner_hit(a[0]); break;
-    case 0x44b770u: r = (uint32_t)map_kind_1_open(); break;
+    case 0x44b770u: r = (uint32_t)drops_allowed(); break;
     case 0x45e190u: r = f->eax; table_9e0cf38_clear(); break;
     case 0x459960u: r = f->eax; pause_wash(); break;
     case 0x464ec0u: r = (uint32_t)screen_textures(); break;
     case 0x477430u: r = (uint32_t)worldmap_shuffle(); break;
-    case 0x477510u: r = (uint32_t)worldmap_music(); break;
+    case 0x477510u: r = (uint32_t)floor_next_map(); break;
     case 0x479060u: r = f->eax; slot_336c_clear(); break;
-    case 0x479a40u: r = f->eax; banner_draw(); break;
+    case 0x479a40u: r = f->eax; ask_draw(); break;
     case 0x47c640u: r = (uint32_t)value_5319d4(a[0]); break;
     case 0x47d2e0u: r = f->eax; draw_states(); break;
     case 0x47e040u: r = f->eax; leave_menu_draw(); break;
@@ -2902,7 +2902,7 @@ static void run_gen(void *u)
     case 0x453f10u: r = f->eax; map_kind_33(); break;
     case 0x4566d0u: r = f->eax; map_kind_39(); break;
     case 0x458cb0u: r = f->eax; loading_draw(); break;
-    case 0x40ade0u: r = f->eax; player_rings_draw(); break;
+    case 0x40ade0u: r = f->eax; magic_circle_draw(); break;
     case 0x40b0d0u: r = f->eax; item_box_draw(); break;
     case 0x40a800u: r = f->eax; speech_draw(); break;
     case 0x41b280u: r = f->eax; staff_draw(); break;
@@ -2916,10 +2916,10 @@ static void run_gen(void *u)
     case 0x429e80u: r = f->eax; map_actors(); break;
     case 0x4249a0u: r = f->eax; paths_tick(); break;
     case 0x424940u: r = f->eax; path_start(a[0]); break;
-    case 0x45b260u: r = (uint32_t)loader_busy(); break;
-    case 0x45f9c0u: r = (uint32_t)load_scene_2(); break;
-    case 0x45fef0u: r = (uint32_t)load_scene_7(); break;
-    case 0x45abf0u: r = (uint32_t)title_draw(); break;
+    case 0x45b260u: r = (uint32_t)event_pictures(); break;
+    case 0x45f9c0u: r = (uint32_t)tex_free2(); break;
+    case 0x45fef0u: r = (uint32_t)tex_free7(); break;
+    case 0x45abf0u: r = (uint32_t)event_scene_draw(); break;
     case 0x476d50u: r = f->eax; pair_9e88928_reset(); break;
     case 0x40adc0u: r = f->eax; player_overlay((int32_t)a[0]); break;
     case 0x40b080u: r = f->eax; item_notice((int32_t)a[0]); break;
@@ -3515,7 +3515,7 @@ static hook_t H[H_N] = {
     [H_BITS] = { "bits_spawn", 0x446880u, 0, pre_fs, post_gen, rep_gen },
     [H_KILL1] = { "kill_401540", 0x401540u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_KILL2] = { "kill_4011a0", 0x4011a0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_FREEZE] = { "scene_freeze", 0x458e40u, 0, pre_fs, post_gen, rep_gen },
+    [H_AFTER_IMAGE] = { "after_image", 0x458e40u, 0, pre_fs, post_gen, rep_gen },
     [H_MRS] = { "model_render_state", 0x404480u, 4, NULL, NULL, rep_gen },   /* device state */
     [H_MPROJ] = { "model_projection", 0x4043f0u, 0, NULL, NULL, rep_gen, .noeax = 1 },
     [H_GROUND] = { "ground_at", 0x42ebd0u, 0, pre_ground, post_ground, rep_gen },
@@ -3698,16 +3698,16 @@ static hook_t H[H_N] = {
     [H_M_LINE_THROWN] = { "line_thrown", 0x46f060u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_EXCHANGE_TICK] = { "exchange_tick", 0x430900u, 0, pre_fs, post_gen, rep_gen },
     [H_M_DUNGEON_TICK] = { "dungeon_tick", 0x477180u, 0, pre_fs, post_gen, rep_gen },
-    [H_M_OVER_START] = { "over_start", 0x47de90u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_OVER_TICK] = { "over_tick", 0x47dec0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_LEAVE_MENU_START] = { "leave_menu_start", 0x47de90u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_LEAVE_MENU_TICK] = { "leave_menu_tick", 0x47dec0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_SCENE_LEFT] = { "scene_left", 0x459130u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_ENDING_TICK] = { "ending_tick", 0x45ab90u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_SHOP_ASSETS] = { "shop_assets", 0x45fdf0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_SCENE_5_TICK] = { "scene_5_tick", 0x45ab90u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_PRIEST_ASSETS] = { "priest_assets", 0x45fdf0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_RESULT_ASSETS] = { "result_assets", 0x45fbd0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_OVER_ASSETS] = { "over_assets", 0x45fb00u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_OVER_ASSETS_FREE] = { "over_assets_free", 0x45faf0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_TITLE_ASSETS_FREE] = { "title_assets_free", 0x45f940u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_SHOP_STARTED] = { "shop_started", 0x430e20u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_PRIEST_SCENE_TICK] = { "priest_scene_tick", 0x430e20u, 0, pre_fs, post_gen, rep_gen },
     [H_M_DUNGEON_DRAWN] = { "dungeon_drawn", 0x477b50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_NEVER] = { "never", 0x47b5d0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_AI_41FAA0] = { "ai_41faa0", 0x41faa0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
@@ -3788,12 +3788,12 @@ static hook_t H[H_N] = {
     [H_M_CLIPS_LOAD] = { "clips_load", 0x463f30u, 0, NULL, NULL, rep_gen, .noeax = 1 },   /* files */
     [H_M_TABLES_LOAD] = { "tables_load", 0x4619a0u, 0, NULL, NULL, rep_gen, .noeax = 1 },   /* files */
     [H_M_RNG_SEED] = { "rng_seed", 0x45d530u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_SAMPLES_RESET] = { "samples_reset", 0x457d00u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_DBG_TEXT_CLEAR] = { "dbg_text_clear", 0x457d00u, 0, pre_fs, post_gen, rep_gen },
     [H_M_TITLE_BITS_RESET] = { "title_bits_reset", 0x4584f0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_QUADS_RESET] = { "quads_reset", 0x4058b0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_WORLD_RESET] = { "world_reset", 0x457c40u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_SETTINGS_LOAD] = { "settings_load", 0x4643f0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_SLOTS_RESET] = { "slots_reset", 0x466470u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_GLYPHS_RESET] = { "glyphs_reset", 0x466470u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_STORAGE_SIZE] = { "storage_size", 0x42ff30u, 0, pre_fs, post_gen, rep_gen },
     [H_M_STORAGE_OPEN] = { "storage_open", 0x42fd70u, 0, NULL, NULL, rep_gen, .noeax = 1 },   /* files */
     [H_M_FONT_FILES_LOAD] = { "font_files_load", 0x466590u, 0, NULL, NULL, rep_gen, .noeax = 1 },   /* files */
@@ -3926,7 +3926,7 @@ static hook_t H[H_N] = {
     [H_M_ACTOR_MODEL_DRAW] = { "actor_model_draw", 0x431ad0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_IN_SIGHT] = { "in_sight", 0x478b10u, 0, pre_fs, post_gen, rep_gen },
     [H_M_SHEET_DRAW] = { "sheet_draw", 0x4346d0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_PARTY_DRAW] = { "party_draw", 0x432330u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_FAIRY_SHINE_DRAW] = { "fairy_shine_draw", 0x432330u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_OBJECTS_DRAW] = { "objects_draw", 0x433a60u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_FIELD_DRAW] = { "field_draw", 0x434000u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_WALKERS_DRAW_0] = { "walkers_draw_0", 0x433fe0u, 0, pre_fs, post_gen, rep_gen },
@@ -3951,7 +3951,7 @@ static hook_t H[H_N] = {
     [H_M_TITLE_SCREEN_DRAW] = { "title_screen_draw", 0x47d3e0u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
     [H_M_MAP_LIST_DRAW] = { "map_list_draw", 0x477b60u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
     [H_M_EQUIP_BOX_DRAW] = { "equip_box_draw", 0x4072a0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_MAP_TELLER_TICK] = { "map_teller_tick", 0x477800u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_PRIEST_TICK] = { "priest_tick", 0x477800u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_ITEM_PAGE_DRAW] = { "item_page_draw", 0x46b230u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
     [H_M_EQUIP_PAGE_DRAW] = { "equip_page_draw", 0x469da0u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
     [H_M_MAGIC_PAGE_DRAW] = { "magic_page_draw", 0x46a9b0u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
@@ -3961,15 +3961,15 @@ static hook_t H[H_N] = {
     [H_M_GLYPH_GET] = { "glyph_get", 0x466ee0u, 0, pre_fs, post_gen, rep_gen },
     [H_M_GLYPH_TGA] = { "glyph_tga", 0x467330u, 0, pre_fs, post_gen, rep_gen },
     [H_M_DBG_DRAW] = { "dbg_draw", 0x457d60u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_MENU_PAGE_1] = { "menu_page_1", 0x468fd0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_ITEM_PAGE_TICK] = { "item_page_tick", 0x468fd0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_WINDOW_FRAME] = { "window_frame", 0x46b690u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_EXCHANGE_DRAW] = { "exchange_draw", 0x430af0u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
-    [H_M_MAP_TELLER_DRAW] = { "map_teller_draw", 0x430e30u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
+    [H_M_PRIEST_DRAW] = { "priest_draw", 0x430e30u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
     [H_M_FADE_OVER_DRAW] = { "fade_over_draw", 0x459790u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_COUNTER_DRAW] = { "counter_draw", 0x458320u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_WORLDMAP_DRAW] = { "worldmap_draw", 0x478690u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_MENU_PAGE_2] = { "menu_page_2", 0x468e10u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_MENU_PAGE_3] = { "menu_page_3", 0x468b30u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAGIC_PAGE_TICK] = { "magic_page_tick", 0x468e10u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_OPTIONS_PAGE_TICK] = { "options_page_tick", 0x468b30u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_SCREEN_RELEASE] = { "screen_release", 0x4616f0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_TEXT_DRAW] = { "text_draw", 0x466d00u, 0, pre_font, post_font, rep_gen, .noeax = 1, .fret = 1 },
     [H_M_TEXT_SHOWN] = { "text_shown", 0x4676e0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .fret = 1 },
@@ -3980,7 +3980,7 @@ static hook_t H[H_N] = {
     [H_M_TEXT_CENTRED] = { "text_centred", 0x467550u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
     [H_M_TEXT_REVEALED] = { "text_revealed", 0x40a750u, 0, pre_fs, post_gen, rep_gen },
     [H_M_WIDE_TEXTURE] = { "wide_texture", 0x464f40u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_SMALL_TEXTURE] = { "small_texture", 0x464f90u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAGIC_CIRCLE_TEXTURE] = { "magic_circle_texture", 0x464f90u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_QUAD_FLUSH] = { "quad_flush", 0x405e00u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_TEXT_AT] = { "text_at", 0x4060d0u, 0, pre_font, post_font, rep_gen },
     [H_M_FONT_SIZE] = { "font_size", 0x4063d0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
@@ -3988,18 +3988,18 @@ static hook_t H[H_N] = {
     [H_M_TARGET_TAKE] = { "target_take", 0x4068d0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_PAIR_LISTED] = { "pair_listed", 0x42a1d0u, 0, pre_fs, post_gen, rep_gen },
     [H_M_ARROW_DRAW] = { "arrow_draw", 0x4307f0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_SPEECH_RESET] = { "speech_reset", 0x430df0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_NUMBER_DIGITS] = { "number_digits", 0x4467c0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_PRIEST_SETUP] = { "priest_setup", 0x430df0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_COINS_DROP] = { "coins_drop", 0x4467c0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_POPUP_ADD] = { "popup_add", 0x4469b0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_PARTNER_HIT] = { "partner_hit", 0x4473a0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_MAP_KIND_1_OPEN] = { "map_kind_1_open", 0x44b770u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_DROPS_ALLOWED] = { "drops_allowed", 0x44b770u, 0, pre_fs, post_gen, rep_gen },
     [H_M_TABLE_9E0CF38_CLEAR] = { "table_9e0cf38_clear", 0x45e190u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_PAUSE_WASH] = { "pause_wash", 0x459960u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_SCREEN_TEXTURES] = { "screen_textures", 0x464ec0u, 0, pre_fs, post_gen, rep_gen },
     [H_M_WORLDMAP_SHUFFLE] = { "worldmap_shuffle", 0x477430u, 0, pre_fs, post_gen, rep_gen },
-    [H_M_WORLDMAP_MUSIC] = { "worldmap_music", 0x477510u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_FLOOR_NEXT_MAP] = { "floor_next_map", 0x477510u, 0, pre_fs, post_gen, rep_gen },
     [H_M_SLOT_336C_CLEAR] = { "slot_336c_clear", 0x479060u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_BANNER_DRAW] = { "banner_draw", 0x479a40u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
+    [H_M_ASK_DRAW] = { "ask_draw", 0x479a40u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
     [H_M_VALUE_5319D4] = { "value_5319d4", 0x47c640u, 0, pre_fs, post_gen, rep_gen },
     [H_M_DRAW_STATES] = { "draw_states", 0x47d2e0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_LEAVE_MENU_DRAW] = { "leave_menu_draw", 0x47e040u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
@@ -4051,7 +4051,7 @@ static hook_t H[H_N] = {
     [H_M_MAP_KIND_33] = { "map_kind_33", 0x453f10u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_MAP_KIND_39] = { "map_kind_39", 0x4566d0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_LOADING_DRAW] = { "loading_draw", 0x458cb0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_PLAYER_RINGS_DRAW] = { "player_rings_draw", 0x40ade0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_MAGIC_CIRCLE_DRAW] = { "magic_circle_draw", 0x40ade0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_ITEM_BOX_DRAW] = { "item_box_draw", 0x40b0d0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_SPEECH_DRAW] = { "speech_draw", 0x40a800u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_STAFF_DRAW] = { "staff_draw", 0x41b280u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
@@ -4065,10 +4065,10 @@ static hook_t H[H_N] = {
     [H_M_MAP_ACTORS] = { "map_actors", 0x429e80u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_PATHS_TICK] = { "paths_tick", 0x4249a0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_PATH_START] = { "path_start", 0x424940u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_LOADER_BUSY] = { "loader_busy", 0x45b260u, 0, pre_fs, post_gen, rep_gen },
-    [H_M_LOAD_SCENE_2] = { "load_scene_2", 0x45f9c0u, 0, pre_fs, post_gen, rep_gen },
-    [H_M_LOAD_SCENE_7] = { "load_scene_7", 0x45fef0u, 0, pre_fs, post_gen, rep_gen },
-    [H_M_TITLE_DRAW] = { "title_draw", 0x45abf0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_EVENT_PICTURES] = { "event_pictures", 0x45b260u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_TEX_FREE2] = { "tex_free2", 0x45f9c0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_TEX_FREE7] = { "tex_free7", 0x45fef0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_EVENT_SCENE_DRAW] = { "event_scene_draw", 0x45abf0u, 0, pre_fs, post_gen, rep_gen },
     [H_M_PAIR_9E88928_RESET] = { "pair_9e88928_reset", 0x476d50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_PLAYER_OVERLAY] = { "player_overlay", 0x40adc0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_ITEM_NOTICE] = { "item_notice", 0x40b080u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },

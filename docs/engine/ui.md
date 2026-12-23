@@ -43,7 +43,7 @@ the fade, the loading sign, the frame rate.
 |---|---|---|
 | **hand** | x, y `0x9ab1f0c`, `0x9ab1f10`; ticks left `0x9ab1f24` | `menu_hand_set()` (`0x430740`) puts it, `menu_hand_move()` (`0x4307b0`) sends it there in 6 ticks, `menu_hand_tick()` (`0x430770`) moves it, `arrow_draw()` (`0x4307f0`) draws it 40 × 40, 20 above its y, swinging up to 8 to the left. It only shows where the cursor is; the row is a variable of each screen |
 | **hand of the pause menu** | x, y `0x9e6f6f0`, `0x9e6f6f4`; ticks left `0x9e7bf08` | its own copy, 8 ticks: `pause_hand_move()` (`0x468af0`) |
-| **yes / no box** | open 0..8 `0x9e8bb68`; hand on no `0x9e88de4`; closing `0x9e88ddc`; text `0x9e8bb6c` | `ask_open()` (`0x4798f0`) opens it on "Yes"; `ask_tick()` (`0x479930`) returns 0 closed, −1 nothing yet, 1 yes, 2 no. Cancel is no. Drawn by `banner_draw()` (`0x479a40`), 512 × 128 round (320, 224). Used by the shops, the church and the end of the staff roll; the title and the pause menu have their own |
+| **yes / no box** | open 0..8 `0x9e8bb68`; hand on no `0x9e88de4`; closing `0x9e88ddc`; text `0x9e8bb6c` | `ask_open()` (`0x4798f0`) opens it on "Yes"; `ask_tick()` (`0x479930`) returns 0 closed, −1 nothing yet, 1 yes, 2 no. Cancel is no. Drawn by `ask_draw()` (`0x479a40`), 512 × 128 round (320, 224). Used by the shops, the church and the end of the staff roll; the title and the pause menu have their own |
 | **window frame** | | `window_frame()` (`0x46b690`): nine pieces of `bmp/window.tga`, 20 wide at the edge, given by its middle and inner size |
 | **fade** | count `0x9b27430`, phase `0x9b27434` (1 closing or closed, −1 opening, 0 none), kind `0x9b27438`, length `0x52a148` | `fade_close()` (`0x458680`), `fade_open()` (`0x458790`), `fade_done()` (`0x458830`). `fade_over_draw()` (`0x459790`) covers the screen: black for kind 0, white for others. Screens use 17 ticks |
 
@@ -70,7 +70,7 @@ Strings are Shift-JIS, ended by a 0 byte. There are two ways to draw them, chose
 | bit 0 (`fontmode2`) | a Windows font | the same glyph code, unless bit 1 is set too |
 | bit 1 (`fontmode1`) | the game's glyphs | a Windows font, whole lines at once |
 
-(The macro `JAPANESE` in several files is bit 0. It has nothing to do with the language.)
+(The macro `WINFONT` in several files is bit 0.)
 
 ### The drawing functions
 
@@ -264,17 +264,17 @@ Two lists, `0x9e88784` says which has the cursor: 0 the places at the right (`+0
 The list `0x9e7bf18` holds every piece in the bag, one row each, but for the types 0 (treasure), 1 (food and such), 20 (materials) and 30 (music boxes). "Ｅ" marks what is worn; a chosen row that cannot be put on is red.
 Bottom right, for each value either item touches: now → with the chosen one, reddish if higher, bluish if lower.
 
-### Items (`menu_page_1()`, `0x468fd0`; `item_page_draw()`, `0x46b230`; `fish_page_draw()`, `0x46ae90`)
+### Items (`item_page_tick()`, `0x468fd0`; `item_page_draw()`, `0x46b230`; `fish_page_draw()`, `0x46ae90`)
 
 Left: the bag as stacks with their counts, seven rows. It is for looking; nothing can be used. Confirm sorts the bag by item number, on whatever row.
 Right (press right; `0x9e88788` = 1): the fish album, 3 × 16 places of which 9 are shown, column `0x9e8878c`, row `0x9e88790`, scroll `0x9e88794`. 46 fish; numbers 4 (a can) and 10 of `fish.txt` are left out. A fish shows once it has
 been caught, with how many she holds (`+0x3e58`); the help window gives its longest (`+0x3cc8`).
 
-### Spell list (`menu_page_2()`, `0x468e10`; `magic_page_draw()`, `0x46a9b0`)
+### Spell list (`magic_page_tick()`, `0x468e10`; `magic_page_draw()`, `0x46a9b0`)
 
 The stones and names of 8, 12 or 16 spells for 2, 3 or 4 loadable stones (`+0x26`), eight shown. Tables `0x52c27c` (four stones a spell, −1 none), `0x52c37c` (names).
 
-### Options (`menu_page_3()`, `0x468b30`; `options_page_draw()`, `0x46ac10`)
+### Options (`options_page_tick()`, `0x468b30`; `options_page_draw()`, `0x46ac10`)
 
 The same five as on the title, not going round. Confirm and cancel both close the page. They hold at once, but reach `save.dat` only with the next write.
 
@@ -285,7 +285,7 @@ The same five as on the title, not going round. Confirm and cancel both close th
 | element | where | what, and when |
 |---|---|---|
 | opening title | 0, 160 | while `0x9b2741c` is not 0 and the map's clock under 800: from tick 240 a banner, **and nothing else** of this table |
-| floor banner | middle | "Floor:" and its number, the first 160 ticks of a Survival Dungeon floor; nothing else then (`practice_round()`) |
+| floor banner | middle | "Floor:" and its number, the first 160 ticks of a Survival Dungeon floor; nothing else then (`floor_banner()`) |
 | name banner | middle, 640 × 128 | the ruin's or the boss's, for `0x57cdf4` ticks; `0x57cdf8` = 1: it comes nearer from double size. Asked for with `name_show()` (`0x407670`); never in a dungeon run after the first floor |
 | "FINISH!" | 320, 200 | a practice stage done (`0x9b273ec` counts), for 80 ticks; then "New Record Time!" if `0x9b273f0` |
 | black bars | top and bottom, 32 high | `0x9b272a0` goes to 1 in 10 frames during an event, a menu over the field, or while a script holds her pad (`0x9b273a4`); back to 0 after |
@@ -381,9 +381,9 @@ but the first two. The table at `0x52df70` (28 bytes: type, voice, chapter, pric
 
 ## The church (scene 11)
 
-`map_teller_tick()` (`0x477800`, `teller.c`) and `map_teller_draw()` (`0x430e30`, `shops.c`): the **priest** sells hints on where the hidden chests are, for maximum HP.
+`priest_tick()` (`0x477800`, `teller.c`) and `priest_draw()` (`0x430e30`, `shops.c`): the **priest** sells hints on where the hidden chests are, for maximum HP.
 
-**Why it is the priest,** though `src/` says "teller": the town's script opens it at the second door, (23, 42), behind which the events (8, 1), (8, 2), (8, 3) play, which the event player calls "Church #1" to "#3". The loader (`0x45fdf0`) loads
+**Why it is the priest:** the town's script opens it at the second door, (23, 42), behind which the events (8, 1), (8, 2), (8, 3) play, which the event player calls "Church #1" to "#3". The loader (`0x45fdf0`) loads
 `kyoukai_bg.bmp` (*kyōkai*, church: a nave with stained glass) and `bouzu_01.tga` (*bōzu*, priest: a bald man with a beard), and those are what is drawn. The music is number 22, `church`; the fortune teller has her own, 25, `uranai`. Her house is the third door, with events only (background `uranai_bg.bmp`): she has no screen.
 The flag `0x9b27298` would open the same screen over the field; nothing but `map_start()` and its own closing writes it, both 0.
 
@@ -427,7 +427,7 @@ place `0x9e88928`, row `0x9e8892c`, list `0x9e88930` / `0x9e88934`; `0x9e88920` 
 
 ## The leave menu (scene 2)
 
-"Return to Town", "Load Game", "Return to Title Screen" under "Game Over": `over_tick()` (`0x47dec0`), row `0x9e9f240`, clock `0x9e9f244`, drawn by `leave_menu_draw()` (`0x47e040`). Finished but never opened: its flag `0x9dc101c` is only set by `scene_left()` (`0x459130`), which only this menu calls. The game itself sends her back to the town.
+"Return to Town", "Load Game", "Return to Title Screen" under "Game Over": `leave_menu_tick()` (`0x47dec0`), row `0x9e9f240`, clock `0x9e9f244`, drawn by `leave_menu_draw()` (`0x47e040`). Finished but never opened: its flag `0x9dc101c` is only set by `scene_left()` (`0x459130`), which only this menu calls. The game itself sends her back to the town.
 
 ## Debug screens
 

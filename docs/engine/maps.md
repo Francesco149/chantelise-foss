@@ -168,7 +168,7 @@ A sliding door or other thing in state 1 or a hidden one (3) is not solid; an op
 strong: grass and chests answer only to them (chests also to her fishing float, 27; the charged blows open none). Shot kinds 2 and 3 take 1 HP, 4 and 22 take 2, anything else 5. At 0 a chest goes to state 2, a
 crystal is removed, the rest go to state 1.
 
-The stones are the magic stones of [heroine.md](heroine.md#magic). Plants, trees, torches and barrels give something once, and not in the town, at kind 42, or early in the tutorial (`map_kind_1_open()`, a misleading name). A **barrel** with a row in
+The stones are the magic stones of [heroine.md](heroine.md#magic). Plants, trees, torches and barrels give something once, and not in the town, at kind 42, or early in the tutorial (`drops_allowed()`). A **barrel** with a row in
 the list at `0x5274a4` (kind, object number, item) drops that item, once until the lists of the found are emptied: five barrels, with Egg Toast or Roast Chicken.
 
 ## Map scripts

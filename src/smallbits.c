@@ -113,14 +113,14 @@ void arrow_draw(void)
     gc0(0x430895, 0x405e00u);
 }
 /* FUN_00430df0 */
-void speech_reset(void)
+void priest_setup(void)
 {
     gc1(0x430df2, 0x476da0u, 1);
     gc0(0x430dfa, 0x4798d0u);
     W(0x9ab1f38u) = ~0u; W(0x9ab1f30u) = 0; W(0x9ab1f14u) = 0; W(0x9ab1f3cu) = 0;
 }
 /* FUN_004467c0 */
-void number_digits(uint32_t a, uint32_t b, uint32_t c, uint32_t d, int32_t n)
+void coins_drop(uint32_t a, uint32_t b, uint32_t c, uint32_t d, int32_t n)
 {
     const int32_t tens = n / 10;
     int32_t low = tens % 10, five = 0;
@@ -150,7 +150,7 @@ void partner_hit(uint32_t actor)
     W(actor + 0xa1c) = 1;
 }
 /* FUN_0044b770 */
-uint32_t map_kind_1_open(void)
+uint32_t drops_allowed(void)
 {
     const uint32_t map = W(0x9b272dcu);
     const int32_t step = I(0x9b272a8u);
@@ -211,11 +211,11 @@ uint32_t worldmap_shuffle(void)
     return 47;
 }
 /* FUN_00477510 */
-uint32_t worldmap_music(void) { return gc1(0x47751d, 0x468770u, W(0x9e887fcu + 4 * W(0x9b272bcu))); }
+uint32_t floor_next_map(void) { return gc1(0x47751d, 0x468770u, W(0x9e887fcu + 4 * W(0x9b272bcu))); }
 /* FUN_00479060 */
 void slot_336c_clear(void) { for (uint32_t i = 0; i != 8; i++) W(SLOT + 0x336c + 4 * i) = 0; }
 /* FUN_00479a40 */
-void banner_draw(void)
+void ask_draw(void)
 {
     if (I(0x9e8bb68u) <= 0) return;
     const long double open = (long double)I(0x9e8bb68u) * 0.125f;

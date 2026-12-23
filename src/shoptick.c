@@ -22,7 +22,7 @@
 #define BAG(i) I(0x9e889d8u + 8 * (uint32_t)(i))
 #define ITEM(i) (596u * (uint32_t)(i))
 #define PRICE(i) I(0x9e8bc74u + ITEM(i))
-#define GROUP(i) I(0x9e8bc7cu + ITEM(i))             /* 0 none, 1 20 30: not shown on the magic page */
+#define GROUP(i) I(0x9e8bc7cu + ITEM(i))             /* 0 none, 1 20 30: not shown on the equipment page */
 #define BOUGHT(s, i) I((s) + 0x322c + 4 * (uint32_t)(i))
 #define SOLD(s, i) I((s) + 0x342c + 4 * (uint32_t)(i))
 #define HELD(s, i) I((s) + 0x3fe8 + 4 * (uint32_t)(i))   /* her stock of things sold to her */

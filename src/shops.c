@@ -83,7 +83,7 @@ static void picture(uint32_t add, uint32_t flush, uint32_t tex, float x, float y
     gc0(flush, 0x405e00u);
 }
 /* FUN_00430e30 */
-void map_teller_draw(void)
+void priest_draw(void)
 {
     const uint32_t x = bits(48.0f), y1 = bits(380.0f), y2 = bits(420.0f), step = W(0x9ab1f14u);
     char b[256];

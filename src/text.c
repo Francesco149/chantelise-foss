@@ -8,7 +8,7 @@
 #define B(a) (*(uint8_t *)(uintptr_t)(a))
 #define P(x) ((uint32_t)(uintptr_t)(x))
 #define DEV ((void *)(uintptr_t)W(0x9e6f69cu))       /* IDirect3DDevice8 */
-#define JAPANESE (B(0x9b277b0u) & 1)                 /* the other text routine (lead) */
+#define WINFONT (B(0x9b277b0u) & 1)                  /* fontmode2: all text in a Windows font */
 #define PAGE 0x9e0f188u                              /* the glyph textures' size record */
 
 static float real(uint32_t u) { float f; __builtin_memcpy(&f, &u, 4); return f; }
@@ -27,7 +27,7 @@ static void glyph_quad(uint32_t add, uint32_t flush, uint32_t glyph, float k, fl
 /* FUN_00466d00 */
 double text_draw(uint32_t x, uint32_t y, uint32_t text, uint32_t colour, uint32_t scale)
 {
-    if (JAPANESE) {
+    if (WINFONT) {
         const uint32_t a[7] = { x, y, text, (colour >> 16) & 255, (colour >> 8) & 255, colour & 255, 0 };
         const int32_t w = (int32_t)gcn(0x466d64, 0x4060d0u, 7, a);
         return (double)((long double)w * 640.0f / I(0x52bda0u));

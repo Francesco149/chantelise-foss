@@ -354,7 +354,7 @@ The colour (`coin_kind()`, `0x4383c0`): 1 in 4 each; every other stone is of the
 
 **A kill** (`actor_hurt()`), in this order:
 
-1. **Coins:** the kind's amount, twice with the Coin Emblem, in pieces of 100, 50 and 10 (`number_digits()`, `0x4467c0`). It handles amounts up to 990: for 1000 no piece at all comes out. So actor 80 (500) gives *nothing* to who wears the Coin Emblem ([engine-quirks.md](../findings/engine-quirks.md) 25). On map kind 38 a stone falls instead.
+1. **Coins:** the kind's amount, twice with the Coin Emblem, in pieces of 100, 50 and 10 (`coins_drop()`, `0x4467c0`). It handles amounts up to 990: for 1000 no piece at all comes out. So actor 80 (500) gives *nothing* to who wears the Coin Emblem ([engine-quirks.md](../findings/engine-quirks.md) 25). On map kind 38 a stone falls instead.
 2. **One thing:** the one the map's list gives this actor (+0xacc); else 1 in 30 (a second try with the Food Emblem) the place's food; else the first that comes up of six treasures:
 
 | map kinds | food (with the emblem) | Thankful Statue | Golden Scales | Golden Pedestal | Unthankful Statue | Gold Candy | Hawk Statue |

@@ -7,7 +7,7 @@
 
 RETAIL_STATIC(0x9dc0f80, void *, s_loader_thread, );   /* hObject: the loader's thread handle */
 RETAIL_STATIC(0x9dc0fdc, int32_t, s_hold, );           /* busy: the scene update only runs 0x458e80 meanwhile (scene.c) */
-RETAIL_STATIC(0x9dc0fe0, int32_t, s_9dc0fe0, );
+RETAIL_STATIC(0x9dc0fe0, int32_t, s_loaded, );
 RETAIL_STATIC(0x9dc0dd0, uint32_t, s_loader_tid, );     /* ThreadId */
 RETAIL_STATIC(0x9b2742c, int32_t, s_9b2742c, );
 RETAIL_STATIC(0x9b277c4, int32_t, s_9b277c4, );
@@ -15,7 +15,7 @@ RETAIL_STATIC(0x9dc0fe4, int32_t, s_9dc0fe4, );
 RETAIL_STATIC(0x9dc0fe8, int32_t, s_9dc0fe8, );
 RETAIL_STATIC(0x9b2728c, int32_t, s_event, );
 RETAIL_STATIC(0x9dc1000, int32_t, s_event_fade, );
-RETAIL_STATIC(0x9b272b8, int32_t, s_map_reload, );     /* nonzero: a map change inside the field (else the field's first load) */
+RETAIL_STATIC(0x9b272b8, int32_t, s_dungeon, );        /* nonzero: a dungeon run (else the field's first load) */
 
 static uint32_t unbound_call(uint32_t site, uint32_t callee, int n, const uint32_t *a) { (void)site; (void)callee; (void)n; (void)a; return 0; }
 loader_calls g_loader_calls = { unbound_call };
@@ -67,7 +67,7 @@ uint32_t loader_event(void)
 /* FUN_00458960 */
 uint32_t loader_map(void)
 {
-    if (s_map_reload != 0) {
+    if (s_dungeon != 0) {
         rc(0x458969, 0x461640u);
         rc(0x45896e, 0x4612c0u);
         rc(0x458973, 0x429d90u);
@@ -86,7 +86,7 @@ uint32_t loader_map(void)
 static void *loader_start(uint32_t entry)
 {
     s_hold = 1;
-    s_9dc0fe0 = 1;
+    s_loaded = 1;
     return s_loader_thread = g_sys.CreateThread(0, 0, entry, 0, 0, &s_loader_tid);
 }
 void *loader_start_scene(void) { return loader_start(0x458880u); }   /* FUN_00458b10 */

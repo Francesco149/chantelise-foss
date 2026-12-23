@@ -1155,7 +1155,7 @@ void palace_gate_tick(void)
 }
 
 /* the fight opens: the view comes down the room */
-static void drop_in(uint32_t freeze, uint32_t name)
+static void drop_in(uint32_t image, uint32_t name)
 {
     I(0x9b273a4u) = 0;
     I(0x9b272e4u) = 1;
@@ -1164,7 +1164,7 @@ static void drop_in(uint32_t freeze, uint32_t name)
         F(0x9e6dd7cu) = 0.0f;
         look(0.0f, 8.0f, 0.0f, 0.0f, 5.0f, z > -30.0f ? -30.0f : (float)z);
     }
-    if (TICKS == 1) { gc2(name, 0x407670u, 300, 1); gc1(freeze, 0x458e40u, 32); }
+    if (TICKS == 1) { gc2(name, 0x407670u, 300, 1); gc1(image, 0x458e40u, 32); }
 }
 static void shades_fight(void)
 {

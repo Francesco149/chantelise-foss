@@ -35,7 +35,7 @@ static void down(uint32_t a) { if (I(a) > 0) I(a)--; }
 static void copy3(uint32_t to, uint32_t from) { for (uint32_t i = 0; i != 12; i += 4) W(to + i) = W(from + i); }
 
 /* loose: flies, falls, lands; sinks away from tick 100 on */
-static void loose(uint32_t e, uint32_t ray, uint32_t shake, uint32_t snd, uint32_t freeze)
+static void loose(uint32_t e, uint32_t ray, uint32_t shake, uint32_t snd, uint32_t image)
 {
     ground_hit h;
     F(X(e)) = (float)(L(V(e)) + F(X(e)));
@@ -50,7 +50,7 @@ static void loose(uint32_t e, uint32_t ray, uint32_t shake, uint32_t snd, uint32
         W(V(e)) = 0; F(X(e) + 4) = h.y; W(V(e) + 4) = 0; W(V(e) + 8) = 0;
     }
     if (I(e + 0xa20) < 20) I(e + 0xa20)++;
-    if (I(e + 0xa20) == 18) { gc4(shake, 0x446a90u, 16, 4, 4, 0x3f800000u); sound(snd, 328); gc1(freeze, 0x458e40u, 32); }
+    if (I(e + 0xa20) == 18) { gc4(shake, 0x446a90u, 16, 4, 4, 0x3f800000u); sound(snd, 328); gc1(image, 0x458e40u, 32); }
     AGE(e)++;
     if (AGE(e) >= 100) {
         long double y = (long double)(100 - AGE(e)) * 0.2f;

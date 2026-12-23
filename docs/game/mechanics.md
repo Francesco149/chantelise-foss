@@ -144,9 +144,9 @@ Rows 1–2 from the manual image; rows 3–4 are `[EXE infer]` (16 names in 4 gr
   M-Def/4; /2 per matching element resist; + rand(0..dmg/5). Stage mult (`sub_41B7E0`): 2.0 Zephyran (stage idx 26..33), 2.5 Sealed Palace
   (**34–49**: [RD leg17] correction), Survival 1.3 + 0.0627·floor. Live stats Atk / Def / Magic / M-Def = 0x9c48f34 / 38 / 3c / 40 (`atk dfn mag mdef`; refresh on
   leaving the pause menu).
-- [RD map-teller] Her screen: town (23, 42) + A; A opens a map's hints, A on one asks, Yes pays (a 3 HP hint: MAXHP 96 → 93) and shows it at once; a bought hint stays
+- [RD map-teller] The priest's screen: town (23, 42) + A; A opens a map's hints, A on one asks, Yes pays (a 3 HP hint: MAXHP 96 → 93) and shows it at once; a bought hint stays
   readable for free; the tutorial's costs 0; B leaves the hints, then the screen.
-- Fortune teller: treasure hints per map for a **Max HP donation** (`You'll need to donate %d Max HP; is that okay?`,
+- Priest (church): treasure hints per map for a **Max HP donation** (`You'll need to donate %d Max HP; is that okay?`,
   `Ah, you lack the vitality for this!`) [EXE].
 
 ## 6. Items (`item.txt`: name#price#amount#type#multi-equip#desc) [DATA]
@@ -198,7 +198,7 @@ Poison 30000, Paralysis 30000, Fire / Water / Earth / Void (strips foe magic) 20
 - Currency **`pix`** [DATA bmp/shopwin.tga, soubi_win.tga]. Coins drop in dungeons (`b_coin.tga`; Coin Emblem) [DATA].
 - **World map** regions: `Terran Ruins`, `Town`, `The Plains` visible; other ruins `Ignan`, `Aquan`, `Zephyran` [MAN map.jpg][EXE].
   Dungeon list per region with `Story Mode` + per-area entries (`BestTime --:--:-- Treasure`, `Clear!`) [MAN map.jpg][EXE].
-- **Town**: item shop of **Aira** (`Aira's Shop` events), fortune-teller's mansion (hints for Max HP, §5), chapel/priest [EXE].
+- **Town**: item shop of **Aira** (`Aira's Shop` events), fortune-teller's mansion (events), chapel/priest (hints for Max HP, §5) [EXE].
   Shop menu labels: `Talk`, `Sell`, `EXIT` (+ buy, label not a string) ; confirms `Buying %s. Are you sure?` / `Selling %s. Are you sure?` [EXE].
   Shop stock grows with story (`I have some new items in stock!`); dev `/shopall:1` lists all [EXE][DATA config.idx].
   [RD leg15] Stock = pages of the table 0x52e86c picked by story bytes (Ch5: White Gauntlet 30000, Big Shield 8000, Popular Charm 6000,
@@ -221,7 +221,7 @@ Poison 30000, Paralysis 30000, Fire / Water / Earth / Void (strips foe magic) 20
 - **Practice Mode**: after clearing an area, the world map lets you pick single areas; timer runs; best time + treasure
   tracked; items found are kept; **no plot progress / no unlocks** in practice [MAN sinan].
 - **Treasure**: every area has one hidden chest with an area-specific reveal condition (+ open chests); found ⇒ `Clear!`
-  on the world map [MAN sinan]. Hints: fortune teller (`Break the barrels!`, `Do one lap without stopping.` …) and
+  on the world map [MAN sinan]. Hints: priest (`Break the barrels!`, `Do one lap without stopping.` …) and
   shop (`A hint? In Earth 4, … you don't always need to lock on.`) [EXE]. Details → `side-content.md`.
 
 ## 9. Menus (verbatim)
@@ -258,7 +258,7 @@ Poison 30000, Paralysis 30000, Fire / Water / Earth / Void (strips foe magic) 20
 4. Stone storage cap (5?); start count 2 per cast; when 3 / 4 unlock.
 5. Equip slot count at start (2?) and the 3/4/5 unlock points; same-type multi-equip limit.
 6. Death: game over → title? continue from save? money/items lost?
-7. Ferromin Max HP amounts (file says 0); fortune-teller Max HP cost per hint.
+7. Ferromin Max HP amounts (file says 0); priest's Max HP cost per hint.
 8. Shop stock per story stage.
 9. Combo length, jumpstep i-frames (`steptime:35`?), hold-to-cancel duration for magic.
 10. Same-element immunity: zero damage or reduced? Elemental shields/charms = resistance?

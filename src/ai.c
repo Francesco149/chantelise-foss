@@ -1059,7 +1059,7 @@ void ai_41df10(uint8_t *e)
 }
 
 /* ---- batch 12: the bosses that play out on the stage clock, and the golem ---- */
-#define FREEZE 0x458e40u
+#define AFTER_IMAGE 0x458e40u
 #define SHAKE 0x446a90u
 #define CUT 0x40adc0u                                /* (n): lead: a camera cut */
 static void effect_n(uint32_t site, long double x, long double y, long double z, uint32_t kind, long double size, uint32_t n)
@@ -1118,7 +1118,7 @@ static void ai_428e90(uint8_t *e)
     }
     if (b == 790) {
         effect(0x429003, E(0x3ec), (long double)E(0x3f0) + 1.0f, E(0x3f4), 36, 3.0f);
-        gc1(0x42900d, FREEZE, 150);
+        gc1(0x42900d, AFTER_IMAGE, 150);
         sound(0x429017, 374);
         gc1(0x42901e, CUT, 0);
         return;
@@ -1145,7 +1145,7 @@ void ai_429410(uint8_t *e)
     }
     if (s_stage_t == 790) {
         effect(0x4294d9, E(0x3ec), (long double)E(0x3f0) + 1.0f, E(0x3f4), 36, 3.0f);
-        gc1(0x4294e3, FREEZE, 150);
+        gc1(0x4294e3, AFTER_IMAGE, 150);
         sound(0x4294ed, 374);
         gc1(0x4294f4, CUT, 1);
     }
@@ -1173,7 +1173,7 @@ void ai_4290d0(uint8_t *e)
         if (t == 60) clip(e, 8);
         if (s_stage_t == 2) {
             effect(0x4291db, E(0x3ec), (long double)E(0x3f0) + 0.05f, E(0x3f4), 36, 1.0f);
-            gc1(0x4291e5, FREEZE, 150);
+            gc1(0x4291e5, AFTER_IMAGE, 150);
             sound(0x4291ef, 374);
             gc1(0x4291f6, CUT, 2);
         }
@@ -1197,7 +1197,7 @@ void ai_4290d0(uint8_t *e)
         gc1(0x429346, CUT, 1);
     }
     if (s_stage_t == 601) { sound(0x42935f, 379); effect(0x429384, E(0x3ec), E(0x3f0), E(0x3f4), 49, 0.3f); }
-    if (s_stage_t == 680) gc1(0x42939a, FREEZE, 60);
+    if (s_stage_t == 680) gc1(0x42939a, AFTER_IMAGE, 60);
     if (s_stage_t >= 700) gone(e);
     if (s_stage_t >= 680) shrink(e, s_stage_t - 680);
 }
@@ -1313,7 +1313,7 @@ void ai_4295a0(uint8_t *e)
             shoot(0x4299e6, e, 17);
             gc4(0x4299f6, SHAKE, 30, 4, 4, 0x3f800000u);
             sound(0x429a00, 365);
-            gc1(0x429a07, FREEZE, 32);
+            gc1(0x429a07, AFTER_IMAGE, 32);
         }
         over = I(0xa1c) > 140;
         break;
@@ -1334,7 +1334,7 @@ void ai_4295a0(uint8_t *e)
             strike[I(0xa20)] = 1;
             gc4(0x429b5f, SHAKE, 8, 4, 4, 0x3f800000u);
             sound(0x429b69, 328);
-            gc1(0x429b70, FREEZE, 32);
+            gc1(0x429b70, AFTER_IMAGE, 32);
         }
         if (I(0xa1c) == 130) model_clip(e, I(0x30 + 4 * I(0x2c)) == 1 ? 8 : 9);
         over = I(0xa1c) > 160;
@@ -1647,7 +1647,7 @@ void ai_41d2e0(uint8_t *e)
             t = ++I(0xa1c);
             if (t == 8) E(0x3fc) = 1.5f;
             else if (t > 30 && t < 60) slam_dust(0x41d918, e, 95);
-            if (I(0xa1c) == 63) { gc4(0x41d934, SHAKE, 30, 4, 4, 0x3f800000u); sound(0x41d93e, 365); gc1(0x41d945, FREEZE, 32); }
+            if (I(0xa1c) == 63) { gc4(0x41d934, SHAKE, 30, 4, 4, 0x3f800000u); sound(0x41d93e, 365); gc1(0x41d945, AFTER_IMAGE, 32); }
             if (I(0xa1c) == 1) for (int i = 0; i != 8; i++) ring_shot(0x41d9d6, e, &E(0x410), &E(0x418), 1);
             till(e, 80);
             break;
@@ -1658,7 +1658,7 @@ void ai_41d2e0(uint8_t *e)
         else if (t > 30 && t < 60) slam_dust(0x41da7b, e, 92);
         if (I(0xa1c) == 55) {
             shoot(0x41da94, e, 17);
-            gc4(0x41daa4, SHAKE, 30, 4, 4, 0x3f800000u); sound(0x41daae, 365); gc1(0x41dab5, FREEZE, 32);
+            gc4(0x41daa4, SHAKE, 30, 4, 4, 0x3f800000u); sound(0x41daae, 365); gc1(0x41dab5, AFTER_IMAGE, 32);
             here_n(0x41dad8, e, 0.0f, 15, 1.0f, 1);
             here_n(0x41daff, e, 0.0f, 54, 0.8f, 64);
             here_n(0x41db22, e, 0.0f, 42, 0.4f, 1);
@@ -2089,7 +2089,7 @@ static void twin_joint(uint8_t *e, float ang, float side)   /* state 3: side by 
         effect(0x4230f5, E(0x3ec), E(0x3f0), E(0x3f4), 66, 2.8f);
     }
     if (KIND == 63) {
-        if (I(0xa1c) == 1) { gc1(0x423117, FREEZE, 32); sound(0x423121, 365); }
+        if (I(0xa1c) == 1) { gc1(0x423117, AFTER_IMAGE, 32); sound(0x423121, 365); }
         if (I(0xa1c) == 15) { sound(0x423136, 655); gc4(0x423146, SHAKE, 80, 4, 4, 0x3f800000u); }
     }
     for (int32_t k = 15; k != 95; k += 4) if (I(0xa1c) == k) gc3(0x42315a, SHOOT, A(e), 49, 2);
@@ -2189,7 +2189,7 @@ static void lead_slam(uint8_t *e)                    /* state 1 */
             for (int i = 0; i != 3; i++) effect(0x424474, (long double)s_pl_pos[0] + 2.0f, s_pl_pos[1], s_pl_pos[2], 25, 0.5f);
             gc4(0x42448a, SHAKE, 30, 4, 4, 0x3f800000u);
             sound(0x424494, 365);
-            gc1(0x42449b, FREEZE, 32);
+            gc1(0x42449b, AFTER_IMAGE, 32);
             IA(0x9c48e1cu) = 0;
         }
     } else for (int i = 0; i != 3; i++) {
@@ -2200,7 +2200,7 @@ static void lead_slam(uint8_t *e)                    /* state 1 */
         effect(0x42453a, E(0x3ec), E(0x3f0), E(0x3f4), 67, k);
         gc4(0x42454a, SHAKE, 30, 4, 4, 0x3f800000u);
         sound(0x424557, 365);
-        gc1(0x42455e, FREEZE, 32);
+        gc1(0x42455e, AFTER_IMAGE, 32);
     }
     done(e, 180);
 }
@@ -2461,7 +2461,7 @@ static void wyvern_fights(uint8_t *e, float want, float dist, float off)
         model_clip(e, 10);
         if (I(0xa24) == 60) {
             sound(0x421edc, 530);
-            gc1(0x421ee3, FREEZE, 32);
+            gc1(0x421ee3, AFTER_IMAGE, 32);
             shoot(0x421eec, e, 28);
             effect(0x421f10, E(0x3ec), E(0x3f0), E(0x3f4), 66, 2.8f);
             effect(0x421f34, E(0x3ec), E(0x3f0), E(0x3f4), 67, 2.0f);

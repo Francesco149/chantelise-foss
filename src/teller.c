@@ -53,7 +53,7 @@ void equip_box_draw(int32_t x, int32_t y, int32_t chosen)
 }
 
 /* FUN_00477800 */
-void map_teller_tick(void)
+void priest_tick(void)
 {
 #define KEYS W(0x9e6d7fcu)
 #define SAYS W(0x9ab1f14u)                           /* 0 the greeting, 1 the price, 2 too weak, 3 the hint */

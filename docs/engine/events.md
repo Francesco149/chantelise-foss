@@ -201,6 +201,6 @@ Scene 3, entered by the last fight's script or from the title menu. `staff_roll_
 
 ## The priest's hints
 
-Scene 11, opened at the church door (`map_teller_tick()`): the world map's list of places with a price in **maximum HP** for each stage's hint on where its hidden chest is. The screen, the prices and
+Scene 11, opened at the church door (`priest_tick()`): the world map's list of places with a price in **maximum HP** for each stage's hint on where its hidden chest is. The screen, the prices and
 the rules are in [ui.md](ui.md#the-church-scene-11).
 

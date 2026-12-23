@@ -13,7 +13,7 @@
 #define WIDTH I(0x52bda0u)
 #define VERTS W(0x57c98cu)
 #define FIRST 0x539d88u                              /* a vertex: +0 x, +4 y, +0x10 colour, +0x18 u, +0x1c v */
-#define JAPANESE (B(0x9b277b0u) & 1)                 /* the other text routine (lead) */
+#define WINFONT (B(0x9b277b0u) & 1)                  /* fontmode2: all text in a Windows font */
 typedef uint32_t (COM_STDCALL *fn8)(void *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 
 static uint32_t bits(long double v) { float f = (float)v; uint32_t u; __builtin_memcpy(&u, &f, 4); return u; }
@@ -84,7 +84,7 @@ void quad_turned(const float *at, const uint32_t *uv, uint32_t colour)
 /* FUN_00467550 */
 void text_centred(uint32_t x, uint32_t y, uint32_t text, uint32_t colour, uint32_t scale)
 {
-    if (JAPANESE) {
+    if (WINFONT) {
         const uint32_t r = (colour >> 16) & 255, g = (colour >> 8) & 255, b = colour & 255;
         const uint32_t off[7] = { 0, bits(-60.0f), text, r, g, b, 0 };   /* drawn above the screen: only its width counts */
         const int32_t w = (int32_t)gcn(0x4675dd, 0x4060d0u, 7, off);
@@ -133,7 +133,7 @@ static void made_texture(uint32_t w, uint32_t h, uint32_t tex, uint32_t surface)
 /* FUN_00464f40 */
 void wide_texture(void) { if (W(0x9b277b4u) == 0 || W(0x9b277b8u) == 0) made_texture(1280, 256, 0x9e6e02cu, 0x9e6e014u); }
 /* FUN_00464f90 */
-void small_texture(void) { made_texture(128, 128, 0x9e6e030u, 0x9e6e018u); }
+void magic_circle_texture(void) { made_texture(128, 128, 0x9e6e030u, 0x9e6e018u); }
 
 /* FUN_00405bc0 */
 void quad_add_whole(float *to, const float *from, uint32_t tex, uint32_t colour)

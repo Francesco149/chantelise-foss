@@ -54,7 +54,7 @@ static void puff_at(uint32_t site, uint32_t of, uint32_t x, uint32_t y, uint32_t
 #define PUFF_Y(site, y, kind, size, n) puff_at(site, 0, W(p + 0x58), y, W(p + 0x60), kind, size, n)
 #define SIZED(k) bits((ld)SIZE * (k))
 static void shake(uint32_t site, uint32_t a, uint32_t b, uint32_t c, uint32_t d) { gc4(site, 0x446a90u, a, b, c, d); }
-static void thud(uint32_t sound, uint32_t freeze, uint32_t shaken, uint32_t id) { se(sound, id); gc1(freeze, 0x458e40u, 32); shake(shaken, 40, 16, 16, 0x3f800000u); }
+static void thud(uint32_t sound, uint32_t image, uint32_t shaken, uint32_t id) { se(sound, id); gc1(image, 0x458e40u, 32); shake(shaken, 40, 16, 16, 0x3f800000u); }
 static int32_t hit(uint32_t site, uint32_t p) { return gc1(site, 0x438480u, p) != 0; }
 static void hits(uint32_t site, uint32_t p, int32_t n) { while (n-- != 0 && hit(site, p)) {} }   /* as long as there is something to meet */
 static void new_id(uint32_t site, uint32_t p) { ID = gc0(site, 0x441440u); }

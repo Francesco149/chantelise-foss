@@ -13,13 +13,13 @@ typedef uint32_t (COM_STDCALL *com_fn7)(void *, uint32_t, uint32_t, uint32_t, ui
 static uint32_t bits(long double v) { float f = (float)v; uint32_t u; __builtin_memcpy(&u, &f, 4); return u; }
 
 /* FUN_0045b260 */
-uint32_t loader_busy(void) { return W(0x9e0bb2cu); }
+uint32_t event_pictures(void) { return W(0x9e0bb2cu); }
 /* FUN_0045f9c0 */
-uint32_t load_scene_2(void) { return gc1(0x45f9c2, 0x45e2a0u, 2); }
+uint32_t tex_free2(void) { return gc1(0x45f9c2, 0x45e2a0u, 2); }
 /* FUN_0045fef0 */
-uint32_t load_scene_7(void) { return gc1(0x45fef2, 0x45e2a0u, 7); }
+uint32_t tex_free7(void) { return gc1(0x45fef2, 0x45e2a0u, 7); }
 /* FUN_0045abf0 */
-uint32_t title_draw(void) { gc0(0x45abf0, 0x47d2e0u); return gc0(0x45abf5, 0x45b270u); }
+uint32_t event_scene_draw(void) { gc0(0x45abf0, 0x47d2e0u); return gc0(0x45abf5, 0x45b270u); }
 /* FUN_00476d50 */
 void pair_9e88928_reset(void) { W(0x9e88928u) = 0; W(0x9e8892cu) = 0; }
 /* FUN_0040adc0 */

@@ -11,7 +11,7 @@
 #define B(a) (*(uint8_t *)(uintptr_t)(a))
 #define P(x) ((uint32_t)(uintptr_t)(x))
 #define DEV ((void *)(uintptr_t)W(0x9e6f69cu))       /* IDirect3DDevice8 */
-#define JAPANESE (B(0x9b277b0u) & 1)                 /* the other text routine (lead) */
+#define WINFONT (B(0x9b277b0u) & 1)                  /* fontmode2: all text in a Windows font */
 #define SLID I(0x9e9f204u)                           /* 0 .. 10: a page comes in from the right */
 #define PAGE I(0x9e9f208u)                           /* 0, 1 the slots; 2, 3 the options; 4 the jukebox; 5 the event player */
 #define ROW I(0x9e9f210u)
@@ -80,10 +80,10 @@ static void menu(void)
 {
     for (int32_t i = 0; i != I(0x9e9f1f4u); i++) {
         uint32_t colour;
-        if (i == I(0x9e9f218u)) colour = JAPANESE ? 0xffffff37u : 0xff9b9b00u;
+        if (i == I(0x9e9f218u)) colour = WINFONT ? 0xffffff37u : 0xff9b9b00u;
         else {
             const int32_t a = 255 - 26 * I(0x9e9f21cu);   /* the others fade once one is taken */
-            colour = (uint32_t)(a < 0 ? 0 : a) << 24 | (JAPANESE ? 0xffffffu : 0x7f7f7fu);
+            colour = (uint32_t)(a < 0 ? 0 : a) << 24 | (WINFONT ? 0xffffffu : 0x7f7f7fu);
         }
         const long double x = 320.0f - (long double)SLID * 48.0f;
         if (!(x > -160.0f)) continue;
@@ -129,7 +129,7 @@ void title_screen_draw(void)
     if (SLID > 0 && PAGE >= 2) gc4(0x47d63c, 0x46b690u, bits(out() + 320.0f), bits(352.0f), bits(PAGE == 5 ? 460.0f : 350.0f), bits(160.0f));
     state(20, 6); state(19, 5);
     stage(17, 2); stage(16, 2); stage(1, 8); stage(1, 5);
-    const uint32_t g = JAPANESE ? 254 : 127, chosen = SOLID | g << 16 | g << 8, other = chosen | g;
+    const uint32_t g = WINFONT ? 254 : 127, chosen = SOLID | g << 16 | g << 8, other = chosen | g;
     if (SLID > 0) {
         if (PAGE >= 2 && PAGE <= 3) options(chosen, other);
         if (PAGE == 4) names(0x47d9a8, 0x47d9ce, 0x531ce8u, out() + 184.0f, ONE, chosen, other);
