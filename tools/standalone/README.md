@@ -29,8 +29,9 @@ hook stack's top) is one per process, and `rhost.exe` runs the loader alone betw
 - one loader after the other, in the order they were started: they share the handle at `0x9dc0f80` and the loader's stack.
 
 **Why that is safe.** A turn changes hands only (a) in the main thread inside a system call or between frames, (b) in the loader at the entry of a function, when nothing of the trampoline's shared variables is in use. Each such order of events is one
-the original's two threads could have had; those left out are the ones that break it. What D3DX writes to fixed addresses outside the parts named was listed from the original's machine code (instructions that name the address; writes through a
-pointer are not in such a list): answers asked once and the same for whoever asks.
+the original's two threads could have had; those left out are the ones that break it. What D3DX keeps between calls was listed twice, from the original's machine code (instructions that name an address) and from the port's source and objects (2026-12-23: the objects hold no variable of their own but the call tables
+filled at the start, so every shared one is an address the source names; writes through a pointer are in this list): the shader parser's stacks and `0x9e9fe38` (assembler), the list at `0x9e9fe60` (letters' caches; its destructor
+`0x4a5435` is only called from inside the guarded range), and answers that are the same whoever asks: the maths table, `0x533514`, `0x533518`, `0x534230`, the mute flags, the vertex cache's size, the control word `0x9e9fe40`.
 **What would not be safe:** a loader calling into the window of the main thread (SendMessage) while that waits for its turn. None does; a loader's message box gives the turn away first.
 **What it costs:** the longest wait of a frame is the loader's longest piece without a function entry, ~0.1 s while the system parses an `.x` file (seen under wine). The log has a line for each load: time, processor time, frames drawn, longest wait and
 what it waited for.
@@ -52,3 +53,8 @@ what it waited for.
 
 A table found by "bytes, data" is read from the user's exe instead: `RETAIL_STATIC(va, T, name, dims) = { .. }` (`src/retail_data.h`).
 Not proven here: that the port is right (the gates do that), and the resource section `.rsrc` (Windows reads it out of the user's file).
+
+## The record and the release
+`tools/port/gate.sh` (every scenario without the original's code), then `tools/ci/standalone_ready --record`: judges those runs itself, runs the proof over both exes and every run's audit, writes `tools/ci/standalone_gate.json` with the
+sha256 of the sources and of the product. Commit it. `tools/ci/standalone_ready` says whether the record is of the present source. Builds are equal byte for byte, so the release workflow (`.github/workflows/nightly.yml`) publishes only the
+very file that was proven. `tools/ci/daily_build.py` pushes and starts it; off until the owner runs `git config chantelise.dailybuild on`.
