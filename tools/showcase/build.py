@@ -16,6 +16,9 @@ Data files:
   legs.json        [{"leg", "scenario", "title", "from", "start", "end", "steps", "date"}] — the agent campaign
   shots.json       [[file under site/img, title, caption]] — small JPEG frames from agent runs
   status.json      [[component, state, note]]
+  clips.json       the video clips (tools/showcase/clips.py renders and publishes them; the files are in the release `clips`, not in git)
+  quirks.json      [{"group", "items": [{"title", "text", "how", "ref"}]}]: ref = a number of docs/findings/engine-quirks.md, or a file
+  cut.json         [{"title", "text", "how", "img"?}]: cut and unused content (docs/findings/cut-content.md)
 """
 import argparse
 import collections
@@ -159,6 +162,8 @@ table.d th{background:#e8e8e8}table.d td:first-child{white-space:nowrap}td.ok{ba
 .warn b.t{color:#b00000}
 table.shots{border-collapse:collapse}table.shots td{border:1px solid #a0a0a0;padding:3px;width:33%;vertical-align:top;font-size:10px}
 table.shots img{display:block;width:100%;max-width:320px;height:auto;border:0}
+table.shots video{display:block;width:100%;max-width:320px;height:auto;background:#000}
+table.d td.w{white-space:normal;width:22%}img.cut{display:block;max-width:320px;width:100%;height:auto;margin:4px 0}
 .dim{color:#666}.small{font-size:10px}code,tt{font:11px 'Courier New',monospace;background:#f2f2f2}
 ul{margin:4px 0 4px 18px;padding:0}li{margin:1px 0}
 .chart{width:100%;max-height:300px;border:1px solid #a0a0a0;background:#fafafa}.chart .bg{fill:#e0e0e0}.chart .ex{fill:#006000}
@@ -186,6 +191,9 @@ def render():
     shots = load("shots.json", [])
     status = load("status.json", [])
     port = load("port.json", None)
+    clips = load("clips.json", [])
+    quirks = load("quirks.json", [])
+    cut = load("cut.json", [])
     scen = os.path.join(ROOT, "tests", "scenarios")
     nscen = len([d for d in os.listdir(scen) if os.path.isdir(os.path.join(scen, d))])
     e = html.escape
@@ -201,10 +209,10 @@ replacement for <tt>chantelise.exe</tt> that behaves like the original <b>frame 
 your own copy, and is fully documented. It is a preservation and reverse-engineering project. It ships no game assets
 and no decompiled code. Chantelise runs on the same engine as <i>Recettear</i>, so it builds on the sibling project
 <a href="https://github.com/Francesco149/openrecet">openrecet</a>.</p>
-<div class="warn"><b class="t">IN TEST &mdash; NOTHING TO DOWNLOAD YET.</b> As of %s everything the game runs is rewritten in
+<div class="warn"><b class="t">FIRST TEST BUILD: <a href="https://github.com/Francesco149/chantelise-foss/releases/tag/nightly">DOWNLOAD</a>.</b> As of %s everything the game runs is rewritten in
 C: its own code and the libraries built into the original exe. The recorded playthrough runs with none of the original&rsquo;s
-code in memory. A program for players exists and is being tested on Windows 11 and on Linux under Wine, in a window and in full screen;
-not yet with a pad, and on one Windows PC only. The screenshots on this page are the <i>original game</i> running in our test
+code in memory. The program for players needs your own copy of the Steam release. It was tested on Windows 11 and on Linux under Wine, in a window and in full screen;
+not yet with a pad, and on one Windows PC only. Keep a copy of your save. The screenshots on this page are the <i>original game</i> running in our test
 harness, not a build of ours.</div>
 """ % e(updated))
     P.append("<h2><a name=\"status\"></a>Status by component</h2><table class=\"d\"><tr><th>component</th><th>state</th><th>notes</th></tr>")
@@ -234,6 +242,16 @@ downscaled to 320&times;240 JPEG for documentation. The game and its art &copy; 
         P.append("<tr>" + "".join("<td><img src=\"img/%s\" alt=\"%s\"><b>%s</b> &mdash; %s</td>" % (e(f), e(c), e(t), e(c))
                                    for f, t, c in shots[k:k + 3]) + "</tr>")
     P.append("</table>")
+    if clips:
+        P.append("""<h2><a name="clips"></a>Clips: AI agents playing</h2>
+<p class="small dim">Moments of the recorded playthrough, silent. Nobody filmed them: the recorded button presses are replayed in the test harness, which gives
+the same frames every time. This is the <i>original game</i>, played by AI agents. The game and its art &copy; EasyGameStation / Carpe Fulgur.</p>
+<table class="shots">""")
+        for k in range(0, len(clips), 3):
+            P.append("<tr>" + "".join('<td><video src="clips/%s.mp4" poster="img/clip-%s.jpg" controls muted loop playsinline preload="none" width="320" height="240"></video>'
+                                      "<b>%s</b> <span class=\"dim\">(leg %s, f%s)</span> &mdash; %s</td>" % (
+                                          e(c["name"]), e(c["name"]), e(c["title"]), e(c["leg"]), f"{c['from']:,}", e(c["text"])) for c in clips[k:k + 3]) + "</tr>")
+        P.append("</table>")
     P.append("""<h2><a name="legs"></a>The playthrough</h2>
 <p>AI agents (Claude Code) played the original game from the first tutorial to the credits, following routes taken from
 player guides, through a driver tool of ours (<tt>rd</tt>: save and load anywhere, read the game&rsquo;s memory, search for
@@ -279,6 +297,27 @@ memory; D3D object pointers in game memory classified by type (%s).</li>
 </ul>""" % (doc("docs/findings/engine-overlap.md", "engine-overlap"), doc("docs/findings/map-exits.md", "map-exits"),
              doc("docs/game/mechanics.md", "mechanics"), doc("docs/findings/field-state.md", "field-state"),
              doc("docs/game/bosses.md", "bosses"), doc("docs/findings/rhost-boot.md", "rhost-boot")))
+    if quirks:
+        P.append("""<h2><a name="quirks"></a>Quirks and bugs of the original</h2>
+<p>Found while rewriting it function by function. The port keeps them: it has to behave like the original. The last column says how sure each one is:
+<b>seen in play</b>, or <b>read in the code</b> and not yet looked for in play. All of them, with addresses: %s.</p>
+<table class="d"><tr><th>what</th><th>how it comes about</th><th>known from</th></tr>""" % doc("docs/findings/engine-quirks.md", "engine-quirks"))
+        for g in quirks:
+            P.append('<tr><th colspan="3">%s</th></tr>' % e(g["group"]))
+            for q in g["items"]:
+                ref = doc("docs/findings/engine-quirks.md", "no. " + q["ref"]) if q["ref"].isdigit() else doc(q["ref"], os.path.basename(q["ref"])[:-3])
+                P.append('<tr><td class="w"><b>%s</b></td><td>%s</td><td class="%s">%s, %s</td></tr>' % (
+                    e(q["title"]), e(q["text"]), "ok" if q["how"] == "seen in play" else "mid", e(q["how"]), ref))
+        P.append("</table>")
+    if cut:
+        P.append("""<h2><a name="cut"></a>Cut and unused content</h2>
+<p>In the game's files or code, but never shown by it. Evidence for each: %s. We found none of it described
+elsewhere (looked at on 2026-12-23: The Cutting Room Floor, the page list of the fan wiki, a few searches); if you know better, tell us. All of it was read from the files and the code, not seen in a running game.</p>
+<table class="d"><tr><th>what</th><th>what is there</th><th>how sure</th></tr>""" % doc("docs/findings/cut-content.md", "cut-content"))
+        for c in cut:
+            img = '<br><img class="cut" src="img/%s" alt="%s">' % (e(c["img"]), e(c["title"])) if c.get("img") else ""
+            P.append('<tr><td class="w"><b>%s</b></td><td>%s%s</td><td>%s</td></tr>' % (e(c["title"]), e(c["text"]), img, e(c["how"])))
+        P.append("</table>")
     if ov:
         P.append("""<h2><a name="overlap"></a>One engine, two games</h2>
 <p>Both exes were exported by the same IDA pipeline and matched function by function. <b>%d</b> of Chantelise's
@@ -301,14 +340,14 @@ Chantelise's own action-RPG half.</p>
 <tr><td>port 2</td><td>the C runtime (memory, text, numbers, files, start-up)</td><td class="ok">done</td></tr>
 <tr><td>port 3</td><td>D3DX8 textures, fonts, models; libpng, zlib</td><td class="ok">done but for the variants for newer processors</td></tr>
 <tr><td>standalone</td><td>first frame with no original code, the gate on it, the proof that none runs</td><td class="ok">done</td></tr>
-<tr><td>release</td><td>a program for players: long sessions, saves, Windows and full screen are tested; left: pads, sound by ear; then a download</td><td class="mid">in test</td></tr>
+<tr><td>release</td><td>a program for players: long sessions, saves, Windows and full screen are tested, a test build can be downloaded; left: pads, sound by ear, more PCs</td><td class="mid">in test</td></tr>
 <tr><td>tooling</td><td>finer divergence finding, continuous integration</td><td class="mid">this page builds automatically; the rest pending</td></tr>
 </table>""")
     P.append("<h2><a name=\"log\"></a>Timeline</h2><table class=\"d\"><tr><th>date</th><th>what</th></tr>" + "".join(
         "<tr><td>%s</td><td><b>%s</b> &mdash; %s</td></tr>" % (e(m["date"]), e(m["title"]), e(m["text"])) for m in reversed(ms)) + "</table>")
     P.append("""<h2><a name="legal"></a>Legal / FAQ</h2>
 <ul>
-<li><b>Can I play Chantelise with this?</b> Not yet: a program exists and is being tested (see status), there is no download. You will need your own copy of the game.</li>
+<li><b>Can I play Chantelise with this?</b> Yes, as a <a href="https://github.com/Francesco149/chantelise-foss/releases/tag/nightly">test build</a> (see status for what is not tried yet). You need your own copy of the game.</li>
 <li><b>What is in the repo?</b> Our code (MIT), docs, and input recordings (which buttons were held on each frame) of the playthroughs. No
 game assets, no decompiled code, no saves, no crosswalk tables derived from the binaries.</li>
 <li><b>Who writes it?</b> AI agents (Claude) under the owner's direction, with the methodology carried over from
@@ -316,8 +355,8 @@ openrecet, OpenSummoners and DioramaEngine. Commits carry the model name.</li>
 <li>Chantelise &copy; EasyGameStation; English release &copy; Carpe Fulgur. Not affiliated with either.</li>
 </ul>""")
     nav = "".join('<a href="#%s">%s</a>' % (a, t) for a, t in (
-        ("what", "What is this?"), ("status", "Status"), ("port", "Port progress"), ("shots", "Screenshots"), ("legs", "The playthrough"),
-        ("how", "Verification"), ("found", "Findings"), ("overlap", "Engine overlap"), ("road", "Roadmap"),
+        ("what", "What is this?"), ("status", "Status"), ("port", "Port progress"), ("shots", "Screenshots"), *([("clips", "Clips")] if clips else []), ("legs", "The playthrough"),
+        ("how", "Verification"), ("found", "Findings"), *([("quirks", "Quirks and bugs")] if quirks else []), *([("cut", "Cut content")] if cut else []), ("overlap", "Engine overlap"), ("road", "Roadmap"),
         ("log", "Timeline"), ("legal", "Legal / FAQ")))
     docs = "".join("<a href=\"%s/blob/master/%s\">%s</a>" % (REPO, f, t) for f, t in (
         ("README.md", "README"), ("docs/FRONT.md", "FRONT (open work)"), ("docs/PROGRESS.md", "PROGRESS"),
@@ -329,14 +368,14 @@ openrecet, OpenSummoners and DioramaEngine. Commits carry the model name.</li>
 <style>%s</style></head><body><div id="wrap">
 <div id="top"><h1>chantelise-foss</h1><span class="sub">an open-source, frame-accurate reimplementation of the
 <i>Chantelise &mdash; A Tale of Two Sisters</i> engine &nbsp;::&nbsp; preservation / reverse engineering</span></div>
-<div id="bar">last updated %s &nbsp;|&nbsp; ported &nbsp;|&nbsp; <b>in test, no download yet</b> &nbsp;|&nbsp;
+<div id="bar">last updated %s &nbsp;|&nbsp; ported &nbsp;|&nbsp; <b><a href="https://github.com/Francesco149/chantelise-foss/releases/tag/nightly">test build</a></b> &nbsp;|&nbsp;
 <a href="%s">source on GitHub</a> &nbsp;|&nbsp; MIT (our code only)</div>
 <table cellspacing="0" cellpadding="0" width="100%%"><tr><td class="nav"><b>this page</b>%s<b>docs</b>%s
 <b>siblings</b><a href="https://github.com/Francesco149/openrecet">openrecet</a><a href="https://github.com/Francesco149/OpenSummoners">OpenSummoners</a><a href="https://github.com/Francesco149/DioramaEngine">DioramaEngine</a>
 <b>numbers</b>functions: %s<br>Recettear twins: %s<br>ported: %s<br>scenarios: %d<br>recorded frames: %s</td>
 <td class="main">%s</td></tr></table>
 <div id="foot">Generated by <tt>tools/showcase/build.py</tt> from committed data. No game data is hosted here apart from
-small documentation screenshots of the original game.</div>
+small documentation screenshots and short silent clips of the original game.</div>
 </div></body></html>
 """ % (CSS, e(updated), REPO, nav, docs, f"{ov['chan_functions']:,}" if ov else "?", f"{ov['matched_functions']:,}" if ov else "?",
        f"{port['game']['ported'] + port['library']['ported']:,}" if port else "?", nscen,

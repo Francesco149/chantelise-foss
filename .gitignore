@@ -65,3 +65,6 @@ imgui.ini
 xgame-out/
 save.dat
 _save.dat
+
+# ─── Showcase clips (release `clips`, tools/showcase/clips.py) ──────────
+site/clips/

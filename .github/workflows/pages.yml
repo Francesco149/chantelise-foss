@@ -20,6 +20,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/showcase/build.py
+      - name: The clips (release `clips`; not in git)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: "[ ! -f site/data/clips.json ] || python3 tools/showcase/clips.py fetch"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -1,0 +1,61 @@
+[
+ {
+  "title": "A second story, set before the game",
+  "text": "The title screen could once ask which story to play: the Terran Ruins chapter, or “追憶の森編”, the Forest of Recollection chapter. Its start in the Familiar Forest, a text crawl of its own, the camera ride and the banner “The Story Of CHANTELISE chapter-XX” are all still in the code. So is its ending text, in Japanese only: the sisters hear a rumour of a witch in a small town surrounded by ruins, where they will meet Aira, and it closes with “...It continues to CHANTELISE”. The crawl's four pictures are gone. The forest itself became the bonus area behind the 35 hidden chests (that it was reused is our guess).",
+  "how": "proven: every way in is closed in the code; the ending text: no reference: nothing in the game asks for it",
+  "img": "cut-prequel-epilogue.jpg"
+ },
+ {
+  "title": "“Elma & Elise”: a pause screen nobody sees",
+  "text": "The pause menu has a third picture besides Chante & Elise and Chante & Elma: Elma as a purple-winged fairy beside Elise. Fairy Elma does fly with you in the finale, but the pause menu looks at a mark in the save that nothing ever sets.",
+  "how": "proven: every way in is closed in the code",
+  "img": "cut-elma-and-elise.jpg"
+ },
+ {
+  "title": "The epilogue's title card",
+  "text": "Every chapter opens with a book and its title. The epilogue has one too, translated into English: “Epilogue: A Tale Of Two Sisters”. The scene that shows it is never started, and the Event Player leaves it out.",
+  "how": "proven: every way in is closed in the code",
+  "img": "cut-epilogue-title.jpg"
+ },
+ {
+  "title": "Aira sold treasure hints, with a voice line",
+  "text": "Before the priest sold hints for maximum HP, Aira was to sell them for coins: eight of them, from 0 to 30,000, all translated (“A hint? In Earth 2, isn't it odd to find the artificial among the natural?”). They name a 1.3-second sound that nothing else plays. Another picture of the church, with the world map hung in the nave, may have been the first hint screen (a guess).",
+  "how": "proven: every way in is closed in the code; the picture: no reference: nothing in the game asks for it",
+  "img": "cut-church-with-map.jpg"
+ },
+ {
+  "title": "The BASSMASTER POLE",
+  "text": "The prize for floor 60 of the Survival Dungeon is a fourth fishing rod for the biggest fish, with working rules and a scene in which a voice stages a drum roll for it. The chest never appears, and the mark that would hand it over as a gift is cleared as the first rod is given. Probably a bug, not a cut.",
+  "how": "proven: every way in is closed in the code"
+ },
+ {
+  "title": "The Superarm Band",
+  "text": "“Wearing this makes you CERTAIN you're stronger!” A finished accessory with a working effect, 30 % critical blows. No chest, shop, exchange, recipe, enemy or gift has it.",
+  "how": "proven: every way in is closed in the code, against every source of items"
+ },
+ {
+  "title": "A Game Over menu",
+  "text": "Return to Town, Load Game, Return to Title Screen: complete and never opened. A results screen and a picture that may be the ending of a trial version have lost their files.",
+  "how": "proven: every way in is closed in the code"
+ },
+ {
+  "title": "A missing stage",
+  "text": "The Terran Ruins go from stage 1-3 to 1-5. The code keeps a number free for 1-4, and the next hall's minimap file is still called 1-4. The Lonely Ship, now the palace's hidden stage, was made for the Aquan Ruins: its files say so.",
+  "how": "no trace beyond the names"
+ },
+ {
+  "title": "The developers' switches",
+  "text": "A forgotten settings file in the archive has them switched off, with comments: choose a stage, show the fish, put every item in the shop. Every save also has room for cheats (a million coins, every place open, enemies at a tenth of their health) that the game obeys and never sets. Debug screens with a font editor and an editor for the save's marks have no way in.",
+  "how": "proven: every way in is closed in the code; setting the save's bytes by hand: not tried"
+ },
+ {
+  "title": "“Aira's Shop 7”",
+  "text": "A scene the story skips: Chante repeats Elma's joke about Aira's cooking, and Aira falls silent, since nobody in town should know how she cooks. It can be watched in the Event Player once the game is finished.",
+  "how": "proven: every way in is closed in the code (from the story)"
+ },
+ {
+  "title": "Test maps and silent sounds",
+  "text": "Three of the developers' test maps ship with the game, one called “test_town”. Seven more short sounds are played by nothing, and the armoured knights have four poses no animation uses.",
+  "how": "no reference: nothing in the game asks for it"
+ }
+]

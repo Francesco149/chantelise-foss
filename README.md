@@ -11,7 +11,7 @@ licensed (our code only; no rights to the original game are granted).
 
 **Showcase:** <https://francesco149.github.io/chantelise-foss/> (built from `site/` by `tools/showcase/build.py`).
 
-## Status (2026-12-23): everything the game runs is ported; the program for players is in test, no download yet
+## Status (2026-12-23): everything the game runs is ported; a test build of the program for players
 
 What the numbers below mean, with pictures: the showcase page.
 
@@ -25,7 +25,7 @@ What the numbers below mean, with pictures: the showcase page.
   played by AI agents). With the port in place, the end state and every drawing call must equal the original's.
 - **Not verified:** what no recording reaches (some side content, a few menu rows and spells) is checked on made-up inputs only, or not yet at all.
   The list is in [docs/FRONT.md](docs/FRONT.md).
-- **The program for players**, `chantelise-standalone.exe`, runs on Windows 11 and under Wine. Tested beside the original: starts, hundreds of map loads and
+- **The program for players**, `chantelise-standalone.exe` ([download the test build](https://github.com/Francesco149/chantelise-foss/releases/tag/nightly); it needs your own copy of the Steam release), runs on Windows 11 and under Wine. Tested beside the original: starts, hundreds of map loads and
   a 47-minute session (those two under Wine), saves in both directions, the opening movie, window sizes, full screen (which the original cannot start on a graphics card without
   16-bit modes). Results: [docs/findings/product-tests.md](docs/findings/product-tests.md). Not yet tried: a pad, sound by ear, more than one Windows PC.
 - Chantelise runs on the same EasyGameStation engine as **Recettear**, the subject of the sibling project

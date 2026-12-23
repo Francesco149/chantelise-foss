@@ -1,0 +1,130 @@
+[
+ {
+  "group": "Fights",
+  "items": [
+   {
+    "title": "The final throw needs no timing",
+    "text": "In the last battle a “Now!” bubble tells you when to act. Nothing reads the buttons at that point: the throw is started by the script at a fixed moment.",
+    "how": "read in the code",
+    "ref": "docs/game/bosses.md"
+   },
+   {
+    "title": "Two shadows, one health bar",
+    "text": "The two Shadow Elises share the lower health of the two, copied to both on every tick. Only a hit can kill one, though: when the first falls, the other stands there at 0 and needs one more hit of any strength.",
+    "how": "seen in play",
+    "ref": "37"
+   },
+   {
+    "title": "The Archdevil's missing bombs",
+    "text": "The bomb attack is written for ten bombs, one every 16 ticks, but the attack ends on tick 90. Six come.",
+    "how": "read in the code",
+    "ref": "35"
+   },
+   {
+    "title": "The golem favours one arm",
+    "text": "Its attack script knows a punch with the one arm and a punch with the other. Both move the same arm; only the “random” punch ever uses the second.",
+    "how": "read in the code",
+    "ref": "17"
+   },
+   {
+    "title": "One attack in sixteen never happens",
+    "text": "Common enemies strike at a random moment of a 160-tick round. The latest four of the 64 possible moments lie behind the end of the round.",
+    "how": "read in the code",
+    "ref": "36"
+   },
+   {
+    "title": "Never stand exactly behind an enemy",
+    "text": "Enemies turn towards you step by step, except when they face exactly away: then they turn round at once.",
+    "how": "read in the code",
+    "ref": "14"
+   }
+  ]
+ },
+ {
+  "group": "Magic and money",
+  "items": [
+   {
+    "title": "A tornado is for ever",
+    "text": "An enemy thrown by Tornado falls at a tenth of the speed. Nothing takes that back for ordinary enemies, so it keeps falling and jumping in slow motion for the rest of its life.",
+    "how": "read in the code",
+    "ref": "26"
+   },
+   {
+    "title": "Spells remember the spell before",
+    "text": "A shot is stored where an old one was, and “goes through enemies” is not cleared. A plain Fire Ball can go through enemies because an earth spell used the same place before it.",
+    "how": "read in the code",
+    "ref": "27"
+   },
+   {
+    "title": "The Coin Emblem can cost you everything",
+    "text": "Coins are paid out as hundreds, a fifty and tens, and the thousands are forgotten. One enemy is worth 500; with the emblem that doubles coins it would drop 1000, and drops nothing.",
+    "how": "read in the code",
+    "ref": "25"
+   },
+   {
+    "title": "Push the crab along x",
+    "text": "The push that drives the Volcanic Crab into a pit is divided by the speed of the blow in one direction and multiplied by it in the other. A spell flying at half speed pushes four times as far east and west as north and south.",
+    "how": "read in the code",
+    "ref": "40"
+   }
+  ]
+ },
+ {
+  "group": "Luck, clocks and records",
+  "items": [
+   {
+    "title": "Luck depends on the frame rate",
+    "text": "Drawing takes numbers from the same random generator as the game: one for every 3D-model actor in every drawn frame. With a boss on screen, the 30 fps setting rolls other dice than 60.",
+    "how": "read in the code",
+    "ref": "34"
+   },
+   {
+    "title": "The longest fish cannot be caught",
+    "text": "The best possible catch is always a tenth of a unit shorter than the “longest” of the game's own fish table.",
+    "how": "read in the code",
+    "ref": "41"
+   },
+   {
+    "title": "Seconds with 99 parts",
+    "text": "The last two figures of the best times are 99ths of a second and run from 0 to 98.",
+    "how": "read in the code",
+    "ref": "43"
+   },
+   {
+    "title": "Too deep, too early",
+    "text": "The prizes on floors 20 and 30 of the Survival Dungeon set the same marks as “scene already seen” for two scenes elsewhere. Who goes that deep first never sees those scenes in the story.",
+    "how": "read in the code",
+    "ref": "38"
+   },
+   {
+    "title": "The villager who stays",
+    "text": "The villager who walks about waits ten ticks times a number dealt from 0 to 7, on a clock that starts at 1. Dealt a 0, he stands still for the whole visit.",
+    "how": "read in the code",
+    "ref": "44"
+   }
+  ]
+ },
+ {
+  "group": "Crashes and leaks",
+  "items": [
+   {
+    "title": "Full screen crashes on today's graphics cards",
+    "text": "The game asks for a 16-bit picture and nothing else, does not check the answer, and goes on without a device. Our program draws into a window over the whole monitor instead.",
+    "how": "seen in play",
+    "ref": "52"
+   },
+   {
+    "title": "Every visit to the church costs nine pictures",
+    "text": "Leaving it releases none of the nine textures it loaded, out of 160 places. A shop or the world map gives them back; a player who only prays would in the end get an error box for each picture.",
+    "how": "read in the code",
+    "ref": "29"
+   },
+   {
+    "title": "One byte too far",
+    "text": "The reader of story scenes looks one byte past the end of the file. If that byte happens to be a line break it runs on and crashes. In our test harness, which reuses memory in a fixed order, one scene of Chapter 2 did so every time.",
+    "how": "seen in play",
+    "ref": "6"
+   }
+  ]
+ }
+]
