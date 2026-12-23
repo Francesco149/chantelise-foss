@@ -58,7 +58,7 @@ static uint32_t glow(void) { return (uint32_t)ftol((x87_fsin((ld)CLOCK * 0.20000
 static int32_t under(int32_t v, int32_t most) { return v > most ? most : v; }
 static int32_t digit(char c) { return c == '/' ? 10 : c - '0'; }
 
-static void practice_round(void)                     /* ROUND n */
+static void floor_banner(void)                       /* the Survival Dungeon's floor and its number */
 {
     const int32_t t = I(0x9b272c0u);
     int32_t a = 255;
@@ -455,7 +455,7 @@ void hud_draw(void)
         flush(0x40a73f);
         return;
     }
-    if (I(0x9b272b8u) != 0 && I(0x9b272c0u) < 160 && I(0x9b272c0u) >= 0) { practice_round(); return; }
+    if (I(0x9b272b8u) != 0 && I(0x9b272c0u) < 160 && I(0x9b272c0u) >= 0) { floor_banner(); return; }
     if (I(0x57cdf0u) > 0) name_banner();
     if (I(0x9b273ecu) != 0) result_banner(I(0x9b273ecu));
     const float in = bars(), up = FL((ld)in * 128.0f);

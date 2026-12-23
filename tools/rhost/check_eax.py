@@ -2,7 +2,7 @@
 """check_eax.py — every .noeax row of rh_hooks.c: does a retail caller read EAX after the call? (seconds; run it before a corpus gate)
 
 A .noeax row hands the caller its old EAX back and is not compared there: wrong for a function whose value somebody uses (2026-12-19:
-text_at, worldmap_music; the shadow stayed silent, a replaced run split). "returned": only passed on by a caller that ends there, listed, not judged.
+text_at, floor_next_map; the shadow stayed silent, a replaced run split). "returned": only passed on by a caller that ends there, listed, not judged.
 """
 import os,re,subprocess,sys
 T=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); h=open(T+'/tools/rhost/rh_hooks.c').read()

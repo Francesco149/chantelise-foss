@@ -14,11 +14,11 @@ RETAIL_GLOBAL(0x9c3c368, uint32_t, g_save_slot_dw, [3 * 4267]);
 RETAIL_STATIC(0x9b2728c, int32_t, s_event, );        /* event script / dialogue (dialogue.md) */
 RETAIL_STATIC(0x9b27290, int32_t, s_shop, );         /* shop / save menu */
 RETAIL_STATIC(0x9b27294, int32_t, s_menu_b, );       /* a small menu */
-RETAIL_STATIC(0x9b27298, int32_t, s_maxhp_menu, );   /* max-HP upgrade grid */
+RETAIL_STATIC(0x9b27298, int32_t, s_priest_menu, );  /* the priest's screen over the field; it costs maximum HP */
 RETAIL_STATIC(0x9b2729c, int32_t, s_menu_d, );       /* unknown */
 RETAIL_STATIC(0x9b273ac, int32_t, s_scene_ticks, );  /* +1 per dispatched tick */
 RETAIL_STATIC(0x9dc0fdc, int32_t, s_hold, );         /* nonzero: only 0x458e80 runs (map-exits.md: no map change then) */
-RETAIL_STATIC(0x9dc0fe0, int32_t, s_9dc0fe0, );      /* cleared every tick */
+RETAIL_STATIC(0x9dc0fe0, int32_t, s_loaded, );       /* a scene or map loader ran since the last full tick; cleared every tick */
 RETAIL_STATIC(0x9dc0fcc, int32_t, s_dbg_edit, );     /* debug cell editor on: pad bits move a 16 × 128 cursor */
 RETAIL_STATIC(0x9dc0fd4, int32_t, s_dbg_x, );
 RETAIL_STATIC(0x9dc0fd8, int32_t, s_dbg_y, );
@@ -47,14 +47,14 @@ static void rc2(uint32_t site, uint32_t callee, uint32_t a0, uint32_t a1)
     uint32_t a[2] = { a0, a1 };
     g_scene_calls.call(site, callee, 2, a);
 }
-#define FADE_OUT 0x458790u   /* (phase, 17): fade out start (recet lead: fade_phase_out_start) */
+#define FADE_OPEN 0x458790u  /* (phase, 17): fade_open() */
 
 /* the event's end, by s_event_end (every path joins retail's shared tail: fade 0x459716, exit arm 0x459505) */
 static void event_end(void)
 {
     int32_t m = s_event_end;
     if (m == 1 || m == 2) {
-        rc2(0x459716, FADE_OUT, 0, 17);
+        rc2(0x459716, FADE_OPEN, 0, 17);
     } else if (m == 3 || m == 4) {
         rc2(0x459505, 0x458680u, 0, 3);   /* world-map exit arm (recet lead) */
         rc(0x45950d, 0x447490u);
@@ -67,7 +67,7 @@ static void event_end(void)
 static void event_tick(uint32_t s_fade, uint32_t s_440690, uint32_t s_ada0, uint32_t s_fff0)
 {
     if (s_event_fade == 1) {
-        if (s_event_end == 1 || s_event_end == 4) rc2(s_fade, FADE_OUT, 0, 17);
+        if (s_event_end == 1 || s_event_end == 4) rc2(s_fade, FADE_OPEN, 0, 17);
         s_event_fade = 0;
     }
     if (s_440690) rc(s_440690, 0x440690u);
@@ -96,7 +96,7 @@ int scene_update(void)
         rc(0x4591a9, 0x458e80u);
         return 1;
     }
-    s_9dc0fe0 = 0;
+    s_loaded = 0;
     /* input edges: edge = held & ~prev; autorepeat = held on a change, then 13 ticks later and every 5 after (timer 12 → 0 fires, reloads 4) */
     for (int i = 0; i < 2; i++) {
         pad_rec *r = &g_pad[i];
@@ -154,7 +154,7 @@ int scene_update(void)
         if (rc(0x4593c0, 0x458830u) != 0) {   /* fade done */
             g_scene = 0;
             rc(0x4593cf, 0x47c4f0u);
-            rc2(0x4593d7, FADE_OUT, 0, 17);
+            rc2(0x4593d7, FADE_OPEN, 0, 17);
             rc(0x4593df, 0x461640u);
             rc(0x4593e4, 0x458b10u);
             s_to_title = 0;
@@ -166,7 +166,7 @@ int scene_update(void)
         if (rc(0x459402, 0x458830u) != 0) {
             g_map = s_warp_to;
             rc(0x459417, 0x458c40u);
-            if (s_warp_nofade == 0) rc2(0x45942c, FADE_OUT, (uint32_t)s_warp_fade, 17);
+            if (s_warp_nofade == 0) rc2(0x45942c, FADE_OPEN, (uint32_t)s_warp_fade, 17);
             s_warp = 0;
             return 1;
         }
@@ -184,7 +184,7 @@ int scene_update(void)
     case 1:
         if (s_shop != 0) field_menu(&s_shop, 0x459529, 0x45953a, 0x479b50u, 0x45954d, 0x45fef0u);
         else if (s_menu_b != 0) field_menu(&s_menu_b, 0x45955f, 0x459570, 0x430900u, 0x459583, 0x45ffe0u);
-        else if (s_maxhp_menu != 0) field_menu(&s_maxhp_menu, 0x459595, 0x4595a6, 0x430e20u, 0x4595b9, 0x45fef0u);
+        else if (s_priest_menu != 0) field_menu(&s_priest_menu, 0x459595, 0x4595a6, 0x430e20u, 0x4595b9, 0x45fef0u);
         else if (s_menu_d != 0) field_menu(&s_menu_d, 0x4595cb, 0x4595dc, 0x477180u, 0x4595ef, 0x45fbc0u);
         else if (s_event != 0) event_tick(0x45961a, 0x459628, 0x459639, 0x45964c);
         else { rc(0x459675, 0x440890u); rc(0x45967a, 0x4076a0u); }   /* the field */
@@ -267,7 +267,7 @@ void pause_request(void)
     if (s_pause < 12) return;
     g_scene = s_pause_from;
     if (s_pause_from == 6 || s_shop != 0) gc0(0x4590f8, 0x479480u);
-    if (g_scene == 11 || s_maxhp_menu != 0) gc0(0x45910f, 0x430df0u);
+    if (g_scene == 11 || s_priest_menu != 0) gc0(0x45910f, 0x430df0u);
     gc0(0x459114, 0x46e070u);
     gc0(0x459119, 0x45ffe0u);
     gc0(0x45911e, 0x458f10u);
@@ -276,7 +276,7 @@ void pause_request(void)
 RETAIL_STATIC(0x9b277b8, int32_t, s_9b277b8, );
 
 /* FUN_00458e40 */
-int32_t scene_freeze(int32_t n)
+int32_t after_image(int32_t n)
 {
     if (s_9b277b8 == 1 || s_pause_to2 != 0 || s_pause != 0) return 1;
     s_9dc1010 = 1;

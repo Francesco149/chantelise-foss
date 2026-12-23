@@ -126,9 +126,9 @@ static void drops(void)
         cell(I(q + 4) / 4 % 6 + 6 * (kind - 4), 5, 48.0f, 47.5f, 47.0f, 0.00390625f, 0.00390625f);
         drawn(DROP, at);
     }
-    for (int32_t i = 0; i != I(0x57fd00u); i++) {    /* effects of kind 108: twelve coins in the air */
+    for (int32_t i = 0; i != I(0x57fd00u); i++) {    /* effects of kind 108: twelve stones in the air */
         static const float k_off[4][2] = { { -0.25f, 0.25f }, { 0.25f, 0.15f }, { -0.25f, -0.15f }, { 0.2f, -0.25f } };
-        static const int8_t k_coin[12] = { 5, 8, 9, 3, 0, 10, 7, 11, 4, 1, 6, 2 };
+        static const int8_t k_stone[12] = { 5, 8, 9, 3, 0, 10, 7, 11, 4, 1, 6, 2 };
         const uint32_t q = 0x9d2e5c8u + 144u * (uint32_t)i;
         if (I(q) != 108) continue;
         bound_texture(W(0x9e566a8u));
@@ -139,11 +139,11 @@ static void drops(void)
             quad_shade(DROP, 0xff000000u);
             laid(SITES(0x40ffef, 0x410020, 0x410037), at, x, y, bits((long double)F(q - 0x28) + 0.5f), 0x3bebedfbu, 0x3bebedfbu, 0x3bebedfbu);
             faced(0x41004b, at);
-            cell(t / 3 % 7 + 8 * (k_coin[k] % 4), 8, 64.0f, 63.5f, 63.0f, 0.001953125f, 0.00390625f);
+            cell(t / 3 % 7 + 8 * (k_stone[k] % 4), 8, 64.0f, 63.5f, 63.0f, 0.001953125f, 0.00390625f);
             drawn(DROP, at);
         }
     }
-    for (int32_t i = 0; i != I(0x57fd08u); i++) {    /* coins */
+    for (int32_t i = 0; i != I(0x57fd08u); i++) {    /* stones */
         const uint32_t q = 0x9cd2830u + 128u * (uint32_t)i;
         const int32_t kind = I(q);
         if (kind < 0 || kind > 3) continue;
@@ -200,7 +200,7 @@ static void shots(void)
     }
 }
 
-static void splinters(void)
+static void leaves(void)                             /* blades of grass (21), leaves (22, 24) */
 {
     static const uint32_t k_sites[2][9] = { { 0x410c92, 0x410ca6, 0x410cbd, 0x410cd1, 0x410ce8, 0x410cfc, 0x410d13, 0x410d27, 0x410d3e },
                                             { 0x410dc1, 0x410dd5, 0x410dec, 0x410e00, 0x410e17, 0x410e2b, 0x410e42, 0x410e56, 0x410e6d } };
@@ -235,5 +235,5 @@ void drops_draw(void)
     drops();
     stage(1, 4);
     shots();
-    splinters();
+    leaves();
 }

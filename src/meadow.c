@@ -18,16 +18,16 @@
 #define PART I(0x9dbe64cu)
 #define LINE I(0x9dbe650u)
 #define TICKS I(0x9dbe654u)
-#define ENDING I(0x9dbe658u)                         /* > 0: the sister turns up, then the event */
+#define ENDING I(0x9dbe658u)                         /* > 0: Aira turns up, then the event */
 #define LEAVING I(0x9dbe65cu)
 #define WAITS I(0x9dbe660u)
 #define WAITS_FOR I(0x9dbe664u)
 #define ACTORS I(0x9dbe668u)                         /* how many there are to be */
 #define GEMS I(0x9dbe66cu)
-#define SISTER W(0x9dbe674u)
+#define AIRA W(0x9dbe674u)
 #define STAGE I(0x9b272a8u)
 #define HELD I(0x9b272a4u)                           /* she may not act yet */
-#define PROMPT I(0x9b273a4u)
+#define SCRIPT_PAD I(0x9b273a4u)                     /* the buttons a script holds her pad to; -1: the player's */
 #define UNTIL(n) I(0x5291c8u + 12 * (uint32_t)(n))   /* what a line waits for: ticks, 100: half a second, -1: the player */
 #define SOUND(n) I(0x5291ccu + 12 * (uint32_t)(n))
 #define TEXT(n) W(0x5291d0u + 12 * (uint32_t)(n))
@@ -82,14 +82,14 @@ static void shown(uint32_t site, int row, int32_t v)
     gc3(site, 0x4c238fu, P(b), 0x529130u, (uint32_t)v);   /* "SC:%4d" */
     dbg_text_put(20, row, b);
 }
-/* the last of them beaten: her sister walks up, and the event starts */
+/* the last of them beaten: Aira walks up, and the event starts */
 static void ending(void)
 {
     if (++ENDING == 10) {
         const long double a = -(long double)TURN;
         const uint32_t x = bits(x87_fsin(a) * 4.0f + HER_X), y = bits((long double)HER_Y + 1.0f), z = bits(x87_fcos(a) * 4.0f + HER_Z);
-        SISTER = gc4(0x44b93e, 0x41de00u, x, y, z, 60);
-        const uint32_t e = SISTER;
+        AIRA = gc4(0x44b93e, 0x41de00u, x, y, z, 60);
+        const uint32_t e = AIRA;
         I(e + 0xa90) = 2;
         F(e + 0x41c) = (float)(3.1415927410125732f - (long double)TURN);
         const long double dx = (long double)F(e + 0x3ec) - HER_X, dz = (long double)F(e + 0x3f4) - HER_Z;
@@ -110,10 +110,10 @@ static void leaving(int32_t left)
         gc2(0x44ba12, 0x458680u, 0, 60);
     }
     if (LEAVING != 2 || gc0(0x44ba28, 0x458830u) == 0) return;
-    const uint32_t e = SISTER;
+    const uint32_t e = AIRA;
     LEAVING = 0;
-    if (e != 0) { I(e + 0x424) = 0; SISTER = 0; }
-    if (I(0x9b272b0u) != 0) {                        /* only practising: back to the title */
+    if (e != 0) { I(e + 0x424) = 0; AIRA = 0; }
+    if (I(0x9b272b0u) != 0) {                        /* only practising: to the world map */
         gc0(0x44ba58, 0x461640u);
         I(0x9b27284u) = 8;
         gc0(0x44ba67, 0x458b10u);
@@ -135,16 +135,16 @@ static int due(void)
     const int32_t t = TICKS;
     HELD = 0;
     if (WAITS != 0) {
-        if (t >= WAITS_FOR) { WAITS = 0; PROMPT = 0; HELD = 1; return 1; }
-        if (PROMPT == 0) HELD = 1;
+        if (t >= WAITS_FOR) { WAITS = 0; SCRIPT_PAD = 0; HELD = 1; return 1; }
+        if (SCRIPT_PAD == 0) HELD = 1;
         return 0;
     }
     const int32_t until = UNTIL(LINE);
     if (until == -1) {
-        if (t >= 30) PROMPT = -1; else { PROMPT = 0; HELD = 1; }
+        if (t >= 30) SCRIPT_PAD = -1; else { SCRIPT_PAD = 0; HELD = 1; }
         return 0;
     }
-    PROMPT = 0;
+    SCRIPT_PAD = 0;
     HELD = 1;
     return until == 100 ? t == 50 : t >= 30 && (B(0x9e6d7fcu) & 0xf0) != 0;
 }
@@ -188,7 +188,7 @@ void meadow_tick(void)
         if (due()) next_line();
         gc0(0x44bca4, 0x44bd90u);
     }
-    gc4(0x44bccb, 0x478c80u, W(0x9c48c1cu), bits((long double)F(0x9c48c20u) + 1.5f), W(0x9c48c24u), P(&at));   /* the bubble at her sister */
+    gc4(0x44bccb, 0x478c80u, W(0x9c48c1cu), bits((long double)F(0x9c48c20u) + 1.5f), W(0x9c48c24u), P(&at));   /* the bubble at Aira */
     gc2(0x44bcee, 0x407770u, bits((long double)at.x + 48.0f), bits((long double)at.y - 64.0f));
     gc1(0x44bcf8, 0x407750u, 0x3ecccccdu);
     if (STAGE < 2) fenced(&HER_X, &HER_Z);

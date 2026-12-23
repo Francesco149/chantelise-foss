@@ -224,44 +224,44 @@ int32_t dungeon_tick(void)
     return 0;
 }
 
-#define OVER_ROW I(0x9e9f240u)
-#define OVER_T I(0x9e9f244u)
+#define LEAVE_ROW I(0x9e9f240u)
+#define LEAVE_T I(0x9e9f244u)
 /* FUN_0047de90 */
-void over_start(void)
+void leave_menu_start(void)
 {
     gc0(0x47de90, 0x479030u);
-    OVER_ROW = 0;
-    OVER_T = 0;
+    LEAVE_ROW = 0;
+    LEAVE_T = 0;
     gc2(0x47deab, 0x430740u, 0x435c0000u, 0x43880000u);   /* 220, 272 */
 }
-static void over_row(uint32_t noise, int32_t by)
+static void leave_row(uint32_t noise, int32_t by)
 {
-    OVER_ROW = (OVER_ROW + by) % 3;
+    LEAVE_ROW = (LEAVE_ROW + by) % 3;
     sound(noise, 0x146);
-    gc2(0x47e025, 0x4307b0u, 0x435c0000u, bits((ld)(40 * OVER_ROW) + 272.0f));
+    gc2(0x47e025, 0x4307b0u, 0x435c0000u, bits((ld)(40 * LEAVE_ROW) + 272.0f));
 }
 /* FUN_0047dec0 */
-void over_tick(void)
+void leave_menu_tick(void)
 {
-    if (OVER_T > 0) {
-        if (++OVER_T == 30) gc2(0x47dedd, 0x458680u, 0, 17);
-        if (OVER_T > 30 && gc0(0x47def3, 0x458830u) != 0) {
+    if (LEAVE_T > 0) {
+        if (++LEAVE_T == 30) gc2(0x47dedd, 0x458680u, 0, 17);
+        if (LEAVE_T > 30 && gc0(0x47def3, 0x458830u) != 0) {
             gc0(0x47df00, 0x459130u);
-            if (OVER_ROW == 0) { gc0(0x47df0e, 0x461640u); W(0x9b272dcu) = 0; SCENE = 1; gc0(0x47df27, 0x437690u); }
-            else if (OVER_ROW == 1) { gc0(0x47df33, 0x4648b0u); gc0(0x47df38, 0x461640u); SCENE = 8; }
+            if (LEAVE_ROW == 0) { gc0(0x47df0e, 0x461640u); W(0x9b272dcu) = 0; SCENE = 1; gc0(0x47df27, 0x437690u); }
+            else if (LEAVE_ROW == 1) { gc0(0x47df33, 0x4648b0u); gc0(0x47df38, 0x461640u); SCENE = 8; }
             else { SCENE = 0; gc0(0x47df53, 0x461640u); }
             gc0(0x47df58, 0x45faf0u);
             gc0(0x47df5d, 0x458b10u);
             gc2(0x47df66, 0x458790u, 0, 17);
         }
     } else if ((KEYS & 0x10) != 0) {
-        OVER_T = 1;
+        LEAVE_T = 1;
         sound(0x47df88, 0x143);
         I(0x9e9f20cu)++;
         gc0(0x47df9b, 0x430770u);
         return;
-    } else if ((KEYS & 0x40000) != 0) over_row(0x47dfc6, 2);
-    else if ((KEYS & 0x80000) != 0) over_row(0x47dfff, 4);
+    } else if ((KEYS & 0x40000) != 0) leave_row(0x47dfc6, 2);
+    else if ((KEYS & 0x80000) != 0) leave_row(0x47dfff, 4);
     I(0x9e9f20cu)++;
     gc0(0x47e033, 0x430770u);
 }
@@ -274,7 +274,7 @@ void scene_left(void)
     else if (I(0x9dc1014u) >= 12) { I(0x9dc101cu) = 0; gc0(0x459165, 0x458f10u); }
 }
 /* FUN_0045ab90 */
-void ending_tick(void)
+void scene_5_tick(void)
 {
     gc0(0x45ab90, 0x4064a0u);
     if (I(0x9e0bb48u) == 0) {
@@ -289,7 +289,7 @@ void ending_tick(void)
 }
 /* what three scenes show: (group, record, name, width, height) */
 /* FUN_0045fdf0 */
-void shop_assets(void)
+void priest_assets(void)
 {
     gc5(0x45fe06, 0x45e2e0u, 7, 0x9e56998u, 0x52aea8u, 1024, 512);
     gc5(0x45fe21, 0x45e2e0u, 7, 0x9e56968u, 0x52ae8cu, 512, 512);
@@ -309,16 +309,16 @@ void result_assets(void)
     gc5(0x45fc1c, 0x45e2e0u, 5, 0x9e0d808u, 0x52add0u, 256, 512);
 }
 /* FUN_0045fb00 */
-void over_assets(void)
+void scene_7_assets(void)
 {
     gc5(0x45fb16, 0x45e2e0u, 9, 0x9e0de78u, 0x52ad34u, 1024, 512);
 }
 /* FUN_0045faf0 */
-void over_assets_free(void) { gc1(0x45faf2, 0x45e2a0u, 4); }
+void tex_free4(void) { gc1(0x45faf2, 0x45e2a0u, 4); }
 /* FUN_0045f940 */
 void title_assets_free(void) { gc1(0x45f942, 0x45e2a0u, 1); }
 /* FUN_00430e20 */
-uint32_t shop_started(void) { gc0(0x430e20, 0x477800u); return 0; }
+uint32_t priest_scene_tick(void) { gc0(0x430e20, 0x477800u); return 0; }
 /* FUN_00477b50 */
 void dungeon_drawn(void) { gc0(0x477b50, 0x477b60u); }   /* a tail jump */
 /* FUN_0047b5d0 */

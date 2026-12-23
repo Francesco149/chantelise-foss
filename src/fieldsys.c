@@ -201,7 +201,7 @@ void fall_check(void)
 }
 
 /* FUN_00446c10 */
-void map_done(void)
+void hidden_taken(void)
 {
     static const struct { uint16_t need[6], mark; } G[5] = {
         { { 0x373a, 0x373b, 0x373c, 0x373e, 0x373f, 0x3740 }, 0x3a78 }, { { 0x3742, 0x3743, 0x3744, 0x3745, 0x3746, 0x3747 }, 0x3a7f },
@@ -231,7 +231,7 @@ void pickup_take(int32_t kind)
         return;
     }
     const uint32_t i = (uint32_t)kind - 7, item = 0x9e8bc70u + 596 * i;
-    if ((int32_t)i >= 88 && (int32_t)i <= 95) {      /* healing (lead) */
+    if ((int32_t)i >= 88 && (int32_t)i <= 95) {      /* Ferromin: full health */
         sound(0x46e7c6, 353);
         uint32_t v = gc1(0x46e7cc, 0x46e5b0u, i);
         gc5(0x46e7f4, 0x446a20u, W(PL), bits((long double)F(PL + 4) + 0.5f), W(PL + 8), v, 3);
@@ -241,7 +241,7 @@ void pickup_take(int32_t kind)
         gc1(0x46e859, 0x40b080u, i);
         return;
     }
-    if (W(item + 12) == 1) {                         /* a stone (lead) */
+    if (W(item + 12) == 1) {                         /* food: it heals */
         gc2(0x46e86f, 0x46e510u, W(item + 8), 1);
         sound(0x46e879, 353);
         sparkle(0x46e89d, 34); sparkle(0x46e8c1, 35);

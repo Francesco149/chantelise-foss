@@ -53,9 +53,9 @@ WinMain is `win_main()` (`0x4662a0`, `window.c`). In order:
 | 6 | `window_make()` (`0x464a40`) | registers the class, creates the window; on failure the program ends without a word |
 | 7 | `device_make()` (`0x464c90`) | Direct3D 8 and its device; a message box and exit if Direct3D or the desktop's mode cannot be had (that no *device* could be made is not noticed here) |
 | 8 | (inline) | sets the x87 precision to 53 bits (the device left it at 24) |
-| 9 | `samples_reset()` (`0x457d00`) | clears the debug text grid (the name is wrong) |
+| 9 | `dbg_text_clear()` (`0x457d00`) | clears the debug text grid |
 | 10 | `input_make()` (`0x464fd0`) | DirectInput keyboard and up to 4 pads |
-| 11 | `slots_reset()` (`0x466470`), `model_slots_init()` (`0x431280`) | glyph cache; the 3D model slots |
+| 11 | `glyphs_reset()` (`0x466470`), `model_slots_init()` (`0x431280`) | glyph cache; the 3D model slots |
 | 12 | `storage_open()` (`0x42fd70`) | the archive's indices |
 | 13 | `glyph_files()` (`0x466670`) | a font-making tool; only if `0x9e6f6e0` is set, and nothing in the exe sets it |
 | 14 | `font_files_load()` (`0x466590`) | `fontdata.bin`, `fontidx.bin` |
@@ -138,15 +138,15 @@ The scene number is `g_scene` (`0x9b27284`). Most have a logic handler here, a d
 |---|---|---|---|---|
 | 0 | title (and events over it) | `title_menu_tick()` | `title_screen_draw()` | boot, pause menu, the end of the staff roll, the window's menu |
 | 1 | the field: every playable map | `field_step()`, `bubble_tick()`, or a menu (below) | the field | title, world map, shop, ... |
-| 2 | "Return to Town / Load Game / Title" menu | `over_tick()` | the pause path (`leave_menu_draw()`) | never: its flag `0x9dc101c` is set in `scene_left()`, whose one caller is `over_tick()` itself |
-| 3 | staff roll | `staff_roll_tick()` | `staff_draw()` | the last fight's script (`showdown_tick()`), the title menu |
+| 2 | "Return to Town / Load Game / Title" menu | `leave_menu_tick()` | the pause path (`leave_menu_draw()`) | never: its flag `0x9dc101c` is set in `scene_left()`, whose one caller is `leave_menu_tick()` itself |
+| 3 | staff roll | `staff_roll_tick()` | `staff_draw()` | the last fight's script (`last_battle_tick()`), the title menu |
 | 4, 7 | nothing (their loaders still load pictures) | | | never |
-| 5 | an event script, then the title | `ending_tick()` | `event_draw()` | never |
+| 5 | an event script, then the title | `scene_5_tick()` | `event_draw()` | never |
 | 6 | the shop | `shop_tick()` | `shop_draw()` | the town's script |
 | 8 | world map | `worldmap_tick()` | `scene_8_draw()` | map scripts, pause menu, a continued save, a practice map done or lost |
 | 9 | pause menu | `pause_menu_tick()` | `pause_menu_draw()` | the pause button, where `pause_request()` allows it |
 | 10 | the text crawl (prologue) | `prologue_tick()` | `prologue_draw()` | the plains' script in a new game (map 1, tick 1); a second scenario's, which no menu starts |
-| 11 | the priest's hints, at the church | `map_teller_tick()` | `map_teller_draw()` | the town's script |
+| 11 | the priest's hints, at the church | `priest_tick()` | `priest_draw()` | the town's script |
 
 While an event is running (`0x9b2728c`), scenes 0, 1 and 3 run `evt_tick()` in place of their own handler. The flag is 2 while the event loads (then `evt_tick()` does not run
 yet) and 1 when it runs; `evt_tick()` returning nonzero ends it. In scenes 0 and 3 it is drawn as `event_draw()` over `staff_draw()`, or alone if its script has full-screen
@@ -164,7 +164,7 @@ the shots and the map script stand still:
 |---|---|---|
 | `0x9b27290` | `shop_tick()` | shop opened over the field |
 | `0x9b27294` | `exchange_tick()` | exchange list |
-| `0x9b27298` | `shop_started()` → `map_teller_tick()` | the priest's screen over the field; nothing sets this flag |
+| `0x9b27298` | `priest_scene_tick()` → `priest_tick()` | the priest's screen over the field; nothing sets this flag |
 | `0x9b2729c` | `dungeon_tick()` | the list at the forest's gate |
 | `0x9b2728c` | `evt_tick()` | event |
 
@@ -191,7 +191,7 @@ The free field is `field_step()` (`0x440890`, `fieldstep.c`), then `bubble_tick(
 | 5 | `pause_menu_draw()` or `leave_menu_draw()` | pause counter 4..12 and no scene loader running |
 | 6 | `fade_over_draw()` (`0x459790`) | shows while a fade runs or stands closed |
 | 7 | `loading_draw()` (`0x458cb0`) | shows while any loader runs |
-| 8 | `player_rings_draw()` (`0x40ade0`): the magic circle, into a small texture | scene 1, while one is asked for |
+| 8 | `magic_circle_draw()` (`0x40ade0`): the magic circle, into a small texture | scene 1, while one is asked for |
 | 9 | cull mode on; `dbg_draw()` (nothing sets its switch `0x9dc0fc8`); `counter_draw()` (frame rate, when `0x9b27628`, `dispfps`, is 0) | |
 | 10 | unbind the texture; `EndScene`; **`Present`** | |
 
@@ -201,13 +201,13 @@ The free field is `field_step()` (`0x440890`, `fieldstep.c`), then `bubble_tick(
 2. `hud_draw()` (`0x4079f0`).
 3. `pause_wash()`.
 4. Then, by sub-state:
-   - a menu over the field: `item_box_draw()`, then `shop_draw()` / `exchange_draw()` / `map_teller_draw()` / `dungeon_drawn()`;
+   - a menu over the field: `item_box_draw()`, then `shop_draw()` / `exchange_draw()` / `priest_draw()` / `dungeon_drawn()`;
    - the free field: `speech_draw()`, `item_box_draw()` (neither while an event loads);
    - a running event: `event_draw()`. If its script has full-screen pictures, steps 1 to 3 are left out (and `pause_wash()` comes after `event_draw()`, as for other scenes).
 
-**`field_draw()`** (`0x434000`, `fielddraw.c`): sky model, `sun_draw()`, fog and lights, `map_draw()`, `walkers_draw_0()` (map objects, first pass), `shadows_draw()`,
-`walkers_draw_1()`, `actors_draw()` (the solid actors, 3D and 2D, the sisters, spirits, fish), `drops_draw()`, `map_draw_clear()` (see-through map parts), `flat_actors_draw()`
-(see-through 2D actors), `water_draw()` (and the map objects' last two passes), `party_draw()` (the fairy's shine, see-through 3D actors), `effects_draw()` (shots too),
+**`field_draw()`** (`0x434000`, `fielddraw.c`): sky model, `sun_draw()`, fog and lights, `map_draw()`, `objects_draw_0()` (map objects, first pass), `shadows_draw()`,
+`objects_draw_1()`, `actors_draw()` (the solid actors, 3D and 2D, the sisters, spirits, fish), `drops_draw()`, `map_draw_clear()` (see-through map parts), `flat_actors_draw()`
+(see-through 2D actors), `water_draw()` (and the map objects' last two passes), `fairy_shine_draw()` (the fairy's shine, see-through 3D actors), `effects_draw()` (shots too),
 `flare_draw()`. More in [rendering.md](rendering.md).
 
 **Drawing also advances things.** The camera (`camera_tick()`), the light's pulse, the water's picture frame and some HUD and effect counters step in the draw path: once a
@@ -252,7 +252,7 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `0x9cb0008` | 276 × 512 | **shots** | `shots.c`, `shottick.c` |
 | `0x9d2e598` | 144 × 4096 | **effects**; kind +0x30 (0 free) | `effects.c`, `effecttick.c` |
 | `0x9cd2808` | 128 × 512 | pickups: stones, coins, items | `fieldstep.c` |
-| `0x9ce2808` | 484 × 8 | the fish in the water: a record holds a row number of `fish.txt` (`effecttick.c` calls them stones) | `effecttick.c`, `hertick.c` |
+| `0x9ce2808` | 484 × 8 | the fish in the water: a record holds a row number of `fish.txt` | `effecttick.c`, `hertick.c` |
 | `0x9ce3728` | 668 × 100 | **map objects**: chests, doors, barrels, plants | `mapobj.c` |
 | `0x9c3be38` | 28 × 32 | number popups | `smallbits.c`, `huddraw.c` |
 | `0x9c5af18` | 6968 × 50 (what fits before the next block; the game has 45, count at `0x9b273b0`) | **map records**, from `idx/stage.idx`; `0x9c5af10` points at the current one. The map *number* `g_map` (`0x9b272dc`) is the place in that file, the *kind* (+0x104) names the script | `tables.c` |

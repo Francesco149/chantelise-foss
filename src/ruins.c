@@ -60,7 +60,7 @@ void ruin_hall_tick(void)
         if (I(0x9dbe644u) == 0) {
             I(0x9dbe644u) = 1;
             const uint32_t e = gc0(0x449bef, 0x41b8b0u);
-            if (e != 0) {                            /* something to find, in the middle */
+            if (e != 0) {                            /* a purple slime, in the middle */
                 I(e + 0x424) = 1;
                 I(e + 0xa14) = crt_rand() & 63;
                 I(e + 0x420) = 12;

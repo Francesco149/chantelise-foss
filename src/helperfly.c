@@ -14,7 +14,7 @@
 #define HER_Z G(0x9c48d98u)
 #define SWAY G(0x9e6dd7cu)
 #define GROUND G(0x9c48c10u)
-#define WATER G(0x9c48d94u)
+#define HER_Y G(0x9c48d94u)
 #define TICKS (*(int32_t *)(uintptr_t)0x9c48edcu)
 #define AIM W(0x9c48ee0u)
 #define TURN 6.2831854820251465f
@@ -55,7 +55,7 @@ void helper_3(uint32_t r)
     gc2(0x470770, 0x46fb00u, r, 0);
     if (I(0x50) == 1) { F(0x38) = third(); F(0x30) = (float)((ld)rand01() * TURN); }
     F(0x2c) = turned(0x4707b8, W(r + 0x2c), W(r + 0x30), 0x3d1a6a63u);
-    const float low = (float)((ld)WATER - 5.0f);
+    const float low = (float)((ld)HER_Y - 5.0f);
     const ld y = !(GROUND >= low) ? (ld)low : (ld)GROUND, t = I(0x4c), s = x87_fsin(t * 0.019999999552965164f) * 1.5f, a = -(ld)SWAY;
     const float z = (float)(HER_Z - x87_fsin(a) * s);
     F(4) = (float)((x87_fcos(a) * s + HER_X - F(4)) * 0.05000000074505806f + F(4));
@@ -67,7 +67,7 @@ void helper_3(uint32_t r)
 void helper_1(uint32_t r)
 {
     F(0x2c) = turned(0x470945, W(r + 0x2c), W(r + 0x30), 0x3d1a6a63u);
-    const float low = (float)((ld)WATER - 5.0f);
+    const float low = (float)((ld)HER_Y - 5.0f);
     ld y = (ld)GROUND + 2.0f;
     if (!(y >= low)) y = low;
     const ld a = -(ld)SWAY;
@@ -90,7 +90,7 @@ void helper_1(uint32_t r)
 /* the ground under her, or 5 below the water */
 static float low_place(void)
 {
-    const ld low = (ld)WATER - 5.0f;
+    const ld low = (ld)HER_Y - 5.0f;
     const float g = GROUND;
     return !(g >= low) ? (float)low : g;
 }
@@ -156,7 +156,7 @@ void helper_2(uint32_t r)
     F(0x18) = (float)(most * F(0x18) / v);
 }
 /* FUN_00471210 */
-void cast_voice(void)
+void charge_voice(void)
 {
     if (W(0x9b2734cu) != 0) {
         const uint32_t k = (uint32_t)crt_rand() % 3u;

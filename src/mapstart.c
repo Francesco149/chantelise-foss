@@ -36,7 +36,7 @@ static const uint32_t s_reset[][2] = {
     { 0x9c48ba4u, 0x0u }, { 0x9c48bd0u, 0x0u }, { 0x9c48bd4u, 0x0u }, { 0x9c48bccu, 0x0u }, { 0x9c48bf8u, 0x0u },
     { 0x9c48bfcu, 0x0u }, { 0x9c48bf4u, 0x0u }, { 0x9c48dc0u, 0xffffffffu }, { 0x9c48e04u, 0x0u }, { 0x9c48e08u, 0x0u },
 };
-/* the map kinds' own starts: kind, call site, function (0: none), 1: a boss stage (0x9b273d0), 2: no 0x9b275f8 */
+/* the map kinds' own starts: kind, call site, function (0: none), 1: kinds 12..16 (0x9b273d0: effect drawing's picture variant), 2: no 0x9b275f8 */
 static const struct { uint8_t kind, flag; uint32_t site, fn; } s_starts[] = {
     { 0, 0, 0x437bda, 0x447db0u }, { 1, 0, 0x437be4, 0x449340u }, { 2, 0, 0x437bee, 0x449a00u }, { 3, 0, 0x437bf8, 0x449e10u },
     { 4, 0, 0x437c02, 0x44a2c0u }, { 5, 0, 0x437c0c, 0x0u }, { 6, 0, 0x437c16, 0x44a630u }, { 7, 0, 0x437c20, 0x44a9a0u },
@@ -133,6 +133,6 @@ uint32_t actors_reset(void)
     return k;
 }
 /* FUN_0040d2c0 */
-void records_9ce2834_reset(void) { fill(0x9ce2834u, 0x9ce3754u, 484, ~0u); }
+void fish_reset(void) { fill(0x9ce2834u, 0x9ce3754u, 484, ~0u); }
 /* FUN_0040b0a0 */
 void timer_57ce0c_reset(void) { W(0x57ce0cu) = 0; }

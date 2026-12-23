@@ -65,7 +65,7 @@ The minds ([minds.md](minds.md)) are in `ai.c`; Reginald Drisby's in `ailord.c`;
 | +0x428, +0x42c | floats | HP, full HP | placing, `actor_hurt()`; the shades' script |
 | +0x430 | int | **ticks of stun**: the mind does not run | `hits.c`, tick |
 | +0x434 | int | lifted by a Tornado: all its rising and falling × 0.1. [Never ends](#oddities) | `hits.c` |
-| +0x438 | int | how shaken it is: kinds 29, 34, 47 and its likes. Falls by 1 a tick for the first two | `lord_struck()`, `crab_struck()`, `wyvern_struck()` |
+| +0x438 | int | how shaken it is: kinds 29, 34, 47 and its likes. Falls by 1 a tick for the first two | `drisby_struck()`, `crab_struck()`, `wyvern_struck()` |
 | +0x43c | int | ticks its HP bar shows, 30 after a hit | `actor_hurt()`, tick |
 | +0x440 | float | depth in the picture (negative before the camera); −70 is where sprites fade and can no longer be aimed at | `actors_run()` |
 | +0x444 | 10 × 64 bytes | models: the ground under each joint (`ground_hit`), for shadows | drawing (`model_place()`) |
@@ -141,10 +141,10 @@ The models are loaded by map kind (`s_needs` in `mapload.c`).
 | who calls | what | when |
 |---|---|---|
 | hive's map scripts (`caverns.c`, `lastmaps.c`) | bees, variant 1 | while a hive lives, up to 3 (maps 9 and 40) or 4 (23) |
-| `worm_up()` | red slimes, map 11 | every 180 ticks up to 6, at the nearest of nine holes within 50, twice a hole; gone when 60 away |
+| `red_slime_up()` | red slimes, map 11 | every 180 ticks up to 6, at the nearest of nine holes within 50, twice a hole; gone when 60 away |
 | `foes_kept()` | five others of a list, 30 in all | while a giant of the hidden colosseums lives (kinds 15, 45, 79, 80, 86) |
 | `wraiths_kept()` | blue porcupines, 10 to 15 from her, up to 2 | while a giant ghost lives (map 22) |
-| `golem_brood()`, `storm_brood()`, `lord_brood()` | the bosses' company | [minds.md](minds.md#bosses) |
+| `golem_brood()`, `storm_brood()`, `drisby_brood()` | the bosses' company | [minds.md](minds.md#bosses) |
 | the minds of kinds 19, 35, 62, 82 | slimes, jellyfish, bombs, skeletons | [minds.md](minds.md) |
 
 ## The tick of an actor
@@ -207,7 +207,7 @@ What the harm is: [combat.md](combat.md). What it does to the actor (`actor_met(
 `actor_hurt()` at HP 0 or less sets state 2 and, at once, gives the **drops**: money; then one thing, its own certain one (+0xacc) if the map gave it one, else by chance the place's food or one of six treasures; and besides
 the kind's own thing (from a model straight into the bag). The amounts, chances and what the emblems change: [combat.md](combat.md#what-a-hit-and-a-kill-give).
 
-In the town, on map kind 42 and before the end of the first lessons nothing is dropped (`map_kind_1_open()`, `0x44b770`).
+In the town, on map kind 42 and before the end of the first lessons nothing is dropped (`drops_allowed()`, `0x44b770`).
 
 **Then** `actor_die()` runs each tick:
 
@@ -222,7 +222,7 @@ In the town, on map kind 42 and before the end of the first lessons nothing is d
 | 63, 64 | come back after 1200 ticks ([minds.md](minds.md#archdevil)) |
 | the bosses | keep state 2 and lie; the map's script goes on from +0xaa0 |
 
-**Noted** means: the pair (map number, +0xab0) goes into the list at `0x5dbc24` (`drop_push()`, `0x42c830`), and `map_actors()` leaves that one out from then on. The list is emptied by `map_state_reset()` (`0x437710`): a place chosen on the world map, a new game, a continued one; also by a restart
+**Noted** means: the pair (map number, +0xab0) goes into the list at `0x5dbc24` (`killed_add()`, `0x42c830`), and `map_actors()` leaves that one out from then on. The list is emptied by `map_state_reset()` (`0x437710`): a place chosen on the world map, a new game, a continued one; also by a restart
 and at each map of a dungeon run. So walking back and forth inside a ruin does not bring them back, nor does falling into a pit. +0xab0 is the place in the count of all actors of the map's rows, so it holds as long as the rows do.
 
 **A map is cleared** when no record is in use: each map's script counts them itself (most from tick 60), some leaving out a kind (red slimes, kind 24, 25, 54, 81).

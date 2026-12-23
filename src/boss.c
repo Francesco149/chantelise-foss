@@ -366,7 +366,7 @@ uint32_t cam_shake_446a90(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
 
 RETAIL_STATIC(0x9b277b8, int32_t, s_9b277b8, );
 RETAIL_STATIC(0x9dc100c, int32_t, s_9dc100c, );   /* scene.c: > 0: counts 1..31, then 0 */
-uint32_t flash_458e20(void)
+uint32_t crossfade_start(void)
 {
     if (s_9b277b8 != 1) s_9dc100c = 1;
     return 1;

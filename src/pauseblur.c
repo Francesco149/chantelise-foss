@@ -11,7 +11,7 @@
 #define TARGET 0x9e6f6c0u                            /* the surfaces taken from the device while another is drawn to */
 #define DEPTH 0x9e6f6c4u
 #define STEP I(0x9dc1014u)
-#define AFTER I(0x9dc100cu)
+#define CROSS_FADE I(0x9dc100cu)
 #define FRAME 0x9e55a28u                             /* texture records */
 #define SMALL 0x9e566e8u
 #define PLAIN 0x9e0d828u
@@ -94,11 +94,11 @@ void pause_blur(void)
             gc0(0x45a075, 0x405e00u);
         }
     }
-    if (AFTER < 2) return;
-    if (AFTER == 2) { depth_taken(); target_back(); }
+    if (CROSS_FADE < 2) return;
+    if (CROSS_FADE == 2) { depth_taken(); target_back(); }
     gc0(0x45a0e0, 0x47d2e0u);
     texture(W(0x9e6e028u));
     set4(from, 0.0f, 0.0f, 640.0f, 480.0f);
-    quad(0x45a169, from, 0.0f, 480.0f, FRAME, AFTER == 2 ? ~0u : (0xff000000u - ((uint32_t)AFTER << 27)) | 0xffffffu);
+    quad(0x45a169, from, 0.0f, 480.0f, FRAME, CROSS_FADE == 2 ? ~0u : (0xff000000u - ((uint32_t)CROSS_FADE << 27)) | 0xffffffu);
     gc0(0x45a171, 0x405e00u);
 }

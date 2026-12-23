@@ -47,4 +47,4 @@ sentences where a sentence helps, tables where it is a table.
 - **Checked line by line.** After writing, go through the document from the top and open the code for every statement (not from memory, not a sample): the first two documents had 4 wrong or
   loose statements in 15. Typical: "always", "never", "only", "every" where the code has an exception; a condition's edge; a field's writer that is not the only one; a name taken for a fact.
   Note how many you had to correct; if it is more than one in twenty, go through it again.
-- A function or comment in `src/` whose name misleads: a line in `docs/engine/NAMES.md` (function, address, what it says, what it does, the better name). They are renamed together, later.
+- A name or comment in `src/` that misleads: rename or correct it in a commit of its own, everywhere it is used (hooks, `ports/*.json`, documents); the compiled code stays byte for byte.

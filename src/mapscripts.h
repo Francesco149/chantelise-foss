@@ -36,7 +36,7 @@ void map_kind_36(void);   /* FUN_00454ba0 */
 void map_kind_37(void);   /* FUN_00455540 */
 void map_kind_38(void);   /* FUN_00455d40 */
 void map_kind_40(void);   /* FUN_00457940 */
-uint32_t save_place(uint32_t at3, uint32_t half3, uint32_t yaw);   /* FUN_00446bd0: an object of kind 8, opened 3 */
+uint32_t hidden_place(uint32_t at3, uint32_t half3, uint32_t yaw);  /* FUN_00446bd0: places the hidden chest: object kind 8, state 3 */
 void map_kind_1_reset(void);   /* FUN_0044b4a0 */
 void map_kind_9(void);   /* FUN_0044ad00 */
 void map_kind_16(void);   /* FUN_0044afc0 */

@@ -10,7 +10,7 @@
 #define P(x) ((uint32_t)(uintptr_t)(x))
 #define DEV ((void *)(uintptr_t)W(0x9e6f69cu))       /* IDirect3DDevice8 */
 #define SLOT (0x9c3c368u + 17068u * W(0x9b272acu))
-#define JAPANESE (B(0x9b277b0u) & 1)                 /* the other text routine (lead) */
+#define WINFONT (B(0x9b277b0u) & 1)                  /* fontmode2: all text in a Windows font */
 #define PLACE W(0x9e88928u)
 #define CHOSEN I(0x9e8892cu)
 #define SLID I(0x9e88934u)                           /* 0 .. 8: the list opens */
@@ -43,7 +43,7 @@ static void clock(int32_t t, int32_t most, int32_t *m, int32_t *s, int32_t *f)
     if (*m >= most) { *m = most - 1; *s = 59; *f = 99; }
 }
 
-/* the fortune teller's: each stage's hint, its price, a mark when bought */
+/* the priest's: each stage's hint, its price, a mark when bought */
 static void hints(uint32_t slot, float dx, float dy, uint32_t alpha)
 {
     for (int32_t i = 0; i != I(0x52d530u + 136 * PLACE) - 1; i++) {
@@ -90,7 +90,7 @@ static void best_time(uint32_t slot, uint32_t row, float down, uint32_t alpha)
     int32_t m, s, f;
     char b[256];
     clock(t, 100, &m, &s, &f);
-    if (JAPANESE) {                                  /* small pictures of the words and digits */
+    if (WINFONT) {                                   /* small pictures of the words and digits */
         texture(0x9e56988u);
         quad(0x4781e7, 0x9e56988u, 224.0f, y, 40.0f, 10.0f, 128.0f, 0.0f, 168.0f, 10.0f, ~0u);
         if (t == 0) gc2(0x478200, 0x4c238fu, P(b), 0x52df00u);   /* "--:--:--" */
@@ -130,15 +130,15 @@ static int stages(uint32_t slot, uint32_t alpha)
 void map_list_draw(void)
 {
     const uint32_t slot = SLOT;
-    const int teller = W(0x9b27284u) == 11 || W(0x9b27298u) != 0;
-    const float dx = teller ? -48.0f : 0.0f, dy = teller ? -32.0f : 0.0f;
+    const int priest = W(0x9b27284u) == 11 || W(0x9b27298u) != 0;
+    const float dx = priest ? -48.0f : 0.0f, dy = priest ? -32.0f : 0.0f;
     gc0(0x477b8c, 0x47d2e0u);
     if (SLID != 0) {
         const float open = (float)((long double)SLID * 0.125f);
         const long double middle = (long double)dx + 320.0f;
         texture(0x9e56938u);
-        quad(0x477ce2, 0x9e56938u, (float)(middle - (teller ? 192.0f : 145.59999f)), (float)((long double)dy + 240.0f - (long double)open * 160.0f),
-             teller ? 384.0f : real(0x43919999u), (float)((long double)open * 320.0f), 0.0f, 0.0f, teller ? 256.0f : 224.0f, 320.0f, ~0u);
+        quad(0x477ce2, 0x9e56938u, (float)(middle - (priest ? 192.0f : 145.59999f)), (float)((long double)dy + 240.0f - (long double)open * 160.0f),
+             priest ? 384.0f : real(0x43919999u), (float)((long double)open * 320.0f), 0.0f, 0.0f, priest ? 256.0f : 224.0f, 320.0f, ~0u);
         gc0(0x477cea, 0x405e00u);
         texture(0x9e56948u);                         /* the place's name plate */
         const int32_t plate = I(0x52d534u + 136 * PLACE);
@@ -149,7 +149,7 @@ void map_list_draw(void)
         stage(17, 2); stage(16, 2);
         const uint32_t alpha = 32 * SLID > 255 ? 255u : (uint32_t)(32 * SLID);
         texture(0x9e6e02cu);
-        if (teller) hints(slot, dx, dy, alpha);
+        if (priest) hints(slot, dx, dy, alpha);
         else if (stages(slot, alpha)) { gc0(0x478454, 0x4307f0u); return; }
     }
     gc0(0x478674, 0x4307f0u);

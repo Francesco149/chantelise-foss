@@ -168,7 +168,7 @@ A sliding door or other thing in state 1 or a hidden one (3) is not solid; an op
 strong: grass and chests answer only to them (chests also to her fishing float, 27; the charged blows open none). Shot kinds 2 and 3 take 1 HP, 4 and 22 take 2, anything else 5. At 0 a chest goes to state 2, a
 crystal is removed, the rest go to state 1.
 
-The stones are the magic stones of [heroine.md](heroine.md#magic). Plants, trees, torches and barrels give something once, and not in the town, at kind 42, or early in the tutorial (`map_kind_1_open()`, a misleading name). A **barrel** with a row in
+The stones are the magic stones of [heroine.md](heroine.md#magic). Plants, trees, torches and barrels give something once, and not in the town, at kind 42, or early in the tutorial (`drops_allowed()`). A **barrel** with a row in
 the list at `0x5274a4` (kind, object number, item) drops that item, once until the lists of the found are emptied: five barrels, with Egg Toast or Roast Chicken.
 
 ## Map scripts
@@ -181,7 +181,7 @@ stands still then ([README.md](README.md#one-tick-scene_update)). In a dungeon r
 Most of them:
 
 - Move her from `startpos:`: to their own spot, and to the far end with the camera turned if she came back from the next map (`0x9dbe610` = 1).
-- Place the **hidden chest** (`save_place()`, `0x446bd0`, a misleading name) in state 3 and keep its number at `0x9dbe608`. All do but kinds 33, 40 and 42.
+- Place the **hidden chest** (`hidden_place()`, `0x446bd0`) in state 3 and keep its number at `0x9dbe608`. All do but kinds 33, 40 and 42.
 - Place doors.
 - Decide whether the place is **already cleared** (`0x9dbe614`): in story mode, when its slot byte `+0x3ad4` is set, its doors stand open or no "way out" is set, and the way on is
   open from the start. In Practice Mode (`0x9b272b0`) it never is.
@@ -197,11 +197,11 @@ Most of them:
 - **Way on.** Usually a line in x or z. While not cleared she is held at it. Crossing it: warp to map number + 1 and set slot `+0x3a70` of this kind ("got through"); in Practice Mode
   start the "cleared" sequence; in a dungeon run warp to the next drawn map.
 - **Way back.** Warp to number − 1 with `0x9dbe610` = 1. From a first stage it goes to the world map (fade, then scene 8). In Practice Mode she is mostly held at the line.
-- **The hidden chest.** When the kind's condition is met they call `lord_beaten()` (`0x446dd0`, a misleading name): the chest of state 3 rises into view (`scene_lift()`, a 120-tick
+- **The hidden chest.** When the kind's condition is met they call `hidden_appears()` (`0x446dd0`): the chest of state 3 rises into view (`scene_lift()`, a 120-tick
   hold). It does so once for a kind until `slot_reset_437690()` (back at the world map or the town, a restart); in a dungeon run, once a map.
 - Some keep the place stocked: a living nest or a "caller" actor makes new ones (`hatching()`, `foes_kept()`).
 
-**Boss fights.** When the boss has lain 60 ticks its script sets `0x9dbe5b0` (`lord_room_set()`), and for kinds 8, 15, 23, 31, 38 and 47 a second tick (`boss.c`, run by
+**Boss fights.** When the boss has lain 60 ticks its script sets `0x9dbe5b0` (`boss_down()`), and for kinds 8, 15, 23, 31, 38 and 47 a second tick (`boss.c`, run by
 `field_kind_tick()`) orbits the camera, gives the story's reward, starts its event and leaves ([events.md](events.md#which-script-the-game-picks)). In Practice Mode it gives no
 reward and only ends the fight. In a dungeon run a boss's stage ends when the chest that appears has been opened.
 
@@ -226,7 +226,7 @@ Forest place both lead to its rest area (kind 42) instead.
 | 9 | Insect King's Lair (8) | `0x44ad00` | `0x44ad80` `map_tick_9()` | not in the story | up to 30 more enemies come; z held ≥ −83. *Chest:* 600 ticks of wading |
 | 10 | The Mountain Path (9) | `0x44eb60` | `0x44ed30` `nest_hall_tick()` | all gone | a nest keeps 3 bees about; on: above y 20, z > (x + 2) × 0.43 + 100; back: z < −91: world map. *Chest:* her sword strikes a wall near each of five places |
 | 11 | Volcano Path (10) | `0x44f020` | `0x44f1b0` `volcano_path_tick()` | all gone | every 220 ticks one of six vents breathes fire (the first that lies 8 to 30 above her); on: above y 115, z < (x + 146) / 2 + 240; back: below y 2, z < −16. *Chest:* every crate broken |
-| 12 | Lava Pools (11) | `0x44f460` | `0x44f600` `worm_hall_tick()` | all gone but the red slimes | red slimes come up from nine holes, two from each at most (every 180 ticks, under 6 about); on: z > 106; back: z < −112. *Chest:* cleared with the four barrels whole, then break one |
+| 12 | Lava Pools (11) | `0x44f460` | `0x44f600` `red_slime_hall_tick()` | all gone but the red slimes | red slimes come up from nine holes, two from each at most (every 180 ticks, under 6 about); on: z > 106; back: z < −112. *Chest:* cleared with the four barrels whole, then break one |
 | 13 | Entrance to the Ruins (12) | `0x44f9c0` | `0x44fbe0` `ambush_tick()` | all gone but the hermits (kind 24), after the ambush | when the rest are dead and she nears the middle, one more enemy drops in; doors; on: z > 140; back: z < −100. *Chest:* the kind-24 hermits all dead |
 | 14 | Halls of Flame (13) | `0x450020` | `0x4501a0` `nine_marks_tick()` | all gone | on: z > 248; back: z < −15. *Chest:* pass nine places without ever letting go of the pad or dropping below y 20 |
 | 15 | Mural Room (14) | `0x44df40` | `0x44e070` `crab_tick()` | boss (Volcanic Crab) | first visit: a scene. *Chest:* all four of the crab's holes used |
@@ -237,7 +237,7 @@ Forest place both lead to its rest area (kind 42) instead.
 | 20 | Spiral Corridor (18) | `0x450d20` | `0x450ec0` `spiral_corridor_tick()` | all gone | first visit: scene (3, 5); on: above y 150, z < −1.3 − 0.32 (x + 26); back: below y 5, x < −50 − 0.58 (z − 29). *Chest:* within 3 of (−0.87, 89.72, 46.72) |
 | 21 | Underwater City (19) | `0x451160` | `0x4512f0` `ledge_path_tick()` | all gone | she is kept on the ledges on the west side; on: z > 201; back: z < −108. *Chest:* visit eight places, then kill what appears |
 | 22 | Silent Church (20) | `0x451780` | `0x451970` `spirit_room_tick()` | all gone but the spirits | door opens, its invisible floor with it; on: −4 < x < 4, 58 < z < 68; back: z < −68. *Chest:* break all candlesticks, then kill the spirit that comes |
-| 23 | Guardian of the Ruins (21) | `0x44e700` | `0x44e7c0` `stone_lord_tick()` | boss (Electrojelly) | first visit: a scene. *Chest:* three times get over the beam of one of its arms without being hit |
+| 23 | Guardian of the Ruins (21) | `0x44e700` | `0x44e7c0` `jelly_tick()` | boss (Electrojelly) | first visit: a scene. *Chest:* three times get over the beam of one of its arms without being hit |
 | 24 | Waterways (22) | `0x451c50` | `0x451d90` `waterways_tick()` | all gone but the wraiths (actor kind 88) | wraiths are kept up from tick 120 on (`wraiths_kept()`); the camera does not lift itself (`0x9b275f8` = 0); on: below y −22, x > 112; no way back. *Chest:* nobody beaten yet, standing within 10 of (100, −302) below y −23 |
 | 25 | unused | | | | |
 | 26 | Forest of Miasma (23) | `0x452150` | `0x4522d0` `nest_bridge_tick()` | all gone | a nest keeps 4 bees about; on: x < −73, z > 0; back: z < −73: world map. *Chest:* 120 ticks in her state 16 (holding up a catch) |
@@ -245,15 +245,15 @@ Forest place both lead to its rest area (kind 42) instead.
 | 28 | The Windmill Bridge (25) | `0x452980` | `0x452bb0` `terraces_tick()` | all gone | doors open; on: z > 139 above y 28; back: z < −170. *Chest:* reach within 12 of (0, 84) without having been below y 25 (not from the far end) |
 | 29 | Engine Room (26) | `0x452e60` | `0x453180` `garden_tick()` | all gone but the hermit (kind 25) | on: x > 72; back: z < −125. *Chest:* the kind-25 hermit dead |
 | 30 | The Tempest (27) | `0x453350` | `0x4534e0` `tempest_path_tick()` | all gone | on: z > 287; back: z < −230. *Chest:* come in by the front, within 30 seconds (1800 ticks) to within 8 of (−62, 257) above y 87 |
-| 31 | Mountain Summit (28) | `0x453710` | `0x453840` `tempest_tick()` | boss (Aeolian Wyvern) | first visit: a long opening. *Chest:* both of its two other actors destroyed |
+| 31 | Mountain Summit (28) | `0x453710` | `0x453840` `wyvern_tick()` | boss (Aeolian Wyvern) | first visit: a long opening. *Chest:* both of its two other actors destroyed |
 | 32 | Floating Gardens (29) | `0x44b0f0` | `0x44b150` `map_tick_32()` | ends itself when all gone | enemies keep coming while their callers live; then the "cleared" sequence, in the story too. *Chest:* visit 13 places |
-| 33 | (30, no name in the lists) | `0x453f10` | `0x453f50` `wyvern_tick()` | | no fight: a chain of story scenes under the red moon, then the town |
+| 33 | (30, no name in the lists) | `0x453f10` | `0x453f50` `red_moon_tick()` | | no fight: a chain of story scenes under the red moon, then the town |
 | 34 | Path to the Palace (31) | `0x4542d0` | `0x454480` `cloister_tick()` | all gone; the invisible walls go | on: z > 73; back: z < −422: world map. *Chest:* pass seven places |
 | 35 | Crystal Hall (32) | `0x4547f0` | `0x454980` `crates_tick()` | all gone | on: z > 161; back: z < −132. *Chest:* every crystal broken while one barrel stands, then break it |
 | 36 | Sealed Door (33) | `0x454ba0` | `0x454db0` `palace_gate_tick()` | all gone; in the story a scene then opens the doors and `0x9dbe614` stays 0 | on: z > 85, to kind 40 first and to kind 37 once its scenes are seen; back: z < −133. *Chest:* once cleared, go past z 68 and back past z −67 (not on a first story pass) |
 | 37 | The Silhouette (34) | `0x455540` | `0x4558b0` `shades_tick()` | all gone | a fight in phases, then on by itself. *Chest:* the three townspeople among them die (actor kinds 58, 60, 61) |
-| 38 | The Showdown (35) | `0x455d40` | `0x455f70` `last_stair_tick()` | boss (Archdevil) | scenes before it; on by itself. *Chest:* her fishing float hits the Archdevil, a hand or anything else alive |
-| 39 | The Last Battle (36) | `0x4566d0` | `0x4567e0` `showdown_tick()` | the last fight | three phases, then the staff roll. *Chest:* stand on three places |
+| 38 | The Showdown (35) | `0x455d40` | `0x455f70` `showdown_tick()` | boss (Archdevil) | scenes before it; on by itself. *Chest:* her fishing float hits the Archdevil, a hand or anything else alive |
+| 39 | The Last Battle (36) | `0x4566d0` | `0x4567e0` `last_battle_tick()` | the last fight | three phases, then the staff roll. *Chest:* stand on three places |
 | 40 | (37, no name in the lists) | `0x457940` | `0x457990` `ascent_tick()` | | no fight: scenes, then kind 37 |
 | 41 | The Lonely Ship (38) | `0x44b2b0` | `0x44b350` `lonely_ship_tick()` | the three are gone: the round is over | once she is past z = −45 (after tick 60) three come in: kinds 46, 83 and 84, 20 ticks apart. *Chest:* stand still two seconds at z < −166 |
 | 42 | Familiar Forest: rest area (39) | `0x44bf60` | `0x44c000` `map_tick_42()` | 1 when the forest is open | merchant, fisherman; gate at −38 < x < −26, z > 34 opens a list of the forest's places; z < −50: world map |
@@ -261,20 +261,20 @@ Forest place both lead to its rest area (kind 42) instead.
 | 44 | Forest, the Second (41) | `0x44c9f0` | `0x44cb70` `forest_second_tick()` | all gone | then one last comes (kind 24, at (47, −5, 34)); on: z > 107; back: z < −112. *Chest:* that one beaten too |
 | 45 | (42, no name in the lists) | `0x44cd60` | `0x44ceb0` `forest_pit_tick()` | nobody to beat | her sister flies beside her and talks at tick 191 (scene (7, 2), once); on: down the pit, below y −8; back: z < −76 |
 | 46 | Cave (43) | `0x44d100` | `0x44d280` `forest_cave_tick()` | all gone | on: z > 256; back: z < −90, two maps at once, past the pit. *Chest:* stand still two seconds |
-| 47 | Rat Hole (44) | `0x44d450` | `0x44d990` `map_tick_48()` | boss (Reginald Drisby) | then to kind 42. *Chest:* be caught and held fast three times (`0x9c48f58` = 500) |
+| 47 | Rat Hole (44) | `0x44d450` | `0x44d990` `map_tick_47()` | boss (Reginald Drisby) | then to kind 42. *Chest:* be caught and held fast three times (`0x9c48f58` = 500) |
 
 The names of the places are the game's (the world map's lists). What the bosses do: [minds.md](minds.md#bosses).
 
 ## Chests
 
 - **The hidden chest** (object kind 8), one in most places: invisible until the kind's condition. Opened, it gives the item listed for the kind in the code (a Thankful Statue if it was had before,
-  slot `+0x3738` = 2). The item rises out of it and is hers 120 ticks later without her doing anything; then `map_done()` (`0x446c10`) sets slot `+0x3738` of the kind to 2: the
+  slot `+0x3738` = 2). The item rises out of it and is hers 120 ticks later without her doing anything; then `hidden_taken()` (`0x446c10`) sets slot `+0x3738` of the kind to 2: the
   world map shows the place as cleared ("Clear!").
 - **A chest built into a map** (kind 7, marker `takara`): five in the game, in the places of kinds 3, 8, 11, 20 and 27. Opened, it stays open: slot `+0x36d4` by map number
-  (`found_hidden()`, a misleading name).
+  (`built_chest_opened()`).
 - In a dungeon run a chest of either kind gives [that floor's prize](#the-survival-dungeon) instead (`chest_opened()`, `0x437ef0`).
 
-When all six hidden chests of a ruin's first six stages are taken (the palace: kinds 34..39), `map_done()` sets the "got through" byte of the sixth, which lists the seventh stage (kind
+When all six hidden chests of a ruin's first six stages are taken (the palace: kinds 34..39), `hidden_taken()` sets the "got through" byte of the sixth, which lists the seventh stage (kind
 9, 16, 24, 32 or 41).
 
 ## The world map
