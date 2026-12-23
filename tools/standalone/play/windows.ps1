@@ -126,6 +126,7 @@ function Look {                                         # what every turn of eve
   if ($mem.cover) { [Windows.Forms.Application]::DoEvents() }
   if ($win -ne [IntPtr]::Zero) {
     $f = -1; try { $f = G frames } catch { }
+    try { if ((G graph) -ne 0) { $mem.at = $t } } catch { }           # a movie draws none of the game's frames
     if ($f -ge 0) {
       if ($f -ne $mem.frame) {
         if ($mem.frame -gt 0 -and -not $mem.min) { $g = $t - $mem.at; if ($g -gt $mem.gap) { $mem.gap = $g }; if ($g -gt $mem.gapAll) { $mem.gapAll = $g }; if ($g -gt 0.25) { Say ('no frame for {0:n0} ms ({1})' -f ($g * 1000), (Info)) } }
