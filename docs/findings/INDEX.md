@@ -6,6 +6,7 @@ How the game works is in [`../engine/`](../engine/README.md), its files in [`../
 - `engine-overlap.md` — Chantelise ↔ Recettear: shared libraries, twins, layouts, formats (2026-12-05).
 - `d3dx-map.md` — the static D3DX8, libpng, zlib, libjpeg: 280 reached functions by module, versions, classes, CPU-specific code, the split for the port (2026-12-22).
 - `rhost-boot.md` — what rhost binds to: main loop / pacer / input / host dependencies + the CPUID pin decision (2026-12-05).
+- `product-windows.md` — the standalone on a real Windows desktop beside the original: faults, saves, full screen, the movie, sessions (2026-12-23).
 
 - `product-tests.md` — the product under wine against the original: loads, a long session, saves, the movie, screen modes, closing (2026-12-23).
 
