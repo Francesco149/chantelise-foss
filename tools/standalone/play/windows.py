@@ -66,6 +66,8 @@ def ini(changes):
     for c in changes:
         k, v = c.split("=")
         t, n = re.subn(rf"(?m)^{re.escape(k)}=.*$", f"{k}={v}", t)
+        if n == 0:                                                       # winx, winy: the game writes them itself
+            t, n = re.subn(r"(?m)^\[setup\]\n", f"[setup]\n{k}={v}\n", t)
         if n != 1:
             raise SystemExit(f"chante.ini: {n} lines {k}=")
     return t
