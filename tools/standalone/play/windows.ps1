@@ -270,6 +270,10 @@ function Step($line) {
                   if ($mem.twin.WaitForExit(8000)) { Say "the second closed, exit code $($mem.twin.ExitCode)" } else { Say 'the second does not close: ended'; $mem.twin.Kill() } } }
     'close' { Say 'close'; Close-Game; Nap 1 }
     'answer' { Yes; Nap 1 }
+    'no' { foreach ($x in [W]::Windows([uint32]$p.Id) -split ';') { if ($x -match '^(\d+)\|#32770\|') { [void][W]::PostMessageA([IntPtr][int64]$matches[1], 0x111, [IntPtr]7, [IntPtr]::Zero); Say "answered no: $x" } }; Nap 1 }
+    'movie' { $at = $clock.Elapsed.TotalSeconds; Wait { (G graph) -ne 0 } 100 'the movie'; Say ('the movie starts after {0:n1} s; frames={1} tidle={2}; mixer: {3}' -f ($clock.Elapsed.TotalSeconds - $at), (G frames), (G tidle), [Mixer]::State([uint32]$p.Id)) }
+    'movie-end' { $at = $clock.Elapsed.TotalSeconds; Wait { (G graph) -eq 0 } ([double]$r[0]) 'the end of the movie'; Say ('the movie is over {0:n1} s later; {1}' -f ($clock.Elapsed.TotalSeconds - $at), (Info)) }
+    'playing' { Say "movie playing: $((G graph) -ne 0) (frames $(G frames))" }
     'quit' { Quit }
     default { throw "unknown step $op" }
   }
