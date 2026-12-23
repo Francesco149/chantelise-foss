@@ -7,6 +7,8 @@ How the game works is in [`../engine/`](../engine/README.md), its files in [`../
 - `d3dx-map.md` — the static D3DX8, libpng, zlib, libjpeg: 280 reached functions by module, versions, classes, CPU-specific code, the split for the port (2026-12-22).
 - `rhost-boot.md` — what rhost binds to: main loop / pacer / input / host dependencies + the CPUID pin decision (2026-12-05).
 
+- `product-tests.md` — the product under wine against the original: loads, a long session, saves, the movie, screen modes, closing (2026-12-23).
+
 Cut on 2026-12-22 to what the engine and format docs do not hold:
 
 - `title-flow.md` — title → new game as seen, the trace's anchors, headless ≡ real, wine / Windows device differences.
