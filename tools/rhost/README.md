@@ -20,6 +20,8 @@ python3 tools/rhost/rhost.py run boot --headless --frames 700 --extra "--snap-te
 python3 tools/rhost/rhost.py det boot -n 4 --calibrate      # learn system-pointer slots → volatile.txt (run on BOTH targets)
 python3 tools/rhost/rhost.py headless-check title-newgame  # Windows: --headless state_sem == real devices
 python3 tools/rhost/rhost.py corpus --bless|--check --target wine|win [--headless] [--only RE]   # the corpus gate
+python3 tools/rhost/rhost.py corpus --check [--hybrid] --target wine --headless --only RE --extra="--pin-cpu sse2"   # D3DX's SSE2 maths: no blessing holds it,
+    # so pure against replaced: tools/rhost/streams.py --state PURE_RUN_DIR PORT_RUN_DIR (the same maker of processor: rcpps, rsqrtss)
 python3 tools/rhost/rhost.py diff A.rhs B.rhs               # classify two state dumps
 python3 tools/rhost/rhost.py prune [--target wine]          # Windows run dirs older than 48 h, live rd sessions spared; wine: old dumps and inputs, logs kept (every wine batch does it itself)
 ```

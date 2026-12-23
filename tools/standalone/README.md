@@ -12,7 +12,7 @@
   The entry point is a constant: SteamStub's file names its own. `.bind` is not mapped.
 - **From the code section** come two tables of DirectInput's library, lists of a keyboard's and a joystick's objects (`rh_sa.c` `TABLES`): read into memory of their own, each row checked. The headless harness never looked at them.
 - **What stands between game and system**: the list at the top of `rh_product.c`. The x87 control word is the game's own doing: it does not ask for FPU_PRESERVE and sets 53 bits after the device is made (`win_main()`).
-- **SSE is hidden** from D3DX (PORT-DEBT `d3dx-simd`): its SSE and 3DNow! routines are not ported.
+- **D3DX's maths is the processor's**: SSE2 as the original takes it (`src/d3dx_sse2.c`). 3DNow! is hidden, and SSE where there is no SSE2 (then x87): those two sets are not ported (PORT-DEBT `d3dx-simd`).
 - **Log and audit**: `<game>\chantelise-foss\`, else `%LOCALAPPDATA%\chantelise-foss\`. A place that is not ported, or a crash: address, the port functions being run, a message box. No manifest on purpose: with one, Windows would no longer
   redirect writes under Program Files, and saves would lie elsewhere than the original's.
 - **Test runs**: `--frames N`, `--shot-at F,..`, `--shot-every N` (pictures of the back buffer), `--log-every N`, `--run DIR`.
