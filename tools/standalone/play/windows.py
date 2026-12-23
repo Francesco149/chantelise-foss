@@ -85,7 +85,8 @@ exit 0
 
 def exe(force=True):
     """ours and the watcher, when they changed since the last time"""
-    for p, dst in ((os.path.join(ROOT, "build", "rhost", "chantelise-standalone.exe"), "C:/chf-product/game/chantelise-standalone.exe"),
+    ours = os.environ.get("CHF_PRODUCT_EXE") or os.path.join(ROOT, "build", "rhost", "chantelise-standalone.exe")     # another build: its path here
+    for p, dst in ((ours, "C:/chf-product/game/chantelise-standalone.exe"),
                    (os.path.join(HERE, "windows.ps1"), "C:/chf-product/windows.ps1")):
         h, mark = hashlib.sha256(open(p, "rb").read()).hexdigest(), os.path.join(DEST, ".sent-" + os.path.basename(p))
         if force or not os.path.exists(mark) or open(mark).read() != h:
