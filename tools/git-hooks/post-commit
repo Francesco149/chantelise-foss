@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# post-commit, and post-merge (master moves by fast-forward merges here): the daily build (owner 2026-12-23, as ../openrecet): tools/ci/daily_build.py.
+# In the background, one at a time; log: .git/daily-build.log. Does nothing off master. Not for one commit: DAILY_BUILD=0 git commit ..
+[[ "${DAILY_BUILD:-1}" == "0" ]] && exit 0
+root="$(git rev-parse --show-toplevel)"; dir="$(git rev-parse --path-format=absolute --git-common-dir)"
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX      # git's own for this hook: wrong for the commands the script runs
+( cd "$root" && nohup flock -n "$dir/daily-build.lock" python3 tools/ci/daily_build.py >>"$dir/daily-build.log" 2>&1 & ) >/dev/null 2>&1
+exit 0
