@@ -615,6 +615,14 @@ static void paint_bars(HDC dc)                       /* black beside the picture
     FillRect(dc, &all, GetStockObject(BLACK_BRUSH));
     RestoreDC(dc, kept);
 }
+/* only a movie's start asks (0x40b4c8), and gives left, top, right, bottom to IVideoWindow as left, top, width, height: the picture's place, not the monitor's */
+static BOOL WINAPI my_GetClientRect(HWND w, LPRECT r)
+{
+    if (!w || w != g_cover) return GetClientRect(w, r);
+    if (!picture_at(r)) return FALSE;
+    r->right -= r->left; r->bottom -= r->top;
+    return TRUE;
+}
 static HRESULT WINAPI my_present(IDirect3DDevice8 *d, const RECT *from, const RECT *to, HWND w, const RGNDATA *r)
 {
     RECT c; HRESULT done;
@@ -674,7 +682,7 @@ static void install(void)
         { "GetModuleHandleA", my_GetModuleHandleA }, { "GetModuleFileNameA", my_GetModuleFileNameA }, { "GetCommandLineA", my_GetCommandLineA },
         { "FindResourceA", my_FindResourceA }, { "LoadResource", my_LoadResource }, { "SizeofResource", my_SizeofResource }, { "DialogBoxParamA", my_DialogBoxParamA }, { "IsProcessorFeaturePresent", my_IsProcessorFeaturePresent },
         { "CreateThread", my_CreateThread }, { "Sleep", my_Sleep }, { "WaitMessage", my_WaitMessage }, { "PeekMessageA", my_PeekMessageA },
-        { "MessageBoxA", my_MessageBoxA }, { "RegisterClassExA", my_RegisterClassExA }, { "DefWindowProcA", my_DefWindowProcA },
+        { "GetClientRect", my_GetClientRect }, { "MessageBoxA", my_MessageBoxA }, { "RegisterClassExA", my_RegisterClassExA }, { "DefWindowProcA", my_DefWindowProcA },
         { "ExitProcess", my_ExitProcess }, { "UnhandledExceptionFilter", crashed },
         { "SetUnhandledExceptionFilter", my_SetUnhandledExceptionFilter } };
     for (size_t i = 0; i < sizeof k / sizeof *k; i++) iat_override(k[i].name, k[i].fn);

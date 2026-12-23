@@ -902,3 +902,4 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
 - After it: the game's folder can have any name (found on Windows: `ゲーム` on code page 1252; the original starts there). `tools/standalone/play/folders.sh`, 10 of 10 cases under wine.
 - Full screen: the picture is enlarged with a linear filter (`rh_enlarge.c`), not by Present, which takes the nearest pixel on Windows. The start: Windows' own SHA-256 and one opening of the audit file instead of 1,300: the game's
   first instruction after 0.5 .. 0.7 s instead of 1.1 under wine. `--fault reset`: the game's way through a lost device, run for the first time, 3 resets in each mode, pictures whole.
+- The opening movie in our full screen filled the whole 16:9 monitor (found on Windows: the game gives the movie its window's client area). It gets the 4 : 3 picture's place now (`my_GetClientRect`); pictures of both builds under wine.
