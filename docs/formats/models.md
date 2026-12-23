@@ -29,9 +29,10 @@ It does not parse `.x`; it counts lines. A map exported differently will load wr
 Everything else (normals, texture coordinates) is passed over. All 119 `map:` files read to the end this way, with every mesh.
 
 ## Map pictures (`D3DXLoadMeshFromX`)
-One mesh a file; it is converted to position + normal + colour + one texture coordinate (FVF `0x152`), and each material's ambient colour is set to its
-diffuse. Textures are looked for beside the `.x` file, shared by name across the map's parts, at most 100 a map (a "texture over" box beyond that). A
-name that is the beginning of an already loaded name counts as that name.
+A file may hold many meshes (most map parts do, up to 93 in one); they become one (below). That mesh is converted to position + normal + colour +
+one texture coordinate (FVF `0x152`), and each material's ambient colour is set to its diffuse. Textures are looked for beside the `.x` file, shared
+by name across the map's parts, at most 100 a map (a "texture over" box beyond that). A name that is the beginning of an already loaded name counts
+as that name.
 
 **The texture's file name sets how it is drawn** (`map_material()` `0x431480`, `src/fielddraw.c`):
 
@@ -47,6 +48,31 @@ name that is the beginning of an already loaded name counts as that name.
 
 The tests are on substrings and know only small letters, so any name with `n_` or `w_` inside a word gets the effect too. Of the 274 distinct texture names in the models, 49
 contain `n_`, 23 `w_`, 9 `u1_` and 10 `v1_`; the other address tags occur in none.
+
+### What `D3DXLoadMeshFromX` makes of a file (`src/d3dx_xtop.c`)
+The statically linked D3DX 8.1 walks `d3dxof.dll`'s objects. For whoever makes or changes a map:
+
+- **What counts:** `Mesh`, `Frame`, `FrameTransformMatrix`. Every other object (top-level materials, animations) is passed over. A file may hold any
+  number of meshes, at the top and in frames nested to any depth; they all end up in **one** mesh, in the file's order.
+- **Transforms:** a frame hands its matrix down to its children. A `FrameTransformMatrix` acts on the children **behind it** only (matrix = its own ×
+  what there was), so it belongs before the meshes and frames it is for; a second one in the same frame composes with the first (it applies to the
+  vertex first). At the top level, outside any frame, it does nothing.
+- **Vertices** are transformed by the matrix (with the division by w). **Normals** go through the same matrix without its translation and are brought to
+  length 1: under an uneven scale they tilt wrong (no inverse transpose). A mirrored frame keeps the faces' winding, so the faces turn inside out.
+- **Joining:** faces behind faces, vertices behind vertices, materials behind materials (equal ones are not merged; the later mesh's material numbers
+  move up), and no neighbours across two meshes. Different vertex formats become their union: position with the most weights, normal and colours if
+  either has them, the higher number of texture coordinate sets, **all of them two floats**; point size and matrix indices are lost. 32-bit indices
+  from 65,535 faces or vertices, or when one of them has them already.
+- **Materials:** a file in which no mesh has any gets one grey one (diffuse and specular 0.5, 0.5, 0.5, **alpha 0**; ambient and emissive 0; no
+  texture). A mesh without a `MeshMaterialList` next to meshes with one adds no material of its own, so its faces take a neighbour's (code-read, the
+  reader of a mesh object is not ported yet).
+- **What fails:** no mesh at all (`E_FAIL`); any mesh the reader refuses (one without data is skipped); a frame whose **last** child is a reference
+  `{name}` (the reference cannot be asked for as a data object, and that answer is what the frame returns: the whole file fails to load). A reference
+  anywhere else in a frame is ignored. After a failure the meshes read so far are neither freed nor cleared from the outputs. The game shows the file's
+  name in a box.
+
+`D3DXLoadSkinMeshFromXof` reads one `Mesh` object, no frames; it ignores the options it is given (the mesh is made in system memory), and on a failure
+frees every output.
 
 ## Animated models (`model_load()`)
 The top-level objects used are `Frame`, `FrameTransformMatrix`, `Mesh` and `AnimationSet` / `Animation`. Others, such as top-level `Material`, are

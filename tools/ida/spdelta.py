@@ -170,6 +170,21 @@ SEH_PROLOG4 = {}   # __SEH_prolog4 VA → extra bytes beyond the plain prolog4 (
 EH_PROLOG = 0x4C3558   # __EH_prolog: `mov eax, handler; call`; pushes the state, the handler, fs:0 and ebp where its return address was: 0x10 (2026-12-22)
 
 
+MATH_TABLE, MATH_DEFAULTS, MATH_SLOTS = 0x532658, 0x532740, 57     # D3DX's vector functions: `jmp [slot]`; the C ones behind the defaults are stdcall like all the others
+
+
+def math_default(t):
+    """the C function behind a D3DX math jump, or None"""
+    m = re.match(r"jmp\s+DWORD PTR ds:0x([0-9a-f]+)$", t)
+    k = (int(m.group(1), 16) - MATH_TABLE) // 4 if m else -1
+    if not 0 <= k < MATH_SLOTS:
+        return None
+    exe = os.path.join(os.environ.get("CHF_GAME", "/mnt/ephemeral/chantelise-foss/game"), "chantelise.unpacked.exe")
+    with open(exe, "rb") as f:
+        f.seek(0xdc800 + MATH_DEFAULTS + 4 * k - 0x4de000)               # .data: raw 0xdc800, 0x4de000
+        return int.from_bytes(f.read(4), "little")
+
+
 def callee_pops(funcs, va):
     if va in _pops:
         return _pops[va]
@@ -183,7 +198,10 @@ def callee_pops(funcs, va):
                 n = int(m.group(1), 16)
                 break
         else:
-            if len(code) == 1 and code[0][1].startswith("jmp") and c[4] == "stdcall":
+            to = math_default(code[0][1]) if len(code) == 1 else None
+            if to in funcs and to != va:
+                n = callee_pops(funcs, to)
+            elif len(code) == 1 and code[0][1].startswith("jmp") and c[4] == "stdcall":
                 n = 4 * int(c[5] or 0)                     # an import thunk (jmp [iat]): the DLL's stdcall pops its args
     _pops[va] = n
     return n
@@ -193,7 +211,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("key")
     ap.add_argument("--all", action="store_true")
-    ap.add_argument("--pops", action="append", default=[], help="SITE=N bytes an indirect call pops")
+    ap.add_argument("--pops", action="append", default=[], help="SITE=N bytes a call pops (indirect ones, and direct ones it cannot size)")
     ap.add_argument("--at", action="append", default=[], help="VA=DEPTH known depth")
     ap.add_argument("--no-infer", action="store_true", help="indirect calls pop nothing unless --pops")
     a = ap.parse_args()
@@ -254,6 +272,8 @@ def main():
                     continue
                 if m and int(m.group(1), 16) == EH_PROLOG:
                     d += 0x10
+                elif m and v in extra_pops:                # said by hand: a `jmp [table]` thunk to a stdcall has no `ret N` of its own
+                    d -= extra_pops[v]
                 elif m:
                     d -= callee_pops(funcs, int(m.group(1), 16))
                 elif v in extra_pops:
