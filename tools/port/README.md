@@ -24,7 +24,7 @@ tools/port/sweep.sh [M..]         # every module's probes once more, without pla
 tools/port/pb shadow M --only '^leg-01-plains$' [--frames N] [--fns a,b]    # functions the corpus reaches: compared call by call (--fns: those a shadowed driver hides)
 tools/port/pb pure              # pure retail run for the drawing streams: once per rhost core, shared in $CHF_EPHE/port/
 tools/port/gate.sh              # check, pure, gate in one, waiting for a free machine; via tools/job run
-tools/port/pb gate              # the corpus replaced, all INT3 but the library functions still retail's (`--standalone-lib`, `tools/rhost/still_retail.tsv`): 34 scenarios in 14 runs, 6.6 GB (waits for the room, or starts nothing), ~25 min
+tools/port/pb gate              # the corpus replaced, no code of retail's in memory (`--standalone`): 34 scenarios in 14 runs, 6.6 GB (waits for the room, or starts nothing), ~25 min
 tools/port/pb wait M|gate|pure  # exit 75 = PENDING: call again. pb status = all runs
 git commit; CHF_AI_COAUTHOR='<model> <noreply@anthropic.com>' tools/port/pb land M.. --from WORKTREE [--dry-run]     # in the checkout that gets it
 ```
