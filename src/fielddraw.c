@@ -47,9 +47,9 @@ static int fogged(void) { return F(MAP + 0x1a38) != 0.0f && I(0x9b27690u) != 1; 
 int32_t map_parts(void) { return I(0x9aa1b70u); }
 
 /* FUN_00433fe0 */
-uint32_t walkers_draw_0(void) { return gc1(0x433fe2, 0x433a60u, 0); }
+uint32_t objects_draw_0(void) { return gc1(0x433fe2, 0x433a60u, 0); }
 /* FUN_00433ff0 */
-uint32_t walkers_draw_1(void) { return gc1(0x433ff2, 0x433a60u, 1); }
+uint32_t objects_draw_1(void) { return gc1(0x433ff2, 0x433a60u, 1); }
 
 /* FUN_00431340 */
 void map_blend(int32_t kind)
@@ -260,13 +260,13 @@ void map_draw_clear(void)
 /* FUN_004317f0 */
 void flat_actors_draw(void)
 {
-    int32_t height[128], order[128], bound = -1;
+    int32_t depth[128], order[128], bound = -1;
     shader(0x142);
     state(28, 0);
     stage(4, 4); stage(1, 8); stage(5, 2); stage(6, 0);
     state(7, 1); state(14, 0);
-    for (int32_t i = 0; i != 128; i++) { height[i] = ftol(F(0x580170u + 2848u * (uint32_t)i)); order[i] = i; }
-    sort_pairs(height, order, 128);
+    for (int32_t i = 0; i != 128; i++) { depth[i] = ftol(F(0x580170u + 2848u * (uint32_t)i)); order[i] = i; }
+    sort_pairs(depth, order, 128);
     for (int32_t i = 0; i != 128; i++) {
         const uint32_t e = 0x57fd30u + 2848u * (uint32_t)order[i];
         int32_t alpha = I(e + 0x3d8), fade = 255;
@@ -292,7 +292,7 @@ void flat_actors_draw(void)
 static void projection(uint32_t site, uint32_t far)
 {
     const uint32_t a[5] = { PROJECTION, bits((long double)F(0x9e6dd80u) * 0.01745329238474369f), 0x3faaaaabu, ONE, far };
-    gcn(site, 0x481733u, 5, a);                      /* D3DXMatrixPerspectiveFovLH */
+    gcn(site, 0x481733u, 5, a);                      /* D3DXMatrixPerspectiveFovRH */
     transform(3, PROJECTION);
 }
 static uint32_t map_far(void) { return bits((long double)I(MAP + 0x1a60)); }

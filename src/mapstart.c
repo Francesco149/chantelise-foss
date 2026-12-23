@@ -133,6 +133,6 @@ uint32_t actors_reset(void)
     return k;
 }
 /* FUN_0040d2c0 */
-void records_9ce2834_reset(void) { fill(0x9ce2834u, 0x9ce3754u, 484, ~0u); }
+void fish_reset(void) { fill(0x9ce2834u, 0x9ce3754u, 484, ~0u); }
 /* FUN_0040b0a0 */
 void timer_57ce0c_reset(void) { W(0x57ce0cu) = 0; }

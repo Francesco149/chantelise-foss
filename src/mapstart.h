@@ -8,5 +8,5 @@ uint32_t kills_reset(void);      /* FUN_00401170 */
 uint32_t records_reset(void);    /* FUN_0040d250 */
 void bubble_reset(void);         /* FUN_00407020 */
 uint32_t actors_reset(void);     /* FUN_0041b760 */
-void records_9ce2834_reset(void);   /* FUN_0040d2c0 */
+void fish_reset(void);              /* FUN_0040d2c0 */
 void timer_57ce0c_reset(void);      /* FUN_0040b0a0 */

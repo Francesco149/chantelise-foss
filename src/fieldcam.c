@@ -162,7 +162,7 @@ static void marker(void)
     gc4(0x43f09d, 0x481043u, P(b), 0, 0, 0xc2a00000u);   /* -80 */
     gc3(0x43f0b7, 0x4806e0u, P(m), P(b), P(a));
     const float at[3] = { m[12], W(0x9c5af0cu) != 0 ? m[13] : 0.0f, m[14] };
-    gc4(0x43f147, 0x4815ebu, 0x9b27764u, P(eye), P(at), P(up));   /* D3DXMatrixLookAtLH */
+    gc4(0x43f147, 0x4815ebu, 0x9b27764u, P(eye), P(at), P(up));   /* D3DXMatrixLookAtRH */
     F(0x9b277a4u) = (float)x87_fpatan(m[12], m[14]);
 }
 static int32_t jolt(int32_t n) { return (int32_t)((uint32_t)crt_rand() % (uint32_t)n) - n / 2; }

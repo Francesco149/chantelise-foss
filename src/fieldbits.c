@@ -44,7 +44,7 @@ void camera_set(void)
     void *d = DEV;
     COM_FN(com_fn3, d, 0x94)(d, 2, 0x9e6dc7cu);      /* SetTransform: the view */
     const uint32_t a[5] = { 0x9e6dcbcu, bits((long double)F(0x9e6dd80u) * 0.017453292f), 0x3faaaaabu, ONE, 0x43fa0000u };
-    gcn(0x441410, 0x481733u, 5, a);                  /* D3DXMatrixPerspectiveFovLH: 4 : 3, 1 .. 500 */
+    gcn(0x441410, 0x481733u, 5, a);                  /* D3DXMatrixPerspectiveFovRH: 4 : 3, 1 .. 500 */
     d = DEV;
     COM_FN(com_fn3, d, 0x94)(d, 3, 0x9e6dcbcu);
     gc1(0x441430, 0x434000u, W(0x9e6f69cu));

@@ -29,7 +29,7 @@ static void puff(uint32_t site, uint32_t x, uint32_t y, uint32_t z, uint32_t kin
     gcn(site, 0x443b50u, 7, a);
 }
 
-/* ---- the stones ---- */
+/* ---- the fish in the water ---- */
 #define S(o) (s + (uint32_t)(o))
 #define TO_X F(S(0x00))                              /* the place it keeps to */
 #define TO_Z F(S(0x08))
@@ -48,7 +48,7 @@ static void puff(uint32_t site, uint32_t x, uint32_t y, uint32_t z, uint32_t kin
 #define SPAN I(S(0x48))
 #define CLOCK I(S(0x4c))
 #define FRAME I(S(0x1e0))
-#define STONE(i) (0x9ce2808u + 484u * (i))
+#define FISH(i) (0x9ce2808u + 484u * (i))
 #define CARD(k) (0x5109a8u + 820u * (uint32_t)(k))   /* the item kinds' table */
 
 static double towards(uint32_t site, float a, float want, uint32_t step)
@@ -64,10 +64,10 @@ static int32_t may_come(uint32_t s, uint32_t i)
     if (B(0x9c48f21u) == 4) { if (el == 0 || el == 1) ok = 0; }
     else if (B(0x9c48f21u) == 3 && el == 3) ok = 0;
     for (uint32_t j = 0; j != 8; j++)
-        if (j != i && I(STONE(j) + 0x2c) != -1 && I(STONE(j) + 0x44) != 0 && I(STONE(j) + 0x44) != 2) ok = 0;
+        if (j != i && I(FISH(j) + 0x2c) != -1 && I(FISH(j) + 0x44) != 0 && I(FISH(j) + 0x44) != 2) ok = 0;
     return ok;
 }
-static void stone_idle(uint32_t s, uint32_t i, float dist, float toward)
+static void fish_idle(uint32_t s, uint32_t i, float dist, float toward)
 {
     SPEED = 0.0f;
     CLOCK++;
@@ -83,7 +83,7 @@ static void stone_idle(uint32_t s, uint32_t i, float dist, float toward)
     }
     if (CLOCK >= 30 && CLOCK < 60 && dist < 8.0f && may_come(s, i)) { STATE = 5; CLOCK = 0; chosen(i); }
 }
-static void stone_held(uint32_t s, float to_x, float to_z)
+static void fish_held(uint32_t s, float to_x, float to_z)
 {
     SPEED = 0.0f;
     CLOCK++;
@@ -108,9 +108,9 @@ static void stone_held(uint32_t s, float to_x, float to_z)
     AT_X = (float)((long double)TO_X - x87_fsin(DIR) * PULL * SIZE);
     AT_Z = (float)((long double)TO_Z - x87_fcos(DIR) * PULL * SIZE);
 }
-static void stone_tick(uint32_t i)
+static void fish_tick(uint32_t i)
 {
-    const uint32_t s = STONE(i);
+    const uint32_t s = FISH(i);
     if (KIND == -1) return;
     const float to_x = TO_X, to_z = TO_Z;
     const long double dx = (long double)to_x - AT_X, dz = (long double)to_z - AT_Z;
@@ -118,7 +118,7 @@ static void stone_tick(uint32_t i)
     I(S(0x30))++;
     const float dist = (float)x87_fsqrt(dz * dz + dx * dx);
     switch (STATE) {
-    case 0: stone_idle(s, i, dist, toward); break;
+    case 0: fish_idle(s, i, dist, toward); break;
     case 2:                                          /* gone */
         W(S(0x18)) = 0x3dcccccdu;
         DIR = (float)towards(0x40d4f8, DIR, (float)((long double)toward + 3.1415927410125732f), 0x3ea0d97cu);
@@ -150,7 +150,7 @@ static void stone_tick(uint32_t i)
         AT_Z = (float)((long double)FAIRY_Z - x87_fcos(d) * PULL * SIZE);
         break;
     }
-    default: stone_held(s, to_x, to_z);
+    default: fish_held(s, to_x, to_z);
     }
     if (STATE == 1 || STATE == 3) {
         const long double v = (long double)HIGH + 0.009999999776482582f;
@@ -418,12 +418,12 @@ static void effect_tick(effect *e)
     case 0x3d: screw(e); break;
     case 0x32: e->a = (float)((ld)e->a + 0.20000000298023224f); age(e, 64); break;
     case 0x45: case 0x6d: drift(e); slow_flat(e, D97); e->vy = (float)(((ld)e->oy + e->vy) * D97); age(e, k == 0x45 ? 128 : e->m); break;
-    case 0x6e:                                       /* it falls out as a coin */
+    case 0x6e:                                       /* it falls out as a stone */
         e->t++;
         if (e->t <= 100) drift(e);
         if (e->t == 100) {
-            const uint32_t coin = gc0(0x40e7bf, 0x4383c0u);
-            const uint32_t a[7] = { 0x9c48b88u, bits(e->x), bits(e->y), bits(e->z), coin, 1, 0 };
+            const uint32_t colour = gc0(0x40e7bf, 0x4383c0u);
+            const uint32_t a[7] = { 0x9c48b88u, bits(e->x), bits(e->y), bits(e->z), colour, 1, 0 };
             gcn(0x40e7d7, 0x446880u, 7, a);
         }
         if (e->t == 116) e->kind = 0;
@@ -534,6 +534,6 @@ static void effect_tick(effect *e)
 /* FUN_0040d2e0 */
 void effects_tick(void)
 {
-    for (uint32_t i = 0; i != 8; i++) stone_tick(i);
+    for (uint32_t i = 0; i != 8; i++) fish_tick(i);
     for (uint32_t i = 0; i != 4096; i++) effect_tick((effect *)(uintptr_t)(0x9d2e598u + 144u * i));
 }

@@ -13,12 +13,12 @@
 #define DEV ((void *)(uintptr_t)W(0x9e6f69cu))       /* IDirect3DDevice8 */
 #define MAP W(0x9c5af10u)
 #define VIEW 0x9b27724u                              /* turns a sheet to the camera */
-#define STONE 0x9e0cdf4u                             /* a mesh record */
+#define ROCK 0x9e0cdf4u                              /* a mesh record: train_iwa.x */
 #define LIT 0x9c3bdd0u                               /* D3DLIGHT8s from the map's settings: as they are, */
 #define SHADED 0x9c3c220u                            /* four fifths, */
 #define REDDER 0x9c3c288u                            /* more red, */
 #define DARK 0x9c3c1b8u                              /* half */
-#define MODELS 0x9e0de98u                            /* 752 bytes each: the carried ones; + 548 / 612: its turn and its place */
+#define MODELS 0x9e0de98u                            /* 752 bytes each: the spirits' (the fish: 4, 5); + 548 / 612: its turn and its place */
 #define ONE 0x3f800000u
 #define PI 3.1415927410125732f
 
@@ -76,7 +76,7 @@ static void posed(uint32_t s1, uint32_t s2, uint32_t s3, uint32_t self, uint32_t
     g_gate.call(s3, 0x4054f0u, self, 0, 0);
 }
 
-static void stones(void)
+static void rocks(void)
 {
     float at[16], m[16];
     for (int32_t i = 0; i != I(0x57fd00u); i++) {
@@ -88,7 +88,7 @@ static void stones(void)
         gc2(0x43675e, 0x4810c1u, P(m), W(q - 0x18)); times(0x436775, at, m);
         scaled(0x436791, m, ONE, ONE, ONE); times(0x4367a8, at, m);
         transform(256, P(at));
-        mesh_draw(STONE);
+        mesh_draw(ROCK);
     }
     for (int32_t i = 0; i != I(0x57fd04u); i++) {
         const uint32_t q = 0x9cb0068u + 276u * (uint32_t)i;
@@ -101,11 +101,11 @@ static void stones(void)
         memcpy(at, m, 64);
         scaled(0x4368d6, m, ONE, ONE, ONE); times(0x4368ed, at, m);
         transform(256, P(at));
-        mesh_draw(STONE);
+        mesh_draw(ROCK);
     }
 }
 
-static void carried(void)
+static void spirits(void)
 {
     for (int32_t i = 0; i != I(0x9b27388u); i++)
         for (uint32_t k = 0; k != 10; k++) {
@@ -131,7 +131,7 @@ static void carried(void)
         }
 }
 
-static void big_things(void)
+static void fish_draw(void)
 {
     for (uint32_t b = 0x9ce283cu; b != 0x9ce375cu; b += 484) {
         float m[16], r[16];
@@ -269,18 +269,18 @@ void actors_draw(void)
     memcpy((void *)(uintptr_t)0x9c3c300u, (const void *)(uintptr_t)from, 104);
     I(0x9dbe5b8u) = 1;
     state(28, 0);
-    stones();
-    carried();
+    rocks();
+    spirits();
     for (uint32_t e = 0x57fd30u; e != 0x5d8d30u; e += 2848)
         if (I(e + 0x424) != 0 && I(e + 0xaa4) <= 0 && I(0x5249f8u + 100u * W(e + 0x420)) == 1 && I(e + 0x3d8) == 255) gc1(0x436ca7, 0x431ad0u, e);
     I(0x9dbe5b8u) = 0;
     state(28, 0);
     stage(1, 2); stage(4, 4); stage(5, 2); stage(6, 3);
     light_on(0); state(137, 0);
-    big_things();
+    fish_draw();
     if (I(MAP + 0x1adc) == 1 || I(MAP + 0x1a88) != 0) { light_on(1); state(137, 1); }
     const uint32_t a[5] = { 0x9e6dcbcu, bits((long double)F(0x9e6dd80u) * 0.01745329238474369f), 0x3faaaaabu, ONE, 0x47435000u };
-    gcn(0x436f95, 0x481733u, 5, a);                  /* D3DXMatrixPerspectiveFovLH: 4 : 3, 1 .. 50000 */
+    gcn(0x436f95, 0x481733u, 5, a);                  /* D3DXMatrixPerspectiveFovRH: 4 : 3, 1 .. 50000 */
     transform(3, 0x9e6dcbcu);
     stage(16, 1); stage(17, 1);
     state(22, 1);

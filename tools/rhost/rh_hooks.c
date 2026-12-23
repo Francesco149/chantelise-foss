@@ -202,7 +202,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_M_EFFECTS_DRAW, H_M_HER_TICK, H_M_HUD_DRAW, H_M_SHOTS_TICK, H_M_EFFECTS_TICK, H_M_EFFECT_QUADS_FILL, H_M_SHOT_HITS, H_M_TOWN_TICK, H_M_LESSON_NEXT, H_M_LESSON_TALKED, H_M_LESSON_CLEARED, H_M_LESSON_0, H_M_LESSON_1, H_M_LESSON_2, H_M_LESSON_3, H_M_LESSON_4, H_M_LESSON_5, H_M_LESSON_6, H_M_LYING_TAKEN, H_M_PAIR_CLIP, H_M_LIGHT_HIT, H_M_THROWN_TICK, H_M_MARKS_STOOD, H_M_NAME_SHOW, H_M_BUBBLE_AT, H_M_BUBBLE_READ, H_M_FIELD_9DBE614, H_M_SUMMON_COUNT, H_M_CLEAR_9E6F6E8, H_M_HIDDEN_4, H_M_HIDDEN_23, H_M_HIDDEN_14_15, H_M_HIDDEN_12, H_M_HIDDEN_44, H_M_CLIP_TO, H_M_JELLY_ARM, H_M_JELLY_STRUCK, H_M_WYVERN_STRUCK, H_M_CRAB_STRUCK, H_M_HELD_BY, H_M_STILL_STRUCK, H_M_CHEST_HOLDS, H_M_LYING_PUT, H_M_FOUND_BEFORE, H_M_FOUND_HIDDEN, H_M_WARP_ARM, H_M_SHADE_FELL, H_M_SHOP_OPEN, H_M_CHEST_OPENED, H_M_SHOWDOWN_TICK, H_M_PALACE_GATE_TICK, H_M_SHADES_TICK, H_M_LAST_STAIR_TICK, H_M_CRAB_TICK, H_M_STORM_BROOD, H_M_TEMPEST_TICK, H_M_WYVERN_TICK, H_M_GOLEM_TICK, H_M_LORD_BROOD, H_M_LORD_BEATEN, H_M_LORD_ROOM_SET, H_M_LEDGE_PATH_TICK, H_M_STONE_LORD_TICK, H_M_SPIRIT_ROOM_TICK, H_M_TERRACES_TICK, H_M_ASCENT_TICK, H_M_WORM_HALL_TICK, H_M_AMBUSH_TICK, H_M_CLOISTER_TICK, H_M_FAR_SHORE_TICK, H_M_GARDEN_TICK, H_M_CRATES_TICK, H_M_NEST_HALL_TICK, H_M_NINE_MARKS_TICK, H_M_NEST_BRIDGE_TICK, H_M_RUIN_HALL_TICK, H_M_RUIN_GATE_TICK, H_M_PLAINS_TICK, H_M_MEADOW_TICK, H_M_MEADOW_STOCK, H_M_SHOT_SPAWN, H_M_LASTING_START, H_M_SPELL_CAST, H_M_HER_WALK, H_M_FOOTING, H_M_KEPT_OUTSIDE, H_M_AIMED_AT, H_M_BOTH_SIDES, H_M_SIDE_OF, H_M_SHOT_THROWN, H_M_MESH_SHADED, H_M_MAP_TALK_TICK, H_M_GAUGE_FRAME_DRAW, H_M_ACTOR_SIGHTED, H_M_SPELL_LINE, H_M_SEGMENTS_CROSS,
     H_M_EVENT_DRAW, H_M_QUAD_ADD_WHOLE, H_M_PAUSE_BLUR, H_M_VIEW_MADE, H_M_CAMERA_TICK, H_M_PART_POSE, H_M_MESH_SHOW, H_M_MESH_PLAIN, H_M_MESH_SKINNED, H_M_MODEL_POSE, H_M_MODEL_PLACE, H_M_MODEL_SHOW, H_M_PARTS_SHOW, H_M_FRAME_MATRICES, H_M_FRAME_CLEARED, H_M_POSE_ACTOR,
     H_M_DROPS_DRAW, H_M_BOUND_RESET, H_M_BOUND_TEXTURE, H_M_ACTORS_DRAW, H_M_SHADOWS_DRAW, H_M_QUAD_SHADE, H_M_WATER_DRAW, H_M_SUN_DRAW, H_M_FLARE_DRAW, H_M_VIEW_KEPT, H_M_VIEW_SET, H_M_ON_SCREEN, H_M_PROJECTED, H_M_VIEW_SCALE,
-    H_M_ACTOR_MODEL_DRAW, H_M_IN_SIGHT, H_M_SHEET_DRAW, H_M_FAIRY_SHINE_DRAW, H_M_OBJECTS_DRAW, H_M_FIELD_DRAW, H_M_WALKERS_DRAW_0, H_M_WALKERS_DRAW_1, H_M_LIGHT_SET, H_M_LIGHT_AGAIN, H_M_MAP_DRAW, H_M_MAP_DRAW_CLEAR, H_M_MAP_BLEND, H_M_MAP_STATES, H_M_MAP_MATERIAL, H_M_MESH_DRAW, H_M_SORT_PAIRS, H_M_FLAT_ACTORS_DRAW, H_M_MAP_PARTS,
+    H_M_ACTOR_MODEL_DRAW, H_M_IN_SIGHT, H_M_SHEET_DRAW, H_M_FAIRY_SHINE_DRAW, H_M_OBJECTS_DRAW, H_M_FIELD_DRAW, H_M_OBJECTS_DRAW_0, H_M_OBJECTS_DRAW_1, H_M_LIGHT_SET, H_M_LIGHT_AGAIN, H_M_MAP_DRAW, H_M_MAP_DRAW_CLEAR, H_M_MAP_BLEND, H_M_MAP_STATES, H_M_MAP_MATERIAL, H_M_MESH_DRAW, H_M_SORT_PAIRS, H_M_FLAT_ACTORS_DRAW, H_M_MAP_PARTS,
     H_M_SHOP_TICK, H_M_SHOP_RESTOCK, H_M_SHOP_SAY, H_M_ITEM_ROOM, H_M_SHOP_DRAW, H_M_PROLOGUE_DRAW, H_M_TITLE_SCREEN_DRAW, H_M_MAP_LIST_DRAW, H_M_EQUIP_BOX_DRAW, H_M_PRIEST_TICK, H_M_ITEM_PAGE_DRAW, H_M_EQUIP_PAGE_DRAW, H_M_MAGIC_PAGE_DRAW, H_M_OPTIONS_PAGE_DRAW, H_M_FISH_PAGE_DRAW,
        H_M_PAUSE_MENU_DRAW, H_M_GLYPH_GET, H_M_GLYPH_TGA, H_M_DBG_DRAW, H_M_ITEM_PAGE_TICK,
        H_M_WINDOW_FRAME, H_M_EXCHANGE_DRAW, H_M_PRIEST_DRAW,
@@ -233,7 +233,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_M_FIELD_STEP,
        H_M_TRI_SET, H_M_TRIS_BUILD, H_M_COLLISION_LOAD,
        H_M_MAP_LOAD, H_M_MESHES_RESET, H_M_CHARS_USED, H_M_FLOOR_MASK, H_M_OBJECT_PLACE,
-       H_M_OBJECTS_TICK, H_M_MAP_MARKERS, H_M_RECORDS_9CE2834_RESET, H_M_TIMER_57CE0C_RESET,
+       H_M_OBJECTS_TICK, H_M_MAP_MARKERS, H_M_FISH_RESET, H_M_TIMER_57CE0C_RESET,
        H_M_MAP_START, H_M_BOSS_END_RESET, H_M_KILLS_RESET, H_M_RECORDS_RESET, H_M_BUBBLE_RESET, H_M_ACTORS_RESET, H_M_MAP_MESH_LOAD,
        H_X_MESH_INIT, H_X_FRAME_ADD_MESH, H_X_TREE_ADD_ANIM, H_X_FRAME_FIND, H_X_MESH_SKIN, H_X_MESH_LOAD, H_X_TEXTURE_LOAD,
        H_X_FRAME_ADD_CHILD, H_X_TREE_FIND, H_X_XOBJ_PARSE, H_X_XOBJ_ANIMSET, H_X_XOBJ_ANIM, H_X_FRAME_SUM, H_X_FRAME_FARTHEST,
@@ -2776,8 +2776,8 @@ static void run_gen(void *u)
     case 0x432330u: r = f->eax; fairy_shine_draw(); break;
     case 0x433a60u: r = f->eax; objects_draw((int32_t)a[0]); break;
     case 0x434000u: r = f->eax; field_draw(); break;
-    case 0x433fe0u: r = (uint32_t)walkers_draw_0(); break;
-    case 0x433ff0u: r = (uint32_t)walkers_draw_1(); break;
+    case 0x433fe0u: r = (uint32_t)objects_draw_0(); break;
+    case 0x433ff0u: r = (uint32_t)objects_draw_1(); break;
     case 0x432f10u: r = f->eax; light_set(); break;
     case 0x432ea0u: r = f->eax; light_again(); break;
     case 0x4332f0u: r = f->eax; map_draw(); break;
@@ -2960,7 +2960,7 @@ static void run_gen(void *u)
     case 0x4465a0u: r = (uint32_t)object_place((const uint32_t *)(uintptr_t)a[0], (const uint32_t *)(uintptr_t)a[1], a[2], (int32_t)a[3]); break;
     case 0x43a990u: r = f->eax; objects_tick(); break;
     case 0x42e060u: r = f->eax; map_markers(); break;
-    case 0x40d2c0u: r = f->eax; records_9ce2834_reset(); break;
+    case 0x40d2c0u: r = f->eax; fish_reset(); break;
     case 0x40b0a0u: r = f->eax; timer_57ce0c_reset(); break;
     case 0x437740u: r = map_start(); break;
     case 0x43f250u: r = boss_end_reset(); break;
@@ -3929,8 +3929,8 @@ static hook_t H[H_N] = {
     [H_M_FAIRY_SHINE_DRAW] = { "fairy_shine_draw", 0x432330u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_OBJECTS_DRAW] = { "objects_draw", 0x433a60u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_FIELD_DRAW] = { "field_draw", 0x434000u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_WALKERS_DRAW_0] = { "walkers_draw_0", 0x433fe0u, 0, pre_fs, post_gen, rep_gen },
-    [H_M_WALKERS_DRAW_1] = { "walkers_draw_1", 0x433ff0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_OBJECTS_DRAW_0] = { "objects_draw_0", 0x433fe0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_OBJECTS_DRAW_1] = { "objects_draw_1", 0x433ff0u, 0, pre_fs, post_gen, rep_gen },
     [H_M_LIGHT_SET] = { "light_set", 0x432f10u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_LIGHT_AGAIN] = { "light_again", 0x432ea0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_MAP_DRAW] = { "map_draw", 0x4332f0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
@@ -4109,7 +4109,7 @@ static hook_t H[H_N] = {
     [H_M_OBJECT_PLACE] = { "object_place", 0x4465a0u, 0, pre_fs, post_gen, rep_gen },
     [H_M_OBJECTS_TICK] = { "objects_tick", 0x43a990u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_MAP_MARKERS] = { "map_markers", 0x42e060u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_RECORDS_9CE2834_RESET] = { "records_9ce2834_reset", 0x40d2c0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_FISH_RESET] = { "fish_reset", 0x40d2c0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_TIMER_57CE0C_RESET] = { "timer_57ce0c_reset", 0x40b0a0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_MAP_START] = { "map_start", 0x437740u, 0, pre_fs, post_gen, rep_gen },
     [H_M_BOSS_END_RESET] = { "boss_end_reset", 0x43f250u, 0, pre_fs, post_gen, rep_gen },

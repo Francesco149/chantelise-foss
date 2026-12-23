@@ -205,8 +205,8 @@ The free field is `field_step()` (`0x440890`, `fieldstep.c`), then `bubble_tick(
    - the free field: `speech_draw()`, `item_box_draw()` (neither while an event loads);
    - a running event: `event_draw()`. If its script has full-screen pictures, steps 1 to 3 are left out (and `pause_wash()` comes after `event_draw()`, as for other scenes).
 
-**`field_draw()`** (`0x434000`, `fielddraw.c`): sky model, `sun_draw()`, fog and lights, `map_draw()`, `walkers_draw_0()` (map objects, first pass), `shadows_draw()`,
-`walkers_draw_1()`, `actors_draw()` (the solid actors, 3D and 2D, the sisters, spirits, fish), `drops_draw()`, `map_draw_clear()` (see-through map parts), `flat_actors_draw()`
+**`field_draw()`** (`0x434000`, `fielddraw.c`): sky model, `sun_draw()`, fog and lights, `map_draw()`, `objects_draw_0()` (map objects, first pass), `shadows_draw()`,
+`objects_draw_1()`, `actors_draw()` (the solid actors, 3D and 2D, the sisters, spirits, fish), `drops_draw()`, `map_draw_clear()` (see-through map parts), `flat_actors_draw()`
 (see-through 2D actors), `water_draw()` (and the map objects' last two passes), `fairy_shine_draw()` (the fairy's shine, see-through 3D actors), `effects_draw()` (shots too),
 `flare_draw()`. More in [rendering.md](rendering.md).
 
@@ -252,7 +252,7 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 | `0x9cb0008` | 276 × 512 | **shots** | `shots.c`, `shottick.c` |
 | `0x9d2e598` | 144 × 4096 | **effects**; kind +0x30 (0 free) | `effects.c`, `effecttick.c` |
 | `0x9cd2808` | 128 × 512 | pickups: stones, coins, items | `fieldstep.c` |
-| `0x9ce2808` | 484 × 8 | the fish in the water: a record holds a row number of `fish.txt` (`effecttick.c` calls them stones) | `effecttick.c`, `hertick.c` |
+| `0x9ce2808` | 484 × 8 | the fish in the water: a record holds a row number of `fish.txt` | `effecttick.c`, `hertick.c` |
 | `0x9ce3728` | 668 × 100 | **map objects**: chests, doors, barrels, plants | `mapobj.c` |
 | `0x9c3be38` | 28 × 32 | number popups | `smallbits.c`, `huddraw.c` |
 | `0x9c5af18` | 6968 × 50 (what fits before the next block; the game has 45, count at `0x9b273b0`) | **map records**, from `idx/stage.idx`; `0x9c5af10` points at the current one. The map *number* `g_map` (`0x9b272dc`) is the place in that file, the *kind* (+0x104) names the script | `tables.c` |
