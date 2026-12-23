@@ -290,3 +290,14 @@ None: DirectInput keys, GameConfigStore entries, `Compatibility Assistant` value
 
 The exclusive full-screen runs under the compatibility layer, and the device probe, changed the display's mode well over a hundred times: open windows may have been moved or resized by Windows.
 The runs were made between 03:20 and 06:20, with a check before each that nobody had used the machine and no recorder ran; none was refused.
+
+## Does memory grow? (E and orig, the two 15-minute sessions)
+Private memory at the same places, MB (`stats.tsv`, one sample every 5 s). Under wine ours had grown more than the original over 21 minutes, in jumps, one run each (`product-tests.md`); here the distance stays:
+
+| | first second | first map | map 9 | map 11 | map 26 |
+|---|---|---|---|---|---|
+| ours | 220 | 391 | 401 | 394 | 398 |
+| orig | 159 | 324 | 353 | 345 | 342 |
+| more | 61 | 67 | 48 | 49 | 56 |
+
+No leak: ours starts with about 60 MB more (its own stacks, tables, the port's code) and keeps that. It takes a third more of the processor (231 s against 179 s in 15 minutes): the port's x87 code with every float stored.
