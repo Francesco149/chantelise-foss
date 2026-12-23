@@ -120,3 +120,6 @@ or `[chantelise]` (differs / Chantelise-only). Port notes, test counts and stubs
     the whole load (`0x492dae` → `0x492e19`); a mesh without materials takes another mesh's. For whoever makes a map: `docs/formats/models.md`. Probed (retail = port) on made-up objects; what the real `d3dxof.dll` answers a reference is
     not checked. Recettear: same D3DX, not checked.
 51. `[chantelise]` D3DX's X reader gives a `Mesh` only its inline children: `{ name }` there is passed over without a word (`FUN_0049179c`: the child is asked for `IDirectXFileData`, `0x491abe`, and left out when it is not one), while a material list follows references to its materials. A vertex that `MeshVertexColors` leaves out keeps the colour (1, 1, 1, 0): white, fully see-through.
+52. `[chantelise]` Full screen the game asks Direct3D for R5G6B5 and for nothing else (`FUN_00464c90`), does not look whether a device came of it, and reads through its null pointer at the first texture (`0x464ee7`). Graphics cards that offer
+    32-bit modes only (seen: Windows 11 with an NVIDIA card, `CreateDevice` = `0x8876086c`, all four sizes) crash at the start with `winmode=0`; Windows' "reduced colour mode" for the exe helps. The product takes X8R8G8B8 there
+    (`tools/rhost/rh_product.c` "the device"). Recettear: not checked.

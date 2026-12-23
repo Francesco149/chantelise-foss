@@ -9,8 +9,11 @@
  *   FindResourceA .., DialogBoxParamA   the sounds and the about box are resources of "this exe" (0): the game's image
  *   cpuid, IsProcessorFeaturePresent   no SSE, SSE2, 3DNow!: D3DX's maths then takes its x87 routines, the ones that are ported (PORT-DEBT d3dx-simd)
  *   CreateThread, Sleep, WaitMessage, PeekMessageA, DefWindowProcA, MessageBoxA, RegisterClassExA   the two threads' turns, below
- *   ExitProcess, UnhandledExceptionFilter   the log's last line, a message instead of a silent end */
+ *   ExitProcess, UnhandledExceptionFilter   the log's last line, a message instead of a silent end
+ *   SetUnhandledExceptionFilter   Windows never gets the address of the game's own filter ("errors", below)
+ *   Direct3DCreate8   full screen in 32 bits where the card has no 16-bit mode any more: there the original crashes at start ("the device") */
 #include "rhost.h"
+#include <d3d8.h>
 #include <shlobj.h>
 #include <ctype.h>
 
@@ -160,9 +163,11 @@ static int writable_dir(const char *d)
     return 1;
 }
 static const char USAGE[] =
-    "chantelise-standalone.exe [PATH] [--run DIR] [--frames N] [--shot-at F,..] [--shot-every N] [--log-every N]\n\n"
+    "chantelise-standalone.exe [PATH] [--run DIR] [--frames N] [--shot-at F,..] [--shot-every N] [--log-every N] [--fault main|loader|system|window]\n\n"
     "PATH: your chantelise.exe, or the folder that holds it (else: exe= in chantelise-standalone.ini beside this program, else the folder this program is in).\n"
-    "--run: where the log goes. --frames / --shot-*: test runs (end after N frames; the picture of a frame as PNG beside the log).";
+    "--run: where the log goes. --frames / --shot-*: test runs (end after N frames; the picture of a frame as PNG beside the log). --fault: a fault on purpose, to see what becomes of it.";
+static const char *g_fault = "";
+static volatile int *volatile g_nowhere;            /* 0 */
 static void paths(int argc, char **argv)
 {
     const char *pos = NULL, *run = NULL;
@@ -179,6 +184,7 @@ static void paths(int argc, char **argv)
         i++;
         if (!strcmp(a, "--run")) run = v;
         else if (!strcmp(a, "--frames")) O.frames = strtoul(v, 0, 0);
+        else if (!strcmp(a, "--fault")) g_fault = v;
         else if (!strcmp(a, "--shot-every")) O.shot_every = strtoul(v, 0, 0);
         else if (!strcmp(a, "--log-every")) O.log_every = strtoul(v, 0, 0);
         else if (!strcmp(a, "--shot-at")) for (const char *q = v; *q && O.n_shot < 4096; ) { char *e; O.shot_at[O.n_shot++] = strtoul(q, &e, 0); if (*e != ',') break; q = e + 1; }
@@ -265,6 +271,7 @@ static int turn_drop(void)                           /* whatever its depth; → 
 }
 static void turn_back(int d) { if (d) { turn_take(); T.depth = d; } }
 static void turn_give(void) { if (T.depth > 1) T.depth--; else turn_drop(); }
+int rh_my_turn(void) { return T.owner == GetCurrentThreadId(); }
 void rh_loader_yield(void) { if (GetCurrentThreadId() != g_main_tid) turn_back(turn_drop()); }
 /* once a turn of the main loop, while something is being loaded. No frame due: a millisecond is the loader's (the last 3 ms before a frame the pacer only looks at
  * the clock). A machine too slow for 60 frames a second has a frame due always and never sleeps (seen: 60 ms of work took 5.5 s): half as long as the main
@@ -279,6 +286,24 @@ static void turn_offer(int idle)
 }
 
 typedef struct { LPTHREAD_START_ROUTINE fn; LPVOID arg; } job_t;
+static LONG WINAPI crashed(EXCEPTION_POINTERS *e);
+static int __cdecl loader_fault(EXCEPTION_RECORD *r, void *frame, CONTEXT *c, void *unused)
+{
+    (void)frame; (void)unused;
+    if (!(r->ExceptionFlags & 6)) crashed(&(EXCEPTION_POINTERS){ r, c });      /* not while frames are being left */
+    return 1;                                        /* ExceptionContinueSearch */
+}
+static uint32_t loader_body(void *p)                 /* on the loader's stack: the lowest frame of its chain, then the game's function */
+{
+    const job_t *j = p;
+    volatile struct { void *before, *handler; } last = { (void *)-1, (void *)loader_fault };
+    NT_TIB *tib = (NT_TIB *)NtCurrentTeb();
+    tib->ExceptionList = (void *)&last;
+    if (!strcmp(g_fault, "loader")) *g_nowhere = 1;
+    const uint32_t r = ((uint32_t (__cdecl *)(void *))(void *)j->fn)(j->arg);
+    tib->ExceptionList = (void *)-1;
+    return r;
+}
 static DWORD WINAPI loader_thread(LPVOID p)
 {
     const job_t j = *(job_t *)p;
@@ -288,7 +313,7 @@ static DWORD WINAPI loader_thread(LPVOID p)
     turn_take();
     const uint32_t f0 = g_frame; const double t = now_ms();
     g_wait_most = g_wait_all = 0;
-    const DWORD r = rh_on_work_stack((void *)j.fn, j.arg);
+    const DWORD r = rh_on_work_stack((void *)loader_body, (void *)&j);
     FILETIME ft[4] = { { 0 } };
     GetThreadTimes(GetCurrentThread(), &ft[0], &ft[1], &ft[2], &ft[3]);
     rh_log("loader %08x: %.0f ms (%lu of the processor), %u frames drawn meanwhile, the main thread waited %.0f ms for it, %.1f at most (before%s) (frame %u)\n",
@@ -347,6 +372,35 @@ static void quit(const char *why, UINT code)
     static int done;
     if (!done++) rh_log("RESULT status=ok reason=%s code=%u frame=%u wall_ms=%.0f\n", why, code, g_frame, now_ms());
     ExitProcess(code);
+}
+/* --fault: as the main thread's own, or one of the system's threads asking the filter it knows (what Direct3D's did) */
+static DWORD WINAPI system_thread(LPVOID p)
+{
+    (void)p;
+    for (int i = 0; i < 2000; i++) {
+        EXCEPTION_RECORD r = { .ExceptionCode = 0xc0000005u }; CONTEXT c = { .ContextFlags = CONTEXT_FULL }; EXCEPTION_POINTERS e = { &r, &c };
+        LPTOP_LEVEL_EXCEPTION_FILTER f = SetUnhandledExceptionFilter(NULL);
+        SetUnhandledExceptionFilter(f);
+        if (f) f(&e);
+        if (i % 16 == 0) Sleep(1);
+    }
+    return 0;
+}
+static void *g_back[5];
+static int __cdecl swallow(EXCEPTION_RECORD *r, void *frame, CONTEXT *c, void *unused) { (void)r; (void)frame; (void)c; (void)unused; __builtin_longjmp(g_back, 1); }
+static __attribute__((noinline)) void swallowed(void)      /* a function of the game's faults, called by something of the system's that takes the fault and goes on */
+{
+    NT_TIB *tib = (NT_TIB *)NtCurrentTeb();
+    void *was = tib->ExceptionList;
+    volatile struct { void *before, *handler; } here = { was, (void *)swallow };
+    if (!__builtin_setjmp(g_back)) { tib->ExceptionList = (void *)&here; ((LONG (WINAPI *)(void *))0x4ceba6u)(NULL); }
+    ((NT_TIB *)NtCurrentTeb())->ExceptionList = here.before;
+}
+static void fault_now(void)
+{
+    if (!strcmp(g_fault, "main")) *g_nowhere = 1;
+    if (!strcmp(g_fault, "window")) swallowed();
+    if (!strcmp(g_fault, "system")) CloseHandle(CreateThread(NULL, 0, system_thread, NULL, 0, NULL));
 }
 static VOID WINAPI my_ExitProcess(UINT code) { quit("game-exit", code); }
 static HMODULE WINAPI my_GetModuleHandleA(LPCSTR n) { return n ? GetModuleHandleA(n) : (HMODULE)(uintptr_t)RT_IMG_LO; }
@@ -412,6 +466,7 @@ static BOOL WINAPI my_PeekMessageA(LPMSG m, HWND w, UINT lo, UINT hi, UINT how)
     if (GetCurrentThreadId() == g_main_tid) {
         if (!hooked && (O.n_shot || O.shot_every)) hooked = rh_present_hook();
         turn_offer(g_frame == drawn);
+        if (*g_fault && g_frame == 60) { fault_now(); if (strcmp(g_fault, "loader")) g_fault = ""; }
         drawn = g_frame;
         if (O.log_every && g_frame - told >= O.log_every) {
             uint16_t cw; __asm__ volatile("fnstcw %0" : "=m"(cw));
@@ -433,7 +488,27 @@ void rh_product_present(void)
     if (now) rh_shot_arm(tag);
 }
 
-/* a fault nobody takes: what the original leaves to Windows, which since Windows 8 ends the program without a word */
+/* ---- errors ----
+ * A fault nobody takes ends in crashed(): on the main thread by the C runtime's frame around WinMain (src/crt_start.c), which asks UnhandledExceptionFilter; on the
+ * loader's by the frame loader_body() puts under it. The original leaves both to Windows, which since Windows 8 ends the program without a word.
+ * The filter the game registers (0x4ceba6) is another matter: the system calls it on any thread, its own too, also for faults it goes on from (Direct3D's while it
+ * makes a device). The original's says "not mine" to all but its own C++ exceptions. Ours would run on a trampoline that belongs to the thread at work: on
+ * 2026-12-23 a system thread's fault left its frame in the main thread's list, 2 starts of 5. So the system gets not_mine(), which touches nothing. */
+static LPTOP_LEVEL_EXCEPTION_FILTER g_filter;
+static LONG WINAPI not_mine(EXCEPTION_POINTERS *e)
+{
+    static volatile LONG n;
+    if (InterlockedIncrement(&n) <= 8) rh_log("the system asks about exception %08lx at %08lx (thread %lu%s): left to it\n", e->ExceptionRecord->ExceptionCode, (unsigned long)e->ContextRecord->Eip,
+                                              GetCurrentThreadId(), GetCurrentThreadId() == g_main_tid ? ", the main one" : "");
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+static LPTOP_LEVEL_EXCEPTION_FILTER WINAPI my_SetUnhandledExceptionFilter(LPTOP_LEVEL_EXCEPTION_FILTER f)
+{
+    LPTOP_LEVEL_EXCEPTION_FILTER was = g_filter;
+    g_filter = f;
+    return was;                                      /* none at the start, as in the original */
+}
+
 static LONG WINAPI crashed(EXCEPTION_POINTERS *e)
 {
     char b[256], st[320] = ""; size_t so = 0;
@@ -446,6 +521,45 @@ static LONG WINAPI crashed(EXCEPTION_POINTERS *e)
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
+/* ---- the device ----
+ * Full screen the game asks for R5G6B5 and nothing else (0x464c90), goes on without a device when that is refused, and crashes at its first texture. Cards of today have
+ * 32-bit modes only. The mode is changed in the game's own D3DPRESENT_PARAMETERS (0x9e6dc48): Reset after a lost device takes the same. */
+typedef HRESULT (WINAPI *create_device_t)(IDirect3D8 *, UINT, D3DDEVTYPE, HWND, DWORD, D3DPRESENT_PARAMETERS *, IDirect3DDevice8 **);
+static create_device_t r_create_device;
+static HRESULT WINAPI my_create_device(IDirect3D8 *d, UINT adapter, D3DDEVTYPE type, HWND w, DWORD how, D3DPRESENT_PARAMETERS *pp, IDirect3DDevice8 **out)
+{
+    HRESULT r = r_create_device(d, adapter, type, w, how, pp, out);
+    if (r < 0 && !pp->Windowed && pp->BackBufferFormat == D3DFMT_R5G6B5) {
+        pp->BackBufferFormat = D3DFMT_X8R8G8B8;
+        const HRESULT r32 = r_create_device(d, adapter, type, w, how, pp, out);
+        rh_log("full screen %ux%u: 16 bits %08lx, 32 bits %08lx\n", pp->BackBufferWidth, pp->BackBufferHeight, (unsigned long)r, (unsigned long)r32);
+        if (r32 < 0) pp->BackBufferFormat = D3DFMT_R5G6B5; else r = r32;
+    }
+    if (r < 0) rh_log("CreateDevice(flags %02lx) = %08lx\n", (unsigned long)how, (unsigned long)r);
+    if (r < 0 && how == D3DCREATE_SOFTWARE_VERTEXPROCESSING) {       /* the last the game tries */
+        char b[256];
+        snprintf(b, sizeof b, "Direct3D gives no picture (%s, %ux%u, error %08lx).%s", pp->Windowed ? "window" : "full screen", pp->BackBufferWidth, pp->BackBufferHeight, (unsigned long)r,
+                 pp->Windowed ? "" : "\n\nIn chante.ini, winmode=1 starts the game in a window, screen=0..3 chooses another size.");
+        rh_product_fatal(b);
+    }
+    return r;
+}
+static IDirect3D8 *(WINAPI *r_Direct3DCreate8)(UINT);
+static IDirect3D8 *WINAPI my_Direct3DCreate8(UINT v)
+{
+    IDirect3D8 *d = r_Direct3DCreate8(v);
+    if (!d) { rh_log("Direct3DCreate8: none\n"); return d; }
+    void **vt = *(void ***)d;
+    if (vt[15] != (void *)my_create_device) {        /* IDirect3D8::CreateDevice */
+        DWORD old;
+        VirtualProtect(&vt[15], sizeof vt[15], PAGE_READWRITE, &old);
+        r_create_device = (create_device_t)vt[15];
+        vt[15] = (void *)my_create_device;
+        VirtualProtect(&vt[15], sizeof vt[15], old, &old);
+    }
+    return d;
+}
+
 static void install(void)
 {
     static const struct { const char *name; void *fn; } k[] = {
@@ -453,8 +567,11 @@ static void install(void)
         { "FindResourceA", my_FindResourceA }, { "LoadResource", my_LoadResource }, { "SizeofResource", my_SizeofResource }, { "DialogBoxParamA", my_DialogBoxParamA }, { "IsProcessorFeaturePresent", my_IsProcessorFeaturePresent },
         { "CreateThread", my_CreateThread }, { "Sleep", my_Sleep }, { "WaitMessage", my_WaitMessage }, { "PeekMessageA", my_PeekMessageA },
         { "MessageBoxA", my_MessageBoxA }, { "RegisterClassExA", my_RegisterClassExA }, { "DefWindowProcA", my_DefWindowProcA },
-        { "ExitProcess", my_ExitProcess }, { "UnhandledExceptionFilter", crashed } };
+        { "ExitProcess", my_ExitProcess }, { "UnhandledExceptionFilter", crashed },
+        { "SetUnhandledExceptionFilter", my_SetUnhandledExceptionFilter } };
     for (size_t i = 0; i < sizeof k / sizeof *k; i++) iat_override(k[i].name, k[i].fn);
+    r_Direct3DCreate8 = iat_lookup("Direct3DCreate8");
+    iat_override("Direct3DCreate8", my_Direct3DCreate8);
     r_DirectInput8Create = iat_lookup("DirectInput8Create");
     iat_override("DirectInput8Create", my_DirectInput8Create);
     snprintf(g_cmdline, sizeof g_cmdline, "\"%s\\" RH_EXE_NAME "\"", g_gamedir_abs);
@@ -480,7 +597,7 @@ int main(int argc, char **argv)
     if (!SetCurrentDirectoryA(g_gamedir_abs)) refuse("The folder of the game cannot be entered:\n%s", g_gamedir_abs);
     InitializeCriticalSection(&T.cs); InitializeCriticalSection(&g_one_loader); InitializeConditionVariable(&T.cv);
     AddVectoredExceptionHandler(0, flush_veh);
-    SetUnhandledExceptionFilter(crashed);            /* the runtime's own (0x4ceba6) comes before it and hands on to it */
+    SetUnhandledExceptionFilter(not_mine);
     retail_image_t img;
     if (retail_map(g_exe, &img, 1, 1)) refuse("The data of %s cannot be mapped.", g_exe);
     if (img.n_imports_stubbed) refuse("%d of the system functions the game needs are missing (DirectX 8 / 9?).", img.n_imports_stubbed);
