@@ -72,7 +72,7 @@ fresh in both copies and saves.
 | `0x37a0`..`0x37a2` | a set one gives 2, 3, 4 stones (applied to `0x26` when the field loads). Nothing sets them |
 | `0x37a3`..`0x37a6` | the same for 2..5 equipment places (`0x24`). Nothing sets them |
 | `0x37ab` | enemies start with a tenth of their HP *(looks like a cheat)* |
-| `0x37ae` | the second sister's other sprite sheets (42, 43) and the status window's third art. Nothing sets it |
+| `0x37ae` | the status window's third art, Elma as a fairy, and her sprite sheets (42, 43). Nothing sets it; the sheets are seen in the finale all the same, through `0x9b27350` ([cut-content.md](../findings/cut-content.md) 2) |
 | `0x37af` | she is played by Elma, between the Ignan and the Aquan boss: the heroine's other sprite sheet (41) and the status window's second art |
 | `0x37b4`..`0x37ba` | 1 = the world map shows further places (entries 2..8) |
 | `0x37bb` | the forest is open beyond its rest area: all 35 hidden chests of the ruins and the palace are taken |

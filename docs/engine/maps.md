@@ -219,7 +219,7 @@ Forest place both lead to its rest area (kind 42) instead.
 | 2 | Path to the Ruins (2) | `0x449a00` | `0x449b80` `ruin_hall_tick()` | all gone | then one more purple slime appears at (4, 0, −55). on: z > 128; back: z < −112: world map. *Chest:* all gone again |
 | 3 | Ruined Main Gate (3) | `0x449e10` | `0x44a010` `ruin_gate_tick()` | all gone, from tick 30 | doors open; on: z > 85; back: z < −140. *Chest:* her sword strikes a wall while she is at −30 < x < 30, 3 < z < 34 |
 | 4 | Grand Staircase (4) | `0x44a2c0` | `0x44a440` `grand_stair_tick()` | all gone | on: z > 122; back: z < −117. *Chest:* every torch (object kind 3) put out |
-| 5 | unused | | | | |
+| 5 | unused: the missing Terran stage 1-4 ([cut-content.md](../findings/cut-content.md) 10) | | | | |
 | 6 | Hall (5) | `0x44a630` | `0x44a7a0` `hall_tick()` | all gone | on: z > 77; back: below y 10, z < −25. *Chest:* every crate (object kind 4) broken |
 | 7 | Cave (6) | `0x44a9a0` | `0x44ab20` `cave_tick()` | all gone | on: z > 115; back: z < −77. *Chest:* exactly one beaten here so far, and it is of kind 3 |
 | 8 | Deepest Caverns (7) | `0x4474d0` | `0x447600` `golem_tick()` | boss (Terran Golem) | the golem rises at tick 970 (on a first visit after a scene; later the clock starts at 930); z held ≥ −85. *Chest:* both arms' counters (+0x5fc) reach 160 |
@@ -231,7 +231,7 @@ Forest place both lead to its rest area (kind 42) instead.
 | 14 | Halls of Flame (13) | `0x450020` | `0x4501a0` `nine_marks_tick()` | all gone | on: z > 248; back: z < −15. *Chest:* pass nine places without ever letting go of the pad or dropping below y 20 |
 | 15 | Mural Room (14) | `0x44df40` | `0x44e070` `crab_tick()` | boss (Volcanic Crab) | first visit: a scene. *Chest:* all four of the crab's holes used |
 | 16 | Colliseum (15) | `0x44afc0` | `0x44b020` `colliseum_tick()` | all gone after tick 60: the round is over | enemies keep coming (`foes_kept()`); no way out. *Chest:* 10 seconds (600 ticks) without going below y −0.2 |
-| 17 | unused | | | | |
+| 17 | padding: eight numbers a ruin, seven stages here | | | | |
 | 18 | Wetlands (16) | `0x450460` | `0x4505f0` `far_shore_tick()` | all gone | on: z > 310; back: 47 < x < 70, z < −108: world map. *Chest:* come within 15 of (48, 287) without having waded, not from the far end |
 | 19 | Bridge to the Ruins (17) | `0x450870` | `0x450a50` `ruins_bridge_tick()` | all gone | a door opens with it; the start script places the drawbridge, its invisible floor is kind 7; on: z > 160; back: z < −251. *Chest:* near both ends of the railing (within 20) without going below y 6.5 in between |
 | 20 | Spiral Corridor (18) | `0x450d20` | `0x450ec0` `spiral_corridor_tick()` | all gone | first visit: scene (3, 5); on: above y 150, z < −1.3 − 0.32 (x + 26); back: below y 5, x < −50 − 0.58 (z − 29). *Chest:* within 3 of (−0.87, 89.72, 46.72) |
@@ -239,7 +239,7 @@ Forest place both lead to its rest area (kind 42) instead.
 | 22 | Silent Church (20) | `0x451780` | `0x451970` `spirit_room_tick()` | all gone but the spirits | door opens, its invisible floor with it; on: −4 < x < 4, 58 < z < 68; back: z < −68. *Chest:* break all candlesticks, then kill the spirit that comes |
 | 23 | Guardian of the Ruins (21) | `0x44e700` | `0x44e7c0` `jelly_tick()` | boss (Electrojelly) | first visit: a scene. *Chest:* three times get over the beam of one of its arms without being hit |
 | 24 | Waterways (22) | `0x451c50` | `0x451d90` `waterways_tick()` | all gone but the wraiths (actor kind 88) | wraiths are kept up from tick 120 on (`wraiths_kept()`); the camera does not lift itself (`0x9b275f8` = 0); on: below y −22, x > 112; no way back. *Chest:* nobody beaten yet, standing within 10 of (100, −302) below y −23 |
-| 25 | unused | | | | |
+| 25 | padding, as 17 | | | | |
 | 26 | Forest of Miasma (23) | `0x452150` | `0x4522d0` `nest_bridge_tick()` | all gone | a nest keeps 4 bees about; on: x < −73, z > 0; back: z < −73: world map. *Chest:* 120 ticks in her state 16 (holding up a catch) |
 | 27 | Emperor-Bug's Tomb (24) | `0x4525b0` | `0x452740` `bug_tomb_tick()` | all gone | on: z > 116 above y 0; back: z < −117. *Chest:* come in by the front, not hit once, within 5 of (0, 106) above y 25 |
 | 28 | The Windmill Bridge (25) | `0x452980` | `0x452bb0` `terraces_tick()` | all gone | doors open; on: z > 139 above y 28; back: z < −170. *Chest:* reach within 12 of (0, 84) without having been below y 25 (not from the far end) |

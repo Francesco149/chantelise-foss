@@ -170,7 +170,7 @@ Agrees with §1.1–1.7 on every other condition. Differences (all leads until `
 - Rod: finish Chapter 3, then talk to the Fisherman ("teacher") on the Plains (tutorial map) several
   times → **Teacher's Pole** [FISH]. Equip rod (type 80) to fish [DATA]. Other rods [DATA]: BlamFisher RX
   (Familiar Forest secret [NEO]), Old Man Pole ("good for small fish"; teacher trade [FISH]), Bassmaster Pole
-  ("for The Big One"; source UNVERIFIED). FISH: every fish catchable with Teacher's Pole; other rods untested.
+  ("for The Big One"; **no source**: `../findings/cut-content.md` 4). FISH: every fish catchable with Teacher's Pole; other rods untested.
 - Rules [FISH]: 3 sizes (small/big/giant = [DATA] size col 0..3, 0/1 small, 2 big, 3 giant — mapping UNVERIFIED);
   max 3 feints, 4th nibble always a bite; let a fish feint 4× → it leaves, next fish comes; miss → recast;
   each cast rerolls the fish set; cap 99 per fish.
@@ -283,7 +283,7 @@ Emblems (stone/drop rate up, type 7): Earth (fish), Flame (fish), Water (Familia
 Food (Survival 30), Coin (Aquan Waterways) [FISH][NEO][WUR]. Multi-equip counts: gauntlet/staff/shield/shoes
 2, charm 3, rest 1 [DATA col5] (shared per type [DATA header]).
 No known source in fetched guides (shop? UNVERIFIED): Dragon Buster, Magician's Staff, Big Shield,
-Superarm Band, Antivenom, Amber/Jade Shield, Blazing Charm, Ferromin S, Bassmaster Pole, recovery foods.
+Antivenom, Amber/Jade Shield, Blazing Charm, Ferromin S, recovery foods. Superarm Band and Bassmaster Pole have none (`../findings/cut-content.md` 4, 7).
 
 ## 4. Hidden areas
 - Hidden stages = each ruin's 7th stage (Insect King's Lair, Colliseum, Waterways, Floating Gardens, Lonely Ship), unlocked by earlier treasures, entered via Speed mode [C71]. Zephyran one = Floating Gardens (likely what [ZHID] covers; not fetched).

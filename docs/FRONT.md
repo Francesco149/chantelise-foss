@@ -25,7 +25,7 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 ## Ported, not verified (no run reaches them; each needs a scenario or a probe)
 - Map scripts no run reaches, probes only: kinds 16 (Colliseum), 24 (Waterways), 41 (The Lonely Ship), 44, 45, 46 (Familiar Forest).
 - `boss_end_47` `0x43f620`; `exchange_draw` (a Familiar Forest leg); `dbg_draw` (dead code, quirk 12); `lasting_start` (four spells that stay with her).
-- Branches: the extra prologue and its crawl (a new game from the cleared save `save:f110433238e75ecb`), pause rows 3 / 6 / 7, world-map place 8, the field's shop (kinds 1, 2), the
+- Branches: the second story's prologue and crawl (cut content: nothing can start it, `findings/cut-content.md` 1), pause rows 3 / 6 / 7, world-map place 8, the field's shop (kinds 1, 2), the
   practice rounds with their banner and clock, the fishing gauge, the debug view of the collision triangles.
 - Checked on made-up inputs only: the input poll with a pad, `key_file` on one of the game's files, a movie, the about box, the glyph maker's real fonts, three forms of skinned mesh.
 - `actors_draw`: retail leaves the white material's alphas and power unset; does a real device show a difference? The whole list: `PROGRESS.md` (10).

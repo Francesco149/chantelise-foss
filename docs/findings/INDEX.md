@@ -3,6 +3,7 @@
 How the game works is in [`../engine/`](../engine/README.md), its files in [`../formats/`](../formats/README.md). Here: the quirks, the libraries, Recettear, and what was measured or is needed by the tools only.
 
 - `engine-quirks.md` — the original's oddities, numbered (`[shared]` with Recettear / `[chantelise]`); the engine docs cite them by number.
+- `cut-content.md` — what the game carries and never shows: a prequel story, the Elma & Elise pause art, the epilogue card, unobtainable items; what was refuted (2026-12-23).
 - `engine-overlap.md` — Chantelise ↔ Recettear: shared libraries, twins, layouts, formats (2026-12-05).
 - `d3dx-map.md` — the static D3DX8, libpng, zlib, libjpeg: 280 reached functions by module, versions, classes, CPU-specific code, the split for the port (2026-12-22).
 - `rhost-boot.md` — what rhost binds to: main loop / pacer / input / host dependencies + the CPUID pin decision (2026-12-05).

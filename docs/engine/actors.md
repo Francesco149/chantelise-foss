@@ -363,7 +363,7 @@ Sprites can be named only by their pictures; colours are those of the sheets.
 | 61 | the priest *(by the file's name, `bouzu`)* | map 37 |
 | 73 | a figure (`chibi_dot`) that grows in over 20 ticks | map 30 |
 
-Their function is `ai_426f60()` (`0x426f60`) for 9, 10, 31 to 33 and 57 to 61: they stand, facing −z, until a script turns them. 7, 8 and 56 play their part by the map's clock `0x9b27398`. Kinds 33, 67 and 68 have rows but neither a map nor a script uses them; 37 is only the row for shots without an owner.
+Their function is `ai_426f60()` (`0x426f60`) for 9, 10, 31 to 33 and 57 to 61: they stand, facing −z, until a script turns them. 7, 8 and 56 play their part by the map's clock `0x9b27398`. Kind 33 has a row but neither a map nor a script uses it; 67 and 68 stand in the map rows of maps 35 and 36 with wait -2, which loads sheets 42 and 43 (fairy Elma); 37 is only the row for shots without an owner.
 
 ## To add an enemy
 
@@ -384,5 +384,5 @@ Their function is `ai_426f60()` (`0x426f60`) for 9, 10, 31 to 33 and 57 to 61: t
 ## Not known
 
 - What +0x38 of the table was for, and +0x398 of the record.
-- The kinds 33, 67 and 68.
+- What kind 33 was for.
 - `0x5ddc6c` keeps the first ten kinds killed on a map; nothing reads it.
