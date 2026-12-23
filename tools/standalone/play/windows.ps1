@@ -51,6 +51,7 @@ public static class W {
   public static long Mem(IntPtr p, long at, int n) { byte[] b = new byte[8]; IntPtr got; if (!ReadProcessMemory(p, new IntPtr(at), b, n, out got) || got.ToInt64() != n) throw new Exception("memory at 0x" + at.ToString("x")); return n == 4 ? BitConverter.ToInt32(b, 0) : BitConverter.ToInt64(b, 0); }
   public static float MemF(IntPtr p, long at) { byte[] b = new byte[4]; IntPtr got; if (!ReadProcessMemory(p, new IntPtr(at), b, 4, out got)) throw new Exception("memory at 0x" + at.ToString("x")); return BitConverter.ToSingle(b, 0); }
   public static string Children(IntPtr h) { StringBuilder o = new StringBuilder(); EnumChildWindows(h, (c, p) => { StringBuilder s = new StringBuilder(2000); GetWindowTextW(c, s, 2000); if (s.Length > 0) o.Append(s.ToString().Replace("\r", "").Replace("\n", "\\n")).Append(" | "); return true; }, IntPtr.Zero); return o.ToString(); }
+  public static string Inside(IntPtr h) { StringBuilder o = new StringBuilder(); EnumChildWindows(h, (c, p) => { RECT r; GetWindowRect(c, out r); o.AppendFormat("{0} at {1},{2} {3}x{4}{5}; ", Class(c), r.l, r.t, r.r - r.l, r.b - r.t, IsWindowVisible(c) ? "" : " hidden"); return true; }, IntPtr.Zero); return o.Length > 0 ? o.ToString() : "none"; }
   public static string Menu(IntPtr m, string path) { StringBuilder o = new StringBuilder(); int n = GetMenuItemCount(m); for (int i = 0; i < n; i++) { StringBuilder s = new StringBuilder(200); GetMenuStringW(m, (uint)i, s, 200, 0x400); IntPtr sub = GetSubMenu(m, i); uint st = GetMenuState(m, (uint)i, 0x400);
     if (sub != IntPtr.Zero) o.Append(Menu(sub, path + s + "/")); else o.Append(path + s + "=" + GetMenuItemID(m, i) + ((st & 8) != 0 ? "(checked)" : "") + ((st & 3) != 0 ? "(grey)" : "") + "; "); } return o.ToString(); }
   [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)] public struct DEVMODE { [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string name; public ushort spec, drv, size, extra; public uint fields; public int px, py; public uint orient, fixedOut; public short color, duplex, yres, tt, collate; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string form; public ushort logpix; public uint bpp, w, h, flags, hz, icm, intent, media, dither, r1, r2, pw, ph; }
@@ -308,6 +309,7 @@ function Step($line) {
     'box' { Box-Look }
     'boxkey' { Box-Key $r[0]; if ($p.HasExited) { $script:done = $true } }
     'over' { Over }
+    'children' { Say "windows inside the game's: $([W]::Inside($win))" }
     'cursor' { Say "pointer: $([W]::Cursor())" }
     'pointer' { $was = [W]::CursorAt(); [void][W]::SetCursorPos([int]$r[0], [int]$r[1]); Nap 0.4; Say "pointer moved onto $($r[0]),$($r[1]) ($([W]::Class([W]::At([int]$r[0], [int]$r[1])))): $([W]::Cursor())"; [void][W]::SetCursorPos($was.x, $was.y) }
     'style' { Say ('window style {0:x8}, menu: {1}' -f [W]::GetWindowLongA($win, -16), ([W]::GetMenu($win) -ne [IntPtr]::Zero)) }
