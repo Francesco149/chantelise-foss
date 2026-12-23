@@ -3,7 +3,8 @@
 `chantelise-standalone.exe` against the original (`chantelise.unpacked.exe`), same wine 11.23 on maximus, same prefix, own X server (Xvfb + openbox), no sound, same keys.
 Scripts: `tools/standalone/play/` (each has a usage line). A fault counts as ours only when the original does not have it.
 
-**Exe under test:** A, B, E, F sha256 `8a7f692c..`; C and D `db5c467a..` (same game code, built with Nix's extra flags).
+**Exe under test:** A, B, E, F sha256 `8a7f692c..`; C and D `db5c467a..` (same game code, built with Nix's extra flags). **The fixed candidate** `9e55fb7b..` (`candidate3.exe`: the loader
+lends its turn while the system reads an `.x` file, the empty image is not wiped again, full screen a window over the monitor, D3DX's SSE2 maths): [below](#the-fixed-candidate).
 
 **How it was played:** `keys.py` presses real keys (XTEST) and reads what is on screen from the process' memory (both programs map the game's data at the same
 addresses), so no run depends on guessed delays. "Longest frame" = longest time without the frame counter `0x9e6e024` moving, sampled every 3 ms, the same for both.
@@ -12,7 +13,7 @@ addresses), so no run depends on guessed delays. "Longest frame" = longest time 
 
 Ranked by how much a player would mind. No crash, hang, box or lost save of ours was seen in anything below.
 
-1. **The loading sign freezes on big maps (ours only).** While the system parses a large `.x` file the main thread draws nothing: up to **1.4 s** here; the original keeps drawing (its longest frame
+1. **Fixed in `9e55fb7b..`** (22 ms at most on the same loads). **The loading sign freezes on big maps (ours only).** While the system parses a large `.x` file the main thread draws nothing: up to **1.4 s** here; the original keeps drawing (its longest frame
    on the same loads: ~20 ms). The load takes as long in both. `heavy.py`, the last stage of each ruin, load average ~8, one run each:
 
    | map | ours: load / longest frame ms | original |
@@ -25,7 +26,7 @@ Ranked by how much a player would mind. No crash, hang, box or lost save of ours
 
    Every wait over 250 ms in A's logs (9 of 9) reads the same: `loader 00458880: .. the main thread waited .. at most (before xobj_parse@402bf0 model_open@402820 ..)`. Cause as `tools/standalone/README.md`
    "The two threads" has it (the loader gives its turn back only on entering a port function; it says ~0.1 s). Lead, not tried: give the turn away round the system's `.x` calls in `src/xfile.c`, as round `Sleep`.
-2. **~155 MB more memory than the original (ours only), constant.** Resident after the title: ~880 MB against ~722. The whole difference is the game's image `0x400000..0xbee7000`: 187 MB resident in
+2. **Fixed in `9e55fb7b..`** (671 MB after the title; original 662). **~155 MB more memory than the original (ours only), constant.** Resident after the title: ~880 MB against ~722. The whole difference is the game's image `0x400000..0xbee7000`: 187 MB resident in
    ours, 40 in the original (`/proc/PID/smaps`). Read from the code, not tried: `retail_map()` (`tools/rhost/retail_map.h`) finds the range taken by its own image and `memset`s all of it to 0.
 
 Faults the original has as well, so not counted as ours: resident memory grows by ~2 MB a minute of play and had not levelled off after 47 min (B); full screen in a mode the screen lacks crashed
@@ -135,6 +136,23 @@ back to the title, load again. All 16: walks after each return, pictures right (
 Clean = the box came up, exit code 0, no process of the game left, ours also `RESULT status=ok reason=game-exit`. The original's three crashes still ended with exit 0 (wine's fault report on
 stderr): they are the loader thread dying while the main thread tears down, the race `tools/standalone/README.md` "The two threads" describes. Ours gives the threads turns and had none in
 49 closes, 26 of them during a load.
+
+## The fixed candidate
+
+`9e55fb7b..`. **Heavy loads** (`heavy.py`, one game at a time, a gate beside it; load average 4.7..7.4 at the end of each run), longest frame ms (load ms):
+
+| map | candidate, 2 runs | original | `8a7f692c..`, same quarter hour |
+|---|---|---|---|
+| 7 | **22** (1685), **22** (1635) | 22 (1448) | 554 (1586) |
+| 14 | **22** (1499), **22** (1502) | 19 (1398) | 736 (1481) |
+| 21 | **19** (1481), **19** (1501) | 19 (1367) | 776 (1451) |
+| 28 | **22** (2499), **19** (2484) | 19 (2416) | 1244 (2418) |
+| 36 | **19** (1881), **22** (1831) | 19 (1747) | 843 (1801) |
+
+The product's log, the same runs: the longest wait of a load 58 ms, every other under 6.
+
+**Memory** 5 s after the title menu is up, 3 starts each, resident MB (of which the game's image `0x400000..0xbee7000`): candidate 672, 671, 670 (39, 39, 38); original 658, 665, 662 (34, 38, 35);
+`8a7f692c..` 820, 819, 820 (187).
 
 ## Not tested
 A pad (needs an input device the whole machine would see); Windows; sound (a null ALSA device: the game runs, nothing is heard); vertical sync and frame pacing as a player sees them
