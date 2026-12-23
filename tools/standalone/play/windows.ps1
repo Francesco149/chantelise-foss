@@ -92,6 +92,8 @@ function Shot($name) {                                  # the game's own window,
   $r = New-Object W+RECT; [void][W]::GetWindowRect($win, [ref]$r); $w = $r.r - $r.l; $h = $r.b - $r.t; if ($w -le 0 -or $h -le 0) { return }
   $b = New-Object Drawing.Bitmap $w, $h; $g = [Drawing.Graphics]::FromImage($b); $dc = $g.GetHdc(); [void][W]::PrintWindow($win, $dc, 2); $g.ReleaseHdc($dc); $b.Save("$Out\$name.png"); $g.Dispose(); $b.Dispose() }
 function Grab($h) { $r = New-Object W+RECT; [void][W]::GetWindowRect($h, [ref]$r); $b = New-Object Drawing.Bitmap ($r.r - $r.l), ($r.b - $r.t); $g = [Drawing.Graphics]::FromImage($b); $dc = $g.GetHdc(); [void][W]::PrintWindow($h, $dc, 2); $g.ReleaseHdc($dc); $g.Dispose(); return $b }
+function Grab-Seen {                                     # a picture of the window that is not all black, and how many of the tries before it were
+  $black = 0; while ($true) { $b = Grab $win; $e = [W]::Extent($b); if ($e[0] -ge 0 -or $black -ge 30) { Say "window captures: $black black before this one$(if ($e[0] -lt 0) { ' (this one too)' })"; return $b }; $b.Dispose(); $black++; Start-Sleep -Milliseconds 130 } }
 function Box-Window { foreach ($x in [W]::Windows([uint32]$p.Id) -split ';') { if ($x -match '^(\d+)\|#32770\|') { return [IntPtr][int64]$matches[1] } }; return [IntPtr]::Zero }
 function Over {                                          # what lies over the monitor's points: the game's window, or something else (the taskbar)?
   $m = [W]::Mode() -split '[x@]'; $mw = [int]$m[0]; $mh = [int]$m[1]; $mine = 0; $other = @()
@@ -277,6 +279,7 @@ function Step($line) {
     'world' { $row = 0; if ($r.Count -gt 1) { $row = [int]$r[1] }; World ([int]$r[0]) $row }
     'tour' { Tour ([double]$r[0]) }
     'shot' { Shot $r[0] }
+    'blacks' { $n = [int]$r[0]; $black = 0; foreach ($i in 1..$n) { $b = Grab $win; if ([W]::Extent($b)[0] -lt 0) { $black++ }; $b.Dispose(); Nap 0.09 }; Say "window captures: $black of $n all black" }
     'info' { Say "info $($r -join ' '): $(Info)" }
     'stat' { $mem.gap = [math]::Max($mem.gap, 0); Sample ($r -join '_'); Say (Get-Content "$Out\stats.tsv" -Tail 1) }
     'mixer' { Say "mixer: $([Mixer]::State([uint32]$p.Id))" }
@@ -309,8 +312,8 @@ function Step($line) {
     'pointer' { $was = [W]::CursorAt(); [void][W]::SetCursorPos([int]$r[0], [int]$r[1]); Nap 0.4; Say "pointer moved onto $($r[0]),$($r[1]) ($([W]::Class([W]::At([int]$r[0], [int]$r[1])))): $([W]::Cursor())"; [void][W]::SetCursorPos($was.x, $was.y) }
     'style' { Say ('window style {0:x8}, menu: {1}' -f [W]::GetWindowLongA($win, -16), ([W]::GetMenu($win) -ne [IntPtr]::Zero)) }
     'monitors' { Add-Type -AssemblyName System.Windows.Forms; Say ('monitors: ' + (([Windows.Forms.Screen]::AllScreens | ForEach-Object { "$($_.Bounds.X),$($_.Bounds.Y) $($_.Bounds.Width)x$($_.Bounds.Height)$(if ($_.Primary) { ' primary' })" }) -join '; ')) }
-    'bars' { $b = Grab $win; $e = [W]::Extent($b); Say "picture inside the window of $($b.Width)x$($b.Height): columns $($e[0])..$($e[1]), rows $($e[2])..$($e[3])"; $b.Dispose() }
-    'crop' { $b = Grab $win; $c = $b.Clone((New-Object Drawing.Rectangle ([int]$r[1]), ([int]$r[2]), ([int]$r[3]), ([int]$r[4])), $b.PixelFormat); $c.Save("$Out\$($r[0]).crop.png"); $c.Dispose(); $b.Dispose() }
+    'bars' { $b = Grab-Seen; $e = [W]::Extent($b); Say "picture inside the window of $($b.Width)x$($b.Height): columns $($e[0])..$($e[1]), rows $($e[2])..$($e[3])"; $b.Dispose() }
+    'crop' { $b = Grab-Seen; $c = $b.Clone((New-Object Drawing.Rectangle ([int]$r[1]), ([int]$r[2]), ([int]$r[3]), ([int]$r[4])), $b.PixelFormat); $c.Save("$Out\$($r[0]).crop.png"); $c.Dispose(); $b.Dispose() }
     'no' { foreach ($x in [W]::Windows([uint32]$p.Id) -split ';') { if ($x -match '^(\d+)\|#32770\|') { [void][W]::PostMessageA([IntPtr][int64]$matches[1], 0x111, [IntPtr]7, [IntPtr]::Zero); Say "answered no: $x" } }; Nap 1 }
     'movie' { $at = $clock.Elapsed.TotalSeconds; Wait { (G graph) -ne 0 } 100 'the movie'; Say ('the movie starts after {0:n1} s; frames={1} tidle={2}; mixer: {3}' -f ($clock.Elapsed.TotalSeconds - $at), (G frames), (G tidle), [Mixer]::State([uint32]$p.Id)) }
     'movie-end' { $at = $clock.Elapsed.TotalSeconds; Wait { (G graph) -eq 0 } ([double]$r[0]) 'the end of the movie'; Say ('the movie is over {0:n1} s later; {1}' -f ($clock.Elapsed.TotalSeconds - $at), (Info)) }
