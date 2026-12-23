@@ -9,7 +9,7 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
   `d854553` (2026-12-23 02:57; 1,083 drawing samples equal; PROVEN 111/111 over the 14 runs' audits; `tools/ci/standalone_gate.json`).
 - **The proof**: `tools/standalone/prove_no_retail_code.py` (`tools/standalone/README.md`): no code and no data of retail's in our build.
 - **The product** `build/rhost/chantelise-standalone.exe` (`tools/rhost/rh_product.c`): real clock, window, sound, input; reads `chantelise.exe` as Steam installed it. Plays under wine: title, New Game, first event, walking, fighting; loads a save, writes one the original loads.
-  **Runs on Windows 11** (2026-12-23, 03:07): start, title, New Game, prologue, first map, quit; 60 fps, a map load holds no frame longer than 16 ms (`tools/standalone/play/windows.py`). PORT-DEBT `product-windows`, `d3dx-simd`.
+  **Runs on Windows 11** (2026-12-23, 03:07): start, title, New Game, prologue, first map, quit; 60 fps, a map load holds no frame longer than 16 ms (`tools/standalone/play/windows.py`). Its maths is D3DX's SSE2 set, as the original's on a PC of today; full screen is a window over the monitor. PORT-DEBT `product-windows`.
 - The game is played to the credits inside rhost: 34 scenarios, all blessed.
 - `pb gate` = 34 scenarios, ~21 min, 6.6 GB (`--heads`); `pb pure` ~13 min. `tools/port/gate.sh` does both and waits for a free machine; agents start no runs meanwhile.
 - Documentation: `docs/engine/` and `docs/formats/`, written from `src/` and checked.
@@ -19,7 +19,7 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 2. **The product, tested**: under wine a soak (some hundred loads: the two threads' turns), more saves (one of each chapter, both ways), the opening movie, `winmode=0`, a pad; then on Windows
    (queue runner; the desktop is the owner's: by day, not while he streams, 22:00 to 06:00).
 3. **After each gate** `tools/ci/standalone_ready --record`, commit it (`tools/standalone/README.md` "The record and the release"). The daily build and the push wait for the owner (`git config chantelise.dailybuild on`).
-4. `d3dx-simd`: D3DX's SSE / SSE2 / 3DNow! routines (138 functions, 36 KB), what the original uses on today's processors.
+4. Not planned: D3DX's SSE and 3DNow! sets (PORT-DEBT `d3dx-simd`): processors older than SSE2, or AMD's before 2011. The product uses x87 or SSE2 there.
 
 ## Ported, not verified (no run reaches them; each needs a scenario or a probe)
 - Map scripts no run reaches, probes only: kinds 16 (Colliseum), 24 (Waterways), 41 (The Lonely Ship), 44, 45, 46 (Familiar Forest).
