@@ -54,6 +54,7 @@ def make(build):
 
     ARGS = (S2 + 0x40, S3 + 0x40, S4 + 0x40, S5 + 0x40)
     OUT = S1 + 0x40
+    OFF = [0] * 6 + [4, 8, 12, 16, 16, 20, 1, 2]           # 16 apart and odd ones too: retail asks the address's low four bits
 
     def lay(sizes, out, kind=None, alias=.3):
         """→ (pointers of the inputs, out, pokes): each input at its own place, some off a multiple of 16; out apart, or over an input"""
@@ -61,13 +62,13 @@ def make(build):
         at, pokes = [], {}
         put(pokes, OUT - 0x20, W(*[0xA5000000 + q for q in range(40)]))
         for k, n in enumerate(sizes):
-            p = ARGS[k] + R.choice([0, 0, 0, 4, 8, 12])
+            p = ARGS[k] + R.choice(OFF)
             put(pokes, p - 16, W(*[0x5A000000 + 64 * k + q for q in range(4)], *nums(n, kind), *[0x5B000000 + q for q in range(8)]))
             at.append(p)
         if len(at) > 1 and R.random() < .04:
             k, j = R.sample(range(len(at)), 2)
             if sizes[k] >= sizes[j]: at[j] = at[k]
-        to = OUT + R.choice([0, 0, 0, 4, 8, 12])
+        to = OUT + R.choice(OFF)
         if sizes and R.random() < alias:
             k = R.randrange(len(sizes))
             to = at[k] + R.choice([0, 0, 0, 4, -4, 8, -8, 12, 16, -16, 4 * (sizes[k] - 1), -4 * (out - 1), 32, 48, -32])
