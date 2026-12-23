@@ -15,6 +15,10 @@
 - **SSE is hidden** from D3DX (PORT-DEBT `d3dx-simd`): its SSE and 3DNow! routines are not ported.
 - **Log and audit**: `<game>\chantelise-foss\`, else `%LOCALAPPDATA%\chantelise-foss\`. A place that is not ported, or a crash: address, the port functions being run, a message box. No manifest on purpose: with one, Windows would no longer
   redirect writes under Program Files, and saves would lie elsewhere than the original's.
+- **Errors**: a fault nobody takes ends in a message box with its address, on both threads. Windows never gets the address of the game's own filter (`0x4ceba6`): it asks on threads of its own, about faults it goes on from, and the
+  trampoline there belongs to the thread at work (2026-12-23, cutestation: Direct3D's fault while it makes a full-screen device, in the original too; 5 of 12 starts died of it). A call out of the game that comes back with functions left
+  behind (Windows swallows faults in a window procedure) has its lists put right and a line in the log. `--fault main|loader|system|window` makes each of them.
+- **Full screen**: the game asks for R5G6B5 only and the original crashes where the card has no such mode (every one of today). The product then takes X8R8G8B8; no device at all is a message, not a crash.
 - **Test runs**: `--frames N`, `--shot-at F,..`, `--shot-every N` (pictures of the back buffer), `--log-every N`, `--run DIR`.
 
 ## The two threads

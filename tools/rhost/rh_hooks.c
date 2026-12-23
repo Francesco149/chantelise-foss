@@ -290,6 +290,9 @@ static uint32_t cmp_every(const hook_t *h)
 static uint32_t __cdecl __attribute__((used)) hook_enter(void)
 {
     hook_t *h = &H[g_e_idx];
+#ifdef RH_PRODUCT
+    if (!rh_my_turn()) rh_fatal("a thread of the system's entered the game at %08x", h->va);      /* it would write over the state of the one at work */
+#endif
     if (g_hd >= 1024) rh_fatal("hooks: nesting deeper than 1024");
     hframe *f = &g_hf[g_hd++];
     memset(f, 0, sizeof *f);
@@ -484,6 +487,9 @@ static uint32_t __attribute__((noinline)) gate_call(uint32_t fn, uint32_t sp, ui
 {
     g_gate_calls++;
     rh_sa_gate(fn);
+#ifdef RH_PRODUCT
+    const int hd = g_hd, gcs = g_gc_n;   /* the system may swallow a fault in the game's window procedure and return here all the same: what that left behind goes */
+#endif
     uint32_t here, old = g_hook_top, wold = g_whook_top, r, ebx = g_gate.ebx, edi = g_gate.edi, esi = g_gate.esi;   /* gcr0's, gcr1's */
     g_gate.ebx = g_gate.edi = g_gate.esi = 0;
     if (g_gate.has_edx) { g_edx_value = g_gate.edx; g_edx_target = fn; fn = A(edx_thunk); g_gate.has_edx = 0; }
@@ -502,6 +508,9 @@ static uint32_t __attribute__((noinline)) gate_call(uint32_t fn, uint32_t sp, ui
         "pop %%ebp\n\t"
         : "=a"(r), "+c"(ecx), "+d"(fn), "+b"(ebx), "+S"(esi), "+D"(edi) : "0"(top) : "memory", "cc");
     g_hook_top = old; g_whook_top = wold;
+#ifdef RH_PRODUCT
+    if (g_hd != hd || g_gc_n != gcs) { rh_log("the system swallowed a fault: %d calls and %d gates left behind (frame %u)\n", g_hd - hd, g_gc_n - gcs, g_frame); g_hd = hd; g_gc_n = gcs; }
+#endif
     return r;
 }
 
