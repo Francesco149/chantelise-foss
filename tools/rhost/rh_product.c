@@ -11,7 +11,7 @@
  *   CreateThread, Sleep, WaitMessage, PeekMessageA, DefWindowProcA, MessageBoxA, RegisterClassExA   the two threads' turns, below
  *   ExitProcess, UnhandledExceptionFilter   the log's last line, a message instead of a silent end
  *   SetUnhandledExceptionFilter   Windows never gets the address of the game's own filter ("errors", below)
- *   Direct3DCreate8   full screen in 32 bits where the card has no 16-bit mode any more: there the original crashes at start ("the device") */
+ *   Direct3DCreate8   full screen is a window over the whole monitor ("the device") */
 #include "rhost.h"
 #include <d3d8.h>
 #include <shlobj.h>
@@ -343,9 +343,15 @@ static int WINAPI my_MessageBoxA(HWND w, LPCSTR text, LPCSTR cap, UINT type)
     turn_back(d);
     return r;
 }
+static HWND g_cover;                                 /* full screen: the window over the monitor ("the device") */
+static void cover_monitor(HWND w);
 /* the window procedure is called by the system, also from inside the calls above: it takes the turn first */
 static LRESULT CALLBACK wndproc(HWND w, UINT m, WPARAM a, LPARAM b)
 {
+    if (w == g_cover && w) {
+        if (m == WM_SETCURSOR && LOWORD(b) == HTCLIENT) { SetCursor(NULL); return TRUE; }
+        if (m == WM_DISPLAYCHANGE) cover_monitor(w);
+    }
     turn_take();
     const LRESULT r = ((WNDPROC)(uintptr_t)VA_WNDPROC)(w, m, a, b);
     turn_give();
@@ -522,24 +528,58 @@ static LONG WINAPI crashed(EXCEPTION_POINTERS *e)
 }
 
 /* ---- the device ----
- * Full screen the game asks for R5G6B5 and nothing else (0x464c90), goes on without a device when that is refused, and crashes at its first texture. Cards of today have
- * 32-bit modes only. The mode is changed in the game's own D3DPRESENT_PARAMETERS (0x9e6dc48): Reset after a lost device takes the same. */
+ * Full screen the game asks for R5G6B5 and nothing else (0x464c90), goes on without a device when that is refused, and crashes at its first texture: every card of today
+ * refuses. In 32 bits Direct3D 8 on Windows 11 sometimes jumps to 0 on a thread of its own while it takes the screen, and the program is gone (2026-12-23, cutestation;
+ * docs/findings/product-windows.md). So full screen here is a window without a frame over the whole monitor: the display's mode stays, no device is lost by Alt+Tab,
+ * nothing of that runs. The picture keeps the size chosen in chante.ini and is stretched to 4 : 3 by Present. The change is made in the game's own
+ * D3DPRESENT_PARAMETERS (0x9e6dc48), which Reset takes again. */
 typedef HRESULT (WINAPI *create_device_t)(IDirect3D8 *, UINT, D3DDEVTYPE, HWND, DWORD, D3DPRESENT_PARAMETERS *, IDirect3DDevice8 **);
+typedef HRESULT (WINAPI *present_t)(IDirect3DDevice8 *, const RECT *, const RECT *, HWND, const RGNDATA *);
 static create_device_t r_create_device;
+static present_t r_present;
+static void slot_patch(void **slot, void *fn, void **was)
+{
+    DWORD old;
+    if (*slot == fn) return;
+    VirtualProtect(slot, sizeof *slot, PAGE_READWRITE, &old);
+    *was = *slot; *slot = fn;
+    VirtualProtect(slot, sizeof *slot, old, &old);
+}
+static void cover_monitor(HWND w)
+{
+    MONITORINFO m = { .cbSize = sizeof m };
+    if (!GetMonitorInfoA(MonitorFromWindow(w, MONITOR_DEFAULTTOPRIMARY), &m)) return;
+    SetWindowPos(w, HWND_TOP, m.rcMonitor.left, m.rcMonitor.top, m.rcMonitor.right - m.rcMonitor.left, m.rcMonitor.bottom - m.rcMonitor.top, SWP_FRAMECHANGED | SWP_NOACTIVATE);
+    InvalidateRect(w, NULL, TRUE);
+}
+static HRESULT WINAPI my_present(IDirect3DDevice8 *d, const RECT *from, const RECT *to, HWND w, const RGNDATA *r)
+{
+    RECT c;
+    if (g_cover && !to && GetClientRect(g_cover, &c) && c.right > 0 && c.bottom > 0) {
+        const LONG wide = c.right * 3 > c.bottom * 4 ? c.bottom * 4 / 3 : c.right, high = c.right * 3 > c.bottom * 4 ? c.bottom : c.right * 3 / 4;
+        c.left = (c.right - wide) / 2; c.top = (c.bottom - high) / 2; c.right = c.left + wide; c.bottom = c.top + high;
+        to = &c;
+    }
+    return r_present(d, from, to, w, r);
+}
 static HRESULT WINAPI my_create_device(IDirect3D8 *d, UINT adapter, D3DDEVTYPE type, HWND w, DWORD how, D3DPRESENT_PARAMETERS *pp, IDirect3DDevice8 **out)
 {
-    HRESULT r = r_create_device(d, adapter, type, w, how, pp, out);
-    if (r < 0 && !pp->Windowed && pp->BackBufferFormat == D3DFMT_R5G6B5) {
-        pp->BackBufferFormat = D3DFMT_X8R8G8B8;
-        const HRESULT r32 = r_create_device(d, adapter, type, w, how, pp, out);
-        rh_log("full screen %ux%u: 16 bits %08lx, 32 bits %08lx\n", pp->BackBufferWidth, pp->BackBufferHeight, (unsigned long)r, (unsigned long)r32);
-        if (r32 < 0) pp->BackBufferFormat = D3DFMT_R5G6B5; else r = r32;
+    D3DDISPLAYMODE m;
+    if (!pp->Windowed && d->lpVtbl->GetAdapterDisplayMode(d, adapter, &m) >= 0) {
+        pp->Windowed = TRUE; pp->BackBufferFormat = m.Format; pp->SwapEffect = D3DSWAPEFFECT_COPY;      /* the one that takes a rectangle to stretch to */
+        pp->FullScreen_RefreshRateInHz = 0; pp->FullScreen_PresentationInterval = 0;
+        g_cover = w;
+        SetClassLongA(w, GCL_HBRBACKGROUND, (LONG)(uintptr_t)GetStockObject(BLACK_BRUSH));
+        SetMenu(w, NULL);                            /* the picture lay over it */
+        cover_monitor(w);
+        rh_log("full screen: a window over the monitor (%ux%u, format %d), the picture %ux%u\n", m.Width, m.Height, (int)m.Format, pp->BackBufferWidth, pp->BackBufferHeight);
     }
+    const HRESULT r = r_create_device(d, adapter, type, w, how, pp, out);
+    if (r >= 0 && g_cover) slot_patch(&(*(void ***)*out)[15], (void *)my_present, (void **)&r_present);
     if (r < 0) rh_log("CreateDevice(flags %02lx) = %08lx\n", (unsigned long)how, (unsigned long)r);
     if (r < 0 && how == D3DCREATE_SOFTWARE_VERTEXPROCESSING) {       /* the last the game tries */
         char b[256];
-        snprintf(b, sizeof b, "Direct3D gives no picture (%s, %ux%u, error %08lx).%s", pp->Windowed ? "window" : "full screen", pp->BackBufferWidth, pp->BackBufferHeight, (unsigned long)r,
-                 pp->Windowed ? "" : "\n\nIn chante.ini, winmode=1 starts the game in a window, screen=0..3 chooses another size.");
+        snprintf(b, sizeof b, "Direct3D gives no picture (%ux%u, error %08lx).\n\nIn chante.ini, screen=0..3 chooses another size.", pp->BackBufferWidth, pp->BackBufferHeight, (unsigned long)r);
         rh_product_fatal(b);
     }
     return r;
@@ -549,14 +589,7 @@ static IDirect3D8 *WINAPI my_Direct3DCreate8(UINT v)
 {
     IDirect3D8 *d = r_Direct3DCreate8(v);
     if (!d) { rh_log("Direct3DCreate8: none\n"); return d; }
-    void **vt = *(void ***)d;
-    if (vt[15] != (void *)my_create_device) {        /* IDirect3D8::CreateDevice */
-        DWORD old;
-        VirtualProtect(&vt[15], sizeof vt[15], PAGE_READWRITE, &old);
-        r_create_device = (create_device_t)vt[15];
-        vt[15] = (void *)my_create_device;
-        VirtualProtect(&vt[15], sizeof vt[15], old, &old);
-    }
+    slot_patch(&(*(void ***)d)[15], (void *)my_create_device, (void **)&r_create_device);       /* IDirect3D8::CreateDevice */
     return d;
 }
 

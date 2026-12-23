@@ -19,7 +19,9 @@
   trampoline there belongs to the thread at work: the question alone broke the main thread's lists (2026-12-23). Seen on cutestation with Windows' "reduced colour mode", where a thread of Direct3D's jumps to 0 while the full-screen
   device is made. That fault is the system's and ends the program in the original too (4 of 20 starts; ours 9 of 28, without a word but for the log's line "the system asks about exception"): `docs/findings/product-windows.md`. A call out of the game that comes back with functions left
   behind (Windows swallows faults in a window procedure) has its lists put right and a line in the log. `--fault main|loader|system|window` makes each of them.
-- **Full screen**: the game asks for R5G6B5 only and the original crashes where the card has no such mode (every one of today). The product then takes X8R8G8B8; no device at all is a message, not a crash.
+- **Full screen** (`winmode=0`) is a window without a frame or menu over the whole monitor, the picture (size by `screen`) stretched to 4 : 3 by Present, the pointer hidden (`rh_product.c` "the device"). The original's own way fails on
+  today's machines twice: the card refuses the 16-bit mode, and Direct3D 8 on Windows 11 can die on a thread of its own while it takes the screen; after a failed try Windows also puts the exe under a compatibility layer by itself
+  (registry `AppCompatFlags\Layers`, `DWM8And16BitMitigation`). No device at all is a message, not a crash.
 - **Test runs**: `--frames N`, `--shot-at F,..`, `--shot-every N` (pictures of the back buffer), `--log-every N`, `--run DIR`.
 
 ## The two threads

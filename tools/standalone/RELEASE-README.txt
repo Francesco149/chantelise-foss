@@ -31,7 +31,8 @@ way round. Keep a copy of save.dat while this is a test version.
 
 Buttons and screen are set with the game's own custom.exe, or by hand in chante.ini, section [setup]:
 
-  winmode=1     in a window; 0: full screen (also on graphics cards where the original crashes at the start in full screen)
+  winmode=1     in a window; 0: full screen. The screen keeps its resolution and the picture is enlarged to its height, so
+                this also works on graphics cards where the original crashes at the start
   screen=2      0: 640x480, 1: 800x600, 2: 1024x768, 3: 1280x960
   fps=0         0: 60 pictures a second, 1: 30, 2: 20 (the game keeps its speed)
   dispfps=1     0: show the pictures a second in the corner
