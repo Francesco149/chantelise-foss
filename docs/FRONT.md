@@ -16,8 +16,8 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 
 ## ★ Next
 1. **Gate** after every change of rhost's core or a merge, ALONE; then `master` is fast-forwarded to `blank`. After a change of how rhost probes: `tools/port/sweep.sh`. Memory: all runs and `pb` share `chf.slice` (9 GB).
-2. **The product, tested**: under wine a soak (some hundred loads: the two threads' turns), more saves (one of each chapter, both ways), the opening movie, `winmode=0`, a pad; then on Windows
-   (queue runner; the desktop is the owner's: by day, not while he streams, 22:00 to 06:00).
+2. **The product, tested.** Under wine: `findings/product-tests.md` (407 loads, 47 min, all saves both ways, the movie, 49 closes: no crash of ours); both faults found there are fixed (the turn is lent while an `.x` file is read; 150 MB). On Windows
+   (`tools/standalone/play/windows.py`, cutestation, only while nobody is at it): running, `findings/product-windows.md` on branch `win`. Candidate: sha256 `9e55fb7b..`. Left: the short repeat with the candidate, a pad (the owner), sound by ear (the owner).
 3. **After each gate** `tools/ci/standalone_ready --record`, commit it (`tools/standalone/README.md` "The record and the release"). The daily build and the push wait for the owner (`git config chantelise.dailybuild on`).
 4. Not planned: D3DX's SSE and 3DNow! sets (PORT-DEBT `d3dx-simd`): processors older than SSE2, or AMD's before 2011. The product uses x87 or SSE2 there.
 
