@@ -15,6 +15,8 @@ The product changed while it was tested. Every number below carries its letter.
 | C | `f65cf5f3..` (`borderless.exe`) | full screen is a window over the monitor |
 | D | `db136dff..` (`borderless2.exe`) | only the bars are painted; D3DX's SSE2 |
 | E | `9e55fb7b..` (`candidate3.exe`) | the loader lends its turn while a model is read; less memory |
+| F | `ea380a8f..` (`candidate5.exe`) | full screen enlarged with a linear filter; UTF-8 paths; faster start; `--fault reset` |
+| G | `3b879a45..` (`candidate6.exe`) | the movie in full screen is 4:3; the one to be gated |
 
 ## Faults found, all answered but the first as noted
 
@@ -24,6 +26,10 @@ The product changed while it was tested. Every number below carries its letter.
 | a system thread's fault broke the main thread's lists ("gates: .. outside its function") | A | has none | fixed in B |
 | Direct3D jumps to 0 on a thread of its own while it takes a 16-bit screen: silent death | A, B | **the same** | only with a compatibility layer; from C on nothing takes the screen |
 | the borderless window read all black in about half the captures | C | cannot do the mode | fixed in D |
+| a folder outside the system's code page: does not start; a UTF-8 `.ini`: not read | E | starts | fixed in F |
+| full screen: the opening movie stretched to 16:9, the bars painted over its sides | F (C to E by the code) | cannot do the mode | fixed in G |
+
+Open, seen once, no like-for-like: in the session with E (`long-ours`, `tour-004`) a blocky white patch lies behind a dropped coin beside a burst effect. The original's session had diverged by then.
 
 ### 1. The original's full screen does not start here
 All four `screen` values, A and orig, one start each: c0000005 before the first picture (ours: a box naming `00234f9f` = `screen_textures+0x1f`; orig: ends silently, offset `0x64ee7`, the same
@@ -95,6 +101,10 @@ The one thing over it was the owner's Task Manager, which is always on top. The 
 
 (C's two further starts did not run: the file had been removed.) With the old name, under Windows' own `DWM8And16BitMitigation`, neither a window nor our full screen showed anything.
 
+| borderless `screen=2`, 5 new names and 5 starts of one | F | 10 | 0 | 0 | 0 |
+| window, the same | F | 10 | 0 | 0 | 0 |
+| window, the same | orig | 10 | – | – | 0 |
+
 ### Time to the window and to the title (test 6)
 Medians in seconds from the start of the process, 10 starts each; "new file" = its first start ever.
 
@@ -105,7 +115,13 @@ Medians in seconds from the start of the process, 10 starts each; "new file" = i
 | ours D, again | 0.79 | 1.44 |
 | orig, again | 0.11 | 0.62 |
 
-Ours is 0.7 to 0.8 s later: before its window it reads and hashes the 35 MB `chantelise.exe` (not measured apart).
+D was 0.7 to 0.8 s late. F (10 starts per row: 5 new files, 5 again):
+
+| | window | title | "first instruction after" |
+|---|---|---|---|
+| ours F, full screen, new / again | 0.25 / 0.17 | 1.56 / 0.84 | 99 ms |
+| ours F, window, new / again | 0.25 / 0.17 | 1.55 / 0.83 | 96 ms |
+| orig, new / again | 0.17 / 0.10 | 1.40 / 0.63 | – |
 
 ## 1. Saves, both ways (A)
 Slot 1 of three saves: early (5 min, town), middle (2 h 14 min, world map), late (2 h 51 min, town). Per save: ours loads S, goes through the door or exit, saves from the pause menu (A); orig does
@@ -162,4 +178,44 @@ In copies of the game under `C:\chf-product\run\copies`, started without `--run`
 | elsewhere, the folder as an argument | plays | – |
 | started twice at once | both run at 60 fps, both close with exit code 0 | the same |
 
-The three "does not start" / "ignored" rows are fixed after E (UTF-8 paths and wide calls, branch `soak`; the log goes to `%LOCALAPPDATA%` where no game is); their repeat is below.
+The three "does not start" / "ignored" rows are fixed in F, repeated there: the `ゲーム` folder plays (log in `<game>\chantelise-foss`); the `.ini` with that folder in UTF-8, with and without the mark, starts,
+loads and quits; a path that does not exist gives the box with the path spelt right, the log in `%LOCALAPPDATA%\chantelise-foss`, nothing made in the folder above.
+
+## Full screen with the linear filter (F, `screen` 0..3)
+"drawn over 1440x1080 with a linear filter" in the log at all four. Picture at columns 240..1679; 0 of 40 captures black at title and field; 60 fps; longest wait of a frame during a load
+10.3 to 12.5 ms; minimise and back; EXIT? box by n and Return; exit code 0; the desktop's mode unchanged. Equal neighbouring pixels in the same crop:
+
+| `screen` | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| D, point sampling | 64 % | 56 % | 46 % | 36 % |
+| F, linear | 25 % | 26 % | 26 % | 27 % |
+
+The crops of F show no blocks at any size.
+
+## The movie in full screen (F, G)
+F, `screen` 0 and 3: starts, muted, Return ends it, title after. But 3 s in, a capture showed the video over all 1920 columns; its caption spans the same fraction of the width (106..558 of 640)
+as in a 640×480 frame of `chan_op.wmv`, so it was stretched to 16:9. Other captures showed 4:3 with bars: the bars painted over the video's sides. G, `screen` 0 and 2: the `VideoRenderer` child is
+at 240,0 1440×1080, the pixels beside it are 0, Return ends it, the title follows.
+
+## A lost device (G, `--fault reset`, every 600 frames)
+Full screen and window, about 55 s each, about five resets: "the device was lost: Reset 1 = 00000000", title, field and pause menu afterwards as before, 0 of 10 captures black, exit code 0,
+no exceptions. A reset costs one wait of about 0.5 s.
+After a reset the frame lines show `cw=007f` (the x87 at 24 bits) instead of `027f`; the same after a real lost device under reduced colour mode (A, B). `win_main()` sets 53 bits once, after
+`CreateDevice`, in the original as in ours, so this follows the original by its code; its control word was not read.
+
+## Not tested
+- The screen itself: every picture is the window's or the back buffer's. Flicker, tearing and how the filter looks to an eye need a person.
+- More than one monitor (this PC has one), another card or driver, DPI scaling other than what this desktop has.
+- No sound device; a gamepad; anything under `Program Files` (the UAC store).
+- A real lost device (sleep, a driver restart, the UAC screen) in G; only the forced one.
+- Sound as heard: the runs are muted, the mixer's mute was checked.
+- Moving or sizing the window with the mouse (the system's modal loop) and the menu opened by hand: sizes were set by messages.
+
+## How to repeat
+    python3 tools/standalone/play/windows.py setup
+    CHF_PRODUCT_EXE=.. tools/standalone/play/windows.py run NAME --steps 'title; load 0; events; pause save; quit' --save DIGEST
+    tools/standalone/play/windows-saves.sh NAME SAVE 'world 0; shop'
+    CHF_PRODUCT_EXE=.. tools/standalone/play/windows-fs16.sh 20 0 [chantelise.unpacked.exe]
+
+A run is refused (exit 3) while somebody is at the machine or a recorder runs. Under a debugger, or with a logging `d3d8.dll` beside the game, the system's fault of reduced colour mode does
+not end the process: measure it with neither.
