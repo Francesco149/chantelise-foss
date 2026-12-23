@@ -140,4 +140,4 @@ print(f"tour: {stage} stages, maps {sorted(visited)} ({len(visited)}), {len(g.wa
 g.shot("end")
 g.quit()
 if counter:
-    counter.wait(20)
+    counter.kill()   # it sleeps out its period before it sees the game gone
