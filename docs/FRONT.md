@@ -24,7 +24,7 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 3. **The standalone** (step 6): `corpus --check --hybrid --extra=--standalone --only '^title-newgame$'` (data sections only, a jump at every ported entry) runs 85 frames (2026-12-22) and stops at `0x492e98`, D3DXLoadMeshFromX (M9).
    With M7 it should go on; of the compiler's helpers the port calls two, the array iterators (`src/crt_vector.c`), the rest is retail's code only;
    then `corpus --check --standalone`, the proof with every run's `--audit`, a gate record (models: `../DioramaEngine/tools/standalone/`, `../OpenSummoners/tools/standalone/`).
-   The product exe exists (`build/rhost/chantelise-standalone.exe`, `tools/standalone/README.md`): plays under wine up to the first walk (with M7); next: Windows, full screen, a pad, the opening movie, a long session
+   The product exe exists (`build/rhost/chantelise-standalone.exe`, `tools/standalone/README.md`): plays under wine: New Game to the first walk, a save loaded and written; next: Windows, full screen, a pad, the opening movie, a long session
    (PORT-DEBT `product-windows`, `d3dx-simd`).
 4. The rename pass (`engine/NAMES.md`), when no module is in work.
 
