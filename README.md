@@ -25,8 +25,9 @@ What the numbers below mean, with pictures: the showcase page.
   played by AI agents). With the port in place, the end state and every drawing call must equal the original's.
 - **Not verified:** what no recording reaches (some side content, a few menu rows and spells) is checked on made-up inputs only, or not yet at all.
   The list is in [docs/FRONT.md](docs/FRONT.md).
-- **The program for players**, `chantelise-standalone.exe`, has been played for short stretches under Wine: new game, the first events, fighting, saves exchanged
-  with the original. Not yet tried: Windows, full screen, a pad, long sessions.
+- **The program for players**, `chantelise-standalone.exe`, runs on Windows 11 and under Wine. Tested beside the original: starts, hundreds of map loads and
+  a 47-minute session (those two under Wine), saves in both directions, the opening movie, window sizes, full screen (which the original cannot start on a graphics card without
+  16-bit modes). Results: [docs/findings/product-tests.md](docs/findings/product-tests.md). Not yet tried: a pad, sound by ear, more than one Windows PC.
 - Chantelise runs on the same EasyGameStation engine as **Recettear**, the subject of the sibling project
   [openrecet](https://github.com/Francesco149/openrecet): 1,332 functions have a Recettear twin, the libraries match almost completely, the game code
   shares about a quarter of its bytes ([docs/findings/engine-overlap.md](docs/findings/engine-overlap.md)).

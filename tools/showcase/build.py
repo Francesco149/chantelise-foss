@@ -203,8 +203,8 @@ and no decompiled code. Chantelise runs on the same engine as <i>Recettear</i>, 
 <a href="https://github.com/Francesco149/openrecet">openrecet</a>.</p>
 <div class="warn"><b class="t">IN TEST &mdash; NOTHING TO DOWNLOAD YET.</b> As of %s everything the game runs is rewritten in
 C: its own code and the libraries built into the original exe. The recorded playthrough runs with none of the original&rsquo;s
-code in memory. A program for players exists, but it has only been played for short stretches on Linux under Wine: not yet on
-Windows, not with a pad, not in full screen. The screenshots on this page are the <i>original game</i> running in our test
+code in memory. A program for players exists and is being tested on Windows 11 and on Linux under Wine, in a window and in full screen;
+not yet with a pad, and on one Windows PC only. The screenshots on this page are the <i>original game</i> running in our test
 harness, not a build of ours.</div>
 """ % e(updated))
     P.append("<h2><a name=\"status\"></a>Status by component</h2><table class=\"d\"><tr><th>component</th><th>state</th><th>notes</th></tr>")
@@ -301,7 +301,7 @@ Chantelise's own action-RPG half.</p>
 <tr><td>port 2</td><td>the C runtime (memory, text, numbers, files, start-up)</td><td class="ok">done</td></tr>
 <tr><td>port 3</td><td>D3DX8 textures, fonts, models; libpng, zlib</td><td class="ok">done but for the variants for newer processors</td></tr>
 <tr><td>standalone</td><td>first frame with no original code, the gate on it, the proof that none runs</td><td class="ok">done</td></tr>
-<tr><td>release</td><td>a program for players: long sessions, saves, Windows, pads, full screen; then a download</td><td class="mid">in test</td></tr>
+<tr><td>release</td><td>a program for players: long sessions, saves, Windows and full screen are tested; left: pads, sound by ear; then a download</td><td class="mid">in test</td></tr>
 <tr><td>tooling</td><td>finer divergence finding, continuous integration</td><td class="mid">this page builds automatically; the rest pending</td></tr>
 </table>""")
     P.append("<h2><a name=\"log\"></a>Timeline</h2><table class=\"d\"><tr><th>date</th><th>what</th></tr>" + "".join(
