@@ -5,6 +5,14 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); H=$ROOT/tools/rhost; B=$ROOT/build/rhost
 CC=${RHOST_CC:-i686-w64-mingw32-gcc}
+# The compiler is the pinned one (flake.lock), whoever calls: what the gate tests is what the release workflow builds. Without the flags Nix adds by itself (stack guards, zeroed
+# registers, wrapping overflow): until 2026-12-23 `pb` built with the system's gcc and `rhost.py build` with those flags, two programs. RHOST_CC: another one, on purpose
+export NIX_HARDENING_ENABLE=
+if [ -z "${RHOST_CC:-}" ]; then case "$(command -v "$CC" || true)" in
+    /nix/store/*) ;;
+    *) [ -z "${CHF_PINNED:-}" ] || { echo "build: no pinned $CC in the flake's shell"; exit 1; }
+       CHF_PINNED=1 exec nix develop "$ROOT#ci" --command bash "$0" "$@" ;;
+esac; fi
 # --no-insert-timestamp: the same sources give the same bytes, so a rebuild keeps the content-addressed bin\<sha>
 LDF=(-Wl,--image-base,0x100000 -Wl,--large-address-aware -Wl,--disable-dynamicbase -Wl,--no-insert-timestamp -static-libgcc)
 mkdir -p "$B"

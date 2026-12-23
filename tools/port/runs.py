@@ -45,7 +45,7 @@ def digest(root, subs, skip=()):
     return h.hexdigest()[:16]
 
 
-BUILD_INPUTS = ("src", "tests/host", "tools/rhost", "tests/scenarios")
+BUILD_INPUTS = ("src", "tests/host", "tools/rhost", "tests/scenarios", "flake.nix", "flake.lock")
 
 
 def tree_digest(root=None):
@@ -66,7 +66,7 @@ def core_digest(root=None):
     skip = {f"tools/rhost/{f}" for f in ("README.md", "rh_hooks.c", "rh_mutants.h", "rh_sa.c", "rh_state.c", "rh_snap.c", "rh_live.c", "softdirty.c", "build.sh", "rhost.py", "portreg.py",
                                          "check_gates.py", "check_eax.py", "streams.py")}
     skip |= {f for f in files(root, "tools/rhost/ports", "tools/rhost/win")}
-    return digest(root, ("tools/rhost", "tests/scenarios"), skip=skip)
+    return digest(root, ("tools/rhost", "tests/scenarios", "flake.lock"), skip=skip)
 
 
 def capped(mem, *argv):

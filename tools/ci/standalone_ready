@@ -9,7 +9,7 @@ What must hold (model: ../DioramaEngine/tools/ci/standalone_ready):
   1. tools/rhost/build.sh builds the product.
   2. The COMMITTED record says PASS: every scenario ran with the data sections of the user's exe only (--extra=--standalone), its end state,
      series and drawing stream equal to pure retail's; and PROVEN: tools/standalone/prove_no_retail_code.py over rhost.exe, the product and
-     the audit of every one of those runs.
+     the audit of every run (scenarios that go on from one another share one: 14 runs for 34 scenarios).
   3. The record is of this source: `inputs` = sha256 over `git ls-tree -r HEAD` of INPUTS (documents aside). Any later change makes it stale.
 
 --record takes nobody's word: it judges the gate's run itself (tools/port/runs.py gate_verdict, the worktree's state included), counts the audits
@@ -83,8 +83,9 @@ def record():
     if gate.d and "--extra=--standalone" not in gate["args"]:
         problems.append("the gate ran with retail's library code mapped, not --standalone")
     audits = sorted(glob.glob(os.path.join((gate.d and gate.dir) or "/nonexistent", "*", "standalone_audit.txt")))
-    if len(audits) != runs.scenarios():
-        problems.append(f"{len(audits)} audits for {runs.scenarios()} scenarios")
+    started = len(gate.texts()) if gate.d else 0                # the scenarios that go on from one another share a run (--heads)
+    if not audits or len(audits) != started:
+        problems.append(f"{len(audits)} audits for {started} runs")
     if not product_sha():
         problems.append(f"{PRODUCT} not built")
     cmd = [sys.executable, "tools/standalone/prove_no_retail_code.py", "--binary", "build/rhost/rhost.exe", "--binary", PRODUCT]

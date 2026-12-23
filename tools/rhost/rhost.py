@@ -134,7 +134,7 @@ def stale():
 
 
 def cmd_build(a=None):
-    sh(["nix", "develop", ROOT, "--command", "bash", os.path.join(HERE, "build.sh")])
+    sh(["bash", os.path.join(HERE, "build.sh")])          # it goes into the flake's shell itself
     os.utime(os.path.join(BUILD, "rhost.exe"), None)
 
 
