@@ -1,0 +1,3 @@
+/* the product's icon (build.sh). Ours: drawn for this project (icon.svg; icon-small.svg up to 24 pixels), nothing of the game's. The window's icon is still the game's
+ * own no. 103, which Windows reads from the user's exe. */
+1 ICON "chantelise-foss.ico"

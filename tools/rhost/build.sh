@@ -76,6 +76,7 @@ for n in rhost rh_hooks rh_sa rh_shot rh_enlarge rh_product; do
     pairs+=("$B/product/$n.o" "$H/$n.c"); PROD_OBJS+=("$B/product/$n.o")
 done
 printf '%s\0' "${pairs[@]}" | xargs -0 -P "${RHOST_JOBS:-12}" -n 2 $CC "${HFLAGS[@]}" -DRH_PRODUCT -c -o
+I=$ROOT/tools/standalone/icon; ${CC%gcc}windres -I "$I" "$I/icon.rc" "$B/product/icon.o"; PROD_OBJS+=("$B/product/icon.o")     # our own icon, for the Explorer
 $CC "${LDF[@]/-Wl,--large-address-aware/-mwindows}" -o "$B/chantelise-standalone.exe.tmp" "${PROD_OBJS[@]}" "${PORT_OBJS[@]}" -luser32 -lgdi32 -lole32 -lwinmm -lshell32 -lbcrypt
 room_for_the_game "$B/chantelise-standalone.exe.tmp"
 mv "$B/chantelise-standalone.exe.tmp" "$B/chantelise-standalone.exe"
