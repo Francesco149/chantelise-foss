@@ -19,7 +19,7 @@
 #define LINE I(0x9e0bfd8u)                           /* the first line shown, -1: no bubble */
 #define LINES I(0x9e0c170u)
 #define WORDS(i) (0x9dcd238u + 256u * (uint32_t)(LINE + (i)))
-#define BACK I(0x9e0c16cu)                           /* >= 0: the message log is browsed, that many back: grey words, its own name plate */
+#define BACK I(0x9e0c16cu)                           /* >= 0: the message log is browsed, that many back: yellow words, name plate 7 */
 #define SHAKE 0x9e0bb5cu
 #define ONE 0x3f800000u
 
