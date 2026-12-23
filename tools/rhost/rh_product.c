@@ -346,11 +346,13 @@ static int WINAPI my_MessageBoxA(HWND w, LPCSTR text, LPCSTR cap, UINT type)
 }
 static HWND g_cover;                                 /* full screen: the window over the monitor ("the device") */
 static void cover_monitor(HWND w);
+static void paint_bars(HDC dc);
 /* the window procedure is called by the system, also from inside the calls above: it takes the turn first */
 static LRESULT CALLBACK wndproc(HWND w, UINT m, WPARAM a, LPARAM b)
 {
     if (w == g_cover && w) {
         if (m == WM_SETCURSOR && LOWORD(b) == HTCLIENT) { SetCursor(NULL); return TRUE; }
+        if (m == WM_ERASEBKGND) { paint_bars((HDC)a); return 1; }
         if (m == WM_DISPLAYCHANGE) cover_monitor(w);
     }
     turn_take();
@@ -553,14 +555,26 @@ static void cover_monitor(HWND w)
     SetWindowPos(w, HWND_TOP, m.rcMonitor.left, m.rcMonitor.top, m.rcMonitor.right - m.rcMonitor.left, m.rcMonitor.bottom - m.rcMonitor.top, SWP_FRAMECHANGED | SWP_NOACTIVATE);
     InvalidateRect(w, NULL, TRUE);
 }
+static int picture_at(RECT *c)                       /* 4 : 3, as large as fits, in the middle */
+{
+    if (!GetClientRect(g_cover, c) || c->right <= 0 || c->bottom <= 0) return 0;
+    const LONG wide = c->right * 3 > c->bottom * 4 ? c->bottom * 4 / 3 : c->right, high = c->right * 3 > c->bottom * 4 ? c->bottom : c->right * 3 / 4;
+    c->left = (c->right - wide) / 2; c->top = (c->bottom - high) / 2; c->right = c->left + wide; c->bottom = c->top + high;
+    return 1;
+}
+static void paint_bars(HDC dc)                       /* black beside the picture, never over it: that would be a black flash until the next frame */
+{
+    RECT all, p;
+    GetClientRect(g_cover, &all);
+    const int kept = SaveDC(dc);
+    if (r_present && picture_at(&p)) ExcludeClipRect(dc, p.left, p.top, p.right, p.bottom);
+    FillRect(dc, &all, GetStockObject(BLACK_BRUSH));
+    RestoreDC(dc, kept);
+}
 static HRESULT WINAPI my_present(IDirect3DDevice8 *d, const RECT *from, const RECT *to, HWND w, const RGNDATA *r)
 {
     RECT c;
-    if (g_cover && !to && GetClientRect(g_cover, &c) && c.right > 0 && c.bottom > 0) {
-        const LONG wide = c.right * 3 > c.bottom * 4 ? c.bottom * 4 / 3 : c.right, high = c.right * 3 > c.bottom * 4 ? c.bottom : c.right * 3 / 4;
-        c.left = (c.right - wide) / 2; c.top = (c.bottom - high) / 2; c.right = c.left + wide; c.bottom = c.top + high;
-        to = &c;
-    }
+    if (g_cover && !to && picture_at(&c)) to = &c;
     return r_present(d, from, to, w, r);
 }
 static HRESULT WINAPI my_create_device(IDirect3D8 *d, UINT adapter, D3DDEVTYPE type, HWND w, DWORD how, D3DPRESENT_PARAMETERS *pp, IDirect3DDevice8 **out)
@@ -570,7 +584,6 @@ static HRESULT WINAPI my_create_device(IDirect3D8 *d, UINT adapter, D3DDEVTYPE t
         pp->Windowed = TRUE; pp->BackBufferFormat = m.Format; pp->SwapEffect = D3DSWAPEFFECT_COPY;      /* the one that takes a rectangle to stretch to */
         pp->FullScreen_RefreshRateInHz = 0; pp->FullScreen_PresentationInterval = 0;
         g_cover = w;
-        SetClassLongA(w, GCL_HBRBACKGROUND, (LONG)(uintptr_t)GetStockObject(BLACK_BRUSH));
         SetMenu(w, NULL);                            /* the picture lay over it */
         cover_monitor(w);
         rh_log("full screen: a window over the monitor (%ux%u, format %d), the picture %ux%u\n", m.Width, m.Height, (int)m.Format, pp->BackBufferWidth, pp->BackBufferHeight);
