@@ -191,7 +191,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_M_TEXT_DRAWN, H_M_MOVIE_BEGIN, H_M_WMA_BEGIN, H_M_ABOUT_BOX, H_M_GLYPH_FILES,
        H_M_SKIN_BLENDED, H_M_SKIN_SHADER, H_M_SKIN_INDEXED, H_M_SKIN_SOFTWARE, H_M_DRAW_INDEXED, H_M_DRAW_SOFTWARE, H_M_RESET_457C20, H_M_GAME_WINDOW, H_M_MOVIE_FREE, H_M_FONT_FREE,
        H_M_INPUT_POLL, H_M_KEY_FILE, H_M_FONT_NAME, H_M_FONT_GONE, H_M_EXE_FOLDER, H_M_LOADER_SHOP, H_M_LOADER_EXCHANGE, H_M_LOADER_DUNGEON, H_M_LOADER_START_SHOP, H_M_LOADER_START_EXCHANGE, H_M_LOADER_START_DUNGEON,
-       H_M_LINE_THROWN, H_M_EXCHANGE_TICK, H_M_DUNGEON_TICK, H_M_LEAVE_MENU_START, H_M_LEAVE_MENU_TICK, H_M_SCENE_LEFT, H_M_SCENE_5_TICK, H_M_PRIEST_ASSETS, H_M_RESULT_ASSETS, H_M_OVER_ASSETS, H_M_OVER_ASSETS_FREE, H_M_TITLE_ASSETS_FREE, H_M_PRIEST_SCENE_TICK, H_M_DUNGEON_DRAWN, H_M_NEVER,
+       H_M_LINE_THROWN, H_M_EXCHANGE_TICK, H_M_DUNGEON_TICK, H_M_LEAVE_MENU_START, H_M_LEAVE_MENU_TICK, H_M_SCENE_LEFT, H_M_SCENE_5_TICK, H_M_PRIEST_ASSETS, H_M_RESULT_ASSETS, H_M_SCENE_7_ASSETS, H_M_TEX_FREE4, H_M_TITLE_ASSETS_FREE, H_M_PRIEST_SCENE_TICK, H_M_DUNGEON_DRAWN, H_M_NEVER,
        H_M_AI_41FAA0, H_M_DRISBY_STRUCK, H_M_STONE_TAKEN, H_M_FOUND_NOTE, H_M_FOUND_IS, H_M_KIND_38_FLOAT_HIT,
        H_M_MAP_TICK_9, H_M_FOES_KEPT, H_M_MAP_TICK_32, H_M_MAP_TICK_42, H_M_MAP_TICK_43, H_M_KEEPER_TICK, H_M_LORD_GONE, H_M_MAP_TICK_47, H_M_WRAITHS_KEPT, H_M_DUNGEON_CHOICE, H_M_DUNGEON_MENU_RESET, H_M_LIST_MENU_RESET, H_M_KEEPER_STOCK,
        H_M_HELPER_3, H_M_HELPER_1, H_M_HELPER_0, H_M_HELPER_2, H_M_CHARGE_VOICE, H_M_FISH_PUT,
@@ -2291,7 +2291,7 @@ static void run_gen(void *u)
     case 0x43fe70u: boss_end_43fe70(); r = f->eax; break;
     case 0x4401f0u: boss_end_4401f0(); r = f->eax; break;
     case 0x446a90u: r = cam_shake_446a90(a[0], a[1], a[2], a[3]); break;
-    case 0x458e20u: r = flash_458e20(); break;
+    case 0x458e20u: r = crossfade_start(); break;
     case 0x407750u: r = bubble_set_407750(a[0]); break;
     case 0x407730u: r = bubble_set_407730(a[0], a[1]); break;
     case 0x468770u: r = (uint32_t)map_by_kind((int32_t)a[0]); break;
@@ -2551,8 +2551,8 @@ static void run_gen(void *u)
     case 0x45ab90u: r = f->eax; scene_5_tick(); break;
     case 0x45fdf0u: r = f->eax; priest_assets(); break;
     case 0x45fbd0u: r = f->eax; result_assets(); break;
-    case 0x45fb00u: r = f->eax; over_assets(); break;
-    case 0x45faf0u: r = f->eax; over_assets_free(); break;
+    case 0x45fb00u: r = f->eax; scene_7_assets(); break;
+    case 0x45faf0u: r = f->eax; tex_free4(); break;
     case 0x45f940u: r = f->eax; title_assets_free(); break;
     case 0x430e20u: r = priest_scene_tick(); break;
     case 0x477b50u: r = f->eax; dungeon_drawn(); break;
@@ -3704,8 +3704,8 @@ static hook_t H[H_N] = {
     [H_M_SCENE_5_TICK] = { "scene_5_tick", 0x45ab90u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_PRIEST_ASSETS] = { "priest_assets", 0x45fdf0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_RESULT_ASSETS] = { "result_assets", 0x45fbd0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_OVER_ASSETS] = { "over_assets", 0x45fb00u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_OVER_ASSETS_FREE] = { "over_assets_free", 0x45faf0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_SCENE_7_ASSETS] = { "scene_7_assets", 0x45fb00u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_TEX_FREE4] = { "tex_free4", 0x45faf0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_TITLE_ASSETS_FREE] = { "title_assets_free", 0x45f940u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_PRIEST_SCENE_TICK] = { "priest_scene_tick", 0x430e20u, 0, pre_fs, post_gen, rep_gen },
     [H_M_DUNGEON_DRAWN] = { "dungeon_drawn", 0x477b50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },

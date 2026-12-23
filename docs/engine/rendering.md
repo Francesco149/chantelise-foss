@@ -402,7 +402,7 @@ The spots are drawn with `MODULATE`; the veil with `ADD`, so that it is white wh
 **The after-image** (`after_image()`, `0x458e40`). While `0x9dc1010` counts, the field and HUD are drawn into the frame texture, which `pause_wash()` (`0x459960`) then lays over the back buffer with alpha 255 − 200 sin(π t / n). **The back buffer is not cleared**: the old picture shows through, so the
 renderer must keep it from frame to frame.
 
-**The cross-fade** (`flash_458e20()`, `0x458e20`). `0x9dc100c` at 2: the frame is kept in the texture and shown. From 3 to 31 it lies over the new frames with alpha 255 − 8 t.
+**The cross-fade** (`crossfade_start()`, `0x458e20`). `0x9dc100c` at 2: the frame is kept in the texture and shown. From 3 to 31 it lies over the new frames with alpha 255 − 8 t.
 
 **Behind the pause menu** (`pause_blur()`, `0x459a90`). Counter `0x9dc1014`:
 

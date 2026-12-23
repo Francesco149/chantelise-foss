@@ -11,8 +11,8 @@ void scene_left(void);              /* FUN_00459130 */
 void scene_5_tick(void);            /* FUN_0045ab90: scene 5: an event, then the title; nothing enters it */
 void priest_assets(void);           /* FUN_0045fdf0: the priest's pictures */
 void result_assets(void);           /* FUN_0045fbd0 */
-void over_assets(void);             /* FUN_0045fb00 */
-void over_assets_free(void);        /* FUN_0045faf0 */
+void scene_7_assets(void);             /* FUN_0045fb00 */
+void tex_free4(void);        /* FUN_0045faf0 */
 void title_assets_free(void);       /* FUN_0045f940 */
 uint32_t priest_scene_tick(void);   /* FUN_00430e20: runs the priest's tick -> 0 */
 void dungeon_drawn(void);           /* FUN_00477b50 */

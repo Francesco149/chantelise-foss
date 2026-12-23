@@ -309,12 +309,12 @@ void result_assets(void)
     gc5(0x45fc1c, 0x45e2e0u, 5, 0x9e0d808u, 0x52add0u, 256, 512);
 }
 /* FUN_0045fb00 */
-void over_assets(void)
+void scene_7_assets(void)
 {
     gc5(0x45fb16, 0x45e2e0u, 9, 0x9e0de78u, 0x52ad34u, 1024, 512);
 }
 /* FUN_0045faf0 */
-void over_assets_free(void) { gc1(0x45faf2, 0x45e2a0u, 4); }
+void tex_free4(void) { gc1(0x45faf2, 0x45e2a0u, 4); }
 /* FUN_0045f940 */
 void title_assets_free(void) { gc1(0x45f942, 0x45e2a0u, 1); }
 /* FUN_00430e20 */

@@ -882,7 +882,7 @@ void storm_brood(void)
 }
 
 static int32_t part(int32_t kind) { return kind == 48 || kind == 49 || kind == 91 || kind == 92 || kind == 94 || kind == 95; }
-static void three_lords(uint32_t site, int32_t of)   /* by who she is; the first leads */
+static void wyvern_and_horns(uint32_t site, int32_t of)   /* by who she is; the first leads */
 {
     for (uint32_t i = 0; i != 3; i++) {
         const int32_t who = I(0x9e6d7f0u);
@@ -915,7 +915,7 @@ static void wyvern_first(uint32_t s)
         F(0x9c48d9cu) = 0.0f; F(0x9c48da0u) = 0.0f; F(0x9c48da4u) = 0.0f;
     } else if (PHASE == 2) {
         I(0x9b273a4u) = 0;
-        if (TICKS == 622) three_lords(0x453a6d, 2);
+        if (TICKS == 622) wyvern_and_horns(0x453a6d, 2);
         if (TICKS == 652) gc2(0x453aac, 0x407670u, 300, 1);
         I(0x9b272e4u) = 1;
         if (TICKS > 652 && TICKS < 772) rises();
@@ -926,7 +926,7 @@ static void wyvern_again(void)
 {
     if (TICKS >= 240) return;
     I(0x9b273a4u) = 0;
-    if (TICKS == 1) three_lords(0x453b48, 0);
+    if (TICKS == 1) wyvern_and_horns(0x453b48, 0);
     if (TICKS == 20) gc2(0x453b80, 0x407670u, 300, 1);
     if (TICKS <= 20) return;
     if (TICKS < 200) rises();
