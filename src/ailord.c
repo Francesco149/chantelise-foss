@@ -15,7 +15,7 @@
 #define W(o) (*(uint32_t *)(void *)(e + (o)))
 #define HER_X G(0x9c48d90u)
 #define HER_Z G(0x9c48d98u)
-#define SPELL GI(0x9c48f58u)                         /* > 0: hers is under way (lead) */
+#define HER_HELD GI(0x9c48f58u)                      /* > 0: she is held fast */
 #define KIND GW(0x9c5b01cu + 6968u * GW(0x9b272dcu))
 #define YAW E(0x41c)
 #define STATE I(0xa18)
@@ -89,7 +89,7 @@ static void strolls(uint8_t *e, float to_her)
         E(0xa68) = (float)(x87_fcos(a) * r);
     }
     T++;
-    if (SPELL > 100) { rest(e); STATE = 1; make_for(e, to_her, 6.0f); return; }
+    if (HER_HELD > 100) { rest(e); STATE = 1; make_for(e, to_her, 6.0f); return; }
     ld dx = (ld)E(0xa60) - E(0x3ec), dz = (ld)E(0xa68) - E(0x3f4);
     const ld square = dz * dz + dx * dx;
     float off = 0.01f;
@@ -130,13 +130,13 @@ static void strikes(uint8_t *e, float to_her)
         ld d = dz * dz + dx * dx;
         if (d != 0.0f) d = x87_fsqrt(d);
         const float off = (float)d;
-        if (d > 10.0f) make_for(e, to_her, SPELL > 0 ? 6.0f : 3.0f);
+        if (d > 10.0f) make_for(e, to_her, HER_HELD > 0 ? 6.0f : 3.0f);
         const ld yaw = turned(0x42019f, e, (float)x87_fpatan(dx, dz), 0x3d80adfdu);
         YAW = (float)yaw;
         push(e, yaw, 0.1f);
         if (!(off < 4.0f) && N <= 120) return;
         T++;
-        if (SPELL > 0) { still(e); N = 2; model_clip(e, 17); return; }
+        if (HER_HELD > 0) { still(e); N = 2; model_clip(e, 17); return; }
         const int twice = RAGE != 0 && (RAGE == 1 || (crt_rand() & 1) == 0);
         N = twice;
         model_clip(e, twice ? 3 : 2);
@@ -340,7 +340,7 @@ void ai_41faa0(uint8_t *e)
     if (!going && --I(0xa84) < 0) I(0xa84) = 0;
 }
 /* FUN_0041fa20 */
-void lord_struck(uint8_t *e)
+void drisby_struck(uint8_t *e)
 {
     if (I(0xad0) != 0) return;
     I(0x438) += 30;
@@ -377,7 +377,7 @@ int32_t found_is(uint32_t map, uint32_t n)
     return 0;
 }
 /* FUN_00446ba0 */
-void kind_38_over(void)
+void kind_38_float_hit(void)
 {
     if (KIND == 38) gc0(0x446bbe, 0x446dd0u);        /* a tail jump */
 }

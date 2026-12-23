@@ -293,7 +293,7 @@ The bombs follow a path that turns after her (0.2 a tick, 1.8°), sinking from 8
 **The hands** float to 16 and 24 to the sides of the middle, as the camera sees it, and every 200 to 231 ticks attack: three balls (57 the one, 56 the other) on 30, 70, 110; then a wall of fire (35, on 30; both 220 in all); then the rush (60 ticks of warning, 17 on 85, 240 in all); and again. While the body is open they do not attack.
 A hand at 0 HP spills 20 stones and sinks; it is back with full HP after 1200 ticks. Each sword blow on one gives a stone 1 in 2.
 
-Hitting anything here with the fishing line opens the chest (`kind_38_over()`, `0x446ba0`, called for shot 27).
+Hitting anything here with the fishing line opens the chest (`kind_38_float_hit()`, `0x446ba0`, called for shot 27).
 
 ### Archdevil, last form
 Kind 69 (HP 5000), arms 70 and 71, part 72: these three cannot be hit. `ai_423800()` (`0x423800`), script `showdown_tick()` (`0x4567e0`). It stands in the middle and turns after her. 100 ticks, then one of four, 1 in 4 each, without memory:

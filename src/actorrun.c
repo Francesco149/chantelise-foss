@@ -177,7 +177,7 @@ static void one(uint32_t e, uint32_t i)
     gc3(0x42d684, 0x42c860u, e, i, bits(far));       /* actor_move */
 }
 
-/* kinds 15 that overlap push each other apart */
+/* a kind 15 and any other actor that overlap push each other apart */
 static int pushes(uint32_t e) { return STATE(e) != 0 && AWAY(e) <= 0 && W(e + 0xab4) == 0; }
 static void push(uint32_t e, uint32_t o)
 {

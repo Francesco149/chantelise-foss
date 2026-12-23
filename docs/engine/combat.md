@@ -93,7 +93,7 @@ another place and yaw for the call, so that the shot comes from a hand or a mout
 2. A case in `shot_setup()` (or `shaped()` for hers) that returns the count. It must set the place if not the actor's own, velocity, yaw, size, and each of the fields listed above as left alone that the kind reads.
 3. A case in `step()` of `shottick.c`: set the radius, call `shot_hits()` on the ticks when it is to hurt, end it at a clock with `ends()`, return `WALLS` if walls stop it, `FREE` if not. **Without a case it is never tried and never ends** by itself, but walls stop it.
    For more than one hit on the same enemy give it a new number (`new_id()`).
-4. Whether it hurts by magic or as a blow: against her a case with its element in `her_harm()`; against actors a base and an element in `by_blow()` and its number in the list in `actor_met()`. If in neither list, it counts as a blow.
+4. Whether it hurts by magic or as a blow: against her a case with its element in `her_harm()`; against actors a base and an element in `spell_harm()` and its number in the list in `actor_met()`. If in neither list, it counts as a blow.
 5. If heavy: how she is thrown, `thrown()`. If the Void Crystal is to put it out: `struck_down()` in `hertick.c`.
 6. A picture: [rendering.md](rendering.md). Without one it is unseen, but works.
 
@@ -266,7 +266,7 @@ A Clusterbomb's burst throws along the bomb's own way.
 
 ### Her sword
 
-`by_spell()` (the names are swapped, [NAMES.md](NAMES.md)). It holds for every shot that is not in the spells' list: her blows, the last battle's light, and **shots of side 2**, whose harm to other enemies so follows *her* attack (but not her armor, critical blow or crystal). The steps, with the crystals and the critical
+`sword_harm()` (the names are swapped, [NAMES.md](NAMES.md)). It holds for every shot that is not in the spells' list: her blows, the last battle's light, and **shots of side 2**, whose harm to other enemies so follows *her* attack (but not her armor, critical blow or crystal). The steps, with the crystals and the critical
 blow, are in [heroine.md](heroine.md#the-sword). In short, D the defense:
 
 n = A − D / 4 (kinds 4, 22, 25, 62, 63, 66, 69) or A / 2 − D / 4 (all others); × Super Armor's fire; / 2 if the actor is hard from an earth stone; × 2 for each Dragon Buster against wyverns; × 3 critical; × or / the crystal's element; then the random part.
@@ -279,7 +279,7 @@ n = A − D / 4 (kinds 4, 22, 25, 62, 63, 66, 69) or A / 2 − D / 4 (all others
 
 ### Her spells
 
-`by_blow()`. n = base × size − (M / 4 − magic / 2), the bracket and the product each cut to a whole number first; not below the spell's least; / 2 against the same element (against actor 29 / 4), × 2 against the opposite one; / 2 if hard from an earth stone; then the random part. Bases, sizes
+`spell_harm()`. n = base × size − (M / 4 − magic / 2), the bracket and the product each cut to a whole number first; not below the spell's least; / 2 against the same element (against actor 29 / 4), × 2 against the opposite one; / 2 if hard from an earth stone; then the random part. Bases, sizes
 and the mix: [heroine.md](heroine.md#magic).
 
 | shot | element | base | least |
@@ -350,7 +350,7 @@ that flies slower pushes it mostly along x: [engine-quirks.md](../findings/engin
 Nothing at all falls on map 0 (the town), on map kind 42 and in most of the lessons (`0x44b770`).
 
 **A stone from a blow.** Shots 2, 3, 4 and 22 with harm above 0, or on an actor that guards: the kind's chance in 100 (the table), one stone of a random colour. Charged blows, the Earth Crystal's blow and spells shake out none.
-The colour (`coin_kind()`, `0x4383c0`): 1 in 4 each; every other stone is of the colour of an emblem she wears; on map kind 31 half of the blue ones are yellow instead.
+The colour (`stone_colour()`, `0x4383c0`): 1 in 4 each; every other stone is of the colour of an emblem she wears; on map kind 31 half of the blue ones are yellow instead.
 
 **A kill** (`actor_hurt()`), in this order:
 

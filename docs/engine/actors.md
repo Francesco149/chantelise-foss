@@ -65,7 +65,7 @@ The minds ([minds.md](minds.md)) are in `ai.c`; Reginald Drisby's in `ailord.c`;
 | +0x428, +0x42c | floats | HP, full HP | placing, `actor_hurt()`; the shades' script |
 | +0x430 | int | **ticks of stun**: the mind does not run | `hits.c`, tick |
 | +0x434 | int | lifted by a Tornado: all its rising and falling × 0.1. [Never ends](#oddities) | `hits.c` |
-| +0x438 | int | how shaken it is: kinds 29, 34, 47 and its likes. Falls by 1 a tick for the first two | `lord_struck()`, `crab_struck()`, `wyvern_struck()` |
+| +0x438 | int | how shaken it is: kinds 29, 34, 47 and its likes. Falls by 1 a tick for the first two | `drisby_struck()`, `crab_struck()`, `wyvern_struck()` |
 | +0x43c | int | ticks its HP bar shows, 30 after a hit | `actor_hurt()`, tick |
 | +0x440 | float | depth in the picture (negative before the camera); −70 is where sprites fade and can no longer be aimed at | `actors_run()` |
 | +0x444 | 10 × 64 bytes | models: the ground under each joint (`ground_hit`), for shadows | drawing (`model_place()`) |
@@ -222,7 +222,7 @@ In the town, on map kind 42 and before the end of the first lessons nothing is d
 | 63, 64 | come back after 1200 ticks ([minds.md](minds.md#archdevil)) |
 | the bosses | keep state 2 and lie; the map's script goes on from +0xaa0 |
 
-**Noted** means: the pair (map number, +0xab0) goes into the list at `0x5dbc24` (`drop_push()`, `0x42c830`), and `map_actors()` leaves that one out from then on. The list is emptied by `map_state_reset()` (`0x437710`): a place chosen on the world map, a new game, a continued one; also by a restart
+**Noted** means: the pair (map number, +0xab0) goes into the list at `0x5dbc24` (`killed_add()`, `0x42c830`), and `map_actors()` leaves that one out from then on. The list is emptied by `map_state_reset()` (`0x437710`): a place chosen on the world map, a new game, a continued one; also by a restart
 and at each map of a dungeon run. So walking back and forth inside a ruin does not bring them back, nor does falling into a pit. +0xab0 is the place in the count of all actors of the map's rows, so it holds as long as the rows do.
 
 **A map is cleared** when no record is in use: each map's script counts them itself (most from tick 60), some leaving out a kind (red slimes, kind 24, 25, 54, 81).

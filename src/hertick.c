@@ -60,7 +60,7 @@
 #define ALONE_B I(0x9b2734cu)
 #define MODE I(0x9b27358u)
 #define OVER I(0x9b273e8u)
-#define SHAKE I(0x9b27420u)
+#define HIT_STOP I(0x9b27420u)
 #define LIGHT I(0x9b27360u)
 #define THROW I(0x9b27364u)
 #define STONES(i) I(0x9c48dc4u + 4 * (uint32_t)(i))  /* the row of six */
@@ -149,7 +149,7 @@ static void cries(void)                              /* what she says as a map s
     }
     if (id != 0) se(0x471446, id);
 }
-static void burning(uint32_t s)
+static void poisoned(uint32_t s)
 {
     H(ba8) = 0;
     if (H(f50) <= 0) return;
@@ -183,7 +183,7 @@ static void counters(uint32_t s)
         }
     }
     if (H(f54) > 0) H(f54)--;
-    burning(s);
+    poisoned(s);
 }
 static void pickups(uint32_t s)
 {
@@ -421,7 +421,7 @@ static void line_straight(void)
     for (int32_t i = 1; i != 10; i++) for (uint32_t k = 0; k != 12; k += 4) F(ROPE(i) + k) = along(ROPE(9) + k, ROPE(0) + k, i);
 }
 static void line_end(float high) { HW(cbc) = HW(c1c); HF(cc0) = (float)((ld)FY + high); HW(cc4) = HW(c24); }
-static void bite_speed(uint32_t from)                /* the fish's strength; early bites ease it */
+static void bite_speed(uint32_t from)                /* the fish's strength; a late answer (fewer than 10 ticks left) eases it */
 {
     W(0x9c48d54u) = W(from);
     if (HB(d49) < 10) HF(d54) = (float)(((ld)HB(d49) * 0.019999999552965164f + 0.800000011920929f) * HF(d54));
@@ -704,7 +704,7 @@ static void third_blow(void)                         /* 4 */
             H(eec) = 1;
             SAFE = 8;
             se(0x474608, 0x156);
-            SHAKE = 30;
+            HIT_STOP = 30;
             puff(0x474640, 0, HW(d90), bits((ld)Y + 3.0f), HW(d98), 44, 0x3f800000u, 1);
         }
     }
@@ -964,7 +964,7 @@ static void light_thrown(void)
     if (THROW <= 0) return;
     if (--THROW != 20 || DODGE != 0) return;
     const float b = -VIEW;
-    SHAKE = 4;
+    HIT_STOP = 4;
     const uint32_t x = bits(x87_fcos(b) * 1.5f + FX), y = bits((ld)FY + 1.5f), z = bits((ld)FZ - x87_fsin(b) * 1.5f);
     if (ALONE_A != 0) {
         puff(0x475c62, 0, x, y, z, 101, 0x3e4ccccdu, 1);

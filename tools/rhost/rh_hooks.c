@@ -180,7 +180,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_ACTORS, H_PL_TAIL, H_ANIM_SET, H_ANIM_STEP, H_BUB_OPEN, H_FONT_CREATE, H_TREE_FREE, H_TABS, H_TABS2, H_SHOP_LIST, H_PAUSE_INIT, H_FIELD_LOAD,
        H_STAFF_TICK, H_ARCHIVE, H_WM_INIT, H_WM_TICK, H_PAUSE_TICK, H_PROLOGUE, H_FONT_DBG,
        H_TF_WM, H_TF_OP, H_TF_END, H_ASK_RST, H_ASK_OPEN, H_ASK_TICK, H_HAND_MOVE, H_HAND_TICK, H_PHAND, H_EVT_FLAGS, H_DEVOBJ, H_MAPST, H_SAVE_COMMIT, H_MODEL_LOAD, H_FRAME_FREE, H_MESH_FREE, H_LZW, H_LZW_BITS, H_LZW_EXP, H_LZ, H_STACKS, H_WM_DOOR, H_WM_PLACE, H_WM_OPEN, H_PL_FX, H_PROWS, H_EQPAGE, H_SHUFFLE, H_STOCK, H_EVT_TICK, H_ACT_MOVE, H_ACT_THINK, H_CLIPS, H_ACT_DIE,
-       H_EVT_PARSE, H_STRPFX, H_DROP, H_COIN, H_BITS, H_KILL1, H_KILL2, H_AFTER_IMAGE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
+       H_EVT_PARSE, H_STRPFX, H_KILLED, H_STONE_COLOUR, H_BITS, H_KILL1, H_KILL2, H_AFTER_IMAGE, H_MRS, H_MPROJ, H_GROUND, H_MESHSEL, H_MCLIP, H_TURN, H_AI1, H_AI2, H_AI3, H_AI4, H_AI5,
        H_WALL, H_WALL2, H_AI_41C470, H_AI_41CC80, H_AI_41E840, H_AI_41EC20, H_AI_41F650, H_AI_425DA0, H_AI_425FB0, H_AI_426450, H_AI_426A50, H_AI_427600,
 #include "port_enum.inc"
        H_M_CRT_FOPEN, H_M_CRT_FSOPEN, H_M_CRT_OPENFILE, H_M_CRT_GETSTREAM, H_M_CRT_FCLOSE, H_M_CRT_FREAD, H_M_CRT_FWRITE, H_M_CRT_FTELL, H_M_CRT_FSEEK, H_M_CRT_FGETS, H_M_CRT_FREEBUF, H_M_CRT_FLUSH, H_M_CRT_FILBUF, H_M_CRT_FLSBUF, H_M_CRT_GETBUF, H_M_CRT_SOPEN, H_M_CRT_CLOSE, H_M_CRT_READ, H_M_CRT_WRITE, H_M_CRT_LSEEK, H_M_CRT_ISATTY, H_M_CRT_ALLOC_OSFHND, H_M_CRT_SET_OSFHND, H_M_CRT_FREE_OSFHND, H_M_CRT_GET_OSFHANDLE, H_M_CRT_DOSMAPERR, H_M_CRT_TIME,
@@ -192,9 +192,9 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_M_SKIN_BLENDED, H_M_SKIN_SHADER, H_M_SKIN_INDEXED, H_M_SKIN_SOFTWARE, H_M_DRAW_INDEXED, H_M_DRAW_SOFTWARE, H_M_RESET_457C20, H_M_GAME_WINDOW, H_M_MOVIE_FREE, H_M_FONT_FREE,
        H_M_INPUT_POLL, H_M_KEY_FILE, H_M_FONT_NAME, H_M_FONT_GONE, H_M_EXE_FOLDER, H_M_LOADER_SHOP, H_M_LOADER_EXCHANGE, H_M_LOADER_DUNGEON, H_M_LOADER_START_SHOP, H_M_LOADER_START_EXCHANGE, H_M_LOADER_START_DUNGEON,
        H_M_LINE_THROWN, H_M_EXCHANGE_TICK, H_M_DUNGEON_TICK, H_M_LEAVE_MENU_START, H_M_LEAVE_MENU_TICK, H_M_SCENE_LEFT, H_M_SCENE_5_TICK, H_M_PRIEST_ASSETS, H_M_RESULT_ASSETS, H_M_OVER_ASSETS, H_M_OVER_ASSETS_FREE, H_M_TITLE_ASSETS_FREE, H_M_PRIEST_SCENE_TICK, H_M_DUNGEON_DRAWN, H_M_NEVER,
-       H_M_AI_41FAA0, H_M_LORD_STRUCK, H_M_STONE_TAKEN, H_M_FOUND_NOTE, H_M_FOUND_IS, H_M_KIND_38_OVER,
+       H_M_AI_41FAA0, H_M_DRISBY_STRUCK, H_M_STONE_TAKEN, H_M_FOUND_NOTE, H_M_FOUND_IS, H_M_KIND_38_FLOAT_HIT,
        H_M_MAP_TICK_9, H_M_FOES_KEPT, H_M_MAP_TICK_32, H_M_MAP_TICK_42, H_M_MAP_TICK_43, H_M_KEEPER_TICK, H_M_LORD_GONE, H_M_MAP_TICK_48, H_M_WRAITHS_KEPT, H_M_DUNGEON_CHOICE, H_M_DUNGEON_MENU_RESET, H_M_LIST_MENU_RESET, H_M_KEEPER_STOCK,
-       H_M_HELPER_3, H_M_HELPER_1, H_M_HELPER_0, H_M_HELPER_2, H_M_CAST_VOICE, H_M_FISH_PUT,
+       H_M_HELPER_3, H_M_HELPER_1, H_M_HELPER_0, H_M_HELPER_2, H_M_CHARGE_VOICE, H_M_FISH_PUT,
        H_M_AI_41C900, H_M_AI_41EF40, H_M_AI_425920, H_M_AI_426150, H_M_AI_4273A0,
        H_M_MAT_MUL, H_M_MAT_MUL_TRANSPOSE, H_M_MAT_TRANSPOSE, H_M_MAT_INVERSE, H_M_MAT_SCALING, H_M_MAT_TRANSLATION, H_M_MAT_ROTATION_X, H_M_MAT_ROTATION_Y, H_M_MAT_ROTATION_Z, H_M_MAT_ROTATION_AXIS, H_M_MAT_ROTATION_QUAT, H_M_MAT_SHADOW, H_M_MAT_LOOK_AT, H_M_MAT_PERSPECTIVE, H_M_QUAT_SLERP, H_M_PLANE_NORMALIZE, H_M_PLANE_FROM_POINT, H_M_VEC_NORMALIZE, H_M_VEC_TRANSFORM, H_M_VEC_TRANSFORM_COORD,
        H_M_WIN_MAIN, H_M_WINDOW_MAKE, H_M_WINDOW_PROC, H_M_WINDOWS_NOTE, H_M_WINDOWS_BACK, H_M_WINDOW_NOTED, H_M_WINDOW_PUT_BACK, H_M_DEVICE_MAKE, H_M_CAMERA_RESET, H_M_MODEL_SLOT_INIT, H_M_MODEL_SLOTS_INIT, H_M_INPUT_MAKE, H_M_PAD_FOUND, H_M_PAD_AXIS_FOUND, H_M_INPUT_DROP, H_M_ALL_DROP, H_M_SETTING_SAVE, H_M_SETTINGS_SAVE, H_M_RESTART, H_M_SOUND_MAKE, H_M_SOUND_UNLOAD, H_M_SOUND_DROP, H_M_STATICS_INIT,
@@ -2357,8 +2357,8 @@ static void run_gen(void *u)
     case 0x42b6c0u: actor_die((uint8_t *)(uintptr_t)a[0]); r = f->eax; break;
     case 0x45c6e0u: r = evt_parse_45c6e0(); break;
     case 0x463ef0u: r = str_prefix((const char *)(uintptr_t)a[0], (const char *)(uintptr_t)a[1], (int32_t)a[2]); break;
-    case 0x42c830u: r = drop_push(a[0], a[1]); break;
-    case 0x4383c0u: r = (uint32_t)coin_kind(); break;
+    case 0x42c830u: r = killed_add(a[0], a[1]); break;
+    case 0x4383c0u: r = (uint32_t)stone_colour(); break;
     case 0x446880u: r = (uint32_t)bits_spawn(a[0], a[1], a[2], a[3], a[4], (int32_t)a[5], u2f(a[6])); break;
     case 0x401540u: kill_401540(); r = f->eax; break;
     case 0x4011a0u: kill_4011a0(); r = f->eax; break;
@@ -2558,11 +2558,11 @@ static void run_gen(void *u)
     case 0x477b50u: r = f->eax; dungeon_drawn(); break;
     case 0x47b5d0u: r = f->eax; r = (f->eax & ~0xffu) | never(); break;
     case 0x41faa0u: r = f->eax; ai_41faa0((uint8_t *)(uintptr_t)a[0]); break;
-    case 0x41fa20u: r = f->eax; lord_struck((uint8_t *)(uintptr_t)a[0]); break;
+    case 0x41fa20u: r = f->eax; drisby_struck((uint8_t *)(uintptr_t)a[0]); break;
     case 0x4015f0u: r = f->eax; stone_taken(); break;
     case 0x429e10u: r = (uint32_t)found_note(a[0], a[1]); break;
     case 0x429e40u: r = (uint32_t)found_is(a[0], a[1]); break;
-    case 0x446ba0u: r = f->eax; kind_38_over(); break;
+    case 0x446ba0u: r = f->eax; kind_38_float_hit(); break;
     case 0x44ad80u: r = f->eax; map_tick_9(); break;
     case 0x44ae80u: r = f->eax; foes_kept((int32_t)a[0], a[1], a[2]); break;
     case 0x44b150u: r = f->eax; map_tick_32(); break;
@@ -2580,7 +2580,7 @@ static void run_gen(void *u)
     case 0x470930u: r = f->eax; helper_1(a[0]); break;
     case 0x470b20u: r = f->eax; helper_0(a[0]); break;
     case 0x470db0u: r = f->eax; helper_2(a[0]); break;
-    case 0x471210u: r = f->eax; cast_voice(); break;
+    case 0x471210u: r = f->eax; charge_voice(); break;
     case 0x443960u: r = f->eax; fish_put(a[0], a[1], a[2], a[3]); break;
     case 0x41c900u: r = f->eax; ai_41c900((uint8_t *)(uintptr_t)a[0]); break;
     case 0x41ef40u: r = f->eax; ai_41ef40((uint8_t *)(uintptr_t)a[0]); break;
@@ -3510,8 +3510,8 @@ static hook_t H[H_N] = {
     /* batch 9 */
     [H_EVT_PARSE] = { "evt_parse", 0x45c6e0u, 0, NULL, NULL, rep_gen },   /* fopen */
     [H_STRPFX] = { "str_prefix", 0x463ef0u, 0, pre_fs, post_gen, rep_gen },
-    [H_DROP] = { "drop_push", 0x42c830u, 0, pre_fs, post_gen, rep_gen },
-    [H_COIN] = { "coin_kind", 0x4383c0u, 0, pre_fs, post_gen, rep_gen },
+    [H_KILLED] = { "killed_add", 0x42c830u, 0, pre_fs, post_gen, rep_gen },
+    [H_STONE_COLOUR] = { "stone_colour", 0x4383c0u, 0, pre_fs, post_gen, rep_gen },
     [H_BITS] = { "bits_spawn", 0x446880u, 0, pre_fs, post_gen, rep_gen },
     [H_KILL1] = { "kill_401540", 0x401540u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_KILL2] = { "kill_4011a0", 0x4011a0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
@@ -3711,11 +3711,11 @@ static hook_t H[H_N] = {
     [H_M_DUNGEON_DRAWN] = { "dungeon_drawn", 0x477b50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_NEVER] = { "never", 0x47b5d0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_AI_41FAA0] = { "ai_41faa0", 0x41faa0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_LORD_STRUCK] = { "lord_struck", 0x41fa20u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_DRISBY_STRUCK] = { "drisby_struck", 0x41fa20u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_STONE_TAKEN] = { "stone_taken", 0x4015f0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_FOUND_NOTE] = { "found_note", 0x429e10u, 0, pre_fs, post_gen, rep_gen },
     [H_M_FOUND_IS] = { "found_is", 0x429e40u, 0, pre_fs, post_gen, rep_gen },
-    [H_M_KIND_38_OVER] = { "kind_38_over", 0x446ba0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_KIND_38_FLOAT_HIT] = { "kind_38_float_hit", 0x446ba0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_MAP_TICK_9] = { "map_tick_9", 0x44ad80u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x440708u },
     [H_M_FOES_KEPT] = { "foes_kept", 0x44ae80u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_MAP_TICK_32] = { "map_tick_32", 0x44b150u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x44078fu },
@@ -3733,7 +3733,7 @@ static hook_t H[H_N] = {
     [H_M_HELPER_1] = { "helper_1", 0x470930u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_HELPER_0] = { "helper_0", 0x470b20u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_HELPER_2] = { "helper_2", 0x470db0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_CAST_VOICE] = { "cast_voice", 0x471210u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_CHARGE_VOICE] = { "charge_voice", 0x471210u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_FISH_PUT] = { "fish_put", 0x443960u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_AI_41C900] = { "ai_41c900", 0x41c900u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_AI_41EF40] = { "ai_41ef40", 0x41ef40u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },

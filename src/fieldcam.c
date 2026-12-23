@@ -79,7 +79,7 @@ static void aim_between(aim *a, int32_t who)
 }
 static void aim_behind(aim *a)
 {
-    const int32_t t = I(0x9b273e8u);                 /* pulls back while she stands still */
+    const int32_t t = I(0x9b273e8u);                 /* pulls back after her death */
     const long double b = t <= 60 ? 0.0f : t < 240 ? x87_fsin((long double)(t - 60) * 0.008726646192371845f) * 5.0f : 5.0f;
     a->look[0] = F(HER); a->look[2] = F(HER + 8);
     a->look[1] = (float)(LOOK_UP + FLOOR);

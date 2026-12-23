@@ -234,7 +234,7 @@ An actor is met when the distance over the ground to its middle is less than the
 **The chain.** The next blow follows if the last one **met something** (an actor; barrels and such with the first blow) *and* attack was pressed again after its 8th tick. It then starts after tick 16 (14 for states 5 and 6).
 Without a hit the first blow ends on tick 20. With the Air Crystal the chain is 5, 6, 2, 3, 4: five blows.
 
-**Damage** (`by_spell()` in `hits.c`; the name is wrong, it is the sword's). Steps, each cut to a whole number:
+**Damage** (`sword_harm()` in `hits.c`). Steps, each cut to a whole number:
 
 1. n = attack − D/4 for the third blow, the Earth Crystal's, and the charged blows of Fire, Water, Paralysis and Darkness. n = attack / 2 − D/4 for all others. (D: the enemy's defense; attack: `0x9c48f34`.)
 2. Super Armor with one fire stone × 1.2, with two × 2.
@@ -291,7 +291,7 @@ Hammerball, Fire Wall and Tornado start from Elise, the others from the fairy; t
 | 3 | Tornado | Meteor Impact | Fire Wall | Heal |
 | 4 | spirit of wind (Sylphie) | of earth (Golem) | of fire (Salamander) | of water (Aqua) |
 
-**Strength** (`by_blow()` in `hits.c`; again the wrong name): each hit does **base × size + magic / 2 − M/4**, where M is the enemy's magic defense and "size" the spell's factor from the mix (1 without). Then / 2 against the same element, × 2 against the opposite,
+**Strength** (`spell_harm()` in `hits.c`): each hit does **base × size + magic / 2 − M/4**, where M is the enemy's magic defense and "size" the spell's factor from the mix (1 without). Then / 2 against the same element, × 2 against the opposite,
 and up to a fifth more at random as for the sword. The least before the element is 0, or as given; a hit does at least 1.
 
 | spell | base | how it hits |

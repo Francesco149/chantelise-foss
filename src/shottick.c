@@ -445,7 +445,7 @@ static int32_t bouncing(uint32_t p)                  /* 0x1e, 0x24 */
     ends(p, 160);
     return WALLS;
 }
-static int32_t web(uint32_t p)                       /* 0x1f: falls, spreads, then shrinks */
+static int32_t glue(uint32_t p)                      /* 0x1f: the lord's yellow glue: falls, spreads, then shrinks */
 {
     float g;
     if (STEP == 2) {
@@ -564,7 +564,7 @@ static int32_t bomb(uint32_t p)                      /* 0x12 */
     if (MORE <= 0 || how == 2) KIND = 0;
     return FREE;
 }
-static int32_t bottle(uint32_t p)                    /* 0x37: bursts a moment after it lands */
+static int32_t bottle(uint32_t p)                    /* 0x37: bursts in the tick it lands */
 {
     float g;
     RADIUS = 1.0f;
@@ -726,7 +726,7 @@ static int32_t step(uint32_t p, uint32_t i)
     switch (k) {
     case 0x0a: case 0x13: case 0x2b: return beam(p);
     case 0x32: return thread(p);
-    case 0x1b:                                       /* on her, while she rolls */
+    case 0x1b:                                       /* the fishing float while the line is thrown (her state 12) */
         RADIUS = 2.0f;
         W(p + 0x58) = W(ITEM + 0x94); Y = (float)((ld)F(ITEM + 0x98) + 1.0f); W(p + 0x60) = W(ITEM + 0x9c);
         if (SIDE == 0 && hit(0x43b5db, p)) KIND = 0;
@@ -802,7 +802,7 @@ static int32_t step(uint32_t p, uint32_t i)
     }
     case 0x25: return lobbed(p, i);
     case 0x1e: case 0x24: return bouncing(p);
-    case 0x1f: return web(p);
+    case 0x1f: return glue(p);
     case 0x0d: case 0x33: case 0x34: case 0x35: case 0x0f: case 0x10: case 0x20: case 0x1a: return blow(p);
     case 0x27: case 0x29:
         RADIUS = 0.5f;

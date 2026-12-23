@@ -736,30 +736,30 @@ void actor_die(uint8_t *e)
     }
 }
 
-RETAIL_STATIC(0x5dbc24, uint32_t, s_drop, [1038][2]);    /* (size: up to its counter) */
+RETAIL_STATIC(0x5dbc24, uint32_t, s_killed, [1038][2]);  /* (size: up to its counter) */
 RETAIL_STATIC(0x5ddc94, int32_t, s_drop_n, );
 
 /* FUN_0042c830 */
-uint32_t drop_push(uint32_t map, uint32_t item)
+uint32_t killed_add(uint32_t map, uint32_t row)
 {
     int32_t n = s_drop_n;
-    s_drop[n][0] = map; s_drop[n][1] = item;
+    s_killed[n][0] = map; s_killed[n][1] = row;
     return (uint32_t)(s_drop_n = n + 1);
 }
 
-RETAIL_STATIC(0x9b273d4, int32_t, s_coin_calls, );
-RETAIL_STATIC(0x9c48f22, const uint8_t, s_coin_bias, [4]);   /* 1, 2, 0, 3 (lead: an equipped item's) */
+RETAIL_STATIC(0x9b273d4, int32_t, s_stone_calls, );
+RETAIL_STATIC(0x9c48f22, const uint8_t, s_emblems, [4]);     /* the four emblems: 1, 2, 0, 3 */
 
 /* FUN_004383c0 */
-int32_t coin_kind(void)
+int32_t stone_colour(void)
 {
     int32_t v = crt_rand() & 3;
     if (s_map_kind[1742 * s_map_no] == 31 && v == 2 && (crt_rand() & 1) == 0) v = 0;
-    if (++s_coin_calls & 1) {
-        if (s_coin_bias[2]) v = 0;
-        else if (s_coin_bias[0]) v = 1;
-        else if (s_coin_bias[1]) v = 2;
-        else if (s_coin_bias[3]) v = 3;
+    if (++s_stone_calls & 1) {
+        if (s_emblems[2]) v = 0;
+        else if (s_emblems[0]) v = 1;
+        else if (s_emblems[1]) v = 2;
+        else if (s_emblems[3]) v = 3;
     }
     return (v + 1) & 3;
 }
