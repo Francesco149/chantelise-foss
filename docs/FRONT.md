@@ -4,7 +4,7 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 
 ## State (2026-12-22)
 - The game is played to the credits inside rhost: 34 scenarios, all blessed.
-- **The game's own code is ported** but for the clock `0x465f30` (rhost's) and compiler leftovers (`tools/port/no_row.tsv`: 52 halves of static destructors that only `exit()` runs, ..).
+- **The game's own code is ported** but for compiler leftovers (`tools/port/no_row.tsv`: 52 halves of static destructors that only `exit()` runs, ..).
   `tools/port/check_all_ported.py` (in `pb check`) looks for code IDA made no function of (`tools/ida/missed.tsv`): that hid 14 map scripts until 2026-12-22 (now `src/rooms.c`).
 - **`--standalone-lib`**: the game's range all INT3, the libraries too but for `tools/rhost/still_retail.tsv` (`check_all_ported.py` counts what is left: 32 functions, 10,394 bytes: M7, M9 and the compiler's helpers): **34/34 as pure retail
   on one tree** (`9243977`, 2026-12-23 00:04, 1,083 drawing samples equal).
@@ -22,9 +22,10 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 2. **D3DX8** in the map's order, each module one agent with `tools/port/BRIEF.md`: M9 and M7 (begun), the last two. The bodies of the PNG,
    JPEG and inflate readers never run: a trap that names itself.
 3. **The standalone** (step 6): `corpus --check --hybrid --extra=--standalone --only '^title-newgame$'` (data sections only, a jump at every ported entry) runs 85 frames (2026-12-22) and stops at `0x492e98`, D3DXLoadMeshFromX (M9).
-   With M9 and M7 it should go on; the compiler's helpers in `still_retail.tsv` are called by retail's code only;
+   With M9 and M7 it should go on; of the compiler's helpers the port calls two, the array iterators (`src/crt_vector.c`), the rest is retail's code only;
    then `corpus --check --standalone`, the proof with every run's `--audit`, a gate record (models: `../DioramaEngine/tools/standalone/`, `../OpenSummoners/tools/standalone/`).
-   Then the product exe (model: `../DioramaEngine/tools/rhost/rh_product.c`, `#ifdef RH_PRODUCT`): it can read the user's `chantelise.exe` as installed (`reference/vendor-exe.md`).
+   The product exe exists (`build/rhost/chantelise-standalone.exe`, `tools/standalone/README.md`): plays under wine up to the first walk (with M7); next: Windows, full screen, a pad, the opening movie, a long session
+   (PORT-DEBT `product-windows`, `d3dx-simd`).
 4. The rename pass (`engine/NAMES.md`), when no module is in work.
 
 ## Ported, not verified (no run reaches them; each needs a scenario or a probe)

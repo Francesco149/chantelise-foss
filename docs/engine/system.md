@@ -120,7 +120,7 @@ a movie plays the game neither updates nor draws. Button 1, or its end, stops it
 
 ## Clock and pace
 
-The clock is in milliseconds (`0x465f30` (unported): `QueryPerformanceCounter`, else `timeGetTime`). The pacer (`pacer.c`) is described in
+The clock is in milliseconds (`clock_ms()`, `0x465f30`: `QueryPerformanceCounter`, else `timeGetTime`). The pacer (`pacer.c`) is described in
 [README.md](README.md#the-main-loop-and-the-pacer): 60 logic steps a second, `fps` = 0, 1, 2 for 1, 2 or 3 steps per drawn frame. Its debug numbers (load meter,
 `load_meter_set()`) go to the hidden text grid. `frame_draw()` also measures the frame rate, shown by `counter_draw()` when `0x9b27628` (`dispfps`) is 0.
 
@@ -190,7 +190,7 @@ Loading runs on a second thread so that the main loop goes on drawing the loadin
 - `loader_scene()` picks the assets by the scene number; entering the field that is `field_load()` (`0x4612c0`, which calls `map_load()`, `0x460750`), then `map_start()`.
 - `loader_map()` (a warp) releases the map's meshes, models and textures and calls `map_load()`; in a dungeon run (`0x9b272b8` set) it unloads and loads the whole field instead. Then
   `map_start()`.
-- There is no lock. The design rests on the main loop not touching what is being loaded, and on one loader at a time: all share the one handle at `0x9dc0f80`.
+- There is no lock (our own program gives the two threads turns: `tools/standalone/README.md` "The two threads"). The design rests on the main loop not touching what is being loaded, and on one loader at a time: all share the one handle at `0x9dc0f80`.
 - The test harness runs each thread to its end at the next tick boundary, to be repeatable; retail's timing depends on the disk.
 
 ## Memory
