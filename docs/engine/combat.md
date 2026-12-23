@@ -190,7 +190,7 @@ Numbers of damage and the stones' mixes are in [heroine.md](heroine.md#magic). R
 
 - A shot that does not say "at a hit" flies on through her; she is safe for a while, which is what keeps it from hitting again.
 - 73, 74: the point i lies from clock 2i + 4 to 2i + 200 where it hurts: the flame runs out, and dies from the root.
-- The glue (31, "web" in `shottick.c`): she is held if she comes within its radius + 2 while no more than 0.1 above it: a jump clears it. It waits as long as it takes.
+- The glue (31): she is held if she comes within its radius + 2 while no more than 0.1 above it: a jump clears it. It waits as long as it takes.
 - 57 and 61 differ only in what `shot_setup()` gives them; 39 and 41 have the same code but for the clock.
 
 <a id="heavy-blows"></a>**Heavy blows (17)** are made by the owner's kind:
@@ -266,7 +266,7 @@ A Clusterbomb's burst throws along the bomb's own way.
 
 ### Her sword
 
-`sword_harm()` (the names are swapped, [NAMES.md](NAMES.md)). It holds for every shot that is not in the spells' list: her blows, the last battle's light, and **shots of side 2**, whose harm to other enemies so follows *her* attack (but not her armor, critical blow or crystal). The steps, with the crystals and the critical
+`sword_harm()`. It holds for every shot that is not in the spells' list: her blows, the last battle's light, and **shots of side 2**, whose harm to other enemies so follows *her* attack (but not her armor, critical blow or crystal). The steps, with the crystals and the critical
 blow, are in [heroine.md](heroine.md#the-sword). In short, D the defense:
 
 n = A − D / 4 (kinds 4, 22, 25, 62, 63, 66, 69) or A / 2 − D / 4 (all others); × Super Armor's fire; / 2 if the actor is hard from an earth stone; × 2 for each Dragon Buster against wyverns; × 3 critical; × or / the crystal's element; then the random part.

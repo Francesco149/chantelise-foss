@@ -63,7 +63,7 @@ void quad_turned(const float *at, const uint32_t *uv, uint32_t colour)
     const long double side = (long double)at[2] * at[2];
     const float r = (float)x87_fsqrt(side + side);
     void *d = DEV;
-    COM_FN(com_fn2, d, 0x130)(d, 0x1c4);             /* SetVertexShader: XYZRHW | DIFFUSE | TEX1 */
+    COM_FN(com_fn2, d, 0x130)(d, 0x1c4);             /* SetVertexShader: XYZRHW | DIFFUSE | SPECULAR (0) | TEX1 */
     const long double width = WIDTH;
     uint32_t n = VERTS;
     for (int i = 0; i != 4; i++) {

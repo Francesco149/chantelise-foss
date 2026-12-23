@@ -376,7 +376,7 @@ A hit in armor takes only the 30. A dodge or a charged blow **sets** the safe ti
 | state | begins | effect | ends |
 |---|---|---|---|
 | paralysis `0x9c48f54` | certain shots, 300 ticks | half steps over the ground | by itself, or Heal with earth. The Antivenom prevents it |
-| held fast `0x9c48f58` | the web, 500 ticks | no step, jump or attack | 1 a tick, and 5 for each tick with a new press of any button |
+| held fast `0x9c48f58` | the glue, 500 ticks | no step, jump or attack | 1 a tick, and 5 for each tick with a new press of any button |
 | poison `0x9c48f50` | never, as far as known | a tenth of full health, 1 to 20, every 60 ticks | by itself, or Heal with earth |
 
 **Healing.** Food picked up: 10, 30, 50 or 100 (Walnut Bread, Egg Toast, Roast Chicken, Ham Sandwich; the amounts are in `item.txt`). Food bought is eaten at once. Heal and the Darkness Crystal, above. Ferromin, below.

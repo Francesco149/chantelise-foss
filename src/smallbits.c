@@ -42,7 +42,7 @@ void quad_flush(void)
 {
     if (VERTS == 0) return;
     void *d = DEV;
-    COM_FN(com_fn2, d, 0x130)(d, 0x1c4);             /* SetVertexShader: XYZRHW | DIFFUSE | TEX1 */
+    COM_FN(com_fn2, d, 0x130)(d, 0x1c4);             /* SetVertexShader: XYZRHW | DIFFUSE | SPECULAR (0) | TEX1 */
     d = DEV;
     COM_FN(com_fn5, d, 0x120)(d, 4, (uint32_t)(VERTS / 3), 0x539d88u, 32);   /* DrawPrimitiveUP: triangles */
     VERTS = 0;

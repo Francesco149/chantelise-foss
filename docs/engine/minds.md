@@ -312,7 +312,7 @@ Kind 29. HP 7500. `ai_41faa0()` (`0x41faa0`), script `map_tick_47()` (`0x44d990`
 
 | state | what | next |
 |---|---|---|
-| 0 | strolls to a random point 20 to 30 from the middle; from 30 ticks after his last strike on he hurts by touch (34) | within 16 of the point or after 180 ticks (not before 60), the first that comes true: nothing eaten, a stone lies more than 4 away, 2 in 3: state 3. Something eaten, 1 in 2: 4. 3 in 4: 1. 3 in 4: 2. Else decides again. **If the web holds her: 1 at once** |
+| 0 | strolls to a random point 20 to 30 from the middle; from 30 ticks after his last strike on he hurts by touch (34) | within 16 of the point or after 180 ticks (not before 60), the first that comes true: nothing eaten, a stone lies more than 4 away, 2 in 3: state 3. Something eaten, 1 in 2: 4. 3 in 4: 1. 3 in 4: 2. Else decides again. **If the glue holds her: 1 at once** |
 | 1 | goes up to her (120 ticks at most) and strikes: once (17 on 25; 60), or twice (25, 56; 99): always at rage 1, 1 in 2 at 2. If she is held: three times, the last with a burst of radius 8 (100; 149) | 0 |
 | 2 | walks out by one of seven places and comes in by another | 0 |
 | 3 | goes for the stone ("!"), up to 180 ticks; eats it on 38 | she between 20 and 35: 4; else 5 |
@@ -322,12 +322,12 @@ Kind 29. HP 7500. `ai_41faa0()` (`0x41faa0`), script `map_tick_47()` (`0x44d990`
 | eaten | spell | rage 0, 1, 2 |
 |---|---|---|
 | green | a stream of paralysing breath (29), swung from side to side | 50, 100, 100 puffs |
-| yellow | **the web** (31): holds her for 500 ticks | 1, 1, 3 |
+| yellow | **the glue** (31): holds her for 500 ticks | 1, 1, 3 |
 | red | balls of fire (1) | 1, 2, 3 |
 | blue | a stream of bubbles (30) | 50, 100, 100 |
 
 What he ate last stays his element; before that he has none. **Toppling:** only a hit in state 0, before the touch begins, makes him flinch (29 ticks) and adds 30 to his shaking; above 70, so at the third in a row, he falls for 120 ticks. Lying he **cannot be hit**, and he rises with a burst (28, radius 10).
-`drisby_brood()`: up to five grey porcupines, 50 in all. Held by the web three times: the chest.
+`drisby_brood()`: up to five grey porcupines, 50 in all. Held by the glue three times: the chest.
 
 ## Oddities
 
