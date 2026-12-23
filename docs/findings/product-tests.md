@@ -65,7 +65,7 @@ the pause menu's pages, the title and a load now and then; in each map 10..35 s 
 | loads; ms median / 95% / most | 355; 46 / 1067 / 2700 | 318; 52 / 1716 / 6665 | 183; 50 / 2331 / 14789 |
 | frames a second, per minute: median / least | 59.4 / 57.0 | 60.0 / 38.4 | 58.9 / 38.2 |
 | longest frame of a minute: median / most, ms | 90 / 1342 | 37 / 282 | 113 / 1410 |
-| stalls over 250 ms outside a load (all at start) | 1 kind, at start | at start | at start |
+| stalls over 250 ms outside a load (but the start's ~1 s) | 3 (0.32..0.45 s) | 2 (0.27, 0.28 s) | 3 (0.29..0.51 s) |
 | handles (Windows), after the start → end | 105 → 105 (max 106) | 104 → 104 | 105 → 105 |
 | threads / descriptors (Linux) | 51..52 / 111..115 | 51 / 110 | 51..52 / 111..115 |
 | resident MB, minute 1 → last | 876 → 989 | 722 → 913 | 880 → 955 |
@@ -77,6 +77,7 @@ Resident MB every 5 min (minute 1, 6, 11, ..):
     ours 1st  880 905 920 935 957 953
 
 - **Memory:** both grow, the original faster; medians of each 10 min: ours 910, 928, 947, 959, 978; original 754, 776, 793, 864, 880. Not levelled off. Not looked into which part grows.
+- **Stalls:** two of the original's and two of the first run's fell at the same instants (1471 s, 1530 s), so the machine's; the second run's three (at 280 s, map 6) had nothing beside them to compare.
 - **Frame rate:** the same when run side by side (first run: 58.9 against 60.0, least 38 both, the machine's other jobs); the second run had a quieter machine.
 - The first run of ours ended at 26.6 min: the kernel's OOM killer, `chf.slice` (9 GB, shared) full with another job's `rhost.exe`; ours held 950 MB under its own 2000 MB cap. Not a fault of the
   program; repeated in full. The 14.8 s load in it (6.7 s in the original at the same moment) is from that squeeze.
