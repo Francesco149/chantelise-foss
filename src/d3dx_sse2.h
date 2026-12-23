@@ -5,6 +5,7 @@
 
 uint32_t dx_math_sse2(uint32_t *table);                                                            /* FUN_004a48a0: table comes back */
 
+/* static in the .c, behind the rotations and the quaternion of three angles: four sines and cosines at a time, FUN_004b7a60 and FUN_004b7b50 */
 float *dx_sse2_vec2_transform(float *out, const float *v, const float *m);                         /* FUN_004abda0, slot 0 */
 float *dx_sse2_vec3_transform(float *out, const float *v, const float *m);                         /* FUN_004ad4d0, 1 */
 float *dx_sse2_vec4_transform(float *out, const float *v, const float *m);                         /* FUN_004ad590, 2 */

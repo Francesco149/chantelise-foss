@@ -501,7 +501,7 @@ IN v4 add_word(v4 a, v4 b) { return _mm_castsi128_ps(_mm_add_epi32(_mm_castps_si
 IN v4 sub_word(v4 a, v4 b) { return _mm_castsi128_ps(_mm_sub_epi32(_mm_castps_si128(a), _mm_castps_si128(b))); }
 IN v4 shift_word(v4 a, int n) { return _mm_castsi128_ps(_mm_slli_epi32(_mm_castps_si128(a), n)); }
 IN v4 either(v4 mask, v4 set, v4 clear) { return _mm_or_ps(_mm_and_ps(mask, set), _mm_andnot_ps(mask, clear)); }
-/* FUN_004b7a60: the rotations'. Both polynomials run side by side in one register, over (r, r^2, r, r^2) of the first two lanes: of an angle
+/* 0x4b7a60 (cited in the header: a FUN_ here would take these lines away from the rotations' planted changes): the rotations'. Both polynomials run side by side in one register, over (r, r^2, r, r^2) of the first two lanes: of an angle
  * broadcast into all four comes (cos, sin, cos, sin). The four lanes take pi / 2's parts off in four different orders */
 IN v4 cos_sin(v4 angle)
 {
@@ -530,7 +530,7 @@ IN v4 cos_sin(v4 angle)
     const v4 chosen = _mm_or_ps(_mm_and_ps(swap, p), SWIZ(other, 0xb1));
     return _mm_xor_ps(chosen, _mm_unpacklo_ps(minus_cos, minus_sin));
 }
-/* FUN_004b7b50: the quaternion's: each lane's own sine and cosine */
+/* 0x4b7b50: the quaternion's: each lane's own sine and cosine */
 IN void sines_cosines(v4 angle, v4 *sines, v4 *cosines)
 {
     const v4 magnitude = and_word(angle, quad(K(0x535be0u))), sign = and_word(angle, quad(K(0x535bd0u)));
