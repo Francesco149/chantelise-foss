@@ -29,7 +29,8 @@ class Fail(Exception):
 
 
 class Watch(threading.Thread):
-    """every 3 ms: the loaders' flags and the frame counter. -> loads.tsv: each load's length and the longest time without a new frame around it"""
+    """every 3 ms: the loaders' flags and the frame counter. -> loads.tsv: each load's length and the longest time without a new frame around it;
+    minutes.tsv: memory, threads, descriptors, frames drawn a second and the game's own counter (its least), every minute"""
     def __init__(self, g):
         super().__init__(daemon=True)
         self.g, self.loads, self.stalls = g, [], []
@@ -38,6 +39,9 @@ class Watch(threading.Thread):
         g, last, changed, load, path = self.g, None, time.time(), None, os.path.join(self.g.out, "loads.tsv")
         out = open(path, "w")
         out.write("n\tat_s\tms\tlongest_frame_ms\tfrom_scene\tfrom_map\tscene\tmap\n")
+        mins = open(os.path.join(g.out, "minutes.tsv"), "w")
+        mins.write("minute\trss_mb\tvsz_mb\tthreads\tfds\tfps_drawn\tfps_counter_least\tloads\tlongest_frame_ms\tscene\tmap\n")
+        minute = {"at": time.time(), "frames": g.frames, "least": 999, "gap": 0.0, "loads": 0, "n": 0, "sec": time.time()}
         before, told = (0, 0), False
         while True:
             time.sleep(0.003)
@@ -47,6 +51,19 @@ class Watch(threading.Thread):
             except (OSError, struct.error):
                 return
             now = time.time()
+            if now - minute["sec"] >= 1:
+                minute["sec"] = now
+                minute["least"] = min(minute["least"], g.fps) if now - g.t0 > 5 else 999
+            if now - minute["at"] >= 60:
+                try:
+                    st = g.status()
+                except (OSError, KeyError):
+                    return
+                minute["n"] += 1
+                mins.write(f"{minute['n']}\t{st['rss_mb']}\t{st['vsz_mb']}\t{st['threads']}\t{st['fds']}\t{(f - minute['frames']) / (now - minute['at']):.1f}\t"
+                           f"{minute['least']}\t{len(self.loads) - minute['loads']}\t{minute['gap'] * 1000:.0f}\t{where[0]}\t{where[1]}\n")
+                mins.flush()
+                minute.update(at=now, frames=f, least=999, gap=0.0, loads=len(self.loads))
             if movie:
                 changed = now
             if now - changed > 20 and not told:   # also when the player itself is stuck in a call to the X server
@@ -55,6 +72,8 @@ class Watch(threading.Thread):
                 g.dump("hang", shot=False)
             if f != last:
                 gap = now - changed
+                if last is not None:
+                    minute["gap"] = max(minute["gap"], gap)
                 if load:
                     load["gap"] = max(load["gap"], gap)
                     if load.get("done"):   # the first frame after it
@@ -363,6 +382,14 @@ class Game:
             self.wait(lambda: self.scene == 1, 60, "back from the shop")
             self.wait(self.settled, 60, "the town again")
             self.ticks(20)
+
+    def town_south(self):
+        """in the town: out by its south edge, round the planter when coming from the shop"""
+        if self.px < -20:
+            self.walk(-27, -15, tol=2.0)
+            self.walk(-27, -40, tol=2.0)
+        self.walk(0, -40, tol=2.0)
+        self.walk(0, -60, leave=True)
 
     def walk(self, x, z, tol=1.5, timeout=25.0, leave=False):
         """steer with the arrows (the default camera: Left = +x, Up = +z); leave: a map or scene change counts as there"""

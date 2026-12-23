@@ -26,8 +26,7 @@ def play():
 
 def to_world():
     """from the town: its south edge"""
-    g.walk(0, -40, tol=2.0)
-    g.walk(0, -60, leave=True)
+    g.town_south()
     g.wait(lambda: g.scene == 8 and g.settled(), 90, "the world map")
 
 
