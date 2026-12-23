@@ -905,3 +905,4 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
 - The opening movie in our full screen filled the whole 16:9 monitor (found on Windows: the game gives the movie its window's client area). It gets the 4 : 3 picture's place now (`my_GetClientRect`); pictures of both builds under wine.
 - What another window left on the black bars stayed there (found under wine without a compositor: 6,184 pixels after Alt+Tab): the smooth picture's swap chain has the monitor's size now, bars drawn with every frame: 0 pixels; the frame
   rate is the same as without it (two runs each).
+- **2026-12-23, 06:46: the gate on the tested product**, `ffd87ce`: 34/34 without retail's code, 1,083 drawing samples equal, PROVEN 111/111, product sha256 `4201f163..` = the exe the last tests ran on Windows and under wine.

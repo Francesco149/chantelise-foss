@@ -6,19 +6,19 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 - **Every function a run reaches is ported**: the game's own code, the C runtime, D3DX8 (19 modules, `findings/d3dx-map.md`). Left out with a reason each: `tools/port/no_row.tsv`, `plans/libraries.md` "cannot run", the bodies of the PNG,
   JPEG and inflate readers and the other forms of skinning (traps that name themselves), 9 compiler helpers (489 bytes) that only retail's code called.
 - **The standalone**: `corpus --check --hybrid --extra=--standalone` maps the data sections of the user's exe only, a jump into the port at every ported entry (`rh_sa.c`). **34/34 = pure retail** on
-  `deb3189` (2026-12-23 05:22; 1,083 drawing samples equal; PROVEN 111/111 over the 14 runs' audits; `tools/ci/standalone_gate.json`).
+  `ffd87ce` (2026-12-23 06:46; 1,083 drawing samples equal; PROVEN 111/111 over the 14 runs' audits; `tools/ci/standalone_gate.json`).
 - **The proof**: `tools/standalone/prove_no_retail_code.py` (`tools/standalone/README.md`): no code and no data of retail's in our build.
 - **The product** `build/rhost/chantelise-standalone.exe` (`tools/rhost/rh_product.c`): real clock, window, sound, input; reads `chantelise.exe` as Steam installed it. Plays under wine: title, New Game, first event, walking, fighting; loads a save, writes one the original loads.
-  **Runs on Windows 11** (2026-12-23, 03:07): start, title, New Game, prologue, first map, quit; 60 fps, a map load holds no frame longer than 16 ms (`tools/standalone/play/windows.py`). Its maths is D3DX's SSE2 set, as the original's on a PC of today; full screen is a window over the monitor. PORT-DEBT `product-windows`.
+  **Tested on Windows 11 and under wine** beside the original (`findings/product-windows.md`, `findings/product-tests.md`): saves both ways, hundreds of loads, sessions of 15 to 47 minutes, the movie, window sizes, 100 closes, folders of any
+  name; no fault of ours open. Full screen is a window over the monitor with a smooth picture (`rh_enlarge.c`). Its maths is D3DX's SSE2 set, as the original's on a PC of today. PORT-DEBT `product-windows`: pad, sound by ear, other PCs.
 - The game is played to the credits inside rhost: 34 scenarios, all blessed.
 - `pb gate` = 34 scenarios, ~21 min, 6.6 GB (`--heads`); `pb pure` ~13 min. `tools/port/gate.sh` does both and waits for a free machine; agents start no runs meanwhile.
 - Documentation: `docs/engine/` and `docs/formats/`, written from `src/` and checked.
 
 ## ★ Next
 1. **Gate** after every change of rhost's core or a merge, ALONE; then `master` is fast-forwarded to `blank`. After a change of how rhost probes: `tools/port/sweep.sh`. Memory: all runs and `pb` share `chf.slice` (9 GB).
-2. **The product, tested.** Under wine: `findings/product-tests.md` (407 loads, 47 min, all saves both ways, the movie, 49 closes: no crash of ours); both faults found there are fixed (the turn is lent while an `.x` file is read; 150 MB). On Windows
-   (`tools/standalone/play/windows.py`, cutestation, only while nobody is at it): running, `findings/product-windows.md` on branch `win`. Gated: sha256 `9e55fb7b..`. Not gated yet: the folder names (`6f45485`, sha256 `fa90be62..`); one more gate when
-   the Windows list is through. Left: that, the short repeat with the last build, a pad (the owner), sound by ear (the owner).
+2. **The product: the owner's turn.** Gated and tested: sha256 `4201f163..`, `$CHF_EPHE/product/trial`. Left before a download: a pad, sound by ear, full screen seen by an eye (flicker, tearing, the filter), his word for the push and the release.
+   Seen once under wine, not repeated: map 9 took 9.5 s to load in a full-screen session on a busy machine (else 0.8 to 1.1 s).
 3. **After each gate** `tools/ci/standalone_ready --record`, commit it (`tools/standalone/README.md` "The record and the release"). The daily build and the push wait for the owner (`git config chantelise.dailybuild on`).
 4. Not planned: D3DX's SSE and 3DNow! sets (PORT-DEBT `d3dx-simd`): processors older than SSE2, or AMD's before 2011. The product uses x87 or SSE2 there.
 
@@ -57,7 +57,8 @@ Side content legs: Winged Boots (Ch2) → Miracle Charm, the Showdown and Last B
   fb, per-frame tolerance).
 
 ## Human queue (ranked by what it unblocks)
-- (none)
+- Play `product/trial/chantelise-standalone.exe` on a PC with a pad and with sound, in a window and in full screen (`winmode=0`): unblocks the first download.
+- The push of `master`; the daily build on or off (`git config chantelise.dailybuild on`).
 
 ## Owner decisions
 - 2026-12-23: `master` pushed on his word (`4ea2ba1`); the product may be tested on cutestation's desktop (silent, nobody at the machine). The daily build: not decided, off.
