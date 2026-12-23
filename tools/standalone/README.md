@@ -1,5 +1,41 @@
-# tools/standalone: the proof that nothing of the original's code runs, and none of its bytes are in ours
+# tools/standalone: the program without the original's code, and the proof
 
+| binary (`tools/rhost/build.sh` makes both) | what | for |
+|---|---|---|
+| `build/rhost/chantelise-standalone.exe` | **the product**: the port on the real platform (clock, window, Direct3D, sound, keyboard, pads), the data sections of the user's `chantelise.exe` | playing; players' text: `RELEASE-README.txt` |
+| `build/rhost/rhost.exe --standalone` | the same port objects on the harness' deterministic platform | the gate |
+
+## The product (`tools/rhost/rh_product.c`)
+- **Built from** the port's objects as rhost has them, and `rhost.c` (log, import table, stacks), `rh_hooks.c`, `rh_sa.c`, `rh_shot.c`, `rh_product.c` with `-DRH_PRODUCT`. Nothing else of the harness is in it. Hook set:
+  `rhost.py standalone-spec` = the gate's and the clock (`src/clock.c`, whose place in rhost a virtual one takes). Base 0x100000 and the check of the game's range as for rhost.
+- **The exe**: a path as argument (file or folder), else `exe=` in `chantelise-standalone.ini` beside it, else its own folder. sha256 of the file as Steam installs it or of the unpacked one, else a message with what was found.
+  The entry point is a constant: SteamStub's file names its own. `.bind` is not mapped.
+- **From the code section** come two tables of DirectInput's library, lists of a keyboard's and a joystick's objects (`rh_sa.c` `TABLES`): read into memory of their own, each row checked. The headless harness never looked at them.
+- **What stands between game and system**: the list at the top of `rh_product.c`. The x87 control word is the game's own doing: it does not ask for FPU_PRESERVE and sets 53 bits after the device is made (`win_main()`).
+- **SSE is hidden** from D3DX (PORT-DEBT `d3dx-simd`): its SSE and 3DNow! routines are not ported.
+- **Log and audit**: `<game>\chantelise-foss\`, else `%LOCALAPPDATA%\chantelise-foss\`. A place that is not ported, or a crash: address, the port functions being run, a message box. No manifest on purpose: with one, Windows would no longer
+  redirect writes under Program Files, and saves would lie elsewhere than the original's.
+- **Test runs**: `--frames N`, `--shot-at F,..`, `--shot-every N` (pictures of the back buffer), `--log-every N`, `--run DIR`.
+
+## The two threads
+The game loads on a second thread while the first goes on drawing (`docs/engine/system.md` "The loader threads"). The original has no lock, and more is at stake than the flags it uses: its C runtime is the single-threaded one (one heap made
+with `HEAP_NO_SERIALIZE`, one list of files), and the archive's decoder keeps all its state in globals. Both threads come there, so the original itself can break. On top, our trampoline (`rh_hooks.c`: registers, frames, gate contexts, the
+hook stack's top) is one per process, and `rhost.exe` runs the loader alone between two frames: it says nothing about this.
+
+**So one thread runs the game's code at a time, by turns:**
+- the main thread gives its turn away where it waits anyway (Sleep, WaitMessage, a message box, the window's own loops) and once between two frames; when frames come late and it never waits, half as long as it has had the turn;
+- the loader gives it back at the next port function it enters once the main thread wants it, except while the C runtime, the archive's decoder, D3DX's shader assembler or its letters' caches are at work;
+- each thread has its own trampoline state, exchanged with the turn; its stack, x87 state and exception list are its own anyway;
+- one loader after the other, in the order they were started: they share the handle at `0x9dc0f80` and the loader's stack.
+
+**Why that is safe.** A turn changes hands only (a) in the main thread inside a system call or between frames, (b) in the loader at the entry of a function, when nothing of the trampoline's shared variables is in use. Each such order of events is one
+the original's two threads could have had; those left out are the ones that break it. What D3DX writes to fixed addresses outside the parts named was listed from the original's machine code (instructions that name the address; writes through a
+pointer are not in such a list): answers asked once and the same for whoever asks.
+**What would not be safe:** a loader calling into the window of the main thread (SendMessage) while that waits for its turn. None does; a loader's message box gives the turn away first.
+**What it costs:** the longest wait of a frame is the loader's longest piece without a function entry, ~0.1 s while the system parses an `.x` file (seen under wine). The log has a line for each load: time, processor time, frames drawn, longest wait and
+what it waited for.
+
+## The proof
 `rhost.exe --standalone` (`tools/rhost/rh_sa.c`) maps the data sections of the user's exe only; its code range is INT3 but for a jump into the port at every ported entry.
 `prove_no_retail_code.py` derives that again from the files:
 
@@ -8,6 +44,8 @@
 | check | passes when |
 |---|---|
 | image | what is copied from the exe is data: no executable section, no function IDA knows |
+| tables | the two DirectInput tables hold lists of objects, no function |
+| product | nothing executable in the game's range, the built-in hook set, no way to map a code section; no shared data excused |
 | bytes, code | no stretch shared with retail's code of 128 bytes or a whole function (the same C gives the same encoding here and there: listed) |
 | bytes, data | no 16-byte window of retail's data; constant fill, counters and ASCII text aside |
 | audit | the run's own account, written before its first instruction: verdict OK, INT3 but the jumps, nothing executable elsewhere, the jumps = the gate's hooks |

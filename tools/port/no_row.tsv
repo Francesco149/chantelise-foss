@@ -21,7 +21,7 @@
 0x45e140 0x45e160 0x45f4f0 0x45f500 0x45f520 0x45f550 0x45f560 0x45f580 0x45f5b0 0x45f5c0 0x45f5e0 0x45f610 0x45f620 0x45f630	static constructors (the table 0x4de000 .. 0x4de128) and what they call: statics_init() in src/statics.c does all 73 from its own table
 0x45f640 0x4649c0 0x4649d0 0x478ce0 0x478cf0	static constructors (the table 0x4de000 .. 0x4de128) and what they call: statics_init() in src/statics.c does all 73 from its own table
 0x466020 0x466040 0x4660a0 0x466120	part of the pacer's row (0x4661a0), src/pacer.c
-0x465f30 0x465fb0	the clock (QueryPerformanceCounter / timeGetTime): the host's own under rhost; a gate of src/pacer.c
+0x465fb0	pace_clock_read, C inside src/pacer.c: its gate goes on to the clock 0x465f30
 0x4303e0	an empty function; a gate, or left out, where it is called
 0x428e90	ported inside its only caller's row, 0x429410 (ai_428e90 in src/ai.c)
 0x478c50	ported inside its only caller's row, 0x42d220 (depth_in_view in src/actorrun.c)

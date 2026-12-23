@@ -162,6 +162,9 @@ struct hframe {
     uint32_t aux[20];                     /* per-hook scratch (pre → post) */
     uint32_t exited, code;               /* --probe: this half did not return: 1 ExitProcess(code), 2 raised code and nobody took it (3: marked nested by a handler) */
     uint32_t top, wtop;                  /* the hook stacks' tops when it was entered: b_leave */
+#ifdef RH_PRODUCT
+    int whole;                           /* the other thread must wait until this one is over (hook_enter) */
+#endif
 };
 
 enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK, H_LOAD_METER, H_DBG_TEXT, H_SCENE, H_AUDIO, H_LOADER_SCENE, H_LOADER_EVENT, H_LOADER_MAP,
@@ -249,18 +252,26 @@ static void diverged(hook_t *h, const char *fmt, ...)
 }
 
 /* ---- the trampoline ---- */
-#define HOOK_TOP 0x587f0000u             /* the main thread's hook stack grows down from here */
-#define RETAIL_STACK_LO 0x58800000u      /* retail's main-thread stack in use: [RETAIL_STACK_LO, MAIN_STACK_HI) */
-#define MAIN_STACK_HI 0x59000000u
-#define MAIN_STACK_LO 0x58000000u        /* .. and where it could reach down to (rhost.c), 64 KB of it a guard */
-#define WHOOK_TOP 0x593f0000u            /* the loader workers' (serialized: DEFER) hook stack */
-#define WRETAIL_LO 0x59400000u           /* the workers' retail stack in use: [WRETAIL_LO, WORK_HI) */
-#define WORK_HI 0x59800000u
+#define HOOK_TOP (RH_STK + 0x7f0000u)             /* the main thread's hook stack grows down from here */
+#define RETAIL_STACK_LO (RH_STK + 0x800000u)      /* retail's main-thread stack in use: [RETAIL_STACK_LO, MAIN_STACK_HI) */
+#define MAIN_STACK_HI (RH_STK + 0x1000000u)
+#define MAIN_STACK_LO RH_STK        /* .. and where it could reach down to (rhost.c), 64 KB of it a guard */
+#define WHOOK_TOP (RH_STK + 0x13f0000u)            /* the loader workers' (serialized: DEFER) hook stack */
+#define WRETAIL_LO (RH_STK + 0x1400000u)           /* the workers' retail stack in use: [WRETAIL_LO, WORK_HI) */
+#define WORK_HI (RH_STK + 0x1800000u)
 #define A(x) ((uint32_t)(uintptr_t)(x))
+#ifdef RH_PRODUCT
+static hframe *g_hf; static int g_hd;        /* the running thread's (rh_ctx) */
+#else
 static hframe g_hf[1024]; static int g_hd;   /* frame_free recurses per model frame: boss models passed 64 */
+#endif
 static uint8_t g_dbg_save[80];
+#ifdef RH_PRODUCT
+static volatile uint32_t g_hook_top, g_whook_top;
+#else
 static volatile uint32_t g_hook_top = HOOK_TOP;   /* lowered while a port function on the hook stack calls into retail */
 static volatile uint32_t g_whook_top = WHOOK_TOP; /* … the workers' */
+#endif
 static volatile uint32_t g_e_idx, g_e_eax, g_e_ecx, g_e_edx, g_e_esp, g_e_pops, g_p_eax, g_p_ecx, g_p_edx, g_p_esp, g_jmp, g_r_ret;
 static volatile uint32_t g_post_sel;
 static volatile uint8_t g_e_fret, g_l_fret;
@@ -290,6 +301,13 @@ static uint32_t __cdecl __attribute__((used)) hook_enter(void)
     const uint32_t top = g_e_esp < MAIN_STACK_HI ? MAIN_STACK_HI : g_e_esp < WORK_HI ? WORK_HI : 0xffffffffu;
     if (top - g_e_esp >= 4 + sizeof f->a) memcpy(f->a + 16, (const void *)(uintptr_t)(g_e_esp + 4 + 16 * 4), sizeof f->a - 16 * 4);
     h->calls++;
+#ifdef RH_PRODUCT
+    /* what keeps its state in globals and has no lock is finished before the other thread gets its turn: the C runtime (the single-threaded one), the archive's
+     * decoder, D3DX's shader assembler and its letters' caches. The rest of D3DX keeps answers in globals that are the same whoever asks */
+    f->whole = (g_hd > 1 && g_hf[g_hd - 2].whole) || h->va >= 0x4c2090u || (h->va >= 0x496d59u && h->va < 0x49968au) || (h->va >= 0x4a5500u && h->va < 0x4a5e34u) || (h->va >= 0x42fd40u && h->va < 0x430740u);
+    if (h->va == 0x45a180u) g_frame++;   /* frame_draw */
+    if (rh_main_waits && !f->whole) rh_loader_yield();
+#endif
     if (h->mode == 2) {
         f->r_edx = f->edx;
         h->rep(f);                       /* may call retail through gates (nested hooks reuse the g_e_ / g_p_ slots) */
@@ -419,7 +437,25 @@ static void entry_detour(hook_t *h, void *stub)
 
 /* ---- retail call gates ---- */
 enum { GC_STEP = 1, GC_PACER, GC_SCENE, GC_AUDIO, GC_LOADER };
+#ifdef RH_PRODUCT
+static uint32_t *g_gc_kind, *g_gc_esp; static int g_gc_n;
+void rh_ctx_new(rh_ctx *c)
+{
+    c->hf = calloc(1024, sizeof(hframe)); c->gk = calloc(1024, 4); c->ge = calloc(1024, 4);
+    if (!c->hf || !c->gk || !c->ge) rh_fatal("no memory for the trampoline");
+    c->hd = c->gn = 0; c->top = HOOK_TOP; c->wtop = WHOOK_TOP;
+}
+void rh_ctx_save(rh_ctx *c) { c->hd = g_hd; c->gn = g_gc_n; c->top = g_hook_top; c->wtop = g_whook_top; }
+void rh_ctx_load(const rh_ctx *c) { g_hf = c->hf; g_gc_kind = c->gk; g_gc_esp = c->ge; g_hd = c->hd; g_gc_n = c->gn; g_hook_top = c->top; g_whook_top = c->wtop; }
+void rh_hooks_where(char *out, size_t n)
+{
+    size_t o = 0;
+    *out = 0;
+    for (int i = g_hd - 1; g_hf && i >= 0 && i > g_hd - 13 && o < n; i--) o += (size_t)snprintf(out + o, n - o, " %s@%x", g_hf[i].h->name, g_hf[i].h->va);
+}
+#else
 static uint32_t g_gc_kind[1024], g_gc_esp[1024]; static int g_gc_n;
+#endif
 static void gc_push(int kind, uint32_t esp) { if (g_gc_n >= 1024) rh_fatal("gates: contexts deeper than 1024"); g_gc_kind[g_gc_n] = kind; g_gc_esp[g_gc_n++] = esp; }
 static void gc_pop(void) { g_gc_n--; }
 static uint32_t gc_ctx(int kind, const char *what)
@@ -2984,6 +3020,10 @@ static void run_gen(void *u)
     gc_pop();
     f->r_eax = r;
 }
+#ifdef RH_PRODUCT
+static int g_probing;                                /* no shadow and no probe in the product: post_gen is never reached */
+#define run_half run_gen
+#else
 /* ---- a probe's half (retail's or the port's) may end in ExitProcess instead of a return: probe_half runs it, and an exit comes back here with its code.
  * The way out: retail's import (my_ExitProcess) or the address a probe line writes with VA=exit, which a stand-in jumps to as to a stdcall function of
  * one argument. The state stays as the exit left it, the x87 control word too: compared like a return's. A software exception (code < 0xc0000000)
@@ -3067,6 +3107,7 @@ static void run_half(void *u)
         memcpy((void *)(uintptr_t)h->va, was[k], 5); h->mode = mode[k];
     }
 }
+#endif
 static int same_end(const hframe *f, uint32_t exited, uint32_t code, char *why, size_t whyn)   /* the port's end against retail's */
 {
     char r[32] = "returned", p[32] = "returned";
@@ -4147,8 +4188,12 @@ static void bind_port(void)
     g_gate.mark = b_mark; g_gate.unwind = b_unwind; g_gate.leave = b_leave;
     g_sys.MessageBoxA = b_msgbox; g_sys.wsprintfA = b_wsprintf; g_sys.PostMessageA = b_post; g_sys.GetPrivateProfileIntA = b_ini;
     g_sys.CreateCompatibleDC = b_ccdc; g_sys.CreateFontA = b_font; g_sys.SelectObject = b_selobj; g_sys.DeleteObject = b_delobj;
+#ifdef RH_PRODUCT
+    g_sys.cpuid = rh_product_cpuid;
+#else
     if (!O.no_pin) g_sys.cpuid = rh_pin_cpuid;
     font_count_install();
+#endif
 }
 
 void rh_hooks_install(void)
@@ -4234,6 +4279,7 @@ void rh_hooks_report(void)
     if (g_gate_calls) rh_log("hook-note gates calls=%ld\n", g_gate_calls);
 }
 
+#ifndef RH_PRODUCT
 /* ---- --probe FILE: code no scenario reaches. A line "FRAME VA ARG,ARG,.. VA=DWORD VA=DWORD .." (hex; - = no arguments) = at that frame's boundary: write those
  * dwords (exit instead of a number: the address to jump to for an end like ExitProcess(argument)), call retail's function with the arguments, put the state back as it was, call the port's, compare everything (a VA inside .text = a callee stubbed on both sides: what starts threads or
  * frees textures; the full-state
@@ -4358,3 +4404,4 @@ void rh_probe_boundary(void)
         probe_undo();
     }
 }
+#endif

@@ -39,6 +39,9 @@ static void __cdecl retail_unresolved_import(void)
 /* data_only (--standalone): no code section is copied; the code range is INT3 (0xCC) */
 static int retail_map(const char *path, retail_image_t *out, int resolve_imports, int data_only)
 {
+#ifdef RH_PRODUCT
+    data_only = 1;                       /* the product has no other way: the copy of a code section below is not compiled into it */
+#endif
     FILE *f = fopen(path, "rb");
     if (!f) { fprintf(stderr, "open %s failed\n", path); return -1; }
     fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);
@@ -77,7 +80,14 @@ static int retail_map(const char *path, retail_image_t *out, int resolve_imports
             r->va = ib + sec[i].VirtualAddress; r->len = sec[i].Misc.VirtualSize ? sec[i].Misc.VirtualSize : raw; r->ch = sec[i].Characteristics;
             r->copied = !(data_only && code);
         }
-        if (data_only && code) { memset(base + sec[i].VirtualAddress, 0xCC, sec[i].Misc.VirtualSize ? sec[i].Misc.VirtualSize : raw); continue; }
+#ifdef RH_PRODUCT
+        if (code) {
+#else
+        if (data_only && code) {
+#endif
+            memset(base + sec[i].VirtualAddress, 0xCC, sec[i].Misc.VirtualSize ? sec[i].Misc.VirtualSize : raw);
+            continue;
+        }
         if (raw) memcpy(base + sec[i].VirtualAddress, file + sec[i].PointerToRawData, raw);
     }
     out->n_imports_resolved = out->n_imports_stubbed = 0;

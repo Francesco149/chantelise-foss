@@ -13,9 +13,10 @@ Forked 2026-12-22 from DioramaEngine's (itself from OpenSummoners').
      (D3DX = from 0x47f000 on, else the game). A table belongs into src/ as RETAIL_STATIC (src/retail_data.h): then the bytes come
      from the user's exe. Spans in the harness' own objects (build/rhost/host: public GUIDs, format numbers) are listed, not counted: a
      product has none of them
+  0. product: (chantelise-standalone.exe) the program itself: nothing executable in the game's range, the hook set, no way to map code; and no span of 2. is excused
   3. audit: (--audit RUN/standalone_audit.txt, repeatable) what the run wrote after sealing the image, before the first instruction
 
-  python3 tools/standalone/prove_no_retail_code.py [--exe F] [--binary B ..] [--spans F] [--audit A ..]
+  python3 tools/standalone/prove_no_retail_code.py [--exe F] [--binary B ..] [--spans F] [--audit A ..]  |  --no-game (0. alone)
 Exit 0 = every check that ran passes."""
 import argparse
 import bisect
@@ -35,6 +36,9 @@ RETAIL = os.path.join(EPHE, "game", "chantelise.unpacked.exe")
 RETAIL_SHA256 = "4f531e11c80efbe6bf6b65b74e9ba4e8149aad339350bdf8d23383c903437634"   # docs/reference/vendor-exe.md
 LIB_LO = 0x47f000                                                                       # the static libraries: D3DX, libpng, libjpeg, zlib, CRT
 SCN_CODE, SCN_EXEC = 0x20, 0x20000000
+RETAIL_LO, RETAIL_HI = 0x400000, 0xbe8b000                                              # the game's image without .bind
+PRODUCT = "chantelise-standalone.exe"
+TABLES = ((0x47eb60, 256, 256), (0x47e120, 164, 272))                                   # address, rows, bytes of the state they describe
 WIN = 16
 MAXRUN = 128
 
@@ -117,6 +121,32 @@ def symbols(path):
 def sym_at(syms, keys, va):
     i = bisect.bisect_right(keys, va) - 1
     return syms[i][1].lstrip("_") if i >= 0 else "?"
+
+
+# ------------------------------------------------------------------ 0. the product exe
+def check_product(path):
+    rel = os.path.relpath(path, ROOT)
+    img = pe(path)
+    check(f"product: {rel} is a GUI program at 0x{img['ib']:x}, fixed base", img["subsys"] == 2 and img["ib"] == 0x100000 and not img["dllch"] & 0x40,
+          f"subsystem {img['subsys']} base {img['ib']:x} dllcharacteristics {img['dllch']:04x}")
+    ex = [s for s in img["secs"] if s["ch"] & SCN_EXEC]
+    check("product: everything executable in it is ours and ends below the game's image (" + ", ".join(f"{s['name']} {s['va']:08x}..{s['va'] + s['vs']:08x}" for s in ex) + ")",
+          bool(ex) and all(s["va"] + s["vs"] <= RETAIL_LO for s in ex))
+    over = [s for s in img["secs"] if s["va"] < RETAIL_HI and s["va"] + s["vs"] > RETAIL_LO]
+    check(f"product: the game's range {RETAIL_LO:08x}..{RETAIL_HI:08x} is empty room in it (.bss: no bytes in the file, not executable)",
+          len(over) == 1 and over[0]["rs"] == 0 and not over[0]["ch"] & SCN_EXEC and over[0]["va"] <= RETAIL_LO and over[0]["va"] + over[0]["vs"] >= RETAIL_HI,
+          "; ".join(f"{s['name']} {s['va']:08x}+{s['vs']:x} raw {s['rs']}" for s in over))
+    m = re.search(rb"(replace:[a-z0-9_]+(?:,replace:[a-z0-9_]+)*)\0", img["data"])
+    want = harness().standalone_spec()
+    check(f"product: the hook set built in is the gate's and the clock ({want.count(',') + 1} names)", bool(m) and m[1].decode() == want, "build again: tools/rhost/build.sh")
+    # the source: compiled -DRH_PRODUCT, the copy of a code section is not there at all
+    d = os.path.join(ROOT, "tools", "rhost")
+    pre = subprocess.run(["i686-w64-mingw32-gcc", "-E", "-P", "-DRH_PRODUCT", "-DCHF_RHOST", "-I", d, os.path.join(d, "retail_map.h")], capture_output=True, text=True).stdout
+    body = re.sub(r"\s+", " ", pre[pre.find("static int retail_map("):])
+    skips = re.search(r"\bif \(code\) \{ memset\(base \+ sec\[i\]\.VirtualAddress, 0xCC, [^;]*\); continue; \} if \(raw\) memcpy\(", body)
+    objs = sorted(o[:-2] for o in os.listdir(os.path.join(ROOT, "build", "rhost", "product")) if o.endswith(".o"))
+    check("product: no way to map the game's code: as the preprocessor hands it over, retail_map fills every code section with INT3 and goes on; host files in it: " + " ".join(objs),
+          bool(skips) and body.count("memcpy(base + sec[i]") == 1 and "-DRH_PRODUCT -c -o" in open(os.path.join(d, "build.sh")).read())
 
 
 # ------------------------------------------------------------------ 1. the image rule
@@ -246,8 +276,8 @@ def check_bytes(exe, funcs, paths, spans_out=None):
         kind = "library" if u and all(x >= LIB_LO for x in u) else "game"
         return kind, f"obj {objs[i]:08x} read by {','.join(sorted(fname.get(x, f'{x:x}') for x in u)[:2])}"
 
-    host = harness_symbols()
     for path in paths:
+        host = set() if os.path.basename(path) == PRODUCT else harness_symbols()      # nothing is excused in the product
         if not os.path.exists(path):
             skip(f"bytes: {path} not built")
             continue
@@ -318,16 +348,36 @@ def check_bytes(exe, funcs, paths, spans_out=None):
 
 
 # ------------------------------------------------------------------ 3. a run's audit
-def hook_set():
+def harness():
     sys.path.insert(0, os.path.join(ROOT, "tools", "rhost"))
     import rhost   # noqa: E402
+    return rhost
+
+
+def hook_set():
+    rhost = harness()
     return {re.sub(r"^replace:", "", h) for h in rhost.HYBRID_HOOKS.split(",")} if isinstance(rhost.HYBRID_HOOKS, str) else set(rhost.HYBRID_HOOKS)
 
 
 
+def check_tables(exe, funcs):
+    """the two tables DirectInput's library put into the code section, the only thing taken from there (rh_sa.c TABLES)"""
+    text = next(s for s in exe["secs"] if s["name"] == ".text")
+    rdata = next(s for s in exe["secs"] if s["name"] == ".rdata")
+    bad = []
+    for lo, n, size in TABLES:
+        for k in range(n):
+            guid, off, kind, flags = struct.unpack_from("<4I", text["raw"], lo - text["va"] + 16 * k)
+            if (guid and not rdata["va"] <= guid < rdata["va"] + rdata["rs"]) or off >= size or kind & 0x7f000000 or flags > 0x800:
+                bad.append(f"{lo + 16 * k:08x}")
+        bad += [f[2] for f in funcs or () if not f[2].startswith("nullsub") and f[0] < lo + 16 * n and f[0] + f[1] > lo]      # IDA takes the c3 of an object's number for an empty function
+    check("image: the two tables taken from the code section (" + ", ".join(f"{lo:08x}..{lo + 16 * n:08x}" for lo, n, _ in TABLES) +
+          ") are DirectInput's lists of objects, every row, and no function", not bad, " ".join(bad[:8]))
+
+
 def check_audit(path, funcs):
     lines = open(path, errors="replace").read().splitlines()
-    kv, ranges, thunks = {}, [], []
+    kv, ranges, thunks, tables = {}, [], [], []
     for l in lines:
         f = l.split()
         if not f or l.startswith("#"):
@@ -335,6 +385,8 @@ def check_audit(path, funcs):
         if f[0] == "range":
             a, b = f[2].split("..")
             ranges.append((f[1], int(a, 16), int(b, 16), int(f[4], 16), f[5]))
+        elif f[0] == "table":
+            tables.append(tuple(int(x, 16) for x in f[1].split("..")))
         elif f[0] == "thunk":
             thunks.append((int(f[1], 16), f[4] if len(f) > 4 else "?"))
         else:
@@ -344,6 +396,7 @@ def check_audit(path, funcs):
     badr = [r for r in ranges if (r[3] & (SCN_CODE | SCN_EXEC)) and r[4] == "copied"]
     check(f"audit: {len(ranges)} ranges taken from the file, every copied one data (code sections: CODE-not-copied)",
           ranges and not badr, "; ".join(f"{r[0]} {r[1]:08x}" for r in badr))
+    check("audit: from the code section only DirectInput's two tables", tables == [(lo, lo + 16 * n) for lo, n, _ in TABLES], str(tables))
     cr = kv.get("code_range", [])
     other = int(cr[cr.index("other") + 1]) if "other" in cr else -1
     check(f"audit: the code range is INT3 but for {len(thunks)} entry thunks (other bytes: {other})", other == 0)
@@ -369,18 +422,32 @@ def check_audit(path, funcs):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--exe", default=RETAIL, help="the user's exe, unpacked (tools/setup/unsteamstub21.py)")
-    ap.add_argument("--binary", action="append", help="our exe (repeatable; default build/rhost/rhost.exe)")
+    ap.add_argument("--binary", action="append", help="our exe (repeatable; default rhost.exe and chantelise-standalone.exe of build/rhost)")
     ap.add_argument("--audit", action="append", default=[], help="a run's standalone_audit.txt (repeatable)")
     ap.add_argument("--spans", help="write every retail-data span here (TSV: ours, symbol, retail VA, ..)")
+    ap.add_argument("--no-game", action="store_true", help="the product's own checks only: what a machine without the game can prove (CI)")
     a = ap.parse_args()
+    if a.no_game:
+        p = os.path.join(ROOT, "build", "rhost", PRODUCT)
+        check_product(p) if os.path.exists(p) else check(f"product: {p} is built", False)
+        return verdict()
     funcs = ida_functions()
     h = hashlib.sha256(open(a.exe, "rb").read()).hexdigest()
     check(f"image: {a.exe} is the supported build (sha256 {h[:16]}..)", h == RETAIL_SHA256)
     exe = pe(a.exe)
     check_image(exe, funcs)
-    check_bytes(exe, funcs, a.binary or [os.path.join(ROOT, "build", "rhost", "rhost.exe")], a.spans)
+    check_tables(exe, funcs)
+    bins = a.binary or [os.path.join(ROOT, "build", "rhost", n) for n in ("rhost.exe", PRODUCT)]
+    for p in bins:
+        if os.path.basename(p) == PRODUCT:
+            check_product(p) if os.path.exists(p) else check(f"product: {p} is built", False)
+    check_bytes(exe, funcs, bins, a.spans)
     for p in a.audit:
         check_audit(p, funcs) if os.path.exists(p) else check(f"audit {p} exists", False)
+    return verdict()
+
+
+def verdict():
     nfail = sum(1 for _, ok in results if not ok)
     print(f"\n{'PROVEN' if not nfail else 'NOT PROVEN'}: {len(results) - nfail}/{len(results)} checks pass", flush=True)
     return 1 if nfail else 0

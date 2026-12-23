@@ -8,7 +8,7 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 - **The standalone**: `corpus --check --hybrid --extra=--standalone` maps the data sections of the user's exe only, a jump into the port at every ported entry (`rh_sa.c`). `title-newgame`, `intro-event`, `leg-01-plains`, `shop`,
   `pause-pages` = pure retail (2026-12-23 01:23). `pb gate` runs all 34 that way.
 - **The proof**: `tools/standalone/prove_no_retail_code.py` (`tools/standalone/README.md`): no code and no data of retail's in our build.
-- **The product** `build/rhost/chantelise-standalone.exe` (`tools/rhost/rh_product.c`): real clock, window, sound, input; reads `chantelise.exe` as Steam installed it. Plays under wine: title, New Game, first event, walking, fighting.
+- **The product** `build/rhost/chantelise-standalone.exe` (`tools/rhost/rh_product.c`): real clock, window, sound, input; reads `chantelise.exe` as Steam installed it. Plays under wine: title, New Game, first event, walking, fighting; loads a save, writes one the original loads.
   Never run on Windows yet (PORT-DEBT `product-windows`, `d3dx-simd`).
 - The game is played to the credits inside rhost: 34 scenarios, all blessed.
 - `pb gate` = 34 scenarios, ~21 min, 6.6 GB (`--heads`); `pb pure` ~13 min. Last with the libraries still retail's in part: 34/34 on `9243977`. `tools/port/gate.sh` does both and waits for a free machine; agents start no runs meanwhile.
@@ -16,7 +16,7 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 
 ## ★ Next
 1. **Gate** after every change of rhost's core or a merge, ALONE; then `master` is fast-forwarded to `blank`. After a change of how rhost probes: `tools/port/sweep.sh`. Memory: all runs and `pb` share `chf.slice` (9 GB).
-2. **The product, tested**: under wine a soak (some hundred loads: the two threads' turns), saving and loading (a save made by ours read by the original and the other way round), the opening movie, `winmode=0`, a pad; then on Windows
+2. **The product, tested**: under wine a soak (some hundred loads: the two threads' turns), more saves (one of each chapter, both ways), the opening movie, `winmode=0`, a pad; then on Windows
    (queue runner; the desktop is the owner's: by day, not while he streams, 22:00 to 06:00).
 3. **A gate record and the daily build** (models: `../DioramaEngine/tools/ci/`): `corpus --check --standalone` with the proof over every run's audit; publishing waits for the owner.
 4. The rename pass (`engine/NAMES.md`): no module is in work now.

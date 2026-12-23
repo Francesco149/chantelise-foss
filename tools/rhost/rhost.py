@@ -1105,6 +1105,15 @@ def gate_callees():
     return out - {int(x, 16) for x in rows} - {f.va for f in portreg.functions()} - {0}
 
 
+def standalone_spec():
+    """the product's built-in hook set: the gate's, and the clock (in rhost a virtual one stands there)"""
+    return ",".join(f"replace:{n}" for n in HYBRID_HOOKS + ["clock"])
+
+
+def cmd_standalone_spec(a):
+    print(standalone_spec())
+
+
 def cmd_survey(a):
     """the standalone's worklist: every scenario runs hybrid (HYBRID_HOOKS replaced) under --standalone-survey; each unhooked
     retail entry reached is counted with its callers' kinds; aggregated over the kept runs → $CHF_EPHE/standalone/worklist.tsv"""
@@ -1278,6 +1287,7 @@ def main():
             p.add_argument("--keep-dumps", action="store_true")
             p.add_argument("--global", dest="global_list", action="store_true", help="--calibrate into the global volatile.txt")
         p.set_defaults(fn=fn)
+    sp.add_parser("standalone-spec", help="the hook set build.sh builds into chantelise-standalone.exe").set_defaults(fn=cmd_standalone_spec)
     p = sp.add_parser("standalone-survey", help="the standalone's worklist (hybrid runs, every unhooked retail entry counted)")
     p.add_argument("scenarios", nargs="*")
     p.add_argument("--only", help="regex over scenario names")

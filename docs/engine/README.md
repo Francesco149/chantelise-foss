@@ -95,7 +95,7 @@ for (;;) {
 
 `pacer_tick()` (`0x4661a0`, `pacer.c`) is called as often as the loop turns:
 
-1. Takes the `fps` setting (`g_pace_mode`, meant to be 0..2; not checked) and reads the clock in ms (`0x465f30` (unported): `QueryPerformanceCounter`, else `timeGetTime`).
+1. Takes the `fps` setting (`g_pace_mode`, meant to be 0..2; not checked) and reads the clock in ms (`clock_ms()`, `0x465f30`: `QueryPerformanceCounter`, else `timeGetTime`).
 2. Adds three times the elapsed ms to an accumulator. The period is 50, 100 or 150 of these units (16.7, 33.3 or 50 ms).
 3. Not due yet: sleeps 5 ms if more than 6.7 ms are left, 1 to 4 ms nearer the end, not at all in the last 3.3 ms, and returns.
 4. Due: keeps only the remainder `acc % period` (whole periods that were missed are **not** caught up), runs `app_step()` **mode + 1 times**, then `app_render()` once.
@@ -486,6 +486,6 @@ The game allocates little. Almost all state is static arrays in the exe's data s
 
 ## Not in `src/`
 
-The game's own code is ported but for the clock `0x465f30` (unported) and compiler leftovers. Most of the libraries linked into the exe are not: D3DX8's
+The game's own code is ported but for compiler leftovers. Most of the libraries linked into the exe are not: D3DX8's
 textures, fonts, models and shaders, libpng, zlib and others (see the project's README). The port runs inside the test harness; there is no stand-alone game yet. Findings from
 the reverse engineering, older than the port: [../findings/](../findings/).
