@@ -9,7 +9,7 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
   `d854553` (2026-12-23 02:57; 1,083 drawing samples equal; PROVEN 111/111 over the 14 runs' audits; `tools/ci/standalone_gate.json`).
 - **The proof**: `tools/standalone/prove_no_retail_code.py` (`tools/standalone/README.md`): no code and no data of retail's in our build.
 - **The product** `build/rhost/chantelise-standalone.exe` (`tools/rhost/rh_product.c`): real clock, window, sound, input; reads `chantelise.exe` as Steam installed it. Plays under wine: title, New Game, first event, walking, fighting; loads a save, writes one the original loads.
-  Never run on Windows yet (PORT-DEBT `product-windows`, `d3dx-simd`).
+  **Runs on Windows 11** (2026-12-23, 03:07): start, title, New Game, prologue, first map, quit; 60 fps, a map load holds no frame longer than 16 ms (`tools/standalone/play/windows.py`). PORT-DEBT `product-windows`, `d3dx-simd`.
 - The game is played to the credits inside rhost: 34 scenarios, all blessed.
 - `pb gate` = 34 scenarios, ~21 min, 6.6 GB (`--heads`); `pb pure` ~13 min. `tools/port/gate.sh` does both and waits for a free machine; agents start no runs meanwhile.
 - Documentation: `docs/engine/` and `docs/formats/`, written from `src/` and checked.
@@ -59,6 +59,7 @@ Side content legs: Winged Boots (Ch2) → Miracle Charm, the Showdown and Last B
 - (none)
 
 ## Owner decisions
+- 2026-12-23: `master` pushed on his word (`4ea2ba1`); the product may be tested on cutestation's desktop (silent, nobody at the machine). The daily build: not decided, off.
 - 2026-12-09: `corpus` wine timeout floor **5400 s** (`rhost.py cmd_corpus`; `--verify` on the long legs exceeded 1800 s).
 - 2026-12-06: rhost heap **zeroes every allocation** (policy (a): undefined reads see 0; `engine-quirks.md` #6).
 - 2026-12-06: drivers (and the orchestrator) may drive the game on the Windows box as needed (`RD_HOST=win`).
