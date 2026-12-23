@@ -10,7 +10,7 @@ What must hold (model: ../DioramaEngine/tools/ci/standalone_ready):
   2. The COMMITTED record says PASS: every scenario ran with the data sections of the user's exe only (--extra=--standalone), its end state,
      series and drawing stream equal to pure retail's; and PROVEN: tools/standalone/prove_no_retail_code.py over rhost.exe, the product and
      the audit of every run (scenarios that go on from one another share one: 14 runs for 34 scenarios).
-  3. The record is of this source: `inputs` = sha256 over `git ls-tree -r HEAD` of INPUTS (documents aside). Any later change makes it stale.
+  3. The record is of this source: `inputs` = sha256 over `git ls-tree -r HEAD` of INPUTS (texts and play scripts aside). Any later change makes it stale.
 
 --record takes nobody's word: it judges the gate's run itself (tools/port/runs.py gate_verdict, the worktree's state included), counts the audits
 and runs the prover. Anything short of that writes a FAIL record. The game is needed for it, so CI can only read the record."""
@@ -41,7 +41,8 @@ def product_sha():
 
 
 def document(path):
-    return path.endswith(".md") or path == "tools/standalone/RELEASE-README.txt"
+    """what decides neither the exe nor the proof: texts, and the scripts that play the finished exe"""
+    return path.endswith(".md") or path == "tools/standalone/RELEASE-README.txt" or path.startswith("tools/standalone/play/")
 
 
 def inputs_hash():
