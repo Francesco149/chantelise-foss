@@ -1,0 +1,14 @@
+{
+ "gate": "tools/port/gate.sh",
+ "result": "PASS",
+ "scenarios": "34/34",
+ "drawing": "1083 samples / 14 scenarios",
+ "audits": 14,
+ "proof": "PROVEN",
+ "checks": "111/111",
+ "problems": [],
+ "product": "8a7f692c3a19283950311eabfe52c67e54d8edbdc0e9f8e0fe10eff93c5e31ba",
+ "inputs": "38f834e095feb5de7070736dca6ca4912621584d5af9c9b09d4a595c3bd814b9",
+ "commit": "d85455323f71b2b432a01976c7dbbae6e6659d52",
+ "date": "2026-12-23 01:58 UTC"
+}
