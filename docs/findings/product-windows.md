@@ -300,4 +300,4 @@ Private memory at the same places, MB (`stats.tsv`, one sample every 5 s). Under
 | orig | 159 | 324 | 353 | 345 | 342 |
 | more | 61 | 67 | 48 | 49 | 56 |
 
-No leak: ours starts with about 60 MB more (its own stacks, tables, the port's code) and keeps that. It takes a third more of the processor (231 s against 179 s in 15 minutes): the port's x87 code with every float stored.
+No leak: ours starts with about 60 MB more (its own stacks, tables, the port's code) and keeps that. It takes 29 % more of the processor (231 s against 179 s in 15 minutes); likely the port's x87 code with every float stored, not measured apart.
