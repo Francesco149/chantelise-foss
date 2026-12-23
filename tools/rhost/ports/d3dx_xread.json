@@ -3,7 +3,7 @@
  "sources": ["src/d3dx_xread.c", "src/d3dx_xread.h"],
  "headers": ["d3dx_xread.h"],
  "functions": [
-  {"name": "dx_xread_mesh", "va": "0x49179c", "call": "dx_xread_mesh(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], a[12])", "pops": 52},
+  {"name": "dx_xread_mesh", "va": "0x49179c", "call": "dx_xread_mesh(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], a[12])", "pops": 52, "stride": 0},
   {"name": "dx_aligned_dtor", "va": "0x4949df", "call": "dx_aligned_dtor((dx_buffer *)(uintptr_t)f->ecx)", "ret": "void"},
   {"name": "dx_aligned_delete", "va": "0x4949fa", "call": "(uint32_t)(uintptr_t)dx_aligned_delete((dx_buffer *)(uintptr_t)f->ecx, a[0])", "pops": 4, "entry": true},
   {"name": "dx_aligned_init", "va": "0x494a16", "call": "dx_aligned_init((dx_buffer *)(uintptr_t)f->ecx, a[0])", "pops": 4, "entry": true, "steal": 5},
@@ -14,10 +14,10 @@
   {"name": "dx_names_dtor", "va": "0x494c25", "call": "dx_names_dtor((dx_name_buffer *)(uintptr_t)f->ecx)", "ret": "void"},
   {"name": "dx_names_create", "va": "0x494c2a", "call": "dx_names_create(a[0], (uint32_t *)(uintptr_t)a[1])"},
   {"name": "dx_aligned_create", "va": "0x494c7b", "call": "dx_aligned_create(a[0], (uint32_t *)(uintptr_t)a[1])"},
-  {"name": "dx_xface_ctor", "va": "0x49507e", "call": "(uint32_t)(uintptr_t)dx_xface_ctor((dx_xface *)(uintptr_t)f->ecx)", "entry": true, "steal": 6},
-  {"name": "dx_xvertices_new", "va": "0x495090", "call": "dx_xvertices_new((uint32_t *)(uintptr_t)a[0], a[1])"},
-  {"name": "dx_xfaces_new", "va": "0x4951a6", "call": "dx_xfaces_new((uint32_t *)(uintptr_t)a[0], a[1])"},
-  {"name": "dx_xcorners_new", "va": "0x4957c8", "call": "dx_xcorners_new((uint32_t *)(uintptr_t)a[0], a[1])"}
+  {"name": "dx_xface_ctor", "va": "0x49507e", "call": "(uint32_t)(uintptr_t)dx_xface_ctor((dx_xface *)(uintptr_t)f->ecx)", "entry": true, "steal": 6, "stride": 197},
+  {"name": "dx_xvertices_new", "va": "0x495090", "call": "dx_xvertices_new((uint32_t *)(uintptr_t)a[0], a[1])", "stride": 7},
+  {"name": "dx_xfaces_new", "va": "0x4951a6", "call": "dx_xfaces_new((uint32_t *)(uintptr_t)a[0], a[1])", "stride": 7},
+  {"name": "dx_xcorners_new", "va": "0x4957c8", "call": "dx_xcorners_new((uint32_t *)(uintptr_t)a[0], a[1])", "stride": 7}
  ],
  "gates": [
   ["0x49186f", "0x49179c", "0x104"], ["0x491875", "0x49179c", "0x10c"], ["0x49189c", "0x49179c", "0x104"], ["0x4918b5", "0x49179c", "0x104"],
