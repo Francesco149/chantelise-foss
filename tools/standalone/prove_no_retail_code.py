@@ -370,7 +370,7 @@ def check_tables(exe, funcs):
             guid, off, kind, flags = struct.unpack_from("<4I", text["raw"], lo - text["va"] + 16 * k)
             if (guid and not rdata["va"] <= guid < rdata["va"] + rdata["rs"]) or off >= size or kind & 0x7f000000 or flags > 0x800:
                 bad.append(f"{lo + 16 * k:08x}")
-        bad += [f[2] for f in funcs or () if f[1] > 1 and f[0] < lo + 16 * n and f[0] + f[1] > lo]      # IDA takes the c3 of an object's number for a function of one byte
+        bad += [f[2] for f in funcs or () if not f[2].startswith("nullsub") and f[0] < lo + 16 * n and f[0] + f[1] > lo]      # IDA takes the c3 of an object's number for an empty function
     check("image: the two tables taken from the code section (" + ", ".join(f"{lo:08x}..{lo + 16 * n:08x}" for lo, n, _ in TABLES) +
           ") are DirectInput's lists of objects, every row, and no function", not bad, " ".join(bad[:8]))
 

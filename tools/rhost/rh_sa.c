@@ -124,9 +124,20 @@ static const struct { uint32_t va; uint8_t n, code[4]; const char *name; } SMALL
     { 0x49a85cu, 1, { 0xc3 }, "dx_jpeg_nothing" },                   /* ret */
 };
 #define N_SMALL ((int)(sizeof SMALL / sizeof SMALL[0]))
+/* only the way out of the program comes here (rhost ends its runs before): an empty function WinMain calls, and the destructors of static objects that exit() runs. They do
+ * nothing, or put a vtable's address into slots nobody reads again (tools/port/no_row.tsv): a ret of ours */
+static const uint32_t RETS[] = {
+    0x4303e0u,
+    0x45f530u, 0x45f590u, 0x45f5f0u, 0x45a950u, 0x45a9b0u, 0x45aa00u, 0x45aa50u, 0x45d5a0u, 0x45d5e0u, 0x45d620u, 0x45d660u, 0x45d6a0u, 0x45d6e0u,
+    0x45d720u, 0x45d760u, 0x45d7a0u, 0x45d7e0u, 0x45d820u, 0x45d860u, 0x45d8a0u, 0x45d8e0u, 0x45d920u, 0x45d960u, 0x45d9a0u, 0x45d9f0u, 0x45da50u,
+    0x45daa0u, 0x45daf0u, 0x45db50u, 0x45dbb0u, 0x45dc00u, 0x45dc40u, 0x45dc80u, 0x45dcc0u, 0x45dd00u, 0x45dd40u, 0x45dd80u, 0x45ddc0u, 0x45de00u,
+    0x45de40u, 0x45de80u, 0x45dec0u, 0x45df00u, 0x45df40u, 0x45df80u, 0x45dfc0u, 0x45e000u, 0x45e040u, 0x45e080u, 0x45e0c0u, 0x45e110u, 0x45e170u,
+};
+#define N_RETS ((int)(sizeof RETS / sizeof RETS[0]))
 static int in_small(uint32_t va)
 {
     for (int i = 0; i < N_SMALL; i++) if (va >= SMALL[i].va && va < SMALL[i].va + SMALL[i].n) return 1;
+    for (int i = 0; i < N_RETS; i++) if (va == RETS[i]) return 1;
     return 0;
 }
 static int sa_cmp(const void *a, const void *b) { uint32_t x = ((const sa_thunk_t *)a)->va, y = ((const sa_thunk_t *)b)->va; return x < y ? -1 : x > y; }
@@ -140,6 +151,10 @@ void rh_sa_thunks_done(void)
         for (int i = 0; i < g_nsa; i++)
             if (g_sa[i].va < SMALL[k].va + SMALL[k].n && SMALL[k].va < g_sa[i].va + 5) rh_fatal("standalone: %s has no room beside the thunk of %s", SMALL[k].name, g_sa[i].name);
         memcpy((void *)(uintptr_t)SMALL[k].va, SMALL[k].code, SMALL[k].n);
+    }
+    for (int k = 0; O.standalone && k < N_RETS; k++) {
+        if (in_thunk(RETS[k])) rh_fatal("standalone: %08x is ported: take it out of RETS", RETS[k]);
+        *(uint8_t *)(uintptr_t)RETS[k] = 0xC3;
     }
     rh_log("standalone: %d entry thunks into port code\n", g_nsa);
 }
@@ -262,6 +277,8 @@ static void sa_seal(const char *exe_abs, const retail_image_t *img)
         if (memcmp((const void *)(uintptr_t)SMALL[k].va, SMALL[k].code, SMALL[k].n)) { sa_audit("FAIL small %08x %s altered\n", SMALL[k].va, SMALL[k].name); bad++; }
         sa_audit("small %08x %d bytes of ours %s\n", SMALL[k].va, SMALL[k].n, SMALL[k].name);
     }
+    for (int k = 0; k < N_RETS; k++) if (*(const uint8_t *)(uintptr_t)RETS[k] != 0xC3) { sa_audit("FAIL ret %08x altered\n", RETS[k]); bad++; }
+    sa_audit("rets %d: one byte of ours each, for what only the end of the program calls\n", N_RETS);
     uint32_t int3 = 0, other = 0, notcopied = 0;
     for (int r = 0; r < img->nr; r++) {
         if (img->r[r].copied) continue;
