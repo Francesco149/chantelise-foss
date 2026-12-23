@@ -64,8 +64,7 @@ The statically linked D3DX 8.1 walks `d3dxof.dll`'s objects. For whoever makes o
   either has them, the higher number of texture coordinate sets, **all of them two floats**; point size and matrix indices are lost. 32-bit indices
   from 65,535 faces or vertices, or when one of them has them already.
 - **Materials:** a file in which no mesh has any gets one grey one (diffuse and specular 0.5, 0.5, 0.5, **alpha 0**; ambient and emissive 0; no
-  texture). A mesh without a `MeshMaterialList` next to meshes with one adds no material of its own, so its faces take a neighbour's (code-read, the
-  reader of a mesh object is not ported yet).
+  texture). A mesh without a `MeshMaterialList` next to meshes with one adds no material of its own, so its faces take a neighbour's (code-read).
 - **What fails:** no mesh at all (`E_FAIL`); any mesh the reader refuses (one without data is skipped); a frame whose **last** child is a reference
   `{name}` (the reference cannot be asked for as a data object, and that answer is what the frame returns: the whole file fails to load). A reference
   anywhere else in a frame is ignored. After a failure the meshes read so far are neither freed nor cleared from the outputs. The game shows the file's
@@ -73,17 +72,6 @@ The statically linked D3DX 8.1 walks `d3dxof.dll`'s objects. For whoever makes o
 
 `D3DXLoadSkinMeshFromXof` reads one `Mesh` object, no frames; it ignores the options it is given (the mesh is made in system memory), and on a failure
 frees every output.
-
-## Animated models (`model_load()`)
-The top-level objects used are `Frame`, `FrameTransformMatrix`, `Mesh` and `AnimationSet` / `Animation`. Others, such as top-level `Material`, are
-skipped. (The few texture names in the shipped files that point nowhere are all in top-level materials that no mesh refers to.)
-
-- **Frames** form a tree under a root the loader adds. They are found by exact name.
-- **Meshes** go through `D3DXLoadSkinMeshFromXof`. A mesh without bones becomes a plain mesh; one without materials gets one black material.
-- **Textures:** the material's name appended to the model's folder (the path cut at its first `.` and then back to the last `/`; so a folder name with a
-  dot would break it).
-- **Centring:** the root's matrix is replaced by a translation by minus the average of all vertices (vertices at exactly 0,0,0 not counted); the distance
-  of the farthest vertex is the model's radius.
 
 ### What D3DX reads of a `Mesh`
 Both loaders (`D3DXLoadMeshFromX` for maps, `D3DXLoadSkinMeshFromXof` for characters) read each mesh with one function (`FUN_0049179c`, `src/d3dx_xread.c`).
@@ -107,6 +95,17 @@ Its children, in any order (only **inline** objects: a reference `{name}` direct
 
 A second list of a kind reads over the first. 65535 triangles or vertices and more make a mesh with 32-bit indices. A skin mesh's bone names are copied into one
 table; its offset matrices into one block aligned to 16 bytes.
+
+## Animated models (`model_load()`)
+The top-level objects used are `Frame`, `FrameTransformMatrix`, `Mesh` and `AnimationSet` / `Animation`. Others, such as top-level `Material`, are
+skipped. (The few texture names in the shipped files that point nowhere are all in top-level materials that no mesh refers to.)
+
+- **Frames** form a tree under a root the loader adds. They are found by exact name.
+- **Meshes** go through `D3DXLoadSkinMeshFromXof`. A mesh without bones becomes a plain mesh; one without materials gets one black material.
+- **Textures:** the material's name appended to the model's folder (the path cut at its first `.` and then back to the last `/`; so a folder name with a
+  dot would break it).
+- **Centring:** the root's matrix is replaced by a translation by minus the average of all vertices (vertices at exactly 0,0,0 not counted); the distance
+  of the farthest vertex is the model's radius.
 
 ### Names the game looks for
 | frame | use |
