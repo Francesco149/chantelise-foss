@@ -4,7 +4,7 @@
 # No run starts while somebody is at the machine or a recorder runs ("REFUSED" in watch.txt), and one that somebody comes to is closed at once.
 # Two ways to drive: -Keys (by the clock) and -Steps (a file of steps that wait for what the game's memory says; both programs have their data at the same addresses).
 param([string]$Exe = 'chantelise-standalone.exe', [string]$ExeArgs = '', [string]$Keys = '', [int]$Seconds = 60, [string]$Out = 'C:\chf-product\run\try', [switch]$Focus,
-      [string]$Steps = '', [string]$GameDir = 'C:\chf-product\game', [int]$Sample = 5, [string]$Compat = '')
+      [string]$Steps = '', [string]$GameDir = 'C:\chf-product\game', [int]$Sample = 5, [string]$Compat = '', [switch]$NoRun)
 $ErrorActionPreference = 'Stop'
 $own = 'C:\chf-product\run\own-key.txt'
 Add-Type -ReferencedAssemblies System.Drawing, System.Windows.Forms @'
@@ -291,7 +291,7 @@ $mode0 = [W]::Mode(); Say "display $mode0, last input $([int][W]::Idle()) s ago"
 $clock.Restart()
 $env:__COMPAT_LAYER = $Compat                      # Windows' compatibility settings for the game's process alone: nothing is written to the system
 if ($Compat) { Say "compatibility layer: $Compat" }
-$arg = if ($ExeArgs) { "$ExeArgs --run `"$Out`"" } elseif ($Exe -like '*standalone*') { "--run `"$Out`"" } else { ' ' }
+$arg = if ($NoRun) { if ($ExeArgs) { $ExeArgs } else { ' ' } } elseif ($ExeArgs) { "$ExeArgs --run `"$Out`"" } elseif ($Exe -like '*standalone*') { "--run `"$Out`"" } else { ' ' }      # -NoRun: the log where a player's lands
 $p = Start-Process -PassThru -WorkingDirectory $GameDir -FilePath "$GameDir\$Exe" -ArgumentList $arg
 $null = $p.Handle; $win = [IntPtr]::Zero; $muted = 0; $t0 = 0.0; $said = ''; $nextLook = 0
 if ($Steps) {
@@ -340,5 +340,8 @@ if ($p.HasExited) { Say "ended by itself, exit code $($p.ExitCode)" } else {
 $mode1 = [W]::Mode(); if ($mode1 -ne $mode0) { Start-Sleep 2; $mode1 = [W]::Mode() }
 if ($mode1 -ne $mode0) { [void][W]::ChangeDisplaySettingsA([IntPtr]::Zero, 0); Start-Sleep 2; Say "display was left at $mode1; put back: $([W]::Mode()) (before: $mode0)" } else { Say "display after: $mode1" }
 Small
+if ($NoRun) {                                           # where did the program put its log?
+  foreach ($d in "$GameDir\chantelise-foss", "$env:LOCALAPPDATA\chantelise-foss") { if (Test-Path "$d\chantelise-standalone.log") {
+      if ((Get-Item "$d\chantelise-standalone.log").LastWriteTime -gt (Get-Date).AddSeconds(-$clock.Elapsed.TotalSeconds - 5)) { Say "the log is in $d"; Copy-Item "$d\chantelise-standalone.log" "$Out\chantelise-standalone.log" } } } }
 foreach ($f in 'save.dat', 'chante.ini') { if (Test-Path "$GameDir\$f") { Copy-Item "$GameDir\$f" "$Out\$($f -replace '\.', '.after.')" } }
 Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Application Error', 'Windows Error Reporting'; StartTime = (Get-Date).AddSeconds(-$clock.Elapsed.TotalSeconds - 5) } -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'chantelise' } | ForEach-Object { Say ('event log: ' + ($_.Message -split "`n")[0]) }

@@ -3,7 +3,7 @@
 
   windows.py setup                         C:\\chf-product: a copy of the Steam folder without its save.dat and chante.ini, the unpacked exe (the Steam one wants Steam), ours, our chante.ini, a silent save
   windows.py run NAME [--seconds N] [--keys 'SEC KEY HOLD;..' | --steps 'STEP;..'] [--args '..'] [--exe chantelise.unpacked.exe] [--ini k=v ..] [--save DIGEST|FILE]
-                      [--game 'C:\\chf-product\\run\\copy'] [--keep-save] [--keep-ini] [--compat 16BITCOLOR]
+                      [--game 'C:\\chf-product\\run\\copy'] [--keep-save] [--keep-ini] [--compat 16BITCOLOR] [--norun]
   windows.py ps FILE.ps1 | clean
 KEYS: return esc arrows letters lshift; shot:NAME, min, back, close. Results: $CHF_EPHE/product/win/NAME
 STEPS (windows.ps1 Step; they wait for what the game's memory says): title, load SLOT, choose SLOT (no wait), events, walk X Z [TOL] [leave], shop, south, pause save|title|world|resume, pause-open, resume,
@@ -109,7 +109,7 @@ def run(a):
     if a.steps:
         put("\n".join(x.strip() for x in a.steps.split(";") if x.strip()) + "\n", f"C:/chf-product/run/{job}.steps", text=True)
         extra = f" -Steps {q(W + chr(92) + 'run' + chr(92) + job + '.steps')} -Sample {a.sample}"
-    put(f"& {W}\\windows.ps1 -Exe {q(a.exe)} -ExeArgs {q(a.args)} -Keys {q(a.keys)} -Seconds {a.seconds} -Compat {q(a.compat)} -GameDir {q(game)} -Out {q(W + chr(92) + 'run' + chr(92) + a.name)}{extra}\n",
+    put(f"& {W}\\windows.ps1 -Exe {q(a.exe)} -ExeArgs {q(a.args)} -Keys {q(a.keys)} -Seconds {a.seconds} -Compat {q(a.compat)}{' -NoRun' if a.norun else ''} -GameDir {q(game)} -Out {q(W + chr(92) + 'run' + chr(92) + a.name)}{extra}\n",
         f"C:/chf-product/run/{job}.ps1", text=True)
     print(rhost.win_job(job, f"{W}\\run\\{job}.ps1"))
     d = os.path.join(DEST, a.name)
@@ -141,6 +141,7 @@ p.add_argument("--steps", default="")
 p.add_argument("--game", default="")
 p.add_argument("--sample", type=int, default=5)
 p.add_argument("--compat", default="")                 # e.g. 16BITCOLOR, "reduced colour mode": the game's full screen is 16 bits
+p.add_argument("--norun", action="store_true")         # no --run: the program chooses where its log goes
 p.add_argument("--keep-save", action="store_true")
 p.add_argument("--keep-ini", action="store_true")
 p = sp.add_parser("ps")
