@@ -1,30 +1,96 @@
 # The product on a real Windows desktop (2026-12-23)
 
-`chantelise-standalone.exe` beside the original (`chantelise.unpacked.exe`) on cutestation: Windows 11 26100, GeForce RTX 5060, 1920×1080 at 144 Hz. Driver: `tools/standalone/play/windows.py`
-and `windows.ps1` (a copy of the game in `C:\chf-product\game`, silent: the save's three volumes at 0 and the process muted in the mixer). "Ours" / "orig" below. Pictures were looked at.
+`chantelise-standalone.exe` beside the original (`chantelise.unpacked.exe`) on cutestation: Windows 11 26100, GeForce RTX 5060, one monitor, 1920×1080 at 144 Hz. Driver:
+`tools/standalone/play/windows.py` and `windows.ps1` (a copy of the game in `C:\chf-product\game`, silent: the save's three volumes at 0 and the process muted in the mixer). "Ours" / "orig" below.
+Pictures are of the game's own window or back buffer and were looked at.
 
-**Two builds were tested.** `8a7f692c..` (the gate's, on `master`): tests 1 to 4 and the two faults. `19a01235..` (branch `fix`, `3a4f808`): the faults' re-test and tests 5 to 8.
+## Which exe
 
-## Faults
+The product changed while it was tested. Every number below carries its letter.
 
-### 1. `winmode=0` does not start, in the original either
-All four `screen` values, both builds, one start each: c0000005 before the first picture (ours: a box naming `00234f9f` = `screen_textures+0x1f`; orig: ends silently, offset `0x64ee7`, the same
-`FUN_00464ec0`). The game asks for an R5G6B5 full-screen device (`FUN_00464c90`); this card lists 140 modes, all X8R8G8B8, none R5G6B5. A probe with the game's parameters: `CreateDevice` in R5G6B5
-`8876086c` (four sizes, COPY and DISCARD), in X8R8G8B8 `00000000`. `CheckDeviceType` says yes to both, so it does not tell. `device_make()` returns 1 without a device.
-The desktop was never switched; it stayed at 1920×1080.
+| | sha256 | what it is |
+|---|---|---|
+| A | `8a7f692c..` | the gate's, `master` before the faults |
+| B | `19a01235..` | the system's thread no longer enters the game's filter; 32-bit full screen |
+| C | `f65cf5f3..` (`borderless.exe`) | full screen is a window over the monitor |
+| D | `db136dff..` (`borderless2.exe`) | only the bars are painted; D3DX's SSE2 |
+| E | `9e55fb7b..` (`candidate3.exe`) | the loader lends its turn while a model is read; less memory |
 
-With Windows' own "reduced colour mode" for the process (`__COMPAT_LAYER=16BITCOLOR`, nothing written to the system) the original runs full screen.
+## Faults found, all answered but the first as noted
 
-### 2. Under "reduced colour mode", ours stopped at start: "gates: 0x47b35c outside its function"
-Build `8a7f692c..`, `screen=0`: 5 of 12 starts fatal (the box names `0x47b337`, `0x47b35c` or `0x430367`); `screen=2`: 0 of 4. Orig: 0 of 3. In the fatal starts the log had three lines
-`exception c0000005 at eip=00000000` and `crt_unhandled@4ceba6` among the port functions being run.
-- The first of them happens in the original too: `d3d8.dll+0x128fb` calls 0, and Direct3D catches it (orig 3 of 8 starts, ours 5 of 18, with a pass-through `d3d8.dll` that logs; removed after).
-- A debugger hides all of it (0 in 22 starts); with the pass-through `d3d8.dll` no start was fatal.
-- Cause (found from these logs, reproduced under wine): on a thread of the system's own, Windows asks the game's filter `0x4ceba6` about the fault; our trampoline has one state per process.
-  Fixed in `3a4f808`.
-Repeat: `CHF_PRODUCT_EXE=.. tools/standalone/play/windows-fs16.sh 20 0`.
+| fault | in | orig | now |
+|---|---|---|---|
+| `winmode=0` crashes before the first picture | A | the same | gone from C on: the display's mode is never changed |
+| a system thread's fault broke the main thread's lists ("gates: .. outside its function") | A | has none | fixed in B |
+| Direct3D jumps to 0 on a thread of its own while it takes a 16-bit screen: silent death | A, B | **the same** | only with a compatibility layer; from C on nothing takes the screen |
+| the borderless window read all black in about half the captures | C | cannot do the mode | fixed in D |
 
-## 1. Saves, both ways
+### 1. The original's full screen does not start here
+All four `screen` values, A and orig, one start each: c0000005 before the first picture (ours: a box naming `00234f9f` = `screen_textures+0x1f`; orig: ends silently, offset `0x64ee7`, the same
+`FUN_00464ec0`). The game asks for an R5G6B5 full-screen device (`FUN_00464c90`); this card lists 140 modes, all X8R8G8B8. A probe with the game's parameters: `CreateDevice` in R5G6B5 `8876086c`
+(four sizes, COPY and DISCARD), in X8R8G8B8 `00000000`. `CheckDeviceType` says yes to both. `device_make()` returns 1 without a device. The desktop was never switched.
+
+### 2. Reduced colour mode (`__COMPAT_LAYER=16BITCOLOR`): the system's fault, the original's too
+With the layer a 16-bit full screen exists and both start, but Direct3D then sometimes faults (c000041d, then c0000005 at offset 0 in no module).
+
+| `screen=0` under the layer | starts | died |
+|---|---|---|
+| orig | 20 | **4** |
+| B | 28 | **9** (each: one `exception c0000005 at eip=00000000`, "the system asks .. left to it", no FATAL) |
+| A | 12 | 5, all with "gates: .. outside its function" (ours on top of the system's fault) |
+
+Closed: it is the system's and the original's, and with our own full screen nobody needs the layer. Two statements made on the way were wrong and are withdrawn: "the original swallows the fault"
+(seen only with a logging `d3d8.dll` beside the game, which changes the outcome) and a death "in a normal mode" of B (below).
+
+**Windows sets such a layer by itself.** After the failed 16-bit starts it had recorded `DWM8And16BitMitigation` for our two exe paths, without being asked; a later "no layer" run of B was
+therefore under the layer (8 starts, 2 deaths: not a normal mode). All later counts use file names without a record. A player who once tried the original's full screen may have such a record.
+`AppCompatFlags\Layers`, left as found (the owner decides):
+
+    HKCU  C:\chf-product\game\chantelise-standalone.exe  = DWM8And16BitMitigation
+    HKCU  C:\chf-product\game\chantelise.unpacked.exe    = DWM8And16BitMitigation
+    HKLM  C:\chf-product\game\chantelise-standalone.exe  = $ DWM8And16BitMitigation
+    HKLM  C:\chf-product\game\chantelise.unpacked.exe    = $ DWM8And16BitMitigation
+
+### 3. Black captures of the borderless window
+`blacks 40`: 40 `PrintWindow` pictures of the game's window, 90 ms apart, counted when all black.
+
+| | title | field | normal window |
+|---|---|---|---|
+| C, four sizes | 16–22 of 40 | 23–29 of 40 | 0 of 80 (C), 0 of 80 (orig) |
+| D, four sizes | 0 of 40 | 0 of 40 | |
+
+Also 28 of 40 with another window overlapping (C), and 0 of 10 after minimise and overlapped (D). Cause: the class's black background brush painted over the picture at every erase, which a capture
+asks for. What an eye saw with C was not observable from here.
+
+## Full screen as a window over the monitor (`winmode=0`)
+
+| checked | C (`screen` 0..3) | D (`screen` 0..3) |
+|---|---|---|
+| window | 1920×1080 at 0,0, `WS_POPUP`, no menu | the same |
+| display mode | unchanged before, during, after | the same |
+| picture | 1440×1080 centred (columns 240..1679), black bars | the same |
+| taskbar | never over it (15 points of the monitor) | the same |
+| pointer over the picture and the bars | hidden | hidden |
+| title, load, walk, minimise and back, another window and back | all, 60 fps | all, 60 fps |
+| the EXIT? box | on top and in front; answered by the keys n and Return | the same |
+| quit | exit code 0 | exit code 0 |
+
+The one thing over it was the owner's Task Manager, which is always on top. The stretch is by **point sampling**: at `screen=0` (×2.25) 64 % of neighbouring pixels are equal, at `screen=3` (×1.125)
+36 %: the small sizes look blocky, not blurred, with uneven pixel widths. With more monitors: not testable, this PC has one.
+
+## Starts
+
+"Died" = any end but exit code 0. Exceptions and "the system asks" lines are ours only (the original keeps no log).
+
+| what | exe | starts | exceptions | asks | died |
+|---|---|---|---|---|---|
+| window, first start of a new file and after | B | 20 | 0 | 0 | 0 |
+| window | orig | 20 | – | – | 0 |
+| borderless `screen=2`, new names | C | 18 | 0 | 0 | 0 |
+
+(C's two further starts did not run: the file had been removed.)
+
+## 1. Saves, both ways (A)
 Slot 1 of three saves: early (5 min, town), middle (2 h 14 min, world map), late (2 h 51 min, town). Per save: ours loads S, goes through the door or exit, saves from the pause menu (A); orig does
 the same from S (C); orig loads A and saves (B); ours loads B. 12 runs, all ended with exit code 0 (`windows-saves.sh`, `savecmp.py`).
 
@@ -37,13 +103,21 @@ the same from S (C); orig loads A and saves (B); ours loads B. 12 runs, all ende
 A against S differs in what the way changed (place saved at, the pendant's mark) and in the three volumes the test cleared. Pictures of each step: the same in both (the shopkeeper's greeting is drawn
 at random; with "Coming, coming!" she walks in later).
 
-## 2. Minimise, another window in front (windowed)
+## 2. Minimise, another window in front, windowed (A)
 | when | ours | orig | seen |
 |---|---|---|---|
 | in the field, 3 s each | 1 run | 1 run | minimised: 0 frames in 3 s; restored: 60.3 a second; covered and uncovered: 60.0; she walks after; pictures equal |
 | minimised while a map loads | 3 | 2 | all loaded (`loading=1` when minimised), then 60 fps and walking |
 | another window in front while a map loads | 3 | 2 | the same |
 
-## 3. Full screen
-Impossible on this card without the compatibility layer in `8a7f692c..` and in the original (fault 1). With `16BITCOLOR`, `screen=2` (ours and orig) and `screen=0` (orig): title, load, walk, minimise
-(desktop back at 1920×1080), back (the game's mode again, 60 fps), another window in front and back, quit; afterwards 1920×1080×32 at 144 Hz.
+## 4. The opening movie (A and orig, one run each)
+| | ours | orig |
+|---|---|---|
+| starts after the title is ready | 65.6, 64.6, 65.7 s | 65.8, 64.6, 65.7 s |
+| x (button 2) | plays on | plays on |
+| Return, z (button 1) | ends it | ends it |
+| Escape | EXIT? box; "no" plays on | the same |
+| played to the end | over after 228.2 s (file: 228.1 s) | the same |
+| mixer | 1 session, muted | the same |
+
+The idle counter starts again after each. The pictures of ours show the movie in the window. The game sets the movie's loudness from the MUSIC option (0 here), so it is silent twice over.
