@@ -201,11 +201,11 @@ replacement for <tt>chantelise.exe</tt> that behaves like the original <b>frame 
 your own copy, and is fully documented. It is a preservation and reverse-engineering project. It ships no game assets
 and no decompiled code. Chantelise runs on the same engine as <i>Recettear</i>, so it builds on the sibling project
 <a href="https://github.com/Francesco149/openrecet">openrecet</a>.</p>
-<div class="warn"><b class="t">NOT PLAYABLE YET &mdash; NOT A FINISHED PORT.</b> As of %s the game&rsquo;s own code is
-rewritten in C, but the graphics, image and compression libraries built into the original exe (D3DX8, libpng, zlib) are
-not, a last part of the C runtime is still in work, and there is nothing to download or run as a player. The new code is
-tested by putting it in place of the original functions inside our test harness. The screenshots on this page are the
-<i>original game</i> running in that harness, not a build of ours.</div>
+<div class="warn"><b class="t">IN TEST &mdash; NOTHING TO DOWNLOAD YET.</b> As of %s everything the game runs is rewritten in
+C: its own code and the libraries built into the original exe. The recorded playthrough runs with none of the original&rsquo;s
+code in memory. A program for players exists, but it has only been played for short stretches on Linux under Wine: not yet on
+Windows, not with a pad, not in full screen. The screenshots on this page are the <i>original game</i> running in our test
+harness, not a build of ours.</div>
 """ % e(updated))
     P.append("<h2><a name=\"status\"></a>Status by component</h2><table class=\"d\"><tr><th>component</th><th>state</th><th>notes</th></tr>")
     for name, st, note in status:
@@ -222,10 +222,10 @@ tested by putting it in place of the original functions inside our test harness.
                 f"{b['ported_bytes']:,}", f"{b['bytes']:,}", pct(b["ported_bytes"], b["bytes"])))
         g = port["game"]
         P.append("""</table><p class="small dim">A function counts as ported when our source cites it as its original
-(counted by %s; thunks and functions under 8 bytes left out). The %d game functions not counted take %s bytes: by the
-project notes, the frame clock (the test harness supplies it) and compiler leftovers (halves of static constructors and destructors).
-The library total is everything linked into the exe, including what the game never calls. Ported is not the same as
-verified: see the status table.</p>""" % (doc("tools/showcase/build.py"), g["functions"] - g["ported"], f"{g['bytes'] - g['ported_bytes']:,}"))
+(counted by %s; thunks and functions under 8 bytes left out). The %d game functions not counted take %s bytes: compiler
+leftovers (halves of static constructors and destructors).
+The library total is everything linked into the exe. What is left of it the game never calls, or it is a variant for newer
+processors. Ported is not the same as verified: see the status table.</p>""" % (doc("tools/showcase/build.py"), g["functions"] - g["ported"], f"{g['bytes'] - g['ported_bytes']:,}"))
     P.append("""<h2><a name="shots"></a>Screenshots (original game, played by AI agents in the test harness)</h2>
 <p class="small dim">Frames rendered from the recorded playthroughs (&ldquo;leg&rdquo; and frame number under each),
 downscaled to 320&times;240 JPEG for documentation. The game and its art &copy; EasyGameStation / Carpe Fulgur.</p>
@@ -261,10 +261,10 @@ devices, picture hashes every 600 frames. Changes to the harness or the port hav
 <li><b>Porting loop</b>: read the function, write it in C with the original data layouts, run it <i>beside</i> the original
 on each call and compare (where a second run is possible), then <i>instead of</i> it: same end state, same drawing
 commands. Each port commit states its evidence.</li>
-<li><b>Standalone</b> (the product, not reached yet): the original code blanked out, only the data of your copy used, every
-executed instruction ours, gated by the same scenarios. So far the game&rsquo;s own code has been blanked, with the libraries
-still original, on two short scenarios.</li>
-</ul>""" % nscen)
+<li><b>Standalone</b>: only the data of your copy is loaded, none of its code; every executed instruction is ours, and all
+scenarios have to end as they do with the original. A separate tool checks our program file and each run&rsquo;s own account for
+anything taken from the original (%s).</li>
+</ul>""" % (nscen, doc("tools/standalone/README.md")))
     P.append("""<h2><a name="found"></a>Selected findings so far</h2>
 <ul>
 <li>Engine: same EGS engine as Recettear; D3DX8, libpng, zlib and the MSVC6 CRT statically linked (%s).</li>
@@ -297,17 +297,18 @@ Chantelise's own action-RPG half.</p>
 <tr><td>foundation</td><td>exe identity and unpacking, code export, comparison with Recettear</td><td class="ok">done</td></tr>
 <tr><td>foundation</td><td>deterministic test harness, headless devices, savestates, agent driver</td><td class="ok">done</td></tr>
 <tr><td>playthrough</td><td>the game played to the credits and recorded</td><td class="ok">done (side content not played)</td></tr>
-<tr><td>port 1</td><td>the game&rsquo;s own code</td><td class="ok">done but for small leftovers; some functions unverified</td></tr>
-<tr><td>port 2</td><td>the C runtime (memory, text, numbers, files, start-up)</td><td class="mid">mostly; the rest in work</td></tr>
-<tr><td>port 3</td><td>D3DX8 textures, fonts, models; libpng, zlib</td><td class="no">not started (the matrix math is done)</td></tr>
-<tr><td>standalone</td><td>first frame with no original code, the gate on it, the proof that none runs</td><td class="no">not reached</td></tr>
+<tr><td>port 1</td><td>the game&rsquo;s own code</td><td class="ok">done; some functions unverified</td></tr>
+<tr><td>port 2</td><td>the C runtime (memory, text, numbers, files, start-up)</td><td class="ok">done</td></tr>
+<tr><td>port 3</td><td>D3DX8 textures, fonts, models; libpng, zlib</td><td class="ok">done but for the variants for newer processors</td></tr>
+<tr><td>standalone</td><td>first frame with no original code, the gate on it, the proof that none runs</td><td class="ok">done</td></tr>
+<tr><td>release</td><td>a program for players: long sessions, saves, Windows, pads, full screen; then a download</td><td class="mid">in test</td></tr>
 <tr><td>tooling</td><td>finer divergence finding, continuous integration</td><td class="mid">this page builds automatically; the rest pending</td></tr>
 </table>""")
     P.append("<h2><a name=\"log\"></a>Timeline</h2><table class=\"d\"><tr><th>date</th><th>what</th></tr>" + "".join(
         "<tr><td>%s</td><td><b>%s</b> &mdash; %s</td></tr>" % (e(m["date"]), e(m["title"]), e(m["text"])) for m in reversed(ms)) + "</table>")
     P.append("""<h2><a name="legal"></a>Legal / FAQ</h2>
 <ul>
-<li><b>Can I play Chantelise with this?</b> No, not yet (see status). When a build exists, you will need your own copy of the game.</li>
+<li><b>Can I play Chantelise with this?</b> Not yet: a program exists and is being tested (see status), there is no download. You will need your own copy of the game.</li>
 <li><b>What is in the repo?</b> Our code (MIT), docs, and input recordings (which buttons were held on each frame) of the playthroughs. No
 game assets, no decompiled code, no saves, no crosswalk tables derived from the binaries.</li>
 <li><b>Who writes it?</b> AI agents (Claude) under the owner's direction, with the methodology carried over from
@@ -328,7 +329,7 @@ openrecet, OpenSummoners and DioramaEngine. Commits carry the model name.</li>
 <style>%s</style></head><body><div id="wrap">
 <div id="top"><h1>chantelise-foss</h1><span class="sub">an open-source, frame-accurate reimplementation of the
 <i>Chantelise &mdash; A Tale of Two Sisters</i> engine &nbsp;::&nbsp; preservation / reverse engineering</span></div>
-<div id="bar">last updated %s &nbsp;|&nbsp; porting &nbsp;|&nbsp; <b>not playable</b> &nbsp;|&nbsp;
+<div id="bar">last updated %s &nbsp;|&nbsp; ported &nbsp;|&nbsp; <b>in test, no download yet</b> &nbsp;|&nbsp;
 <a href="%s">source on GitHub</a> &nbsp;|&nbsp; MIT (our code only)</div>
 <table cellspacing="0" cellpadding="0" width="100%%"><tr><td class="nav"><b>this page</b>%s<b>docs</b>%s
 <b>siblings</b><a href="https://github.com/Francesco149/openrecet">openrecet</a><a href="https://github.com/Francesco149/OpenSummoners">OpenSummoners</a><a href="https://github.com/Francesco149/DioramaEngine">DioramaEngine</a>

@@ -2,4 +2,4 @@
 #pragma once
 #include <stdint.h>
 
-void actors_draw(void);                   /* FUN_004360f0: the map's lights; stones, shots, what the party carries, actors with models, big things; then the party's and the actors' sheets */
+void actors_draw(void);                   /* FUN_004360f0: the map's lights; rocks (effects, shots), the spirits, actors with models, the fish; then the party's and the actors' sheets */

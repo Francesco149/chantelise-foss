@@ -2,10 +2,10 @@
 #pragma once
 #include <stdint.h>
 
-uint32_t loader_busy(void);                        /* FUN_0045b260: 0x9e0bb2c */
-uint32_t load_scene_2(void);                       /* FUN_0045f9c0: the loader's scene 2 (leads) */
-uint32_t load_scene_7(void);                       /* FUN_0045fef0 */
-uint32_t title_draw(void);                         /* FUN_0045abf0: 0x47d2e0, then 0x45b270 */
+uint32_t event_pictures(void);                     /* FUN_0045b260: the event's count of full-screen pictures (0x9e0bb2c) */
+uint32_t tex_free2(void);                          /* FUN_0045f9c0: frees the texture group 2 */
+uint32_t tex_free7(void);                          /* FUN_0045fef0: frees the texture group 7 */
+uint32_t event_scene_draw(void);                   /* FUN_0045abf0: draws the event: draw_states(), event_draw() */
 void pair_9e88928_reset(void);                     /* FUN_00476d50 */
 void player_overlay(int32_t v);                    /* FUN_0040adc0: shows the overlay 0x40ade0 once, as kind v */
 void item_notice(int32_t item);                    /* FUN_0040b080: the "got an item" box, from tick 1 */

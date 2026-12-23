@@ -23,7 +23,7 @@ RETAIL_STATIC(0x9e9f1c8, int32_t, s_audio_ticks, );
 RETAIL_STATIC(0x9b2728c, int32_t, s_event, );          /* scene.c: the event flag */
 RETAIL_STATIC(0x52a290, int32_t, s_ev_bgm_a, );        /* the event's bgm selectors (lead) */
 RETAIL_STATIC(0x52a294, int32_t, s_ev_bgm_b, );
-RETAIL_STATIC(0x9c5b01c, int32_t, s_map_kind, [1742 * 64]);   /* per map, stride 6968 bytes: the map's kind (bgm group) */
+RETAIL_STATIC(0x9c5b01c, int32_t, s_map_kind, [1742 * 64]);   /* per map, stride 6968 bytes: the map's kind (bgm group); of the 64 only 50 fit before the next block */
 RETAIL_STATIC(0x9b27394, int32_t, s_stage_phase, );    /* lead: the stage script's phase (39: the final battle) */
 RETAIL_STATIC(0x9b27398, int32_t, s_stage_t, );        /* lead: … its tick */
 RETAIL_STATIC(0x9b273e8, int32_t, s_game_over, );

@@ -35,10 +35,10 @@ void wyvern_struck(uint32_t e);           /* FUN_00421740 */
 void crab_struck(uint32_t e);             /* FUN_00424b70 */
 int32_t held_by(uint32_t e);              /* FUN_00429dc0: how many entries of the 1024 at 0x5dbc24 are its; 0 when no end is found */
 void still_struck(uint32_t e);            /* FUN_004237f0 */
-int32_t chest_holds(int32_t chest);       /* FUN_00438360: by map kind and chest; -1: not listed */
+int32_t barrel_holds(int32_t barrel);     /* FUN_00438360: what barrel `barrel` holds, by map kind; -1: not listed */
 int32_t lying_put(uint32_t unused, uint32_t x, uint32_t y, uint32_t z, uint32_t kind);   /* FUN_00446760: -> its place; -1: all 512 taken */
 uint32_t found_before(int32_t kind);      /* FUN_00446d70: this map kind's chest, in the save */
-void found_hidden(void);                  /* FUN_00446da0 */
+void built_chest_opened(void);            /* FUN_00446da0: the chest built into the map (object kind 7) stays open */
 void warp_arm(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f);   /* FUN_00447440 */
 void shade_fell(const int32_t *e);        /* FUN_004554f0: map kind 37: kinds 61, 58, 60 each a mark */
 void shop_open(uint32_t kind);            /* FUN_00479510 */

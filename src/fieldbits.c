@@ -13,13 +13,13 @@ typedef uint32_t (COM_STDCALL *com_fn7)(void *, uint32_t, uint32_t, uint32_t, ui
 static uint32_t bits(long double v) { float f = (float)v; uint32_t u; __builtin_memcpy(&u, &f, 4); return u; }
 
 /* FUN_0045b260 */
-uint32_t loader_busy(void) { return W(0x9e0bb2cu); }
+uint32_t event_pictures(void) { return W(0x9e0bb2cu); }
 /* FUN_0045f9c0 */
-uint32_t load_scene_2(void) { return gc1(0x45f9c2, 0x45e2a0u, 2); }
+uint32_t tex_free2(void) { return gc1(0x45f9c2, 0x45e2a0u, 2); }
 /* FUN_0045fef0 */
-uint32_t load_scene_7(void) { return gc1(0x45fef2, 0x45e2a0u, 7); }
+uint32_t tex_free7(void) { return gc1(0x45fef2, 0x45e2a0u, 7); }
 /* FUN_0045abf0 */
-uint32_t title_draw(void) { gc0(0x45abf0, 0x47d2e0u); return gc0(0x45abf5, 0x45b270u); }
+uint32_t event_scene_draw(void) { gc0(0x45abf0, 0x47d2e0u); return gc0(0x45abf5, 0x45b270u); }
 /* FUN_00476d50 */
 void pair_9e88928_reset(void) { W(0x9e88928u) = 0; W(0x9e8892cu) = 0; }
 /* FUN_0040adc0 */
@@ -44,7 +44,7 @@ void camera_set(void)
     void *d = DEV;
     COM_FN(com_fn3, d, 0x94)(d, 2, 0x9e6dc7cu);      /* SetTransform: the view */
     const uint32_t a[5] = { 0x9e6dcbcu, bits((long double)F(0x9e6dd80u) * 0.017453292f), 0x3faaaaabu, ONE, 0x43fa0000u };
-    gcn(0x441410, 0x481733u, 5, a);                  /* D3DXMatrixPerspectiveFovLH: 4 : 3, 1 .. 500 */
+    gcn(0x441410, 0x481733u, 5, a);                  /* D3DXMatrixPerspectiveFovRH: 4 : 3, 1 .. 500 */
     d = DEV;
     COM_FN(com_fn3, d, 0x94)(d, 3, 0x9e6dcbcu);
     gc1(0x441430, 0x434000u, W(0x9e6f69cu));

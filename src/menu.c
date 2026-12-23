@@ -228,7 +228,7 @@ uint32_t item_stacks(int32_t all)
     return d[0x362c / 4];
 }
 
-RETAIL_STATIC(0x9e9e674, int32_t, s_shop_kind, );       /* 0: the weapon / item shop; else the other one (lead) */
+RETAIL_STATIC(0x9e9e674, int32_t, s_shop_kind, );       /* 1: the travelling merchant (no room, no voices) */
 RETAIL_STATIC(0x9e88de0, int32_t, s_stock_n, );
 RETAIL_STATIC(0x9e88de8, int32_t, s_stock, [100]);      /* (size: not RE'd) */
 RETAIL_STATIC(0x52df70, const int32_t, s_goods, [100][7]);   /* [0] the kind, [2] its chapter; -1 ends (size: at most the caller's 100) */
@@ -280,7 +280,7 @@ void shop_stock(void)
 }
 
 RETAIL_STATIC(0x9b2741c, int32_t, s_op_kind, );
-#define PM_PAGE PM(0x9e88784)                            /* the status page: 0 the equip slots, 1 the item list */
+#define PM_PAGE PM(0x9e88784)                            /* the equipment page: 0 the equip slots, 1 the list of what can be worn */
 #define PM_SEL(p) PM(0x9e88730 + 4 * (p))
 #define PM_TOP(p) PM(0x9e8871c + 4 * (p))
 
@@ -301,7 +301,7 @@ static void pause_row_chosen(int32_t row)
         s_hand_anim[1] = x; s_hand_anim[2] = y;
         PM(0x9e88780) = 1;
         PM(0x9e8877c)++;
-    } else if (row == 4) {                               /* save: +0x3630 = where (0 a town / map, 1 map 0, 2 the kinds 42..48) */
+    } else if (row == 4) {                               /* save: +0x3630 = where (1 the town, map 0; 2 the kinds 42..48; 0 all else: gone on with at the world map) */
         uint8_t *s = (uint8_t *)&g_save_slot_dw[(uint32_t)g_slot * 4267u];
         uint8_t w = 0;
         if (s_9dc1024 == 1) {

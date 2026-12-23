@@ -145,7 +145,7 @@ void model_projection(uint32_t m)
     float mat[16], fov = (float)((long double)s_fov * 0.017453292f);
     uint32_t a[5] = { (uint32_t)(uintptr_t)mat, 0, 0x3faaaaabu, 0x3f800000u, 0x47435000u };   /* 4 / 3, 1, 50000 */
     memcpy(&a[1], &fov, 4);
-    gcn(0x40442b, 0x481733u, 5, a);                  /* D3DXMatrixPerspectiveFovLH (lead), stdcall */
+    gcn(0x40442b, 0x481733u, 5, a);                  /* D3DXMatrixPerspectiveFovRH (lead), stdcall */
     void *dev = (void *)(uintptr_t)U32(m + 0x108);
     if ((int32_t)COM_FN(com_fn3, dev, 0x94)(dev, 3, a[0]) < 0) return;   /* SetTransform(D3DTS_PROJECTION) */
     gc2(0x404454, 0x480929u, a[0], a[0]);            /* D3DXMatrixTranspose (lead) */

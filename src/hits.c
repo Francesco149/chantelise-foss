@@ -18,14 +18,14 @@
 #define HER_HP F(0x9c48f44u)
 #define HER_STUN I(0x9c48e28u)
 #define HER_SAFE I(0x9c48f4cu)                       /* ticks nothing can hit her */
-#define HER_BURN I(0x9c48f54u)
+#define HER_PARALYSIS I(0x9c48f54u)
 #define HER_HELD I(0x9c48f58u)
-#define SHAKE I(0x9b27420u)
+#define HIT_STOP I(0x9b27420u)
 #define OWN 0x9c48b88u
 #define KINDS(k) (0x5249f8u + 100u * (k))            /* the actor kinds' table */
 #define SHOT I(h)                                    /* its kind */
 #define SIDE I(h + 4)
-#define ITEM W(h + 0x10)                             /* the spell behind it (side 0) */
+#define THROWER W(h + 0x10)                          /* on her side (side 0): her own record, 0x9c48b88 */
 #define OWNER W(h + 0x14)
 #define RADIUS F(h + 0xa4)
 #define ID W(h + 0x10c)
@@ -108,8 +108,8 @@ static int32_t touched(uint32_t h, met *m, int32_t p)
     return 1;
 }
 
-/* a spell's harm */
-static int32_t by_spell(uint32_t h, const met *m, int32_t *how, float *push, float dx, float dz, int32_t *shut)
+/* her sword's harm */
+static int32_t sword_harm(uint32_t h, const met *m, int32_t *how, float *push, float dx, float dz, int32_t *shut)
 {
     const uint32_t e = m->e, t = m->t;
     const int32_t shot = SHOT;
@@ -132,9 +132,9 @@ static int32_t by_spell(uint32_t h, const met *m, int32_t *how, float *push, flo
         break;
     default: n = ftol(power * 0.5f - guard);
     }
-    if (SIDE == 0 && I(ITEM + 0x294) != 0) {
-        if (B(ITEM + 0x29c) & 8) n = ftol((long double)n + n);
-        else if (B(ITEM + 0x29c) & 4) n = ftol((long double)n * 1.2000000476837158f);
+    if (SIDE == 0 && I(THROWER + 0x294) != 0) {
+        if (B(THROWER + 0x29c) & 8) n = ftol((long double)n + n);
+        else if (B(THROWER + 0x29c) & 4) n = ftol((long double)n * 1.2000000476837158f);
     }
     if (I(e + 0xae4) > 0) n /= 2;
     switch (I(e + 0x420)) {
@@ -142,7 +142,7 @@ static int32_t by_spell(uint32_t h, const met *m, int32_t *how, float *push, flo
         for (uint32_t i = 0; i != 5; i++) if (I(SLOT + 0x3634 + 4 * i) == 6) n += n;
     }
     if (SIDE == 0) {
-        const uint32_t it = ITEM;
+        const uint32_t it = THROWER;
         if (I(it + 0x364) != 0) n *= 3;
         if (B(it + 0x393) || B(it + 0x394) || B(it + 0x395) || B(it + 0x396)) *how = 2;
         const float times = shot == 0x3e || shot == 0x3f || shot == 0x41 ? 3.0f : 2.0f;
@@ -158,8 +158,8 @@ static int32_t by_spell(uint32_t h, const met *m, int32_t *how, float *push, flo
     else { n = 0; gc0(0x439057, 0x4015a0u); }
     I(e + 0x430) = shot == 0x42 ? 300 : 40;
     if (*shut == 0) I(e + 0x1c) = 6;
-    if (SIDE == 0 && B(ITEM + 0x396) != 0) { *push = (float)((long double)*push * 0.5f); SHAKE = 2; }
-    else SHAKE = 4;
+    if (SIDE == 0 && B(THROWER + 0x396) != 0) { *push = (float)((long double)*push * 0.5f); HIT_STOP = 2; }
+    else HIT_STOP = 4;
     if (n <= 0 && I(e + 0xad4) == 0) return n;
     if ((shot == 2 || shot == 3 || shot == 4 || shot == 0x16) && gc0(0x4390f0, 0x44b770u) != 0) {
         const uint32_t far_ = I(e + 0x420) == 30 ? 0x3dcccccdu : 0x3f800000u;
@@ -168,8 +168,8 @@ static int32_t by_spell(uint32_t h, const met *m, int32_t *how, float *push, flo
     }
     return n;
 }
-/* a blow's, or a thing's */
-static int32_t by_blow(uint32_t h, const met *m)
+/* a spell's harm */
+static int32_t spell_harm(uint32_t h, const met *m)
 {
     const uint32_t e = m->e, t = m->t;
     int32_t least = 0, base = 80, el = 2;
@@ -197,13 +197,13 @@ static int32_t by_blow(uint32_t h, const met *m)
     const int32_t numb = (int8_t)B(h + 0xb8);
     I(e + 0x430) = numb != 0 ? (numb + 4) * 60 : 30;
     switch (SHOT) {
-    case 8: case 35: I(e + 0x1c) = 6; SHAKE = 2; break;
+    case 8: case 35: I(e + 0x1c) = 6; HIT_STOP = 2; break;
     case 24: break;
     case 23:
-        if (I(h + 0x98) == 0) { I(e + 0x1c) = 6; SHAKE = 0; }
-        else { I(e + 0x1c) = 30; SHAKE = 8; }
+        if (I(h + 0x98) == 0) { I(e + 0x1c) = 6; HIT_STOP = 0; }
+        else { I(e + 0x1c) = 30; HIT_STOP = 8; }
         break;
-    default: I(e + 0x1c) = 30; SHAKE = 8; gc1(0x43947b, 0x458e40u, 32);
+    default: I(e + 0x1c) = 30; HIT_STOP = 8; gc1(0x43947b, 0x458e40u, 32);
     }
     return n;
 }
@@ -228,16 +228,16 @@ static int32_t actor_met(uint32_t h, met *m)
     if (I(e + 0x420) == 4) gc1(0x438a8b, 0x4473a0u, e);
 
     const int32_t shot = SHOT;
-    int32_t how = 1, n;                              /* how: 1 a blow, 0 a spell, 2 one of an element */
+    int32_t how = 1, n;                              /* how: 1 magic, 0 a plain blow, 2 a crystal's */
     switch (shot) {
-    case 1: case 5: case 11: case 18: case 12: case 19: case 8: case 24: case 23: case 35: n = by_blow(h, m); break;
+    case 1: case 5: case 11: case 18: case 12: case 19: case 8: case 24: case 23: case 35: n = spell_harm(h, m); break;
     case 27:
         n = ftol(20.0f - (long double)I(t + 0x14) * 0.25f);
         if (n < 0) n = 0;
-        SHAKE = 4;
+        HIT_STOP = 4;
         gc0(0x438b33, 0x446ba0u);
         break;
-    default: n = by_spell(h, m, &how, &push, dx, dz, &m->shut);
+    default: n = sword_harm(h, m, &how, &push, dx, dz, &m->shut);
     }
 
     const int32_t bounced = (I(t + 0x48) != 0 || m->hard != 0) && how == 1;
@@ -266,7 +266,7 @@ static int32_t actor_met(uint32_t h, met *m)
         uint32_t then = 25;
         if (SIDE == 2) puff(0x439633, px, py, pz, 1, 0x3e4ccccdu, 1);
         else if (I(t + 0x44) != 0 || m->shut != 0) { puff(0x4396d5, px, py, pz, 41, 0x3e4ccccdu, 1); then = 42; }
-        else if (I(ITEM + 0x364) != 0) { puff(0x43967c, px, py, pz, 3, 0x3e4ccccdu, 1); then = 15; }
+        else if (I(THROWER + 0x364) != 0) { puff(0x43967c, px, py, pz, 3, 0x3e4ccccdu, 1); then = 15; }
         else puff(0x4396a5, px, py, pz, 1, 0x3e4ccccdu, 1);
         puff(0x4396ec, px, py, pz, then, 0x3e4ccccdu, 1);
     }
@@ -296,22 +296,22 @@ static int32_t actor_met(uint32_t h, met *m)
         else if (I(t + 0x44) == 2) se(0x43986b, 0x229);
         else if (I(t + 0x44) == 1) se(0x43987f, 0x229);
         else if (SIDE == 2) se(0x439894, 0x154);
-        else if (I(ITEM + 0x364) != 0) se(0x4398b0, 0x148);
+        else if (I(THROWER + 0x364) != 0) se(0x4398b0, 0x148);
         else if (k == 2 || k == 3) se(0x4398d8, 0x153);
         else se(0x4398c9, 0x154);
     }
-    if (SIDE == 0) {                                 /* slowed, burning */
+    if (SIDE == 0) {                                 /* paralysis, poison */
         if (SHOT == 0x42) I(e + 0xac4) = 300;
         else if (SHOT == 0x43) I(e + 0xac0) = 600;
-        else if (B(ITEM + 0x392) != 0) I(e + 0xac4) = 120;
-        else if (B(ITEM + 0x391) != 0) I(e + 0xac0) = 120;
+        else if (B(THROWER + 0x392) != 0) I(e + 0xac4) = 120;
+        else if (B(THROWER + 0x391) != 0) I(e + 0xac0) = 120;
     }
     if (I(t + 0x48) == 0 && m->hard == 0 && m->shut == 0) {
         if (B(h + 0xb8) != 0) I(e + 0xac4) = (int8_t)B(h + 0xb8) * 150;
         if (B(h + 0xb9) != 0) I(e + 0xac0) = (int8_t)B(h + 0xb9) * 150;
     }
     if (I(t) == 1) I(e + 0xac4) = 0;
-    if (SIDE == 0 && I(ITEM + 0x364) != 0) SHAKE = 8;
+    if (SIDE == 0 && I(THROWER + 0x364) != 0) HIT_STOP = 8;
     I(0x9dbe5c8u) = n;
     gc4(0x4399de, 0x42a210u, e, (uint32_t)n, 0, (uint32_t)how);
     F(e + 0xa78) = 1.0f;
@@ -367,7 +367,7 @@ static int32_t her_harm(uint32_t h, uint32_t t)
     if (I(SLOT + 0x14) < I(0x9c48f38u) && (uint32_t)crt_rand() % 20u == 19) n = 0;
     return n;
 }
-static void burns(void) { if (B(0x9c48f18u) == 0 && HER_BURN < 300) HER_BURN = 300; }
+static void paralyses(void) { if (B(0x9c48f18u) == 0 && HER_PARALYSIS < 300) HER_PARALYSIS = 300; }
 /* how she is thrown */
 static void thrown(uint32_t h, float push, float dx, float dz)
 {
@@ -379,7 +379,7 @@ static void thrown(uint32_t h, float push, float dx, float dz)
     else if (by == 0x1d) {
         if (shot == 0x1c) HER_STUN = 80;
         else if (shot == 0x11) { HER_STUN = 20; HER_SAFE = 10; if (HER_HELD > 200) HER_HELD = 200; }
-        else if (shot == 0x1d) burns();
+        else if (shot == 0x1d) paralyses();
         else HER_STUN = 30;
     } else if (by == 0x22) { if (shot == 0x11) ALONG(1.0f); else HER_STUN = 30; }
     else if (by == 0x3f || by == 0x40) { HER_STUN = 30; if (shot == 0x11) ALONG(3.0f); }
@@ -412,7 +412,7 @@ static int32_t her(uint32_t h)
     float push = (float)flat(dx, dz);
     if (push > 0.0f) push = (float)((shot == 0x1c ? 1.0f : 0.30000001192092896f) / (long double)push);
     I(0x9c48ba4u) = 6;
-    SHAKE = 4;
+    HIT_STOP = 4;
     HER_SAFE = 30;
     const uint32_t o = OWNER, t = o != 0 ? KINDS(W(o + 0x420)) : 0x52586cu;
     if (shot == 14 && I(SLOT + 0x1c) == I(0x9c48f40u)) gc0(0x439b82, 0x4011f0u);
@@ -427,7 +427,7 @@ static int32_t her(uint32_t h)
     if (I(0x9c48e1cu) != 0 && HER_HP > 0.0f) HER_STUN = 0;
     else thrown(h, push, dx, dz);
     if (n == 0 && HER_STUN > 2) HER_STUN = 2;
-    if (shot != 0x26 && (shot == 0x1a || I(OWNER + 0x420) == 55)) burns();
+    if (shot != 0x26 && (shot == 0x1a || I(OWNER + 0x420) == 55)) paralyses();
     gc1(0x43a1c2, 0x4554f0u, h);
     if (!(HER_HP > 0.0f)) { HER_HP = 0.0f; W(0x9c48da0u) = 0x3f000000u; I(0x9b273e8u) = 1; }
     const uint32_t a[5] = { W(0x9c48d90u), W(0x9c48d94u), W(0x9c48d98u), (uint32_t)n, 5 };

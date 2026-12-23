@@ -93,7 +93,7 @@ static void turned(uint32_t s1, uint32_t s2, float *at, float *scale)
 }
 
 /* FUN_00432330 */
-void party_draw(void)
+void fairy_shine_draw(void)
 {
     { void *d = DEV; COM_FN(com_fn2, d, 0x130)(d, 0x142); }
     state(28, 0);

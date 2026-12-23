@@ -89,7 +89,7 @@ void fish_line(const char *p, int32_t i)
     }
 }
 
-/* FUN_00478dd0: NAME#kind#price#..#..#TEXT#TEXT */
+/* FUN_00478dd0: NAME#price#effect#kind#most worn#TEXT#TEXT */
 void item_line(const char *p, int32_t i)
 {
     const uint32_t r = 0x9e8bc70u + 596u * (uint32_t)i;
@@ -331,7 +331,7 @@ static void maps_load(char *text)
 void tables_load(void)
 {
     char word[512], text[512];
-    int32_t stage = -1, rod = 0;
+    int32_t stage = -1, colour = 0;
     gc0(0x4619aa, 0x463f30u);
     maps_load(word);
     I(0x9b275b4u) = -1; I(0x9b275b8u) = -1; I(0x9b275c4u) = -1; I(0x9b275f8u) = 1; I(0x9b27608u) = -1; I(0x9e0bb28u) = 1;
@@ -358,14 +358,14 @@ void tables_load(void)
     while (next_line(&fish, text)) {
         if (ends(text[0]) || text[0] == '/') continue;
         if (str_prefix(text, B(0x52bc78u), 6)) stage = stage_number(text + 6, stage);
-        if (str_prefix(text, B(0x52b8d0u), 2) || str_prefix(text, B(0x52b8ccu), 2) || str_prefix(text, B(0x52b8c8u), 2)) {   /* r: g: b: what bites here, by the rod */
-            if (str_prefix(text, B(0x52b8d0u), 2)) rod = 2;
-            if (str_prefix(text, B(0x52b8ccu), 2)) rod = 0;
-            if (str_prefix(text, B(0x52b8c8u), 2)) rod = 1;
+        if (str_prefix(text, B(0x52b8d0u), 2) || str_prefix(text, B(0x52b8ccu), 2) || str_prefix(text, B(0x52b8c8u), 2)) {   /* r: g: b: what bites here, by the fish map's colour */
+            if (str_prefix(text, B(0x52b8d0u), 2)) colour = 2;
+            if (str_prefix(text, B(0x52b8ccu), 2)) colour = 0;
+            if (str_prefix(text, B(0x52b8c8u), 2)) colour = 1;
             static const uint32_t k_site[5] = { 0x463cf6, 0x463d19, 0x463d37, 0x463d55, 0x463d73 };
             const char *p = text + 2;
             for (uint32_t i = 0; i != 5; i++) {
-                I(0x5dfcccu + 20u * (uint32_t)(rod + 3 * stage) + 4 * i) = ATOI(k_site[i], p);
+                I(0x5dfcccu + 20u * (uint32_t)(colour + 3 * stage) + 4 * i) = ATOI(k_site[i], p);
                 if (i != 4) p = past(p, ',');
             }
         }

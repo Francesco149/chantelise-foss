@@ -120,17 +120,17 @@ applies.
 | `golem_tick()` | first time, tick 236 | (1,7) (0) | `+0x37c0` |
 | `crab_tick()` | first time, ticks 210, 299, 380 | (2,4), (2,5), (2,6) (0) | `+0x37c6` |
 | kind 20 (`0x450ec0`, porting; read from the original) | tick 1, first time | (3,5) (1) | `+0x37c9` |
-| `stone_lord_tick()` | tick 1, first time | (3,6) (1) | `+0x37ca` |
-| `tempest_tick()` | first time, when she nears the middle | (4,6) (0) | `+0x37d3` |
-| `wyvern_tick()` (kind 33) | its five phases in turn | (5,0) (4), (5,1) (1), (5,2) (0), (9,2) (0), (5,3) (4) | `+0x37d8`: once set, she goes to the town |
+| `jelly_tick()` | tick 1, first time | (3,6) (1) | `+0x37ca` |
+| `wyvern_tick()` | first time, when she nears the middle | (4,6) (0) | `+0x37d3` |
+| `red_moon_tick()` (kind 33) | its five phases in turn | (5,0) (4), (5,1) (1), (5,2) (0), (9,2) (0), (5,3) (4) | `+0x37d8`: once set, she goes to the town |
 | `palace_gate_tick()` | all gone, she past z 80, first time | (5,5) (0) | `+0x37dc` |
 | the same, after it | tick 220 | (9,1) (0) | `+0x37dd` |
 | `ascent_tick()` (kind 40) | ticks 240, 480, 540 | (5,6), (5,7), (5,8) (0) | sets `+0x37de` |
 | `shades_tick()` | she past z −42 for 30 ticks, first time | (5,9) (0) | `+0x37df` |
 | the same | tick 20 of the next phase | (5,10) (0) | |
 | the same | when all have fallen, ticks 60 and 80 | (5,11), (5,12) (0); (5,12) not with `demoskip` | |
-| `last_stair_tick()` | its opening phases | (5,13), (5,14), (5,15) (0); (5,15) not with `demoskip` | |
-| `showdown_tick()` | ticks 30, 60 of the opening; tick 60 of the next phase | (5,16), (5,17), (5,18) (0) | |
+| `showdown_tick()` | its opening phases | (5,13), (5,14), (5,15) (0); (5,15) not with `demoskip` | |
+| `last_battle_tick()` | ticks 30, 60 of the opening; tick 60 of the next phase | (5,16), (5,17), (5,18) (0) | |
 | the same | after the last boss has fallen and burnt | (5,19) (0) | |
 | the same, the parting | ticks 120, 230, 300 | (6,1), (6,2) (0), (6,3) (4) | |
 | kind 45 (`0x44ceb0`, porting; read from the original) | tick 191 | (7,2) (0) | `+0x37fd` (also set in the Survival Dungeon: [engine-quirks.md](../findings/engine-quirks.md) 38) |
@@ -201,6 +201,6 @@ Scene 3, entered by the last fight's script or from the title menu. `staff_roll_
 
 ## The priest's hints
 
-Scene 11, opened at the church door (`map_teller_tick()`): the world map's list of places with a price in **maximum HP** for each stage's hint on where its hidden chest is. The screen, the prices and
+Scene 11, opened at the church door (`priest_tick()`): the world map's list of places with a price in **maximum HP** for each stage's hint on where its hidden chest is. The screen, the prices and
 the rules are in [ui.md](ui.md#the-church-scene-11).
 

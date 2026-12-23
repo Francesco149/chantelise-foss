@@ -186,7 +186,7 @@ void shadows_draw(void)
     state(19, 5);
     stage(1, 7); stage(4, 4);
     state(7, 1); state(14, 0);
-    state(19, 1); state(20, 3);                      /* ZERO, INVSRCCOLOR: darkens */
+    state(19, 1); state(20, 3);                      /* ZERO, SRCCOLOR: destination x source, darkens */
     if (I(0x9b273a8u) == 0) of_party();
     for (uint32_t q = 0x580150u; q != 0x5d9150u; q += 2848) of_actor(q);
     of_things();

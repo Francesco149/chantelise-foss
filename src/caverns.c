@@ -142,12 +142,12 @@ void garden_tick(void)
     static const way k_way = { 0x453282, 0x453288, 0x453290, 0x4532c6, 0x4532ce };
     const uint32_t s = SLOT;
     if (++TICKS >= 60) {
-        int32_t plants = 0, others = 0;
+        int32_t mushrooms = 0, others = 0;
         for (uint32_t e = 0x580150u; e != 0x5d9150u; e += 2848) {
             if (I(e + 4) == 0) continue;
-            if (I(e) == 25) plants++; else others++;
+            if (I(e) == 25) mushrooms++; else others++;
         }
-        if (plants == 0) gc0(0x4531df, 0x446dd0u);
+        if (mushrooms == 0) gc0(0x4531df, 0x446dd0u);
         if (others == 0) {
             if (CLEARED == 0) { CLEARED = 1; I(0x9b27404u) = 120; I(0x9b27408u) = 0; }
             if (PRACTICE == 0) BEATEN(s) = 1;
@@ -209,7 +209,7 @@ static int32_t but(int32_t not, int32_t *they)
     return n;
 }
 /* one comes up at the nearest of nine holes that has not had two */
-static void worm_up(void)
+static void red_slime_up(void)
 {
     float best = 50.0f;
     int32_t pick = -1;
@@ -232,23 +232,23 @@ static void worm_up(void)
     F(e + 0x3fc) = 2.5f;
 }
 /* FUN_0044f600 */
-void worm_hall_tick(void)
+void red_slime_hall_tick(void)
 {
     static const way k_way = { 0x44f8e4, 0x44f8ea, 0x44f8f2, 0x44f925, 0x44f92d };
     const uint32_t s = SLOT;
     if (++TICKS >= 60) {
-        int32_t worms, stones = 0;
-        const int32_t left = but(40, &worms);
+        int32_t slimes, stones = 0;
+        const int32_t left = but(40, &slimes);
         if (left == 0) opened(s, 120, 1);
         for (uint32_t o = 0x9ce37b0u; o != 0x9cf3ca0u; o += 668) stones += I(o) == 4 && I(o + 0x1dc) == 0;
         if (left == 0 && stones == 4) MARK(0) = 1;
         else if (MARK(0) == 1 && stones < 4) gc0(0x44f6f1, 0x446dd0u);
-        worms = 0;
+        slimes = 0;
         for (uint32_t e = 0x57fd30u; e != 0x5d8d30u; e += 2848) {
             if (I(e + 0x424) == 0 || I(e + 0x420) != 40) continue;
-            if (from_her(F(e + 0x3ec), F(e + 0x3f4)) > 60.0f) I(e + 0x424) = 0; else worms++;
+            if (from_her(F(e + 0x3ec), F(e + 0x3f4)) > 60.0f) I(e + 0x424) = 0; else slimes++;
         }
-        if (TICKS % 180 == 179 && worms < 6) worm_up();
+        if (TICKS % 180 == 179 && slimes < 6) red_slime_up();
     }
     if (HER_Z > 106.0f) {
         if (CLEARED == 0) HER_Z = 103.0f; else on(&k_way, s);
@@ -290,8 +290,8 @@ void ambush_tick(void)
 {
     static const way k_way = { 0x44fd01, 0x44fd07, 0x44fd0f, 0x44fd36, 0x44fd3e };
     const uint32_t s = SLOT;
-    int32_t mages;
-    if (TICKS == 1 && but(-1, &mages) + mages == 0) {
+    int32_t mushrooms;
+    if (TICKS == 1 && but(-1, &mushrooms) + mushrooms == 0) {
         const uint32_t a = DOOR(0x9dbe718u), b = DOOR(0x9dbe71cu);
         I(a + 0x264) = 1; F(a) = 13.0f;
         I(b + 0x264) = 1; F(b) = -13.0f;
@@ -300,8 +300,8 @@ void ambush_tick(void)
         const uint32_t a = DOOR(0x9dbe718u), b = DOOR(0x9dbe71cu);
         if (I(a + 0x264) == 1) { if (HER_Z > 140.0f) on(&k_way, s); }
         else if (HER_Z > 125.0f) HER_Z = 125.0f;
-        const int32_t left = but(24, &mages);
-        if (mages == 0) gc0(0x44fdad, 0x446dd0u);
+        const int32_t left = but(24, &mushrooms);
+        if (mushrooms == 0) gc0(0x44fdad, 0x446dd0u);
         if (AMBUSH == 2) {
             if (left == 0) opened(s, 240, 2);
             if (CLEARED != 0) {
@@ -510,7 +510,7 @@ void ledge_path_tick(void)
     back(0x451759, 0x451761, -108.0f);
 }
 
-#define ENDED I(0x9b27394u)
+#define PHASE I(0x9b27394u)
 #define ROUND I(0x9b272b8u)                          /* 1: practice against lords */
 static void entrance(void)
 {
@@ -544,12 +544,12 @@ static void falling(void)
     for (uint32_t e = 0x57fd30u; e != 0x5d8d30u; e += 2848) if (I(e + 0x424) == 1) { I(e + 0x424) = 2; I(e + 0xaa0) = 0; }
 }
 /* FUN_0044e7c0 */
-void stone_lord_tick(void)
+void jelly_tick(void)
 {
     const uint32_t s = SLOT;
     I(0x9b273a4u) = -1;
     TICKS++;
-    if (ENDED == 1) {
+    if (PHASE == 1) {
         if (ROUND != 1 || TICKS <= 240) return;
         I(0x9b272bcu)++;
         const uint32_t next = gc0(0x44e835, 0x477510u);
@@ -566,13 +566,13 @@ void stone_lord_tick(void)
         if (TICKS == 2) I(gc4(0x44e9a5, 0x41de00u, 0, 0, 0, 35) + 0xa18) = 10;
         if (TICKS > 2 && I(0x580154u) == 2) falling();
     }
-    if (ENDED != 0) return;
+    if (PHASE != 0) return;
     if (ROUND == 1) {
         if (TICKS <= 60) return;
         gc0(0x44ea84, 0x44d540u);
         int32_t done = 0;
         for (uint32_t o = 0x9ce37b0u; o != 0x9cf3ca0u; o += 668) done += I(o) == 8 && I(o + 0x1dc) == 2;
-        if (done == 1) { ENDED = 1; TICKS = 0; }
+        if (done == 1) { PHASE = 1; TICKS = 0; }
         return;
     }
     for (int32_t i = 2; i != 4; i++)                 /* three times the same turn of things */
@@ -586,7 +586,7 @@ void stone_lord_tick(void)
 }
 
 /* FUN_00446dd0 */
-void lord_beaten(void)
+void hidden_appears(void)
 {
     const uint32_t kind = KIND;
     if (B(0x9b272e8u + kind) != 0) return;
@@ -598,10 +598,10 @@ void lord_beaten(void)
     I(0x9b27400u) = 0;
 }
 /* FUN_0043f260 */
-void lord_room_set(void) { I(0x9dbe5b0u) = 1; }
+void boss_down(void) { I(0x9dbe5b0u) = 1; }
 
 /* FUN_0044de20 */
-void lord_brood(void)
+void drisby_brood(void)
 {
     int32_t others = 0, lords = 0, big = 0;
     for (uint32_t e = 0x580150u; e != 0x5d9150u; e += 2848) {
@@ -652,7 +652,7 @@ static void bursts(uint32_t sound, uint32_t big, uint32_t small)
     puff(big, x, y, z, 15, 0x3ecccccdu);
     puff(small, x, y, z, 3, 0x3e4ccccdu);
 }
-static int32_t lords_down(void)                      /* practice: the lords that lie */
+static int32_t hidden_opened(void)                   /* practice: the hidden chests that are opened */
 {
     int32_t done = 0;
     for (uint32_t o = 0x9ce37b0u; o != 0x9cf3ca0u; o += 668) done += I(o) == 8 && I(o + 0x1dc) == 2;
@@ -714,7 +714,7 @@ void golem_tick(void)
 {
     const uint32_t s = SLOT;
     TICKS++;
-    if (ENDED == 1) {
+    if (PHASE == 1) {
         if (ROUND == 1 && TICKS > 240) {
             I(0x9b272bcu)++;
             const uint32_t next = gc0(0x44766f, 0x477510u);
@@ -729,11 +729,11 @@ void golem_tick(void)
     const uint32_t e = ACTOR(W(0x9dbe618u));
     if (I(e + 0x424) == 2) golem_falls(e);
     if (HER_Z < -85.0f) HER_Z = -85.0f;
-    if (ENDED != 0) return;
+    if (PHASE != 0) return;
     if (ROUND == 1) {
         if (TICKS <= 60) return;
         gc0(0x447b33, 0x44d540u);
-        if (lords_down() == 1) { ENDED = 1; TICKS = 0; }
+        if (hidden_opened() == 1) { PHASE = 1; TICKS = 0; }
         return;
     }
     if (TICKS < 970) return;
@@ -842,7 +842,7 @@ void crab_tick(void)
     const uint32_t s = SLOT;
     if (++TICKS > 490) gc0(0x44e0a9, 0x44de20u);
     I(0x9b273a4u) = -1;
-    if (ENDED == 1) { if (ROUND == 1 && TICKS > 240) warp_next(0x44e0f3, 0x44e0f9, 0x44e101); }
+    if (PHASE == 1) { if (ROUND == 1 && TICKS > 240) warp_next(0x44e0f3, 0x44e0f9, 0x44e101); }
     else crab_comes(s);
     const int32_t seen = PRACTICE != 0 || B(s + 0x37c6) != 0;
     if (TICKS == (seen ? 381 : 300)) {
@@ -853,10 +853,10 @@ void crab_tick(void)
     }
     const uint32_t e = ACTOR(W(0x9dbe694u));
     if (I(e + 0x424) == 2) crab_falls(e);
-    if (ENDED != 0 || TICKS <= 60) return;
+    if (PHASE != 0 || TICKS <= 60) return;
     if (ROUND == 1) {
         gc0(0x44e685, 0x44d540u);
-        if (lords_down() == 1) { ENDED = 1; TICKS = 0; }
+        if (hidden_opened() == 1) { PHASE = 1; TICKS = 0; }
     } else if (marks(4) == 4) gc0(0x44e6e7, 0x446dd0u);
 }
 
@@ -882,7 +882,7 @@ void storm_brood(void)
 }
 
 static int32_t part(int32_t kind) { return kind == 48 || kind == 49 || kind == 91 || kind == 92 || kind == 94 || kind == 95; }
-static void three_lords(uint32_t site, int32_t of)   /* by who she is; the first leads */
+static void wyvern_and_horns(uint32_t site, int32_t of)   /* by who she is; the first leads */
 {
     for (uint32_t i = 0; i != 3; i++) {
         const int32_t who = I(0x9e6d7f0u);
@@ -892,17 +892,17 @@ static void three_lords(uint32_t site, int32_t of)   /* by who she is; the first
     I(0x9dbe730u) = TICKS;
 }
 static void rises(void) { F(0x9b2759cu) = (float)((long double)F(0x9b2759cu) + 0.07999999821186066f); }
-static void tempest_first(uint32_t s)
+static void wyvern_first(uint32_t s)
 {
-    if (ENDED == 0) {
+    if (PHASE == 0) {
         if (TICKS == 10) {
             const uint32_t a = gc4(0x453911, 0x41de00u, 0, 0x3f266666u, 0, 7);
             I(a + 0xab4) = 1; I(a + 0xa90) = 2;
             const uint32_t b = gc4(0x45392f, 0x41de00u, 0, 0x3f266666u, 0, 8);
             I(b + 0xab4) = 1; I(b + 0xa90) = 2;
         }
-        if (F(0x9c48c10u) > -1.0f && F(0x9c48c10u) == HER_Y) ENDED = 1;
-    } else if (ENDED == 1) {                         /* she walks to the middle */
+        if (F(0x9c48c10u) > -1.0f && F(0x9c48c10u) == HER_Y) PHASE = 1;
+    } else if (PHASE == 1) {                         /* she walks to the middle */
         const long double way = x87_fpatan(HER_X, HER_Z) + PI_F;
         I(0x9b273a4u) = 4;
         F(0x9c48ee4u) = (float)way;
@@ -910,29 +910,29 @@ static void tempest_first(uint32_t s)
         const long double x = HER_X, z = HER_Z;
         if (!(x87_fsqrt(z * z + x * x) < 24.0f)) return;
         TICKS = 0;
-        ENDED = 2;
+        PHASE = 2;
         gc3(0x453a03, 0x447400u, 4, 6, 0);
         F(0x9c48d9cu) = 0.0f; F(0x9c48da0u) = 0.0f; F(0x9c48da4u) = 0.0f;
-    } else if (ENDED == 2) {
+    } else if (PHASE == 2) {
         I(0x9b273a4u) = 0;
-        if (TICKS == 622) three_lords(0x453a6d, 2);
+        if (TICKS == 622) wyvern_and_horns(0x453a6d, 2);
         if (TICKS == 652) gc2(0x453aac, 0x407670u, 300, 1);
         I(0x9b272e4u) = 1;
         if (TICKS > 652 && TICKS < 772) rises();
-        if (TICKS == 892) { ENDED = 3; B(s + 0x37d3) = 1; }
+        if (TICKS == 892) { PHASE = 3; B(s + 0x37d3) = 1; }
     }
 }
-static void tempest_again(void)
+static void wyvern_again(void)
 {
     if (TICKS >= 240) return;
     I(0x9b273a4u) = 0;
-    if (TICKS == 1) three_lords(0x453b48, 0);
+    if (TICKS == 1) wyvern_and_horns(0x453b48, 0);
     if (TICKS == 20) gc2(0x453b80, 0x407670u, 300, 1);
     if (TICKS <= 20) return;
     if (TICKS < 200) rises();
     I(0x9b272e4u) = 1;
 }
-static void tempest_falls(uint32_t e)
+static void wyvern_falls(uint32_t e)
 {
     I(0x9c48f4cu) = 10;
     if (ROUND == 0) I(0x9b273a4u) = 0;
@@ -945,23 +945,23 @@ static void tempest_falls(uint32_t e)
     for (uint32_t o = 0x580150u; o != 0x5d9150u; o += 2848) if (I(o + 4) == 1 && !part(I(o))) { I(o + 4) = 2; I(o + 0x680) = 0; }
 }
 /* FUN_00453840 */
-void tempest_tick(void)
+void wyvern_tick(void)
 {
     const uint32_t s = SLOT;
     I(0x9b273a4u) = -1;
     I(0x9b272e4u) = 0;
     TICKS++;
-    if (ENDED == 4) { if (ROUND == 1 && TICKS > 240) warp_next(0x4538be, 0x4538c4, 0x4538cc); }
-    else if (PRACTICE == 0 && B(s + 0x37d3) == 0) tempest_first(s);
-    else tempest_again();
+    if (PHASE == 4) { if (ROUND == 1 && TICKS > 240) warp_next(0x4538be, 0x4538c4, 0x4538cc); }
+    else if (PRACTICE == 0 && B(s + 0x37d3) == 0) wyvern_first(s);
+    else wyvern_again();
     const uint32_t e = ACTOR(W(0x9dbe72cu));
-    if (I(e + 0x424) == 2) tempest_falls(e);
+    if (I(e + 0x424) == 2) wyvern_falls(e);
     else if (PRACTICE == 0 ? B(s + 0x37d3) == 1 : TICKS >= 240) gc0(0x453d53, 0x453e30u);
     if (I(0x9dbe730u) <= 0) return;
     if (ROUND == 1) {
-        if (ENDED == 4 || TICKS <= 60) return;
+        if (PHASE == 4 || TICKS <= 60) return;
         gc0(0x453d8a, 0x44d540u);
-        if (lords_down() == 1) { TICKS = 0; ENDED = 4; }
+        if (hidden_opened() == 1) { TICKS = 0; PHASE = 4; }
         return;
     }
     if (TICKS <= I(0x9dbe730u) + 60) return;
@@ -970,14 +970,14 @@ void tempest_tick(void)
     if (left == 0) gc0(0x453e1d, 0x446dd0u);
 }
 
-static void step(int32_t n) { TICKS = 0; ENDED = n; }
+static void step(int32_t n) { TICKS = 0; PHASE = n; }
 /* FUN_00453f50 */
-void wyvern_tick(void)
+void red_moon_tick(void)
 {
     const uint32_t s = SLOT;
     I(0x9b273a4u) = 0;
     TICKS++;
-    switch (ENDED) {
+    switch (PHASE) {
     case -1:
         if (TICKS == 1) gc3(0x453f9a, 0x447400u, 5, 0, 4);
         if (TICKS == 10) step(0);
@@ -1051,7 +1051,7 @@ static void palace_scene(uint32_t s)
 {
     const uint32_t one = DOORWAY(0x9dbe760u), two = DOORWAY(0x9dbe764u);
     I(0x9b273a4u) = 0;
-    if (TICKS == 1) ENDED = 1;
+    if (TICKS == 1) PHASE = 1;
     if (TICKS < 190) {
         I(0x9b272e4u) = 1;
         look(0.0f, 5.0f, -32.0f, 2.0f, 8.0f, 10.0f);
@@ -1138,7 +1138,7 @@ void palace_gate_tick(void)
                 W(e + 0x41c) = 0xbdcccccdu;
                 I(W(0x9dbe740u) + 0xaa4) = -1;
                 TICKS = 0;
-                ENDED = 0;
+                PHASE = 0;
             }
         }
         if (PRACTICE == 0) BEATEN(s) = 1;
@@ -1155,7 +1155,7 @@ void palace_gate_tick(void)
 }
 
 /* the fight opens: the view comes down the room */
-static void drop_in(uint32_t freeze, uint32_t name)
+static void drop_in(uint32_t image, uint32_t name)
 {
     I(0x9b273a4u) = 0;
     I(0x9b272e4u) = 1;
@@ -1164,7 +1164,7 @@ static void drop_in(uint32_t freeze, uint32_t name)
         F(0x9e6dd7cu) = 0.0f;
         look(0.0f, 8.0f, 0.0f, 0.0f, 5.0f, z > -30.0f ? -30.0f : (float)z);
     }
-    if (TICKS == 1) { gc2(name, 0x407670u, 300, 1); gc1(freeze, 0x458e40u, 32); }
+    if (TICKS == 1) { gc2(name, 0x407670u, 300, 1); gc1(image, 0x458e40u, 32); }
 }
 static void shades_fight(void)
 {
@@ -1219,13 +1219,13 @@ void shades_tick(void)
     I(0x9b273a4u) = -1;
     I(0x9b273ccu) = 1;
     I(0x9b272e4u) = 0;
-    switch (ENDED) {
+    switch (PHASE) {
     case 0:
         if (HER_Z > -42.0f) {
             I(0x9b273a4u) = 0;
             if (TICKS <= 30) break;
             if (PRACTICE == 0 && B(s + 0x37df) == 0) { B(s + 0x37df) = 1; gc3(0x455944, 0x447400u, 5, 9, 0); }
-            ENDED = 1;
+            PHASE = 1;
         }
         TICKS = 0;
         break;
@@ -1245,22 +1245,22 @@ void shades_tick(void)
     if (MARK(0) == 1 && MARK(1) == 1 && MARK(2) == 1) gc0(0x455d34, 0x446dd0u);
 }
 
-#define HIM W(0x9dbe740u)
+#define AIRA W(0x9dbe740u)
 #define FAIRY(i) F(0x9c48c34u + 4 * (i))
-static void stair_shown(void)
+static void showdown_shown(void)
 {
     if (TICKS == 1) {
         const uint32_t e = gc4(0x4560bd, 0x41de00u, 0x41100000u, 0, 0xc2480000u, 60);
-        HIM = e;
+        AIRA = e;
         I(e + 0xa90) = 2;
-        W(HIM + 0x41c) = 0x40aae714u;
+        W(AIRA + 0x41c) = 0x40aae714u;
     }
     if (TICKS < 80) {
-        F(HIM + 0x3ec) = (float)((long double)F(HIM + 0x3ec) - 0.0430000014603138f);
-        F(HIM + 0x3f4) = (float)((long double)F(HIM + 0x3f4) + 0.0430000014603138f);
+        F(AIRA + 0x3ec) = (float)((long double)F(AIRA + 0x3ec) - 0.0430000014603138f);
+        F(AIRA + 0x3f4) = (float)((long double)F(AIRA + 0x3f4) + 0.0430000014603138f);
     }
     if (TICKS == 60) gc1(0x45612c, 0x47b710u, 0x232);
-    if (TICKS == 80) { gc1(0x456144, 0x47b710u, 0x17d); puff(0x45616c, W(HIM + 0x3ec), W(HIM + 0x3f0), W(HIM + 0x3f4), 97, 0x3f800000u); }
+    if (TICKS == 80) { gc1(0x456144, 0x47b710u, 0x17d); puff(0x45616c, W(AIRA + 0x3ec), W(AIRA + 0x3f0), W(AIRA + 0x3f4), 97, 0x3f800000u); }
     if (TICKS == 420) {
         gc1(0x456187, 0x407750u, 0x3f800000u);
         gc4(0x45619c, 0x407070u, 0x43b90000u, 0x42b80000u, 0, 0x52a124u);
@@ -1272,7 +1272,7 @@ static void stair_shown(void)
     for (uint32_t p = 0x9d2e5c8u; p != 0x9dbe5c8u; p += 0x90) if (I(p) == 97) I(p) = 0;
     step(3);
 }
-static void stair_fairy_runs(void)
+static void showdown_fairy_runs(void)
 {
     I(0x9b273a4u) = 0;
     if (TICKS >= 30) {
@@ -1299,7 +1299,7 @@ static void stair_fairy_runs(void)
         }
         I(0x9c48bf0u) = 3;
         if (t < 100) gc2(0x456338, 0x46c7d0u, 0x9c48bd8u, 2);
-        else { gc2(0x456348, 0x46c7d0u, 0x9c48bd8u, 0); I(0x9c48bf0u) = 3; W(HIM + 0x41c) = 0x4071463bu; }
+        else { gc2(0x456348, 0x46c7d0u, 0x9c48bd8u, 0); I(0x9c48bf0u) = 3; W(AIRA + 0x41c) = 0x4071463bu; }
     }
     if (TICKS == 130) {
         if (I(0x9b277c8u) == 0) gc3(0x456381, 0x447400u, 5, 15, 0);
@@ -1309,30 +1309,30 @@ static void stair_fairy_runs(void)
     FAIRY(1) = (float)(x87_fsin((long double)I(0x9c48edcu) * 0.03999999910593033f) * 0.20000000298023224f + 3.0999999046325684f);
     F(0x9e6dd7cu) = (float)-x87_fpatan((long double)F(0x9b27598u) - F(0x9b27580u), (long double)F(0x9b275a0u) - F(0x9b27588u));
 }
-static void stair_together(void)
+static void showdown_together(void)
 {
     I(0x9b273a4u) = 0;
     for (uint32_t i = 0; i != 3; i++) FAIRY(i) = (float)(((long double)F(0x9dbe734u + 4 * i) - FAIRY(i)) * 0.10000000149011612f + FAIRY(i));
     if (TICKS < 30) {
         I(0x9c48c18u) = 2;
         F(0x9c48c24u) = (float)((long double)F(0x9c48c24u) - 0.5f);
-        F(HIM + 0x3f4) = (float)((long double)F(HIM + 0x3f4) - 0.5f);
+        F(AIRA + 0x3f4) = (float)((long double)F(AIRA + 0x3f4) - 0.5f);
     }
     if (TICKS != 30) return;
     step(5);
     I(0x9b27350u) = 1;
     F(0x9c48c40u) = 0.0f;
-    I(HIM + 0x424) = 0;
+    I(AIRA + 0x424) = 0;
     for (uint32_t i = 0; i != 3; i++) W(0x9c48c1cu + 4 * i) = W(0x9c48c34u + 4 * i);
 }
 /* FUN_00455f70 */
-void last_stair_tick(void)
+void showdown_tick(void)
 {
     const uint32_t s = SLOT;
     I(0x9b273a4u) = -1;
     I(0x9b272e4u) = 0;
     TICKS++;
-    switch (ENDED) {
+    switch (PHASE) {
     case 0:
         I(0x9b273a4u) = 0;
         if (TICKS == 1) gc1(0x455fd0, 0x458e40u, 120);
@@ -1347,9 +1347,9 @@ void last_stair_tick(void)
         I(0x9b273a4u) = 0;
         if (TICKS == 60) { gc3(0x456086, 0x447400u, 5, 14, 0); step(2); }
         break;
-    case 2: I(0x9b273a4u) = 0; stair_shown(); break;
-    case 3: stair_fairy_runs(); break;
-    case 4: stair_together(); break;
+    case 2: I(0x9b273a4u) = 0; showdown_shown(); break;
+    case 3: showdown_fairy_runs(); break;
+    case 4: showdown_together(); break;
     case 5:
         drop_in(0x456599, 0x456592);
         if (TICKS == 300) step(6);
@@ -1364,7 +1364,7 @@ void last_stair_tick(void)
         gc0(0x45661f, 0x43f260u);
         lies_still(0x57fd30u);
         gc0(0x456656, 0x40d250u);
-        ENDED = 7;
+        PHASE = 7;
         if (PRACTICE == 0) REACHED(s) = 1;
     }
     if (I(0x5807d0u) != 1) return;
@@ -1408,15 +1408,15 @@ static void fairy_goes(void)
 }
 static void opening(void)
 {
-    if (ENDED == 0) {
+    if (PHASE == 0) {
         if (TICKS == 30) gc3(0x4568c3, 0x447400u, 5, 16, 0);
         if (TICKS == 60) gc3(0x4568e1, 0x447400u, 5, 17, 0);
         if (TICKS == 61) VIEW = 1;
         if (I(0x9dbe76cu) >= 3) { VIEW = 2; step(1); }
-    } else if (ENDED == 1) {
+    } else if (PHASE == 1) {
         if (TICKS == 60) gc3(0x456936, 0x447400u, 5, 18, 0);
         if (TICKS == 61) step(2);
-    } else if (ENDED == 2) fairy_goes();
+    } else if (PHASE == 2) fairy_goes();
 }
 static void he_falls(void)
 {
@@ -1426,7 +1426,7 @@ static void he_falls(void)
         VIEW = 2; I(0x9b27364u) = 0; I(0x9b27360u) = 0;
         for (uint32_t o = 0x580154u; o != 0x5d9154u; o += 2848) if (I(o) == 1) { I(o) = 2; I(o + 0x67c) = 0; }
     }
-    if (PRACTICE == 0) { if (I(0x5807d0u) == 60) { ENDED = 5; TICKS = 1; } return; }
+    if (PRACTICE == 0) { if (I(0x5807d0u) == 60) { PHASE = 5; TICKS = 1; } return; }
     if (I(0x5807d0u) >= 60) F(0x580120u) = (float)((long double)(60 - I(0x5807d0u)) * 0.20000000298023224f);
     if (I(0x5807d0u) != 300) return;
     if (ROUND == 1) warp_next(0x456b29, 0x456b2f, 0x456b37);
@@ -1572,9 +1572,9 @@ static void parting(void)
 {
     if (TICKS == 1) {
         const uint32_t e = gc4(0x45763f, 0x41de00u, 0xc0a00000u, 0xbfa66666u, 0xc2680000u, 60);
-        HIM = e;
+        AIRA = e;
         I(e + 0xa90) = 2;
-        W(HIM + 0x41c) = 0x400cbe4cu;
+        W(AIRA + 0x41c) = 0x400cbe4cu;
         I(0x9c48c18u) = 4;
         F(0x9c48c1cu) = 0.0f; F(0x9c48c20u) = -5.0f; F(0x9c48c24u) = -52.0f;
         gc2(0x45768e, 0x46c7d0u, 0x9c48bb0u, 0);
@@ -1593,7 +1593,7 @@ static void parting(void)
         const long double y = (long double)F(0x9c48c20u) + 0.05000000074505806f;
         F(0x9c48c20u) = y > 0.30000001192092896f ? 0.30000001192092896f : (float)y;
     }
-    if (TICKS > 180) { I(0x9c48bf0u) = 2; W(HIM + 0x41c) = 0x3f20d97cu; F(0x9c48ee4u) = 0.0f; }
+    if (TICKS > 180) { I(0x9c48bf0u) = 2; W(AIRA + 0x41c) = 0x3f20d97cu; F(0x9c48ee4u) = 0.0f; }
     if (TICKS == 230) gc3(0x4577d2, 0x447400u, 6, 2, 0);
     if (TICKS == 240) gc2(0x4577eb, 0x458680u, 0, 60);
     if (TICKS == 300) gc3(0x457806, 0x447400u, 6, 3, 4);
@@ -1605,7 +1605,7 @@ static void parting(void)
     gc2(0x457839, 0x458790u, 0, 17);
 }
 /* FUN_004567e0 */
-void showdown_tick(void)
+void last_battle_tick(void)
 {
     const uint32_t s = SLOT;
     I(0x9b27354u) = 1;
@@ -1619,7 +1619,7 @@ void showdown_tick(void)
     }
     opening();
     if (I(0x580154u) == 2) he_falls();
-    const int32_t at = ENDED;
+    const int32_t at = PHASE;
     if (at >= 5) {
         I(0x9b272e4u) = 0;
         if (at < 9) { HE(0) = 0.0f; HE(1) = 0.0f; HE(2) = 0.0f; }

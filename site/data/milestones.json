@@ -53,5 +53,10 @@
   "date": "2026-12-22",
   "title": "The engine documented",
   "text": "How the engine works, subsystem by subsystem, and every file format it reads, from the ported source."
+ },
+ {
+  "date": "2026-12-23",
+  "title": "No original code left",
+  "text": "The last library functions are ported. The recorded playthrough runs from the first scene to the credits with none of the original's code in memory, in the same state as the untouched game, and the same code plays as a normal program under Wine."
  }
 ]

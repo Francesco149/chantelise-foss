@@ -884,3 +884,9 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
 - `crt_vector` (`0x4c25ef`, `0x4c271f`, what makes and unmakes an array of objects): 69 probes, 0 divergences; 15 of 15 changes caught.
 - **2026-12-23, 01:22: `title-newgame` with no code of retail's in memory** (`--standalone`: 1,266 jumps into the port, the rest of the code range INT3, 0 of 1,391 windows of retail's code present): 1,719 frames, end state and series =
   pure retail. `intro-event`, `leg-01-plains` (18,369 frames), `shop`, `pause-pages` too.
+- **2026-12-23, 02:13: the whole corpus with no code of retail's in memory**, on `f1c9018` (product merged): 34 of 34 scenarios (14 runs, 1,025 s) = pure retail in end state and series, 1,083 drawing samples of 14 scenarios equal;
+  `prove_no_retail_code.py` over both exes and the 14 audits: **PROVEN 111/111**. The first try stopped in the static checks: one gate row of `d3dx_sprite` 28 bytes too deep (the matrix function pops its seven arguments).
+- `chantelise-standalone.exe` (`tools/rhost/rh_product.c`, `src/clock.c`): the port on the real clock, window, sound and input. Under wine: title, New Game, first event, walking, fighting; a save loaded, written, read by the original.
+- One compiler: `pb` had built with the system's gcc, `rhost.py build` with Nix's hardening flags. `build.sh` now enters the pinned shell itself, without them: code and data of all 157 objects = those of the gate above, so gates and
+  probes until now count for it; the exe is the same file from any caller. `tools/ci/`: the gate record with the product's sha256, `build_all.sh`, the daily build (off until the owner switches it on), `nightly.yml`.
+- The rename pass: 115 names and comments in `src/` that misled (`engine/NAMES.md`, gone); code, data and 17,829 relocations of the 134 port objects unchanged. Probes on the merged tree: `d3dx_xread` 821, `crt_vector` 69, `clock` 246, clean.

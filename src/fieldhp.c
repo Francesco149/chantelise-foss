@@ -53,7 +53,7 @@ static void drops(uint32_t e)
 }
 
 /* FUN_0042a210 */
-void actor_hurt(uint8_t *p, int32_t n, int32_t how, int32_t kills)
+void actor_hurt(uint8_t *p, int32_t n, int32_t how, int32_t by)
 {
     const uint32_t e = (uint32_t)(uintptr_t)p, row = 0x5249f8u + 100u * W(e + 0x420);
     I(e + 0x43c) = 30;
@@ -62,7 +62,7 @@ void actor_hurt(uint8_t *p, int32_t n, int32_t how, int32_t kills)
     if (F(e + 0x428) > 0.0f) return;
     W(e + 0x428) = 0; W(e + 0xa8c) = 0;
     if (I(e + 0x420) == 6 || I(e + 0x420) == 5) gc1(0x42a2b4, 0x4473a0u, e);
-    if ((I(e + 0x420) == 3 || I(e + 0x420) == 38) && kills == 0) { W(e + 0xa8c) = 1; W(e + 0x428) = W(e + 0x42c); }   /* these get up again */
+    if ((I(e + 0x420) == 3 || I(e + 0x420) == 38) && by == 0) { W(e + 0xa8c) = 1; W(e + 0x428) = W(e + 0x42c); }      /* these get up again */
     const uint32_t again = W(e + 0xa8c);
     W(e + 0xaa0) = 0;
     W(e + 0x424) = 2;

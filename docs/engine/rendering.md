@@ -31,7 +31,7 @@ and [../formats/images-fonts.md](../formats/images-fonts.md), what shots and eff
 | `shadows_draw()` `0x434af0` | `shadows.c` | shadows, the magic circle |
 | `actors_draw()` `0x4360f0`, `actor_model_draw()` `0x431ad0` | `actorpass.c`, `actordraw.c` | what is solid and alive; one model |
 | `drops_draw()` `0x40f850` | `effectpass.c` | pickups, solid shots, leaves |
-| `flat_actors_draw()` `0x4317f0`, `party_draw()` `0x432330` | `fielddraw.c`, `fieldpass.c` | see-through sprites; the fairy's shine and see-through models |
+| `flat_actors_draw()` `0x4317f0`, `fairy_shine_draw()` `0x432330` | `fielddraw.c`, `fieldpass.c` | see-through sprites; the fairy's shine and see-through models |
 | `effects_draw()` `0x410f10`, `effect_quads_fill()` `0x40b8a0` | `effectdraw.c`, `effectquads.c` | shots and effects; the shapes they use |
 | `sun_draw()` `0x406ca0`, `flare_draw()` `0x4069f0` | `sundraw.c` | sun or moon, lens flare |
 | `sheet_draw()` `0x4346d0` | `fieldpass.c` | one sprite |
@@ -110,7 +110,7 @@ and models that fade: × `TEXTUREFACTOR`), in 11 and 18 to 21 texture × `TEXTUR
 | 19 | ... light layer | `hikari` materials | `hikaridrawcode:` | `SRCALPHA` / `ONE`, or `ONE` / `ONE` with `hikariadd:` | on, off | none | off | same |
 | 20 | `objects_draw(2)` | objects of pass 2 | `MODULATE` | `SRCALPHA` / `INVSRCALPHA` | on, on | as 3 | off | as 3 |
 | 21 | `objects_draw(3)` | crystals | same | `ONE` / `ONE` | on, on | as 3 | off | as 3 |
-| 22 | `party_draw()`: fairy | the fairy once more, as light | `ADDSIGNED` | `ONE` / `ONE` | on, off | none | off | linear |
+| 22 | `fairy_shine_draw()`: fairy | the fairy once more, as light | `ADDSIGNED` | `ONE` / `ONE` | on, off | none | off | linear |
 | 23 | ... models | actors with a model, see-through | [below](#one-actors-model) | `SRCALPHA` / `ONE` | on, off | CCW | off | linear |
 | 24 | `effects_draw()` | [effects and shots](#effects-and-shots) | | mostly `ONE` / `ONE` | on, off | | off | linear |
 | 25 | `flare_draw()` | lens flare, white veil | | | quads at depth 0 | | off | |
@@ -395,14 +395,14 @@ The spots are drawn with `MODULATE`; the veil with `ADD`, so that it is white wh
 **Water.** The materials named `water..` in the ground's meshes are drawn with one picture for all: frame (count / `wateranimspeed:`) mod `wateranimnum:`, the count going up once a *drawn frame*. Alpha: texture × `wateralpha:` (`wateralpha_fish:` in her states 13 to 15). The vertices do not move, there is no reflection. The light layer uses the
 **same** picture, not its own, on the triangles named `hikari..`.
 
-**The magic circle.** `player_rings_draw()` (`0x40ade0`), at the end of the frame, draws five turning squares from `mahoujin1_1.tga` to `mahoujin3_1.tga` (by how many stones she can load) in the stone's colour (`0x9b275c8`) into the 128 × 128 target. The *next* frame lays it under her (`ring()` in `shadows.c`, size `0x9c48e10`) and under effects 36.
+**The magic circle.** `magic_circle_draw()` (`0x40ade0`), at the end of the frame, draws five turning squares from `mahoujin1_1.tga` to `mahoujin3_1.tga` (by how many stones she can load) in the stone's colour (`0x9b275c8`) into the 128 × 128 target. The *next* frame lays it under her (`ring()` in `shadows.c`, size `0x9c48e10`) and under effects 36.
 
 **Shaking** (`cam_shake_446a90(frames, x, y, k)`, `0x446a90`). For that many *drawn frames* the two-dimensional layer jumps by up to x / 2 and y / 2 real pixels, and eye and target together go up or down by up to k / 4, the last frame's offset added to the new.
 
-**The after-image** (`scene_freeze()`, `0x458e40`; its name in the code is wrong). While `0x9dc1010` counts, the field and HUD are drawn into the frame texture, which `pause_wash()` (`0x459960`) then lays over the back buffer with alpha 255 − 200 sin(π t / n). **The back buffer is not cleared**: the old picture shows through, so the
+**The after-image** (`after_image()`, `0x458e40`). While `0x9dc1010` counts, the field and HUD are drawn into the frame texture, which `pause_wash()` (`0x459960`) then lays over the back buffer with alpha 255 − 200 sin(π t / n). **The back buffer is not cleared**: the old picture shows through, so the
 renderer must keep it from frame to frame.
 
-**The cross-fade** (`flash_458e20()`, `0x458e20`). `0x9dc100c` at 2: the frame is kept in the texture and shown. From 3 to 31 it lies over the new frames with alpha 255 − 8 t.
+**The cross-fade** (`crossfade_start()`, `0x458e20`). `0x9dc100c` at 2: the frame is kept in the texture and shown. From 3 to 31 it lies over the new frames with alpha 255 − 8 t.
 
 **Behind the pause menu** (`pause_blur()`, `0x459a90`). Counter `0x9dc1014`:
 

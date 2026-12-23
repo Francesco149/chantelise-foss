@@ -17,7 +17,7 @@
 void rng_seed(uint32_t seed) { gc1(0x45d535, 0x4c28f6u, seed); }
 
 /* FUN_00457d00 */
-uint32_t samples_reset(void) { memset((void *)(uintptr_t)0x9dbf1b0u, 0, 0x12c0); return 0; }
+uint32_t dbg_text_clear(void) { memset((void *)(uintptr_t)0x9dbf1b0u, 0, 0x12c0); return 0; }
 
 /* FUN_004584f0 */
 void title_bits_reset(void)
@@ -95,7 +95,7 @@ void settings_load(void)
 }
 
 /* FUN_00466470 */
-void slots_reset(void)
+void glyphs_reset(void)
 {
     I(0x9e0f18cu) = 42; I(0x9e0f190u) = 42;
     memset((void *)(uintptr_t)0x9e6d824u, 0, 800);

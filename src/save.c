@@ -12,7 +12,7 @@
 RETAIL_STATIC(0x9c4e140, uint32_t, s_save_file, [SAVE_DW]);
 RETAIL_STATIC(0x9c3c368, uint32_t, s_save_live, [SAVE_DW]);
 /* the tail after the 3 slots, through the block itself (a second symbol there would let the compiler reorder it past the memset):
- * [0] the file's magic, [1] SE / [2] MUSIC / [3] voice volumes 0..9 (leads but MUSIC: audio.c), [4] ?, [5] message speed 0..2 (event.c) */
+ * [0] the file's magic, [1] SE / [2] MUSIC / [3] voice volumes 0..9 (leads but MUSIC: audio.c), [4] the fairy's advice, 1 = off, [5] message speed 0..2 (event.c) */
 #define s_tail (&s_save_file[3 * SLOT_DW])   /* 0x9c5a944 */
 RETAIL_STATIC(0x4deff8, const char, s_rb, [3]) = "rb";
 RETAIL_STATIC(0x52bd90, const char, s_save_dat, [9]) = "save.dat";

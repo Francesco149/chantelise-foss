@@ -10,9 +10,9 @@
 #define DEV ((void *)(uintptr_t)W(0x9e6f69cu))       /* IDirect3DDevice8 */
 #define DEPTH W(0x9e6f6c4u)
 #define SCENE W(0x9b27284u)
-#define HELD I(0x9dc0fe0u)                           /* the field behind a menu (lead) */
-#define WIPE I(0x9dc1014u)                           /* a scene change's kind: 4..12 draw their own picture */
-#define TITLE (W(0x9b2728cu) == 1)
+#define LOADED I(0x9dc0fe0u)                         /* a scene or map loader ran since the last full tick */
+#define PAUSE I(0x9dc1014u)                          /* the pause counter: 4..12 draw their own picture */
+#define EVENT (W(0x9b2728cu) == 1)                   /* an event is running */
 #define READY W(0x52a168u)
 #define LOST 0x88760868u
 #define NOT_RESET 0x88760869u
@@ -21,7 +21,7 @@ typedef uint32_t (COM_STDCALL *com_fn7)(void *, uint32_t, uint32_t, uint32_t, ui
 
 static void clear(uint32_t colour) { void *d = DEV; COM_FN(com_fn7, d, 0x90)(d, 0, 0, 3, colour, ONE, 0); }
 static void state(uint32_t s, uint32_t v) { void *d = DEV; COM_FN(com_fn3, d, 0xc8)(d, s, v); }
-static int wiping(void) { return WIPE > 3 && WIPE <= 12; }
+static int pausing(void) { return PAUSE > 3 && PAUSE <= 12; }
 
 /* the frame goes to a texture's surface; the back buffer kept in 0x9e6f6c0 */
 static void to_texture(void)
@@ -42,10 +42,10 @@ static void begin(void)
 {
     W(0x57c98cu) = 0; W(0x9dc1020u) = 0;
     if (I(0x9dc1010u) > 0 || I(0x9dc100cu) == 2) { to_texture(); return; }
-    if (WIPE == 2) { if (W(0x9b277b4u) == 0) { to_texture(); return; } }
-    else if (WIPE >= 3 && WIPE <= 12) return;
+    if (PAUSE == 2) { if (W(0x9b277b4u) == 0) { to_texture(); return; } }
+    else if (PAUSE >= 3 && PAUSE <= 12) return;
     if (SCENE != 1) clear(0xff17f0ffu);
-    else if (HELD != 0) clear(0xff000000u);
+    else if (LOADED != 0) clear(0xff000000u);
 }
 
 static uint32_t own_sky(uint32_t kind, uint32_t else_)
@@ -68,7 +68,7 @@ static void sky(void)                                /* the map's clear colour, 
     const uint32_t c = (((W(m + 0x1aa8) | 0xffffff00u) << 8 | (W(m + 0x1aac) & 0xff)) << 8) | (W(m + 0x1ab0) & 0xff);
     clear(own_sky(W(0x9c5b01cu + 6968u * W(0x9b272dcu)), c));
 }
-/* the field: camera, world, fades, and (not under the title) 0x40b0d0 */
+/* the field: camera, world, fades, and (not under an event) 0x40b0d0 */
 static void field(uint32_t cam, uint32_t world, uint32_t tail, uint32_t last)
 {
     gc0(cam, 0x4413c0u); gc0(world, 0x4079f0u); gc0(tail, 0x459960u);
@@ -78,7 +78,7 @@ static int scene(void)                               /* -> 1: the fades are stil
 {
     switch (SCENE) {
     case 0:
-        if (!TITLE) { gc0(0x45a3e0, 0x47d3e0u); break; }
+        if (!EVENT) { gc0(0x45a3e0, 0x47d3e0u); break; }
         if (gc0(0x45a3c8, 0x45b260u) == 0) gc0(0x45a3d1, 0x41b280u);
         gc0(0x45a3d6, 0x45abf0u);
         break;
@@ -88,7 +88,7 @@ static int scene(void)                               /* -> 1: the fades are stil
         if (W(0x9b27294u) == 1) { field(0x45a4d2, 0x45a4d9, 0x45a4de, 0x45a4eb); gc0(0x45a4f0, 0x430af0u); return 0; }
         if (W(0x9b27298u) == 1) { field(0x45a4ff, 0x45a506, 0x45a50b, 0x45a518); gc0(0x45a51d, 0x430e30u); return 0; }
         if (W(0x9b2729cu) == 1) { field(0x45a56c, 0x45a573, 0x45a578, 0x45a585); gc0(0x45a58a, 0x477b50u); return 0; }
-        if (TITLE) {
+        if (EVENT) {
             const int shown = gc0(0x45a599, 0x45b260u) != 0;
             if (!shown) field(0x45a5a2, 0x45a5a9, 0x45a5ae, 0x45a5bb);
             gc0(0x45a5c0, 0x45abf0u);
@@ -98,7 +98,7 @@ static int scene(void)                               /* -> 1: the fades are stil
         if (W(0x9b2728cu) == 0) { gc0(0x45a5e7, 0x40a800u); gc0(0x45a5ec, 0x40b0d0u); }
         return 0;
     case 3:
-        if (!TITLE) { gc0(0x45a634, 0x41b280u); break; }
+        if (!EVENT) { gc0(0x45a634, 0x41b280u); break; }
         if (gc0(0x45a61c, 0x45b260u) == 0) gc0(0x45a625, 0x41b280u);
         gc0(0x45a62a, 0x45abf0u);
         break;
@@ -134,7 +134,7 @@ static void reset(void)
     READY = 1;
     gc0(0x45a711, 0x479030u); gc0(0x45a716, 0x405e60u); gc0(0x45a71b, 0x45f650u);
     reload(SCENE);
-    if (TITLE) gc0(0x45a79b, 0x45aa90u);
+    if (EVENT) gc0(0x45a79b, 0x45aa90u);
     if (W(0x9b27290u) == 1) gc0(0x45a7a8, 0x45fd60u);
     if (W(0x9b2729cu) == 1) gc0(0x45a7b5, 0x45fb20u);
 }
@@ -145,8 +145,8 @@ static void draw(void)
     state(22, 1);                                    /* D3DRS_CULLMODE */
     void *d = DEV;
     COM_FN(com_fn1, d, 0x88)(d);                     /* BeginScene */
-    if (HELD != 0 || wiping() || scene()) gc0(0x45a526, 0x459960u);
-    if (wiping() && HELD == 0) { if (W(0x9dc101cu) != 0) gc0(0x45a55a, 0x47e040u); else gc0(0x45a648, 0x46ba50u); }
+    if (LOADED != 0 || pausing() || scene()) gc0(0x45a526, 0x459960u);
+    if (pausing() && LOADED == 0) { if (W(0x9dc101cu) != 0) gc0(0x45a55a, 0x47e040u); else gc0(0x45a648, 0x46ba50u); }
     gc0(0x45a64d, 0x459790u); gc0(0x45a652, 0x458cb0u);
     if (SCENE == 1) gc0(0x45a65f, 0x40ade0u);
     state(22, 3);

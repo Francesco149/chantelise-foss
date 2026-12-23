@@ -19,7 +19,7 @@
 #define LINE I(0x9e0bfd8u)                           /* the first line shown, -1: no bubble */
 #define LINES I(0x9e0c170u)
 #define WORDS(i) (0x9dcd238u + 256u * (uint32_t)(LINE + (i)))
-#define DARK I(0x9e0c16cu)                           /* >= 0: a thought: grey words, its own name plate */
+#define BACK I(0x9e0c16cu)                           /* >= 0: the message log is browsed, that many back: yellow words, name plate 7 */
 #define SHAKE 0x9e0bb5cu
 #define ONE 0x3f800000u
 
@@ -122,7 +122,7 @@ static void bubble(void)
     part(0x45bd14, (box){ (float)right, edge, (float)(640.0f - right), 24.0f }, (box){ (float)right, 160.0f, 640.0f, 184.0f });
     flush(0x45bd1c);
     stage(17, 2); stage(16, 2);
-    const int32_t n = DARK >= 0 ? 7 : I(0x9e0bb44u);
+    const int32_t n = BACK >= 0 ? 7 : I(0x9e0bb44u);
     if (n < 8) quad(0x45be27, (box){ 0.0f, (float)(BUBBLE_Y - 8), 128.0f, 32.0f }, (box){ 640.0f, (float)(64 * n), 896.0f, (float)(64 * (n + 1)) }, BUBBLE, ~0u);
 }
 static void words(void)
@@ -130,7 +130,7 @@ static void words(void)
     const float top = (float)((long double)BUBBLE_Y + 16.0f);
     if ((B(0x9b277b0u) & 2) != 0) {                  /* the system's font: whole lines */
         for (int32_t i = 0; i != LINES; i++) {
-            const uint32_t a[7] = { 0x42000000u, bits((long double)(30 * i) + top + 8.0f), WORDS(i), 255, 255, DARK < 0 ? 255 : 0, 0 };
+            const uint32_t a[7] = { 0x42000000u, bits((long double)(30 * i) + top + 8.0f), WORDS(i), 255, 255, BACK < 0 ? 255 : 0, 0 };
             gcn(0x45beba, 0x4060d0u, 7, a);
             I(0x9dc3e18u + 4 * (uint32_t)i) = 0;
         }
@@ -142,7 +142,7 @@ static void words(void)
     float left = (float)((long double)(int32_t)(W(0x52a190u) * W(0x9e0bb3cu)) * 0.03125f);   /* letters shown so far */
     I(0x9e0c30cu) = 0;
     for (int32_t i = 0; i != LINES; i++) {
-        const uint32_t a[6] = { 0x42000000u, bits((long double)(30 * i) + top + 8.0f), WORDS(i), DARK < 0 ? ~0u : 0xffffff00u, ONE, (uint32_t)ftol(left) };
+        const uint32_t a[6] = { 0x42000000u, bits((long double)(30 * i) + top + 8.0f), WORDS(i), BACK < 0 ? ~0u : 0xffffff00u, ONE, (uint32_t)ftol(left) };
         const int32_t n = (int32_t)gcn(0x45bfa1, 0x40a750u, 6, a);
         I(0x9dc3e18u + 4 * (uint32_t)i) = 0;
         left = (float)((long double)left - n);

@@ -40,7 +40,7 @@ void ai_424c00(uint8_t *e);                        /* FUN_00424c00: kind 34: the
 void ai_41d2e0(uint8_t *e);                        /* FUN_0041d2e0: kinds 46 83 84: three flying bosses (leads) */
 void ai_421040(uint8_t *e);                        /* FUN_00421040: the jelly (lead): two arms sweep; down once both are gone */
 void ai_4278c0(uint8_t *e);                        /* FUN_004278c0: eats pickups and attacks by their kind, else slashes */
-void ai_422db0(uint8_t *e);                        /* FUN_00422db0: kinds 63 64: a pair, with a joint attack (0x423ff0 calls it) */
-void ai_423ff0(uint8_t *e);                        /* FUN_00423ff0: kind 62, the pair's leader (65: its part) */
+void ai_422db0(uint8_t *e);                        /* FUN_00422db0: kinds 63 64: the Archdevil's hands, with a joint attack (0x423ff0 calls it) */
+void ai_423ff0(uint8_t *e);                        /* FUN_00423ff0: kind 62, the Archdevil's body (65: its part) */
 void ai_423800(uint8_t *e);                        /* FUN_00423800: kind 69 and its arms 70 71 (72: its part) */
 void ai_4217e0(uint8_t *e);                        /* FUN_004217e0: kinds 47 90 93: the wyvern */

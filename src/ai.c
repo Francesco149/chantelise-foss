@@ -603,7 +603,7 @@ void ai_41c470(uint8_t *e)
     if (t == I(0xa24) + (quick ? 50 : 80)) I(0xa1c) = 0;
 }
 
-/* out of the camera: r behind the player, w to its side -> dz unrounded, *dx */
+/* out of the camera: r ahead of her, as the camera looks, w to its side -> dz unrounded, *dx */
 static long double sway_to(uint8_t *e, long double w, float r, float *dx)
 {
     E(0xa60) = (float)((long double)s_pl_pos[0] - E(0xa60) + E(0xa60));
@@ -1059,7 +1059,7 @@ void ai_41df10(uint8_t *e)
 }
 
 /* ---- batch 12: the bosses that play out on the stage clock, and the golem ---- */
-#define FREEZE 0x458e40u
+#define AFTER_IMAGE 0x458e40u
 #define SHAKE 0x446a90u
 #define CUT 0x40adc0u                                /* (n): lead: a camera cut */
 static void effect_n(uint32_t site, long double x, long double y, long double z, uint32_t kind, long double size, uint32_t n)
@@ -1118,7 +1118,7 @@ static void ai_428e90(uint8_t *e)
     }
     if (b == 790) {
         effect(0x429003, E(0x3ec), (long double)E(0x3f0) + 1.0f, E(0x3f4), 36, 3.0f);
-        gc1(0x42900d, FREEZE, 150);
+        gc1(0x42900d, AFTER_IMAGE, 150);
         sound(0x429017, 374);
         gc1(0x42901e, CUT, 0);
         return;
@@ -1145,7 +1145,7 @@ void ai_429410(uint8_t *e)
     }
     if (s_stage_t == 790) {
         effect(0x4294d9, E(0x3ec), (long double)E(0x3f0) + 1.0f, E(0x3f4), 36, 3.0f);
-        gc1(0x4294e3, FREEZE, 150);
+        gc1(0x4294e3, AFTER_IMAGE, 150);
         sound(0x4294ed, 374);
         gc1(0x4294f4, CUT, 1);
     }
@@ -1173,7 +1173,7 @@ void ai_4290d0(uint8_t *e)
         if (t == 60) clip(e, 8);
         if (s_stage_t == 2) {
             effect(0x4291db, E(0x3ec), (long double)E(0x3f0) + 0.05f, E(0x3f4), 36, 1.0f);
-            gc1(0x4291e5, FREEZE, 150);
+            gc1(0x4291e5, AFTER_IMAGE, 150);
             sound(0x4291ef, 374);
             gc1(0x4291f6, CUT, 2);
         }
@@ -1197,7 +1197,7 @@ void ai_4290d0(uint8_t *e)
         gc1(0x429346, CUT, 1);
     }
     if (s_stage_t == 601) { sound(0x42935f, 379); effect(0x429384, E(0x3ec), E(0x3f0), E(0x3f4), 49, 0.3f); }
-    if (s_stage_t == 680) gc1(0x42939a, FREEZE, 60);
+    if (s_stage_t == 680) gc1(0x42939a, AFTER_IMAGE, 60);
     if (s_stage_t >= 700) gone(e);
     if (s_stage_t >= 680) shrink(e, s_stage_t - 680);
 }
@@ -1313,7 +1313,7 @@ void ai_4295a0(uint8_t *e)
             shoot(0x4299e6, e, 17);
             gc4(0x4299f6, SHAKE, 30, 4, 4, 0x3f800000u);
             sound(0x429a00, 365);
-            gc1(0x429a07, FREEZE, 32);
+            gc1(0x429a07, AFTER_IMAGE, 32);
         }
         over = I(0xa1c) > 140;
         break;
@@ -1334,7 +1334,7 @@ void ai_4295a0(uint8_t *e)
             strike[I(0xa20)] = 1;
             gc4(0x429b5f, SHAKE, 8, 4, 4, 0x3f800000u);
             sound(0x429b69, 328);
-            gc1(0x429b70, FREEZE, 32);
+            gc1(0x429b70, AFTER_IMAGE, 32);
         }
         if (I(0xa1c) == 130) model_clip(e, I(0x30 + 4 * I(0x2c)) == 1 ? 8 : 9);
         over = I(0xa1c) > 160;
@@ -1647,7 +1647,7 @@ void ai_41d2e0(uint8_t *e)
             t = ++I(0xa1c);
             if (t == 8) E(0x3fc) = 1.5f;
             else if (t > 30 && t < 60) slam_dust(0x41d918, e, 95);
-            if (I(0xa1c) == 63) { gc4(0x41d934, SHAKE, 30, 4, 4, 0x3f800000u); sound(0x41d93e, 365); gc1(0x41d945, FREEZE, 32); }
+            if (I(0xa1c) == 63) { gc4(0x41d934, SHAKE, 30, 4, 4, 0x3f800000u); sound(0x41d93e, 365); gc1(0x41d945, AFTER_IMAGE, 32); }
             if (I(0xa1c) == 1) for (int i = 0; i != 8; i++) ring_shot(0x41d9d6, e, &E(0x410), &E(0x418), 1);
             till(e, 80);
             break;
@@ -1658,7 +1658,7 @@ void ai_41d2e0(uint8_t *e)
         else if (t > 30 && t < 60) slam_dust(0x41da7b, e, 92);
         if (I(0xa1c) == 55) {
             shoot(0x41da94, e, 17);
-            gc4(0x41daa4, SHAKE, 30, 4, 4, 0x3f800000u); sound(0x41daae, 365); gc1(0x41dab5, FREEZE, 32);
+            gc4(0x41daa4, SHAKE, 30, 4, 4, 0x3f800000u); sound(0x41daae, 365); gc1(0x41dab5, AFTER_IMAGE, 32);
             here_n(0x41dad8, e, 0.0f, 15, 1.0f, 1);
             here_n(0x41daff, e, 0.0f, 54, 0.8f, 64);
             here_n(0x41db22, e, 0.0f, 42, 0.4f, 1);
@@ -1704,7 +1704,7 @@ void ai_41d2e0(uint8_t *e)
     hover(e, top, top + 1.0f);
 }
 
-/* ---- batch 24: the jelly, the pickup eater, the twins ---- */
+/* ---- batch 24: the jelly, Shadow Elise, the Archdevil's hands ---- */
 #define WA(a) (*(uint32_t *)(uintptr_t)(a))
 #define IA(a) (*(int32_t *)(uintptr_t)(a))
 #define FA(a) (*(float *)(uintptr_t)(a))
@@ -1828,8 +1828,8 @@ void ai_421040(uint8_t *e)
     clips_fade(e, I(0xa34), I(0xa38), I(0xa3c), I(0xa40));
 }
 
-/* FUN_004278c0: takes a pickup and attacks by its kind; else slashes near her */
-static void eater_show(uint32_t print, uint32_t show, int32_t row, double v)
+/* FUN_004278c0: kind 66, Shadow Elise: takes a pickup and attacks by its kind; else slashes near her */
+static void elise_show(uint32_t print, uint32_t show, int32_t row, double v)
 {
     char *b = g_gate.buf(0x4278c0u);
     uint32_t a[4] = { A(b), S_KANI_F };
@@ -1837,9 +1837,9 @@ static void eater_show(uint32_t print, uint32_t show, int32_t row, double v)
     gcn(print, SPRINTF, 4, a);
     gc3(show, SHOW, 30, (uint32_t)row, A(b));
 }
-static void eater_idle(uint8_t *e) { zero(e, 0xa1c, 0xa20, 0xa24, 0xa18); }
+static void elise_idle(uint8_t *e) { zero(e, 0xa1c, 0xa20, 0xa24, 0xa18); }
 static void face(uint8_t *e, long double want, float step) { E(0x41c) = (float)turn_towards(E(0x41c), (float)want, step); }
-static void eater_attack(uint8_t *e)                 /* state 5: +0xa38 the pickup's kind + 1, +0xa90 0..2 by its hp */
+static void elise_attack(uint8_t *e)                 /* state 5: +0xa38 the pickup's kind + 1, +0xa90 0..2 by its hp */
 {
     const int32_t t = ++I(0xa1c), level = I(0xa90);
     I(0xab8) = 0;
@@ -1874,16 +1874,16 @@ static void eater_attack(uint8_t *e)                 /* state 5: +0xa38 the pick
     } else if (ate == 4) {
         const int n = level == 1 ? 3 : level == 2 ? 5 : 1;
         for (int i = 0; i != n; i++) if (I(0xa1c) == 1 + 20 * i) shoot(0x427ebe, e, 58);
-        if (I(0xa1c) >= (n * 5 + 15) * 4) eater_idle(e);
+        if (I(0xa1c) >= (n * 5 + 15) * 4) elise_idle(e);
         return;
     } else if (ate == 3) {
         const int n = level == 2 ? 2 : 1;
         if (I(0xa1c) == 50) E(0x41c) = (float)((long double)E(0x41c) + 3.1415927f);
         for (int i = 0; i != n; i++) if (I(0xa1c) == 20 + 30 * i) { shoot(0x427f49, e, 59); sound(0x427f53, 557); }
     }
-    if (I(0xa1c) >= 60) eater_idle(e);
+    if (I(0xa1c) >= 60) elise_idle(e);
 }
-static int eater_fetch(uint8_t *e)                   /* state 4: to pickup +0xa14, then eats it; -> 1 while it chases */
+static int elise_fetch(uint8_t *e)                   /* state 4: to pickup +0xa14, then eats it; -> 1 while it chases */
 {
     const uint32_t k = 0x9cd2808u + 128u * (uint32_t)I(0xa14);
     if (I(0xa1c) == 0) {
@@ -1912,7 +1912,7 @@ static int eater_fetch(uint8_t *e)                   /* state 4: to pickup +0xa1
     if (I(0xa1c) == 60) { I(0xa18) = 5; I(0xa1c) = 0; I(0xa20) = 0; }
     return 0;
 }
-static void eater_prowl(uint8_t *e, float dist)      /* state 0 */
+static void elise_prowl(uint8_t *e, float dist)      /* state 0 */
 {
     I(0xa20)++; I(0xa24)++;
     clip(e, 2);
@@ -1928,16 +1928,16 @@ static void eater_prowl(uint8_t *e, float dist)      /* state 0 */
     float gz = (float)gzl, d = 0.01f;
     long double d2 = gzl * gz + (long double)gx * gx;
     if (d2 > 0.0f) d = (float)x87_fsqrt(d2); else gz = 0.01f;
-    eater_show(0x42832a, 0x428338, 11, d);
+    elise_show(0x42832a, 0x428338, 11, d);
     face(e, x87_fpatan(gx, gz), 0.031415928f);
     if (!(dist >= 8.0f) && I(0xa20) > 30) {
         const int32_t next = (crt_rand() & 3) == 0 ? 1 : crt_rand() & 3 ? 2 : 3;
-        eater_idle(e);
+        elise_idle(e);
         I(0xa18) = next;
         return;
     }
     if (d > 4.0f && I(0xa20) < 180) {
-        if (I(0xa20) == 60 && (uint32_t)crt_rand() % 3u == 0) { eater_idle(e); I(0xa18) = 3; }
+        if (I(0xa20) == 60 && (uint32_t)crt_rand() % 3u == 0) { elise_idle(e); I(0xa18) = 3; }
         push(e, E(0x41c), 0.05f);
         return;
     }
@@ -1970,7 +1970,7 @@ void ai_4278c0(uint8_t *e)
     if (I(0xae4) > 60) effect_n(0x4279c5, E(0x3ec), (long double)E(0x3f0) + 2.0f, E(0x3f4), 149, 0.05f, (uint32_t)I(0xae8));
     switch (I(0xa18)) {
     case 10: if (s_stage_phase == 3) rest(e); break;
-    case 0: eater_prowl(e, dist); break;
+    case 0: elise_prowl(e, dist); break;
     case 1:                                          /* a leaping slash */
         if (++I(0xa1c) == 1) clip(e, 3);
         if (I(0xa1c) == 10) clip(e, 8);
@@ -1980,7 +1980,7 @@ void ai_4278c0(uint8_t *e)
         if (I(0xa1c) == 16) { sound(0x4281ce, 327); if (I(0xa1c) == 16) shoot(0x4281e4, e, 13); }
         t = I(0xa1c);
         if (t >= 0 && t < 15) push(e, E(0x41c), 0.08f);
-        if (t >= 80) eater_idle(e);
+        if (t >= 80) elise_idle(e);
         break;
     case 2:                                          /* two slashes */
         clip(e, ++I(0xa1c) >= 30 ? 7 : 6);
@@ -1990,7 +1990,7 @@ void ai_4278c0(uint8_t *e)
         t = I(0xa1c);
         if (t >= 0 && t < 10) push(e, E(0x41c), 0.08f);
         if (t >= 30 && t < 40) push(e, E(0x41c), 0.08f);
-        if (t >= 100) eater_idle(e);
+        if (t >= 100) elise_idle(e);
         break;
     case 3:                                          /* turns tail */
         ++I(0xa1c);
@@ -2000,10 +2000,10 @@ void ai_4278c0(uint8_t *e)
         t = I(0xa1c);
         if (t == 1) E(0x3fc) = 0.2f;
         if (t < 30) push(e, E(0x41c), 0.08f);
-        if (t >= 40) eater_idle(e);
+        if (t >= 40) elise_idle(e);
         break;
-    case 4: chases = eater_fetch(e); break;
-    case 5: eater_attack(e); break;
+    case 4: chases = elise_fetch(e); break;
+    case 5: elise_attack(e); break;
     default: break;
     }
     long double v = (long double)E(0x3f8) * E(0x3f8) + (long double)E(0x400) * E(0x400);
@@ -2013,14 +2013,14 @@ void ai_4278c0(uint8_t *e)
         E(0x3f8) = (float)(top * E(0x3f8) / v);
         E(0x400) = (float)(top * E(0x400) / v);
     }
-    eater_show(0x4285ce, 0x4285dc, 12, (double)v);
-    eater_show(0x4285f7, 0x428605, 13, E(0x3f8));
-    eater_show(0x428620, 0x42862e, 14, E(0x400));
+    elise_show(0x4285ce, 0x4285dc, 12, (double)v);
+    elise_show(0x4285f7, 0x428605, 13, E(0x3f8));
+    elise_show(0x428620, 0x42862e, 14, E(0x400));
     if (!chases && --I(0xa84) < 0) I(0xa84) = 0;
 }
 
-/* FUN_00422db0: kinds 63, 64: a pair, one each side; kind 62 calls them (+0xa2c: 1 called, 2 there, 3 fire) (leads) */
-static void twin_spark(uint32_t site, uint8_t *e, float wide, float tall, float up, int low, uint32_t kind, float size, uint32_t n)
+/* FUN_00422db0: kinds 63, 64: the Archdevil's hands, one each side; his body (62) calls them (+0xa2c: 1 called, 2 there, 3 fire) (leads) */
+static void hand_spark(uint32_t site, uint8_t *e, float wide, float tall, float up, int low, uint32_t kind, float size, uint32_t n)
 {
     float x = (float)(((long double)rand01() - 0.5f) * wide + E(0x3ec));
     long double h = rand01();
@@ -2031,7 +2031,7 @@ static void twin_spark(uint32_t site, uint8_t *e, float wide, float tall, float 
     effect_n(site, x87_fsin(E(0x41c)) * 8.0f + x, y, z, kind, size, n);
 }
 /* to +0xa60 / +0xa68, at most 3 a step; -> the distance */
-static long double twin_go(uint8_t *e, float k, float damp, int always)
+static long double hand_go(uint8_t *e, float k, float damp, int always)
 {
     float gx = (float)((long double)E(0xa60) - E(0x3ec));
     long double gzl = (long double)E(0xa68) - E(0x3f4);
@@ -2047,7 +2047,7 @@ static long double twin_go(uint8_t *e, float k, float damp, int always)
     E(0x400) = (float)((long double)gz * k + (long double)E(0x400) * damp);
     return d;
 }
-static void twin_gale(uint8_t *e)                    /* a rush with wind: two effects a tick, their records (0x9d2e598, 144 bytes) then changed */
+static void hand_gale(uint8_t *e)                    /* a rush with wind: two effects a tick, their records (0x9d2e598, 144 bytes) then changed */
 {
     push(e, E(0x41c), 0.2f);
     effect(0x423444, E(0x3ec), (long double)E(0x3f0) + 5.0f, E(0x3f4), 81, 0.5f);
@@ -2073,15 +2073,15 @@ static void twin_gale(uint8_t *e)                    /* a rush with wind: two ef
     IA(p + 0x34) = 0;
     IA(p + 0x40) = (int32_t)r + 20;
 }
-static void twin_joint(uint8_t *e, float ang, float side)   /* state 3: side by side with the leader, then both fire */
+static void hand_joint(uint8_t *e, float ang, float side)   /* state 3: side by side with the body, then both fire */
 {
     model_clip(e, 0);
     face(e, ang, 0.015707964f);
     long double a = 3.1415927f - (long double)ang;
     E(0xa60) = (float)(x87_fcos(a) * side * 4.0f + x87_fsin(ang) * 10.0f);
     E(0xa68) = (float)(x87_fsin(a) * side * 4.0f + x87_fcos(ang) * 10.0f);
-    if (I(0xa2c) <= 2) twin_spark(0x422fba, e, 5.0f, 5.5f, 2.0f, 1, 95, 0.4f, 1);
-    long double d = twin_go(e, 0.017f, 0.85f, 0);
+    if (I(0xa2c) <= 2) hand_spark(0x422fba, e, 5.0f, 5.5f, 2.0f, 1, 95, 0.4f, 1);
+    long double d = hand_go(e, 0.017f, 0.85f, 0);
     if (!(d >= 3.0f) && I(0xa2c) == 1) I(0xa2c) = 2;
     if (I(0xa2c) != 3) return;
     if (++I(0xa1c) == 1) {
@@ -2089,13 +2089,13 @@ static void twin_joint(uint8_t *e, float ang, float side)   /* state 3: side by 
         effect(0x4230f5, E(0x3ec), E(0x3f0), E(0x3f4), 66, 2.8f);
     }
     if (KIND == 63) {
-        if (I(0xa1c) == 1) { gc1(0x423117, FREEZE, 32); sound(0x423121, 365); }
+        if (I(0xa1c) == 1) { gc1(0x423117, AFTER_IMAGE, 32); sound(0x423121, 365); }
         if (I(0xa1c) == 15) { sound(0x423136, 655); gc4(0x423146, SHAKE, 80, 4, 4, 0x3f800000u); }
     }
     for (int32_t k = 15; k != 95; k += 4) if (I(0xa1c) == k) gc3(0x42315a, SHOOT, A(e), 49, 2);
     if (I(0xa1c) > 180) zero(e, 0xa2c, 0xa1c, 0xa18, 0xa30);
 }
-static void twin_next(uint8_t *e) { I(0xa1c) = 0; I(0xa18) = I(0xa2c) == 1 ? 3 : 0; }
+static void hand_next(uint8_t *e) { I(0xa1c) = 0; I(0xa18) = I(0xa2c) == 1 ? 3 : 0; }
 void ai_422db0(uint8_t *e)
 {
     long double dx = (long double)s_pl_pos[0] - E(0x3ec), dz = (long double)s_pl_pos[2] - E(0x3f4);
@@ -2103,7 +2103,7 @@ void ai_422db0(uint8_t *e)
     const float want = (float)x87_fpatan(dx, dz);
     I(0x3f0) = 0; I(0x3fc) = 0;
     float ang = 0.0f;
-    uint8_t *o = s_actors;                           /* the leader; none: the last record (retail's loop variable) */
+    uint8_t *o = s_actors;                           /* the body; none: the last record (retail's loop variable) */
     for (int i = 0; i != 128; i++) {
         o = s_actors + 0xb20 * i;
         if (I32(o + 0x424) != 0 && I32(o + 0x420) == 62) { ang = *(float *)(void *)(o + 0x41c); break; }
@@ -2112,12 +2112,12 @@ void ai_422db0(uint8_t *e)
     I(0xab4) = 0;
     switch (I(0xa18)) {
     case 10: if (s_stage_phase == 6) { I(0xa5c) = 0; rest(e); } return;
-    case 3: twin_joint(e, ang, side); return;
+    case 3: hand_joint(e, ang, side); return;
     case 2:
         ++I(0xa1c);
         I(0x9bc) = 0;
         model_clip(e, 3);
-        if (I(0xa1c) < 30) twin_spark(0x423253, e, 2.0f, 2.0f, 5.5f, 0, 112, 1.0f, 1);
+        if (I(0xa1c) < 30) hand_spark(0x423253, e, 2.0f, 2.0f, 5.5f, 0, 112, 1.0f, 1);
         if (I(0xa30) % 3 == 2) { if (I(0xa1c) == 30) { shoot(0x42327a, e, 35); sound(0x423284, 546); } }
         else for (int32_t k = 30; k != 150; k += 40) {
             if (I(0xa1c) != k) continue;
@@ -2125,15 +2125,15 @@ void ai_422db0(uint8_t *e)
             if (second) sound(0x4232b2, 378); else sound(0x4232c1, 535);
             shoot(0x4232ca, e, second ? 57 : 56);
         }
-        if (I(0xa1c) == 220) twin_next(e);
+        if (I(0xa1c) == 220) hand_next(e);
         return;
     case 1: {
         if (++I(0xa1c) >= 60) { I(0x9bc) = 0; I(0xab4) = 1; model_clip(e, 2); }
-        if (I(0xa1c) < 60) twin_spark(0x4233b3, e, 2.0f, 2.0f, 20.5f, 0, 149, 0.1f, (uint32_t)I(0xae8));
+        if (I(0xa1c) < 60) hand_spark(0x4233b3, e, 2.0f, 2.0f, 20.5f, 0, 149, 0.1f, (uint32_t)I(0xae8));
         if (I(0xa1c) == 62) sound(0x4233c9, 349);
-        if (I(0xa1c) >= 60 && I(0xa1c) < 120) twin_gale(e);
+        if (I(0xa1c) >= 60 && I(0xa1c) < 120) hand_gale(e);
         if (I(0xa1c) == 85) shoot(0x42358d, e, 17);
-        if (I(0xa1c) == 240) twin_next(e);
+        if (I(0xa1c) == 240) hand_next(e);
         return;
     }
     case 0: {
@@ -2152,17 +2152,17 @@ void ai_422db0(uint8_t *e)
             E(0xa60) = (float)(((long double)off + 20.0f) * x87_fcos(s_cam_yaw) * side);
             E(0xa68) = (float)(((long double)off + 20.0f) * x87_fsin(s_cam_yaw) * side);
         }
-        if (!(twin_go(e, 0.00322f, 0.92f, 1) >= 3.0f)) { I(0xa1c) = 0; I(0xa24) ^= 1; }
+        if (!(hand_go(e, 0.00322f, 0.92f, 1) >= 3.0f)) { I(0xa1c) = 0; I(0xa24) ^= 1; }
         return;
     }
     default: return;
     }
 }
 
-/* ---- batch 25: the pair's leader, the one with two arms, the wyvern ---- */
+/* ---- batch 25: the Archdevil's body, the one with two arms, the wyvern ---- */
 #define S_KANI_4F 0x4dfe94u                          /* "KANI:%4f  " */
 #define S_STAT 0x4dfe7cu                             /* "STAT:%d " */
-RETAIL_STATIC(0x5dfcb0, int32_t, s_lead_ring, );     /* which of five paths its ten followers (kind 96) take (lead) */
+RETAIL_STATIC(0x5dfcb0, int32_t, s_devil_ring, );    /* which of five paths its ten followers (kind 96) take (lead) */
 static void shoot_n(uint32_t site, uint8_t *e, uint32_t pattern, uint32_t n) { gc3(site, SHOOT, A(e), pattern, n); }
 static void shoot_mouth(uint32_t site, uint8_t *e, uint32_t pattern, uint32_t n)   /* from its first joint, place and yaw kept */
 {
@@ -2178,8 +2178,8 @@ static uint8_t *actor_of(int32_t kind, uint8_t *none)   /* the last live one */
 }
 static void done(uint8_t *e, int32_t t) { if (I(0xa1c) >= t) rest(e); }
 
-/* FUN_00423ff0: kind 62, between the pair 63 / 64; 65: a part, turned like actor 0 (leads) */
-static void lead_slam(uint8_t *e)                    /* state 1 */
+/* FUN_00423ff0: kind 62, the Archdevil's body, between his hands 63 / 64; 65: a part, turned like actor 0 (leads) */
+static void devil_slam(uint8_t *e)                   /* state 1 */
 {
     ++I(0xa1c);
     model_clip(e, 5);
@@ -2189,7 +2189,7 @@ static void lead_slam(uint8_t *e)                    /* state 1 */
             for (int i = 0; i != 3; i++) effect(0x424474, (long double)s_pl_pos[0] + 2.0f, s_pl_pos[1], s_pl_pos[2], 25, 0.5f);
             gc4(0x42448a, SHAKE, 30, 4, 4, 0x3f800000u);
             sound(0x424494, 365);
-            gc1(0x42449b, FREEZE, 32);
+            gc1(0x42449b, AFTER_IMAGE, 32);
             IA(0x9c48e1cu) = 0;
         }
     } else for (int i = 0; i != 3; i++) {
@@ -2200,11 +2200,11 @@ static void lead_slam(uint8_t *e)                    /* state 1 */
         effect(0x42453a, E(0x3ec), E(0x3f0), E(0x3f4), 67, k);
         gc4(0x42454a, SHAKE, 30, 4, 4, 0x3f800000u);
         sound(0x424557, 365);
-        gc1(0x42455e, FREEZE, 32);
+        gc1(0x42455e, AFTER_IMAGE, 32);
     }
     done(e, 180);
 }
-static void lead_joint(uint8_t *e, uint8_t *a, uint8_t *b)   /* state 5: 1 called, 2 there, 3 fire; 1200 ticks at most */
+static void devil_joint(uint8_t *e, uint8_t *a, uint8_t *b)  /* state 5: 1 called, 2 there, 3 fire; 1200 ticks at most */
 {
     I(0xa20)++;
     model_clip(e, 9);
@@ -2261,7 +2261,7 @@ void ai_423ff0(uint8_t *e)
         I(0xa18) = n == 6 ? (I(0xa90) != 0) + 6 : n;
         break;
     }
-    case 1: lead_slam(e); break;
+    case 1: devil_slam(e); break;
     case 2:
         ++I(0xa1c);
         model_clip(e, 6);
@@ -2272,9 +2272,9 @@ void ai_423ff0(uint8_t *e)
         ++I(0xa1c);
         model_clip(e, 7);
         if (I(0xa1c) == 30) { shoot(0x424721, e, 54); sound(0x42472b, 665); }
-        if (I(0xa1c) >= 90) { s_lead_ring = (s_lead_ring + 1) % 5; rest(e); }
+        if (I(0xa1c) >= 90) { s_devil_ring = (s_devil_ring + 1) % 5; rest(e); }
         break;
-    case 4:                                          /* calls the pair */
+    case 4:                                          /* calls the hands */
         ++I(0xa1c);
         model_clip(e, 8);
         face(e, want, 0.015707964f);
@@ -2282,7 +2282,7 @@ void ai_423ff0(uint8_t *e)
         if (I(0xa1c) == 30) sound(0x4247c7, 548);
         if (I(0xa1c) >= 180) { I(0xa1c) = 0; I(0xa18) = 5; }
         break;
-    case 5: lead_joint(e, a, b); break;
+    case 5: devil_joint(e, a, b); break;
     case 6: case 7:
         ++I(0xa1c);
         model_clip(e, 5);
@@ -2303,9 +2303,9 @@ void ai_423ff0(uint8_t *e)
         for (int32_t i = 0; i != 10; i++) {
             if (I(0xa1c) != 16 * i + 1) continue;
             const uint32_t o = gc4(0x4246a5, 0x41de00u, 0, 0, 0, 96);   /* actor_spawn */
-            if (i == 0) gc1(0x4246ba, 0x424940u, (uint32_t)s_lead_ring);
+            if (i == 0) gc1(0x4246ba, 0x424940u, (uint32_t)s_devil_ring);
             IA(o + 0xa28) = i;
-            IA(o + 0xa24) = s_lead_ring;
+            IA(o + 0xa24) = s_devil_ring;
         }
         done(e, 90);
         break;
@@ -2461,7 +2461,7 @@ static void wyvern_fights(uint8_t *e, float want, float dist, float off)
         model_clip(e, 10);
         if (I(0xa24) == 60) {
             sound(0x421edc, 530);
-            gc1(0x421ee3, FREEZE, 32);
+            gc1(0x421ee3, AFTER_IMAGE, 32);
             shoot(0x421eec, e, 28);
             effect(0x421f10, E(0x3ec), E(0x3f0), E(0x3f4), 66, 2.8f);
             effect(0x421f34, E(0x3ec), E(0x3f0), E(0x3f4), 67, 2.0f);

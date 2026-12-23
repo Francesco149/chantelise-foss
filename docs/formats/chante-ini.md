@@ -25,7 +25,7 @@ the value in this release's file where it differs.
 | `sfnouse` | 0 | 1: no after-image and no cross-fade ([../engine/rendering.md](../engine/rendering.md#special-things)); the hit stop stays |
 | `demoskip` | 0 | nonzero: two of the story's scenes, (5, 12) and (5, 15), are skipped |
 | `fontmode1` | 0 | 1: message words in a Windows font |
-| `fontmode2` | 0 | 1: all text through a Windows font (the name in the code, `JAPANESE`, is a guess at its purpose) |
+| `fontmode2` | 0 | 1: all text through a Windows font (`WINFONT` in the code) |
 
 ## `[config]`
 | key | default | effect |

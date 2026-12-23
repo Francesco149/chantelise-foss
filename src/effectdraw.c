@@ -26,8 +26,8 @@
 #define SPARKS W(0x9e56668u)                         /* textures */
 #define GLOWS W(0x9e56688u)
 #define CLOUDS W(0x9e566b8u)
-#define SIGNS W(0x9e56bc8u)
-#define SIGNS_2 W(0x9e56658u)
+#define PIECES W(0x9e56bc8u)
+#define PIECES_2 W(0x9e56658u)
 #define DOING I(0x9c48ed0u)
 #define STONE I(0x9c48ddcu)
 #define AXIS_X 0x4810c1u
@@ -234,7 +234,7 @@ static void trails(int32_t look)
         }
     }
     if (B(0x9c48f1cu) || B(0x9c48f1bu)) bound_texture(CLOUDS);
-    for (int32_t i = 0; i != SHOTS; i++) {           /* the same for her sister's */
+    for (int32_t i = 0; i != SHOTS; i++) {           /* the same for enemies' */
         const uint32_t s = SHOT(i);
         const int32_t kind = I(s);
         if (kind != 51 && kind != 52 && kind != 53) continue;
@@ -408,8 +408,8 @@ static void under_quad(uint32_t e)
     } else if (kind == 65 || kind == 97 || kind == 114 || kind == 98) rings(e);
 }
 
-/* ---- what burns ---- */
-static void burning(void)                            /* two marks beside her, and beside each actor that burns */
+/* ---- who is paralysed ---- */
+static void paralysis_bolts(void)                    /* two bolts beside her, and beside each paralysed actor */
 {
     float at[16];
     coloured(CELL, 4, 0xffffffffu);
@@ -611,7 +611,7 @@ static void blast(uint32_t e)                        /* 15, 106, 113 */
 }
 
 /* ---- shots over them ---- */
-static void whirlwind(uint32_t s)                    /* 35 */
+static void fire_wall(uint32_t s)                    /* 35 */
 {
     float at[16];
     const int32_t t = I(s + 0x94);
@@ -706,14 +706,14 @@ static void shot_glow(uint32_t s)
         aimed(SITES(0x415164, 0x415175), at, p, to, to);
         scaled(0x41518d, 0x4151a4, at, z, z, 0.6f);
         drawn(0x57f160u, at);
-    } else if (kind == 35) whirlwind(s);
+    } else if (kind == 35) fire_wall(s);
 }
 
 /* ---- the effects by kind ---- */
 /* the width a flash has left: a share that shrinks from tick `from` on; 0 or less = gone */
 static ld thinner(ld first, int32_t t, int32_t from) { return t > from ? first - (ld)(t - from) * 0.001f : first; }
 
-static void well(uint32_t e)                         /* 65, 97, 114: four cones of light */
+static void cones(uint32_t e)                        /* 65, 97, 114: four cones of light */
 {
     float at[16];
     const float z = (float)((ld)F(e + 0x38) * 0.025f);
@@ -818,7 +818,7 @@ static void charge_glow(uint32_t e)                  /* 32 */
     coloured(SHEET(n), 4, grey(c));
     drawn(SHEET(n), at);
 }
-static void coins(uint32_t e)                        /* 110: the light on the twelve coins */
+static void stones_light(uint32_t e)                 /* 110: the light on the twelve stones */
 {
     static const float k_off[4][2] = { { -0.25f, 0.25f }, { 0.25f, 0.15f }, { -0.25f, -0.15f }, { 0.2f, -0.25f } };
     float at[16];
@@ -834,7 +834,7 @@ static void coins(uint32_t e)                        /* 110: the light on the tw
         drawn(SHEET(3), at);
     }
 }
-static void crown(uint32_t e)                        /* 30, 46: eight blades round a point */
+static void blade_ring(uint32_t e)                   /* 30, 46: eight blades round a point */
 {
     float at[16];
     const int32_t wide = I(e + 0x30) == 46, t = I(e + 0x34);
@@ -859,7 +859,7 @@ static void crown(uint32_t e)                        /* 30, 46: eight blades rou
         drawn(0x57e500u, at);
     }
 }
-static void barrier(uint32_t e)                      /* 47, 48: nine bars that swing */
+static void blade_row(uint32_t e)                    /* 47, 48: nine bars that swing */
 {
     float at[16];
     const int32_t side = I(0x9b2741cu), t = I(e + 0x44);
@@ -949,7 +949,7 @@ static void effect_quad(uint32_t e, int32_t i)
         strip(0x57e560u, 2);
         return;
     }
-    case 65: case 97: case 114: well(e); return;
+    case 65: case 97: case 114: cones(e); return;
     case 1: case 94: case 2: case 3: case 82: case 64: case 83: case 93: case 102: case 115: case 119: case 148: flash(e, i); return;
     case 105: {
         const ld left = thinner(0.02f, t, 96);
@@ -1089,7 +1089,7 @@ static void effect_quad(uint32_t e, int32_t i)
     case 51: case 81: case 77: case 87: wave(e); return;
     case 33: charge(e); return;
     case 32: charge_glow(e); return;
-    case 110: coins(e); return;
+    case 110: stones_light(e); return;
     case 31: case 100: case 109: case 101: case 104: case 108: glow(e); return;
     case 35: {
         const float z = (float)(size * 0.1f);
@@ -1143,8 +1143,8 @@ static void effect_quad(uint32_t e, int32_t i)
         drawn(0x57f940u, at);
         return;
     }
-    case 30: case 46: crown(e); return;
-    case 47: case 48: barrier(e); return;
+    case 30: case 46: blade_ring(e); return;
+    case 47: case 48: blade_row(e); return;
     case 28: {
         const float z = (float)(size * 0.01f);
         put_spun(SITES(0x417800, 0x417814, 0x41782b, 0x41783f, 0x417853, 0x41786a), at, e, z, W(e + 0x20));
@@ -1251,7 +1251,7 @@ static void aura(uint32_t e)                         /* 36 again: four wisps rou
         drawn(CELL, at);
     }
 }
-static void whirlwind_eye(uint32_t s)
+static void fire_wall_eye(uint32_t s)
 {
     float at[16];
     const float z = (float)((ld)F(s + 0xfc) * 0.03f);
@@ -1266,7 +1266,7 @@ static void whirlwind_eye(uint32_t s)
     drawn(SHEET(5), at);
 }
 
-/* ---- signs: words and marks that pop up ---- */
+/* ---- pieces of a dying enemy; the sheets have also leaves, balls and glue ---- */
 static void popped(const uint32_t s[7], float *at, uint32_t e, uint32_t sheet)
 {
     float k[16];
@@ -1281,7 +1281,7 @@ static void popped(const uint32_t s[7], float *at, uint32_t e, uint32_t sheet)
     placed(at);
     coloured(CELL, 4, grey(I(e + 0x34) > 24 ? 1023 - (I(e + 0x34) << 5) : 255));
 }
-static void sign(uint32_t e, int32_t i)
+static void piece(uint32_t e, int32_t i)
 {
     float at[16];
     const int32_t kind = I(e + 0x30);
@@ -1301,11 +1301,11 @@ static void sign(uint32_t e, int32_t i)
     case 73: v = 32; u = 224; break;
     default: return;
     }
-    popped(SITES(0x419e18, 0x419e3c, 0x419e6d, 0x419e8a, 0x419ea4, 0x419eb8, 0x419ed5), at, e, SIGNS);
+    popped(SITES(0x419e18, 0x419e3c, 0x419e6d, 0x419e8a, 0x419ea4, 0x419eb8, 0x419ed5), at, e, PIECES);
     small((float)u, (float)v);
     strip(CELL, 2);
 }
-static void sign_2(uint32_t e, int32_t i)            /* 122 .. 144 but 133 */
+static void piece_2(uint32_t e, int32_t i)           /* 122 .. 144 but 133 */
 {
     /* the cell, and over how many it alternates */
     static const struct { uint8_t u, v, of; } k_cell[23] = {
@@ -1315,7 +1315,7 @@ static void sign_2(uint32_t e, int32_t i)            /* 122 .. 144 but 133 */
     float at[16];
     const int32_t n = I(e + 0x30) - 122;
     if (n < 0 || n > 22 || n == 11) return;
-    popped(SITES(0x41a271, 0x41a295, 0x41a2c6, 0x41a2e3, 0x41a2fd, 0x41a311, 0x41a32e), at, e, SIGNS_2);
+    popped(SITES(0x41a271, 0x41a295, 0x41a2c6, 0x41a2e3, 0x41a2fd, 0x41a311, 0x41a32e), at, e, PIECES_2);
     small((float)(k_cell[n].u + i % k_cell[n].of * 32), (float)k_cell[n].v);
     strip(CELL, 2);
 }
@@ -1361,7 +1361,7 @@ static void dust(uint32_t e)                         /* 14, 43, 27, 59, 89, 103,
     small((float)(32 * under(t / 3, 4)), 32.0f);
     drawn(CELL, at);
 }
-static void last_light(uint32_t e)                   /* 13 */
+static void black_smoke(uint32_t e)                  /* 13 */
 {
     float at[16];
     const int32_t t = I(e + 0x34);
@@ -1403,19 +1403,19 @@ void effects_draw(void)
     state(137, 0); state(22, 1);
     { void *d = DEV; COM_FN(com_fn2, d, 0x130)(d, 322); }
     /* the trail's look: by the charm she wears, plain while she casts */
-    const int fire = B(0x9c48f19u) != 0, dark = B(0x9c48f1au) != 0;
-    int32_t look = fire ? 2 : 0;
+    const int poison = B(0x9c48f19u) != 0, paralysis = B(0x9c48f1au) != 0;   /* the Poison, the Paralysis Crystal */
+    int32_t look = poison ? 2 : 0;
     if (B(0x9c48f1eu)) look = 2;
-    if (dark) look = 5;
+    if (paralysis) look = 5;
     if (DOING == 27) look = 0;
     if (I(0x9c48eecu) != 0) look = 1;
-    else if (fire || dark || DOING == 27) { state(19, 1); state(20, 4); }
+    else if (poison || paralysis || DOING == 27) { state(19, 1); state(20, 4); }
     bound_texture(B(0x9c48f1cu) || B(0x9c48f1bu) ? GLOWS : CLOUDS);
     trails(look);
     state(19, 2); state(20, 2);
     for (int32_t i = 0; i != SHOTS; i++) shot_quad(SHOT(i));
     for (int32_t i = 0; i != EFFECTS; i++) under_quad(EFFECT(i));
-    burning();
+    paralysis_bolts();
     for (int32_t i = 0; i != EFFECTS; i++) flame(EFFECT(i), i);
     for (int32_t i = 0; i != SHOTS; i++) shot_flames(SHOT(i), i);
     for (int32_t i = 0; i != EFFECTS; i++) if (I(EFFECT(i) + 0x30) == 91) puff(EFFECT(i));
@@ -1442,7 +1442,7 @@ void effects_draw(void)
         coloured(SHEET(5), 4, grey(I(e + 0x34) > 4 ? (8 - I(e + 0x34)) * 2 : 8));
         drawn(SHEET(5), at);
     }
-    for (int32_t i = 0; i != SHOTS; i++) if (I(SHOT(i)) == 35) whirlwind_eye(SHOT(i));
+    for (int32_t i = 0; i != SHOTS; i++) if (I(SHOT(i)) == 35) fire_wall_eye(SHOT(i));
     state(19, 1); state(20, 4);
     for (int32_t i = 0; i != EFFECTS; i++) {
         const uint32_t e = EFFECT(i);
@@ -1466,15 +1466,15 @@ void effects_draw(void)
     }
     state(7, 1); state(14, 0); state(27, 1); state(24, 0); state(19, 5); state(20, 4);
     stage(1, 4);
-    for (int32_t i = 0; i != EFFECTS; i++) sign(EFFECT(i), i);
-    for (int32_t i = 0; i != EFFECTS; i++) sign_2(EFFECT(i), i);
+    for (int32_t i = 0; i != EFFECTS; i++) piece(EFFECT(i), i);
+    for (int32_t i = 0; i != EFFECTS; i++) piece_2(EFFECT(i), i);
     fishing_line();
     for (int32_t i = 0; i != EFFECTS; i++) {
         const int32_t kind = I(EFFECT(i) + 0x30);
         if (kind == 14 || kind == 43 || kind == 27 || kind == 59 || kind == 89 || kind == 103 || kind == 118) dust(EFFECT(i));
     }
     state(19, 1);
-    for (int32_t i = 0; i != EFFECTS; i++) if (I(EFFECT(i) + 0x30) == 13) last_light(EFFECT(i));
+    for (int32_t i = 0; i != EFFECTS; i++) if (I(EFFECT(i) + 0x30) == 13) black_smoke(EFFECT(i));
     state(7, 0); state(14, 0); state(19, 2); state(20, 2);
     for (int32_t i = 0; i != EFFECTS; i++) {
         const uint32_t e = EFFECT(i);

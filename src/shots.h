@@ -1,4 +1,4 @@
-/* shots.h — the 512 enemy shots (the "ESHOT" table). Names: leads. */
+/* shots.h — the 512 shots, hers and enemies' (the "ESHOT" table). Names: leads. */
 #pragma once
 #include <stdint.h>
 
