@@ -910,3 +910,6 @@ A batch = `bNNN/` (port, `fns.json`, `gen.json` → `b101/gen.py`, `mkprobe.py`,
 - What another window left on the black bars stayed there (found under wine without a compositor: 6,184 pixels after Alt+Tab): the smooth picture's swap chain has the monitor's size now, bars drawn with every frame: 0 pixels; the frame
   rate is the same as without it (two runs each).
 - **2026-12-23, 06:46: the gate on the tested product**, `ffd87ce`: 34/34 without retail's code, 1,083 drawing samples equal, PROVEN 111/111, product sha256 `4201f163..` = the exe the last tests ran on Windows and under wine.
+- **2026-12-23, 15:12: the first release** (`nightly`, that same file). The workflow's first try refused itself: the order the objects are linked in followed the caller's locale (`*.c` in `build.sh`), so CI made another exe. The order is pinned now, the one of the tested
+  exe; two more gates, 34/34 each: the pinned build, and the build with an icon (`tools/standalone/icon`; code and data sections byte for byte the tested ones). Cut content (`findings/cut-content.md`), quirks and nine clips on the site: `tools/showcase/clips.py` renders them from
+  the recordings on cutestation's card (5 minutes for 325,000 frames; wine draws in software, 50 frames a second).

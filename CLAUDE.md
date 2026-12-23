@@ -98,7 +98,7 @@ recordings are optional extras for feel, never a blocker.
 - Every driver report lists what the tool lacked; fix it before the next leg.
 - **Human verification:** one-command setup + exactly what to look for.
 - **Showcase = GitHub Pages** (`site/`, `.github/workflows/pages.yml`; no claude.ai artifacts):
-  `python3 tools/showcase/build.py` renders it from committed numbers; frames are small JPEGs only.
+  `python3 tools/showcase/build.py` renders it from committed numbers; frames are small JPEGs only; clips: `tools/showcase/clips.py` (release `clips`, never in git).
 
 ## Where to read next
 - Plan + what we carried over from the siblings: `docs/plans/phase0-foundation.md`.

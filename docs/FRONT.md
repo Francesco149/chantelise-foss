@@ -6,7 +6,7 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 - **Every function a run reaches is ported**: the game's own code, the C runtime, D3DX8 (19 modules, `findings/d3dx-map.md`). Left out with a reason each: `tools/port/no_row.tsv`, `plans/libraries.md` "cannot run", the bodies of the PNG,
   JPEG and inflate readers and the other forms of skinning (traps that name themselves), 9 compiler helpers (489 bytes) that only retail's code called.
 - **The standalone**: `corpus --check --hybrid --extra=--standalone` maps the data sections of the user's exe only, a jump into the port at every ported entry (`rh_sa.c`). **34/34 = pure retail** on
-  `ffd87ce` (2026-12-23 06:46; 1,083 drawing samples equal; PROVEN 111/111 over the 14 runs' audits; `tools/ci/standalone_gate.json`).
+  `407611e` (2026-12-23 15:40; 1,083 drawing samples equal; PROVEN 111/111 over the 14 runs' audits; `tools/ci/standalone_gate.json`).
 - **The proof**: `tools/standalone/prove_no_retail_code.py` (`tools/standalone/README.md`): no code and no data of retail's in our build.
 - **The product** `build/rhost/chantelise-standalone.exe` (`tools/rhost/rh_product.c`): real clock, window, sound, input; reads `chantelise.exe` as Steam installed it. Plays under wine: title, New Game, first event, walking, fighting; loads a save, writes one the original loads.
   **Tested on Windows 11 and under wine** beside the original (`findings/product-windows.md`, `findings/product-tests.md`): saves both ways, hundreds of loads, sessions of 15 to 47 minutes, the movie, window sizes, 100 closes, folders of any
@@ -17,7 +17,7 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 
 ## ★ Next
 1. **Gate** after every change of rhost's core or a merge, ALONE; then `master` is fast-forwarded to `blank`. After a change of how rhost probes: `tools/port/sweep.sh`. Memory: all runs and `pb` share `chf.slice` (9 GB).
-2. **The product: the owner's turn.** Gated, tested, published as the `nightly` pre-release: sha256 `4201f163..`. He tests on cutestation (`C:\chf-play`, desktop shortcut). Left: a pad, sound by ear, full screen seen by an eye (flicker, tearing, the filter).
+2. **The product: the owner's turn.** Gated, tested, published as the `nightly` pre-release: sha256 `d511f4e8..` (= `4201f163..`, what was tested, plus an icon of our own). He tests on cutestation (`C:\chf-play`, desktop shortcut). Left: a pad, sound by ear, full screen seen by an eye (flicker, tearing, the filter).
    Seen once under wine, not repeated: map 9 took 9.5 s to load in a full-screen session on a busy machine (else 0.8 to 1.1 s).
 3. **After each gate** `tools/ci/standalone_ready --record`, commit it (`tools/standalone/README.md` "The record and the release"). The daily build and the push wait for the owner (`git config chantelise.dailybuild on`).
 4. Not planned: D3DX's SSE and 3DNow! sets (PORT-DEBT `d3dx-simd`): processors older than SSE2, or AMD's before 2011. The product uses x87 or SSE2 there.
