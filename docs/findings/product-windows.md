@@ -16,7 +16,8 @@ The product changed while it was tested. Every number below carries its letter.
 | D | `db136dff..` (`borderless2.exe`) | only the bars are painted; D3DX's SSE2 |
 | E | `9e55fb7b..` (`candidate3.exe`) | the loader lends its turn while a model is read; less memory |
 | F | `ea380a8f..` (`candidate5.exe`) | full screen enlarged with a linear filter; UTF-8 paths; faster start; `--fault reset` |
-| G | `3b879a45..` (`candidate6.exe`) | the movie in full screen is 4:3; the one to be gated |
+| G | `3b879a45..` (`candidate6.exe`) | the movie in full screen is 4:3 |
+| **H** | `4201f163..` (`candidate7.exe`) | **the one gated**: the smooth picture's swap chain has the monitor's size, the bars are drawn with every frame |
 
 ## Faults found, all answered but the first as noted
 
@@ -29,7 +30,7 @@ The product changed while it was tested. Every number below carries its letter.
 | a folder outside the system's code page: does not start; a UTF-8 `.ini`: not read | E | starts | fixed in F |
 | full screen: the opening movie stretched to 16:9, the bars painted over its sides | F (C to E by the code) | cannot do the mode | fixed in G |
 
-Open, seen once, no like-for-like: in the session with E (`long-ours`, `tour-004`) a blocky white patch lies behind a dropped coin beside a burst effect. The original's session had diverged by then.
+No fault: the blocky white patch behind a coin in one picture of the session is an actor just hit, drawn as a white silhouette (`docs/engine/rendering.md`, "hit").
 
 ### 1. The original's full screen does not start here
 All four `screen` values, A and orig, one start each: c0000005 before the first picture (ours: a box naming `00234f9f` = `screen_textures+0x1f`; orig: ends silently, offset `0x64ee7`, the same
@@ -180,6 +181,26 @@ In copies of the game under `C:\chf-product\run\copies`, started without `--run`
 
 The three "does not start" / "ignored" rows are fixed in F, repeated there: the `ゲーム` folder plays (log in `<game>\chantelise-foss`); the `.ini` with that folder in UTF-8, with and without the mark, starts,
 loads and quits; a path that does not exist gives the box with the path spelt right, the log in `%LOCALAPPDATA%\chantelise-foss`, nothing made in the folder above.
+
+## 7. A long session that keeps changing maps
+`tour 15`: every Practice Mode stage the late save lists, the town and the shop, the pause menu's pages, the title and a load again; in each map running, swinging, jumping, dodging, casting. Sampled
+every 5 s; the first 15 s left out; lowest / median / highest.
+
+| | ours E, window | orig, window | ours G, full screen |
+|---|---|---|---|
+| stages / maps | 27 / 25 | 27 / 25 | 28 / 26 |
+| private memory, MB | 375 / 405 / 451 | 320 / 346 / 391 | 389 / 416 / 478 |
+| the same, median of the first and last 3 to 4 min | 386 → 412 | 327 → 350 | 398 → 421 |
+| working set, MB | 56 / 83 / 194 | 58 / 79 / 177 | 130 / 227 / 347 |
+| handles | 621 / 623 / 630 | 620 / 622 / 629 | 633 / 635 / 642 |
+| GDI objects, threads (median) | 19, 13 | 19, 13 | 16, 13 |
+| frames a second (5 s samples, lowest / median) | 57.1 / 60.0 | 59.6 / 60.0 | 58.2 / 60.0 |
+| processor time over the session | 231 s | 179 s | 235 s |
+| loads; longest wait of a frame in one, median / worst | 105; 0.8 / 123 ms | – | 112; 0.6 / 40 ms |
+| end | exit code 0 | exit code 0 | exit code 0 |
+
+No crash, hang, failed step or line about a fault. Memory grows by about 25 MB in all three: not ours alone, and no runaway. Ours takes about 70 MB and 30 % processor time more than the original.
+The sessions draw different random numbers, so their pictures are not compared one to one. Longest load: 901 ms (E), 835 ms (G).
 
 ## Full screen with the linear filter (F, `screen` 0..3)
 "drawn over 1440x1080 with a linear filter" in the log at all four. Picture at columns 240..1679; 0 of 40 captures black at title and field; 60 fps; longest wait of a frame during a load
