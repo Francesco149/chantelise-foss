@@ -275,7 +275,7 @@ def cmd_gate(a):
     if not runs.pure_run().d:
         print("no pure run for this rhost core yet: `pb pure` too, before or after")
     runs.wait_room(a.idle, 6600)
-    runs.start("gate", ["--hybrid", "--heads", "-j", "6", "--extra=--standalone-lib"], 6600, runs.tree_digest())      # the game's own code all INT3: nothing of it can run unseen
+    runs.start("gate", ["--hybrid", "--heads", "-j", "6", "--extra=--standalone"], 6600, runs.tree_digest())      # the exe's data only: no code of retail's is mapped, a call into it names itself
     a.what = "gate"
     return cmd_wait(a)
 
