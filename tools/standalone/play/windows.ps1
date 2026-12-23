@@ -93,7 +93,7 @@ function Shot($name) {                                  # the game's own window,
   $b = New-Object Drawing.Bitmap $w, $h; $g = [Drawing.Graphics]::FromImage($b); $dc = $g.GetHdc(); [void][W]::PrintWindow($win, $dc, 2); $g.ReleaseHdc($dc); $b.Save("$Out\$name.png"); $g.Dispose(); $b.Dispose() }
 function Grab($h) { $r = New-Object W+RECT; [void][W]::GetWindowRect($h, [ref]$r); $b = New-Object Drawing.Bitmap ($r.r - $r.l), ($r.b - $r.t); $g = [Drawing.Graphics]::FromImage($b); $dc = $g.GetHdc(); [void][W]::PrintWindow($h, $dc, 2); $g.ReleaseHdc($dc); $g.Dispose(); return $b }
 function Grab-Seen {                                     # a picture of the window that is not all black, and how many of the tries before it were
-  $black = 0; while ($true) { $b = Grab $win; $e = [W]::Extent($b); if ($e[0] -ge 0 -or $black -ge 30) { Say "window captures: $black black before this one$(if ($e[0] -lt 0) { ' (this one too)' })"; return $b }; $b.Dispose(); $black++; Start-Sleep -Milliseconds 130 } }
+  $black = 0; while ($true) { $b = Grab $win; $e = [W]::Extent($b); if ($e[0] -ge 0 -or $black -ge 30) { Say "window captures: $black black before this one$(if ($e[0] -lt 0) { ' (this one too)' })" | Out-Null; return $b }; $b.Dispose(); $black++; Start-Sleep -Milliseconds 130 } }
 function Box-Window { foreach ($x in [W]::Windows([uint32]$p.Id) -split ';') { if ($x -match '^(\d+)\|#32770\|') { return [IntPtr][int64]$matches[1] } }; return [IntPtr]::Zero }
 function Over {                                          # what lies over the monitor's points: the game's window, or something else (the taskbar)?
   $m = [W]::Mode() -split '[x@]'; $mw = [int]$m[0]; $mh = [int]$m[1]; $mine = 0; $other = @()
