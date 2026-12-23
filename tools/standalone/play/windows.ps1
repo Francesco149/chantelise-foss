@@ -4,7 +4,7 @@
 # No run starts while somebody is at the machine or a recorder runs ("REFUSED" in watch.txt), and one that somebody comes to is closed at once.
 # Two ways to drive: -Keys (by the clock) and -Steps (a file of steps that wait for what the game's memory says; both programs have their data at the same addresses).
 param([string]$Exe = 'chantelise-standalone.exe', [string]$ExeArgs = '', [string]$Keys = '', [int]$Seconds = 60, [string]$Out = 'C:\chf-product\run\try', [switch]$Focus,
-      [string]$Steps = '', [string]$GameDir = 'C:\chf-product\game', [int]$Sample = 5)
+      [string]$Steps = '', [string]$GameDir = 'C:\chf-product\game', [int]$Sample = 5, [string]$Compat = '')
 $ErrorActionPreference = 'Stop'
 $own = 'C:\chf-product\run\own-key.txt'
 Add-Type -ReferencedAssemblies System.Drawing, System.Windows.Forms @'
@@ -16,6 +16,7 @@ public static class W {
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n);
   [DllImport("user32.dll")] public static extern bool PostMessageA(IntPtr h, uint m, IntPtr a, IntPtr b);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
@@ -119,6 +120,7 @@ function Look {                                         # what every turn of eve
   if ($t -gt $script:nextLook -or $win -eq [IntPtr]::Zero) {
     $p.Refresh(); $ws = [W]::Windows([uint32]$p.Id); if ($ws -ne $script:said) { Say "windows: $ws"; $script:said = $ws
       foreach ($x in $ws -split ';') { if ($x -match '^(\d+)\|#32770\|') { Say "  box says: $([W]::Children([IntPtr][int64]$matches[1]))" } } }
+    if ($ws -match '\|#32770\|chantelise-foss\|') { throw 'the program put up its message box' }
     if ($win -eq [IntPtr]::Zero) { foreach ($x in $ws -split ';') { if ($x -match '^(\d+)\|Azum[^|]*\|Chantelise') { $script:win = [IntPtr][int64]$matches[1]; $script:t0 = $t; Say 'the game window is there' } } }
     if ($t -gt $script:nextLook) { $script:nextLook = $t + 1 } }
   if ($mem.cover) { [Windows.Forms.Application]::DoEvents() }
@@ -187,7 +189,7 @@ function Quit { Up; Say 'close'; Close-Game; $end = $clock.Elapsed.TotalSeconds 
   while (-not $p.HasExited -and $clock.Elapsed.TotalSeconds -lt $end) { Start-Sleep -Milliseconds 200; if ([W]::Windows([uint32]$p.Id) -match '#32770') { Start-Sleep -Milliseconds 300; Yes; [void]$p.WaitForExit(2000) } }
   if ($p.HasExited) { Say "closed, exit code $($p.ExitCode)" } else { Say 'DOES NOT CLOSE' } }
 function Cover { Add-Type -AssemblyName System.Windows.Forms; $f = New-Object Windows.Forms.Form; $f.Text = 'chantelise-foss test: another window'; $f.StartPosition = 'Manual'; $f.SetBounds(100, 100, 700, 500); $f.BackColor = 'DarkSlateBlue'; $f.Show(); [Windows.Forms.Application]::DoEvents(); $mem.cover = $f; Front $f.Handle; Say "another window in front: $([W]::GetForegroundWindow() -eq $f.Handle)" }
-function Uncover { if ($mem.cover) { $mem.cover.Close(); $mem.cover = $null }; Start-Sleep -Milliseconds 100; Front; Say "back in front: $([W]::GetForegroundWindow() -eq $win)" }
+function Uncover { if ($mem.cover) { $mem.cover.Close(); $mem.cover = $null }; Start-Sleep -Milliseconds 100; if ([W]::IsIconic($win)) { [void][W]::ShowWindow($win, 9) }; Front; Say "back in front: $([W]::GetForegroundWindow() -eq $win)" }
 function Rows($place) { $w = { param($i) Word (0x52d4a4 + 4 * (34 * $place + $i)) }; $every = & $w 35; $n = 2; foreach ($i in 0..($every - 2)) { if ([W]::Mem($p.Handle, 0x9c3c368 + 17068 * (G slot) + 0x3a70 + (& $w (4 + 4 * $i)), 1)) { $n++ } }; return [math]::Min($n, $every) }
 function Wander($sec, $rng) { $end = $clock.Elapsed.TotalSeconds + $sec
   while ($clock.Elapsed.TotalSeconds -lt $end -and (G scene) -eq 1 -and (G hp) -gt 0 -and -not (G loading)) {
@@ -283,6 +285,8 @@ if (-not (Alone)) { Say "REFUSED: somebody is at the machine (last input $([int]
 if (Get-Process chantelise, chantelise.unpacked, chantelise-standalone -ErrorAction SilentlyContinue) { Say "REFUSED: a Chantelise runs already"; exit 0 }
 $mode0 = [W]::Mode(); Say "display $mode0, last input $([int][W]::Idle()) s ago"
 $clock.Restart()
+$env:__COMPAT_LAYER = $Compat                      # Windows' compatibility settings for the game's process alone: nothing is written to the system
+if ($Compat) { Say "compatibility layer: $Compat" }
 $arg = if ($ExeArgs) { "$ExeArgs --run `"$Out`"" } elseif ($Exe -like '*standalone*') { "--run `"$Out`"" } else { ' ' }
 $p = Start-Process -PassThru -WorkingDirectory $GameDir -FilePath "$GameDir\$Exe" -ArgumentList $arg
 $null = $p.Handle; $win = [IntPtr]::Zero; $muted = 0; $t0 = 0.0; $said = ''; $nextLook = 0
