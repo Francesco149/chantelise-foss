@@ -361,7 +361,9 @@ class Game:
         while self.event or self.shop or (self.scene == 1 and not self.settled()):
             if time.time() > end:
                 raise Fail(f"an event does not end ({self.info()})")
-            if self.event == 1:
+            if self.shop == 1 and self.settled():   # a swing at the forest's merchant opens his shop
+                self.leave_shop()
+            elif self.event == 1:
                 self.tap("Return")
             self.sleep(0.15)
 
@@ -374,11 +376,7 @@ class Game:
         if self.event:
             self.events()
         if self.scene == 6:
-            self.wait(self.settled, 60, "the shop")
-            self.ticks(40)
-            self.press("Right", lambda: self.shoptab == 3, 20, every=0.3, what="the tab EXIT")
-            self.ticks(5)
-            self.press("Return", lambda: self.scene != 6 or self.fade != 0, 30, every=1.5, what="EXIT")
+            self.leave_shop()
             self.wait(lambda: self.scene == 1, 60, "back from the shop")
             self.wait(self.settled, 60, "the town again")
             self.ticks(20)
@@ -390,6 +388,14 @@ class Game:
             self.walk(-27, -40, tol=2.0)
         self.walk(0, -40, tol=2.0)
         self.walk(0, -60, leave=True)
+
+    def leave_shop(self):
+        """by its tab EXIT, in the town or in the forest"""
+        self.wait(self.settled, 60, "the shop")
+        self.ticks(40)
+        self.press("Right", lambda: self.shoptab == 3, 20, every=0.3, what="the tab EXIT")
+        self.ticks(5)
+        self.press("Return", lambda: not (self.scene == 6 or self.shop) or self.fade != 0, 30, every=1.5, what="EXIT")
 
     def walk(self, x, z, tol=1.5, timeout=25.0, leave=False):
         """steer with the arrows (the default camera: Left = +x, Up = +z); leave: a map or scene change counts as there"""
