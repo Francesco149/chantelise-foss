@@ -17,7 +17,7 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
 
 ## ★ Next
 1. **Gate** after every change of rhost's core or a merge, ALONE; then `master` is fast-forwarded to `blank`. After a change of how rhost probes: `tools/port/sweep.sh`. Memory: all runs and `pb` share `chf.slice` (9 GB).
-2. **The product: the owner's turn.** Gated and tested: sha256 `4201f163..`, `$CHF_EPHE/product/trial`. Left before a download: a pad, sound by ear, full screen seen by an eye (flicker, tearing, the filter), his word for the push and the release.
+2. **The product: the owner's turn.** Gated, tested, published as the `nightly` pre-release: sha256 `4201f163..`. He tests on cutestation (`C:\chf-play`, desktop shortcut). Left: a pad, sound by ear, full screen seen by an eye (flicker, tearing, the filter).
    Seen once under wine, not repeated: map 9 took 9.5 s to load in a full-screen session on a busy machine (else 0.8 to 1.1 s).
 3. **After each gate** `tools/ci/standalone_ready --record`, commit it (`tools/standalone/README.md` "The record and the release"). The daily build and the push wait for the owner (`git config chantelise.dailybuild on`).
 4. Not planned: D3DX's SSE and 3DNow! sets (PORT-DEBT `d3dx-simd`): processors older than SSE2, or AMD's before 2011. The product uses x87 or SSE2 there.
@@ -57,11 +57,12 @@ Side content legs: Winged Boots (Ch2) → Miracle Charm, the Showdown and Last B
   fb, per-frame tolerance).
 
 ## Human queue (ranked by what it unblocks)
-- Play `product/trial/chantelise-standalone.exe` on a PC with a pad and with sound, in a window and in full screen (`winmode=0`): unblocks the first download.
-- The push of `master`; the daily build on or off (`git config chantelise.dailybuild on`).
+- Cutestation, desktop shortcut "Chantelise FOSS (standalone)": a pad, sound, window and full screen (`winmode=0` in `C:\chf-play\chante.ini`).
+- The daily build on or off (`git config chantelise.dailybuild on`).
+- Report the kernel's lost soft-dirty mark to linux-mm, or not (`PROGRESS.md` "The kernel loses a written page").
 
 ## Owner decisions
-- 2026-12-23: `master` pushed on his word (`4ea2ba1`); the product may be tested on cutestation's desktop (silent, nobody at the machine). The daily build: not decided, off.
+- 2026-12-23: `master` pushed and the first release made on his word; the product may be tested on cutestation's desktop (silent, nobody at the machine). The daily build: not decided, off.
 - 2026-12-09: `corpus` wine timeout floor **5400 s** (`rhost.py cmd_corpus`; `--verify` on the long legs exceeded 1800 s).
 - 2026-12-06: rhost heap **zeroes every allocation** (policy (a): undefined reads see 0; `engine-quirks.md` #6).
 - 2026-12-06: drivers (and the orchestrator) may drive the game on the Windows box as needed (`RD_HOST=win`).

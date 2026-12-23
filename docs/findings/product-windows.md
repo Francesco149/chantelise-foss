@@ -270,6 +270,8 @@ not end the process: measure it with neither.
 ## What the tests left on the PC
 `C:\chf-product`, 658 MB: `game\` (the copy, H as `chantelise-standalone.exe`, `chantelise.exe`, `chantelise.unpacked.exe`, a silent save, the default ini), `windows.ps1`, an empty `run\`.
 No process of ours runs. The desktop is at 1920×1080 at 144 Hz.
+**The owner's own copy: `C:\chf-play`** (2026-12-23, 622 MB), desktop shortcut "Chantelise FOSS (standalone)": Steam's files, the gated exe `4201f163..`, the shipped `chante.ini`, a save with slot 1 empty, slot 2 = Ch4 town (`save:da9f18de51aec3d2`),
+slot 3 = Ch5 town before the last run (`save:f831ca37a6967151`), volumes 9. Tests stay out of it (`windows.py` uses `C:\chf-product`); a new build = that one exe replaced.
 
 Exe names used, all under `C:\chf-product`: `game\chantelise-standalone.exe`, `game\chantelise.unpacked.exe`; copies `game\chantelise-standalone-{new,fs,bl,bm,bw,bs,cl,cm,cw,cs,ds,dw,fl,fr,ws,gm,gr,gs,hm,hr}N.exe`
 and `game\chantelise.orig-{new,b,c,d,f}N.exe`; in `run\copies\{My Games\Chantelise test dir, Chantelisé, ゲーム, plain, somewhere else}\` the two programs; in `run\` the tools `d3dprobe.exe`, `chfdbg.exe`.
