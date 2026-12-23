@@ -12,7 +12,7 @@
 #define MAP I(0x9b272dcu)
 #define KIND W(0x9c5b01cu + 6968u * (uint32_t)MAP)
 #define SLOT (0x9c3c368u + 17068u * W(0x9b272acu))
-#define SCENE W(0x9b27284u)                          /* the scene to go to: 1 the world map, 8 the field again (leads) */
+#define SCENE W(0x9b27284u)                          /* the scene to go to: 1 the field, 8 the world map */
 #define CLEAR I(0x9b273ecu)                          /* ticks into a dungeon floor's / map's "cleared" sequence */
 #define DOWN I(0x9b273e8u)                           /* ... into the one after she falls */
 #define TIME W(0x9b272b4u)                           /* ticks played on this map */
@@ -37,9 +37,9 @@ static int drawn_in(const pickup *k) { return k->kind == 4 || k->kind == 5 || k-
 static int small(const pickup *k) { return k->kind >= 0 && k->kind <= 3; }
 
 static void sound(uint32_t site, uint32_t id) { gc1(site, 0x47b710u, id); }
-/* a map of its own kinds 42..48 (the hidden ones, lead) is left for the world map, at their place 42 */
+/* from a map of kinds 42..48 (the hidden ones, lead): to the first of them, the map of kind 42 */
 static int hidden(uint32_t kind) { return kind >= 42 && kind <= 48; }
-static void leave(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e)
+static void to_first_hidden(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e)
 {
     gc0(a, 0x461640u); gc0(b, 0x437690u);
     SCENE = 1;
@@ -47,7 +47,7 @@ static void leave(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e)
     W(0x9b272b0u) = 0;
     gc0(d, 0x458b10u); gc2(e, 0x458790u, 0, 17);
 }
-static void again(uint32_t a, uint32_t b, uint32_t c) { gc0(a, 0x461640u); SCENE = 8; gc0(b, 0x458b10u); gc2(c, 0x458790u, 0, 17); }
+static void to_worldmap(uint32_t a, uint32_t b, uint32_t c) { gc0(a, 0x461640u); SCENE = 8; gc0(b, 0x458b10u); gc2(c, 0x458790u, 0, 17); }
 
 /* the survival dungeon's ten best (floor, ticks), best first */
 static void record_run(void)
@@ -86,8 +86,8 @@ static void cleared(void)
     if (closing) { gc2(0x440a09, 0x458680u, 0, 17); CLEAR = 121; }
     if (gc0(0x440a41, 0x458830u) == 0) return;
     CLEAR = 0;
-    if (hidden(KIND)) leave(0x440a75, 0x440a7a, 0x440a87, 0x440a97, 0x440a9f);
-    else again(0x440acc, 0x440adb, 0x440ae3);
+    if (hidden(KIND)) to_first_hidden(0x440a75, 0x440a7a, 0x440a87, 0x440a97, 0x440a9f);
+    else to_worldmap(0x440acc, 0x440adb, 0x440ae3);
 }
 
 /* -> 1: the scene changes, this tick ends here */
@@ -111,9 +111,9 @@ static int fallen(void)
         DOWN = 0;
         return 1;
     }
-    if (hidden(KIND) && DUNGEON == 0) { leave(0x440c22, 0x440c27, 0x440c34, 0x440c44, 0x440c4c); DOWN = 0; return 1; }
+    if (hidden(KIND) && DUNGEON == 0) { to_first_hidden(0x440c22, 0x440c27, 0x440c34, 0x440c44, 0x440c4c); DOWN = 0; return 1; }
     DOWN = 0;
-    again(0x440c6b, 0x440c7a, 0x440c82);
+    to_worldmap(0x440c6b, 0x440c7a, 0x440c82);
     for (uint32_t i = 0; i != 5; i++) if (I(SLOT + 0x3634 + 4 * i) == 50) W(SLOT + 0x4298 + 4 * i) = 0;
     return 0;
 }

@@ -139,7 +139,7 @@ The scene number is `g_scene` (`0x9b27284`). Most have a logic handler here, a d
 | 0 | title (and events over it) | `title_menu_tick()` | `title_screen_draw()` | boot, pause menu, the end of the staff roll, the window's menu |
 | 1 | the field: every playable map | `field_step()`, `bubble_tick()`, or a menu (below) | the field | title, world map, shop, ... |
 | 2 | "Return to Town / Load Game / Title" menu | `leave_menu_tick()` | the pause path (`leave_menu_draw()`) | never: its flag `0x9dc101c` is set in `scene_left()`, whose one caller is `leave_menu_tick()` itself |
-| 3 | staff roll | `staff_roll_tick()` | `staff_draw()` | the last fight's script (`showdown_tick()`), the title menu |
+| 3 | staff roll | `staff_roll_tick()` | `staff_draw()` | the last fight's script (`last_battle_tick()`), the title menu |
 | 4, 7 | nothing (their loaders still load pictures) | | | never |
 | 5 | an event script, then the title | `scene_5_tick()` | `event_draw()` | never |
 | 6 | the shop | `shop_tick()` | `shop_draw()` | the town's script |

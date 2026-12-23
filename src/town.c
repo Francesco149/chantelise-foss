@@ -18,7 +18,7 @@
 #define FACING F(0x9c48ee4u)
 #define VIEW_ANGLE F(0x9e6dd7cu)
 #define TICKS I(0x9b27398u)
-#define PROMPT I(0x9b273a4u)                         /* -1: she may talk to people */
+#define SCRIPT_PAD I(0x9b273a4u)                     /* the buttons a script holds her pad to; -1: the player's */
 #define VIEW_SET I(0x9b272e4u)                       /* the script places the view: */
 #define AT_X F(0x9b27598u)
 #define AT_Y F(0x9b2759cu)
@@ -65,10 +65,10 @@ static void hint_down(long double d) { if (d < 9.0f && HINT > 0) HINT--; }
 /* the new game's first visit */
 static void first_visit(void)
 {
-    if (TICKS == 1) { PROMPT = 0; event(0x447f1b, 1, 0, 4); }
-    if (TICKS == 2) { PROMPT = 0; event(0x447f35, 1, 3, 1); }
+    if (TICKS == 1) { SCRIPT_PAD = 0; event(0x447f1b, 1, 0, 4); }
+    if (TICKS == 2) { SCRIPT_PAD = 0; event(0x447f35, 1, 3, 1); }
     if (TICKS == 3) {
-        PROMPT = 0;
+        SCRIPT_PAD = 0;
         event(0x447f53, 1, 4, 0);
         I(0x9b2741cu) = 0;
         I(THING(W(0x9dbe63cu)) + 0x264) = 0;
@@ -78,7 +78,7 @@ static void first_visit(void)
 /* her sister takes on a body for a while, and flies off */
 static void changed(uint32_t s)
 {
-    PROMPT = 0;
+    SCRIPT_PAD = 0;
     if (TICKS == 60) {
         shine(0x448071, 36, 0x3f800000u);
         gc1(0x44807b, 0x458e40u, 150);
@@ -147,7 +147,7 @@ static void changed(uint32_t s)
 static void met(uint32_t s)
 {
     if (TICKS >= 742) return;
-    PROMPT = 0;
+    SCRIPT_PAD = 0;
     if (TICKS == 330) I(gc4(0x448443, 0x41de00u, 0x40000000u, 0, 0xc1f00000u, 56) + 0xab4) = 1;
     if (TICKS == 1) {
         HER_X = 0.0f; HER_Z = -44.0f;
@@ -215,7 +215,7 @@ static void shop_door(uint32_t s)
 {
     const uint32_t door = THING(W(0x9dbe63cu));
     if (AT_SHOP != 0) {
-        PROMPT = 0;
+        SCRIPT_PAD = 0;
         if (gc0(0x448829, 0x458830u) == 0) return;
         AT_SHOP = 0;
         if (T(0xbf) != 0 && T(0xc4) == 0 && T(0xc2) == 0) { T(0xc2) = 1; event(0x448866, 2, 3, 1); }
@@ -234,7 +234,7 @@ static void shop_door(uint32_t s)
     const long double d = away(-34.0f, -14.199999809265137f);
     if (d < 4.0f) hint_up(); else hint_down(d);
     if (d < 4.0f && PRESSED) {
-        PROMPT = 0;
+        SCRIPT_PAD = 0;
         I(door + 0x264) = 1;
         AT_SHOP = 1;
         closing(0x4489aa);
@@ -243,7 +243,7 @@ static void shop_door(uint32_t s)
 static void second_door(uint32_t s)
 {
     if (AT_DOOR2 != 0) {
-        PROMPT = 0;
+        SCRIPT_PAD = 0;
         if (gc0(0x4489c4, 0x458830u) == 0) return;
         AT_DOOR2 = 0;
         if (T(0xc5) == 1 && T(0xcb) == 0 && T(0xc7) == 0) {
@@ -261,7 +261,7 @@ static void second_door(uint32_t s)
     const long double d = away(23.0f, 42.0f);
     if (!(d < 4.0f)) { hint_down(d); return; }
     if (T(0xbf) == 0) return;
-    if (PRESSED) { PROMPT = 0; AT_DOOR2 = 1; closing(0x448afc); }
+    if (PRESSED) { SCRIPT_PAD = 0; AT_DOOR2 = 1; closing(0x448afc); }
     hint_up();
 }
 #define DOOR3 0x4220cccdu, 0xc0866666u, 0x4096cbe4u
@@ -276,7 +276,7 @@ static void third_door(uint32_t s)
             AT_DOOR3 = 0;
             T(0xbf) = 1; T(0xb5) = 1; T(0xb9) = 1;
         } else if (T(0xcf) != 0 && T(0xd0) == 0) {
-            PROMPT = 0;
+            SCRIPT_PAD = 0;
             if (gc0(0x448bea, 0x458830u) == 0) return;
             T(0xd0) = 1; T(0xb7) = 1;
             event(0x448c0a, 4, 4, 1);
@@ -290,7 +290,7 @@ static void third_door(uint32_t s)
     if (!((T(0xbc) == 1 && T(0xbd) == 0) || (T(0xbe) != 0 && T(0xbf) == 0) || (T(0xcf) != 0 && T(0xd0) == 0))) return;
     if (PRESSED) {
         AT_DOOR3 = 0;
-        if (T(0xcf) != 0 && T(0xd0) == 0) { PROMPT = 0; AT_DOOR3 = 1; closing(0x448cdd); }
+        if (T(0xcf) != 0 && T(0xd0) == 0) { SCRIPT_PAD = 0; AT_DOOR3 = 1; closing(0x448cdd); }
         else if (T(0xbe) != 0) {
             event(0x448cf6, 1, 9, 3);
             then_event(0x448d0f, 2, 0, 4, DOOR3);
@@ -304,7 +304,7 @@ static void third_door(uint32_t s)
 static void way_out(void)
 {
     if (LEAVING != 0) {
-        PROMPT = 0;
+        SCRIPT_PAD = 0;
         if (gc0(0x448db2, 0x458830u) == 0) return;
         gc0(0x448dbb, 0x461640u);
         GOING = 8;
@@ -320,7 +320,7 @@ static int32_t talked(uint32_t s, uint32_t e, int32_t chapter)
     const int32_t kind = I(e);
     int32_t line = -1, lines = 1, who = -1;
 #define TO_HER (float)x87_fpatan(-(long double)dx, -(long double)dz)
-    PROMPT = 0;
+    SCRIPT_PAD = 0;
     if (kind == 31) {                                /* the keeper of the special shop */
         GUEST = 1;
         F(e - 4) = TO_HER;
@@ -396,7 +396,7 @@ static void people(uint32_t s)
 static void to_keeper(void)
 {
     if (GUEST <= 0) return;
-    PROMPT = 0;
+    SCRIPT_PAD = 0;
     if (GUEST < 10) GUEST++;
     long double w = 6.2831854820251465f - (long double)FACING - 0.9424778819084167f;
     while (w < -3.1415927410125732f) w += 6.2831854820251465f;
@@ -426,7 +426,7 @@ static void to_keeper(void)
 void town_tick(void)
 {
     const uint32_t s = 0x9c3c368u + 17068u * W(0x9b272acu);
-    PROMPT = -1;
+    SCRIPT_PAD = -1;
     VIEW_SET = 0;
     TICKS++;
     if (I(0x9b2741cu) == 1) first_visit();
@@ -439,7 +439,7 @@ void town_tick(void)
     second_door(s);
     third_door(s);
     way_out();
-    if (PROMPT == -1 && I(0x9c48ed0u) == 0) people(s);
+    if (SCRIPT_PAD == -1 && I(0x9c48ed0u) == 0) people(s);
     to_keeper();
     char b[256];
     gc3(0x449318, 0x4c238fu, P(b), 0x529130u, (uint32_t)TICKS);   /* "SC:%4d" */

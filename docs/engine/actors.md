@@ -141,10 +141,10 @@ The models are loaded by map kind (`s_needs` in `mapload.c`).
 | who calls | what | when |
 |---|---|---|
 | hive's map scripts (`caverns.c`, `lastmaps.c`) | bees, variant 1 | while a hive lives, up to 3 (maps 9 and 40) or 4 (23) |
-| `worm_up()` | red slimes, map 11 | every 180 ticks up to 6, at the nearest of nine holes within 50, twice a hole; gone when 60 away |
+| `red_slime_up()` | red slimes, map 11 | every 180 ticks up to 6, at the nearest of nine holes within 50, twice a hole; gone when 60 away |
 | `foes_kept()` | five others of a list, 30 in all | while a giant of the hidden colosseums lives (kinds 15, 45, 79, 80, 86) |
 | `wraiths_kept()` | blue porcupines, 10 to 15 from her, up to 2 | while a giant ghost lives (map 22) |
-| `golem_brood()`, `storm_brood()`, `lord_brood()` | the bosses' company | [minds.md](minds.md#bosses) |
+| `golem_brood()`, `storm_brood()`, `drisby_brood()` | the bosses' company | [minds.md](minds.md#bosses) |
 | the minds of kinds 19, 35, 62, 82 | slimes, jellyfish, bombs, skeletons | [minds.md](minds.md) |
 
 ## The tick of an actor

@@ -212,7 +212,7 @@ State 0: walks ahead or sideways towards her at 0.08; it does not turn. After 60
 Fallen in (below −10), state 6: after 30 ticks it is thrown out towards the middle and lies **on its back for 180 ticks: every side can be hit, and all harm is doubled**; then 120 to turn over, safe. All four pits used open the hidden chest.
 
 ### Electrojelly
-Kind 35. HP 3000. `ai_421040()` (`0x421040`), script `stone_lord_tick()` (`0x44e7c0`). Hangs still at 12 over the middle. Spells do nothing to the closed body. The code would let the sword hurt it, but it hangs too high *(as it looks; not tried)*.
+Kind 35. HP 3000. `ai_421040()` (`0x421040`), script `jelly_tick()` (`0x44e7c0`). Hangs still at 12 over the middle. Spells do nothing to the closed body. The code would let the sword hurt it, but it hangs too high *(as it looks; not tried)*.
 
 Two clocks run beside each other. The first has 400 ticks: on 170 to 226 eight homing bubbles (42), 8 apart; on 190 jellyfish until four actors live. The second has 900:
 
@@ -226,7 +226,7 @@ Two clocks run beside each other. The first has 400 ticks: on 170 to 226 eight h
 **An arm** needs one hit: 30 ticks later it is gone. It comes back after 600 ticks, but only while the second clock is below 500. **Both gone:** the cap opens (state 1) for 510 ticks and the arms are whole again after it. Then body hits count, sword and spell. Weak against fire. Three beams jumped open the chest.
 
 ### Aeolian wyvern
-Kinds 47 with the horns 48, 49; dark 90 to 92, gold 93 to 95 (dungeon). HP 2000, horns 1000 each. `ai_4217e0()` (`0x4217e0`), script `tempest_tick()` (`0x453840`). Its mode is +0xa28:
+Kinds 47 with the horns 48, 49; dark 90 to 92, gold 93 to 95 (dungeon). HP 2000, horns 1000 each. `ai_4217e0()` (`0x4217e0`), script `wyvern_tick()` (`0x453840`). Its mode is +0xa28:
 
 | mode | what |
 |---|---|
@@ -267,7 +267,7 @@ At half HP a second one joins (`0x9dbe768`). **They share the lowest HP**, set e
 Chante drops two stones every 240 ticks, from tick 1800 on every 180, from 2400 every 120, from 3000 every 60, while fewer than 30 lie.
 
 ### Archdevil
-Kind 62 (HP 7500), hands 63 and 64 (750 each), part 65. `ai_423ff0()` (`0x423ff0`), hands `ai_422db0()` (`0x422db0`), script `last_stair_tick()` (`0x455f70`).
+Kind 62 (HP 7500), hands 63 and 64 (750 each), part 65. `ai_423ff0()` (`0x423ff0`), hands `ai_422db0()` (`0x422db0`), script `showdown_tick()` (`0x455f70`).
 
 **The body takes 0** until she calls a spirit (four stones of a colour). 120 ticks later `light_hit()` opens it for **600 ticks**: +0xa28 = 1, it does nothing, and its element is the spirit's (so use another). Else, 100 ticks after the last attack, the next of a fixed row of six:
 
@@ -296,7 +296,7 @@ A hand at 0 HP spills 20 stones and sinks; it is back with full HP after 1200 ti
 Hitting anything here with the fishing line opens the chest (`kind_38_float_hit()`, `0x446ba0`, called for shot 27).
 
 ### Archdevil, last form
-Kind 69 (HP 5000), arms 70 and 71, part 72: these three cannot be hit. `ai_423800()` (`0x423800`), script `showdown_tick()` (`0x4567e0`). It stands in the middle and turns after her. 100 ticks, then one of four, 1 in 4 each, without memory:
+Kind 69 (HP 5000), arms 70 and 71, part 72: these three cannot be hit. `ai_423800()` (`0x423800`), script `last_battle_tick()` (`0x4567e0`). It stands in the middle and turns after her. 100 ticks, then one of four, 1 in 4 each, without memory:
 
 | state | ticks |
 |---|---|
@@ -308,7 +308,7 @@ Kind 69 (HP 5000), arms 70 and 71, part 72: these three cannot be hit. `ai_42380
 No phases by HP. She stands on all three circles: the chest. Its death starts the ending.
 
 ### Reginald Drisby
-Kind 29. HP 7500. `ai_41faa0()` (`0x41faa0`), script `map_tick_48()` (`0x44d990`). One model in the story, four others in the dungeon. Rage (+0xa90) 0, 1, 2 by HP below 66 % and 33 %; walks at 0.39, 0.53, 0.67.
+Kind 29. HP 7500. `ai_41faa0()` (`0x41faa0`), script `map_tick_47()` (`0x44d990`). One model in the story, four others in the dungeon. Rage (+0xa90) 0, 1, 2 by HP below 66 % and 33 %; walks at 0.39, 0.53, 0.67.
 
 | state | what | next |
 |---|---|---|
@@ -327,7 +327,7 @@ Kind 29. HP 7500. `ai_41faa0()` (`0x41faa0`), script `map_tick_48()` (`0x44d990`
 | blue | a stream of bubbles (30) | 50, 100, 100 |
 
 What he ate last stays his element; before that he has none. **Toppling:** only a hit in state 0, before the touch begins, makes him flinch (29 ticks) and adds 30 to his shaking; above 70, so at the third in a row, he falls for 120 ticks. Lying he **cannot be hit**, and he rises with a burst (28, radius 10).
-`lord_brood()`: up to five grey porcupines, 50 in all. Held by the web three times: the chest.
+`drisby_brood()`: up to five grey porcupines, 50 in all. Held by the web three times: the chest.
 
 ## Oddities
 

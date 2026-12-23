@@ -294,9 +294,9 @@ int32_t held_by(uint32_t e)
 void still_struck(uint32_t e) { I(e + 0x430) = 0; }
 
 /* FUN_00438360 */
-int32_t chest_holds(int32_t chest)
+int32_t barrel_holds(int32_t barrel)
 {
-    for (uint32_t p = 0x5274a4u; I(p) != -1; p += 12) if (I(p) == KIND && I(p + 4) == chest) return I(p + 8);
+    for (uint32_t p = 0x5274a4u; I(p) != -1; p += 12) if (I(p) == KIND && I(p + 4) == barrel) return I(p + 8);
     return -1;
 }
 /* FUN_00446760 */
@@ -318,7 +318,7 @@ int32_t lying_put(uint32_t unused, uint32_t x, uint32_t y, uint32_t z, uint32_t 
 /* FUN_00446d70 */
 uint32_t found_before(int32_t kind) { return B(SLOT + 0x3738 + (uint32_t)kind); }
 /* FUN_00446da0 */
-void found_hidden(void) { B(SLOT + 0x36d4 + MAP) = 2; }
+void built_chest_opened(void) { B(SLOT + 0x36d4 + MAP) = 2; }
 /* FUN_00447440 */
 void warp_arm(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f)
 {
@@ -352,7 +352,7 @@ static int32_t jumps_out(uint32_t site, uint32_t e, uint32_t kind)
     const uint32_t a[5] = { 0x9c48b88u, W(e), bits((long double)F(e + 4) + 0.5f), W(e + 8), kind };
     return (int32_t)gcn(site, 0x446760u, 5, a);
 }
-static uint32_t first_time(uint32_t flag, uint32_t kind)   /* 103: money, when it was had before */
+static uint32_t first_time(uint32_t flag, uint32_t kind)   /* 103 (item 96, a Thankful Statue) when it was had before */
 {
     const uint8_t had = B(flag);
     B(flag) = 1;
@@ -380,7 +380,7 @@ void chest_opened(uint32_t e)
         return;
     }
     const uint32_t map = (uint32_t)KIND;
-    if (I(e + 0x88) == 7) {                          /* a hidden one */
+    if (I(e + 0x88) == 7) {                          /* the chest built into the map */
         uint32_t kind = 0;
         if (map == 3) kind = 31;
         else if (map == 8) kind = 90;

@@ -22,8 +22,8 @@
 #define IN_ROUND I(0x9b272b8u)
 #define ROUND I(0x9b272bcu)
 #define TICKS I(0x9b27398u)
-#define STAGE I(0x9b27394u)
-#define PROMPT I(0x9b273a4u)
+#define PHASE I(0x9b27394u)
+#define SCRIPT_PAD I(0x9b273a4u)                     /* the buttons a script holds her pad to; -1: the player's */
 #define CLEARED I(0x9dbe614u)
 #define FROM_BACK I(0x9dbe610u)
 #define GUEST I(0x9dbe684u)
@@ -137,7 +137,7 @@ static int before(uint32_t e, float *dx, float *dz)
 static int keeper_view(uint32_t turn)
 {
     if (GUEST <= 0) return 0;
-    PROMPT = 0;
+    SCRIPT_PAD = 0;
     if (GUEST < 10) GUEST++;
     ld w = 6.2831854820251465f - (ld)FACING - 0.9424778819084167f;
     while (w < -3.1415927410125732f) w += 6.2831854820251465f;
@@ -163,7 +163,7 @@ static int keeper_view(uint32_t turn)
 static void gate_shown(void)
 {
     int32_t t = TICKS;
-    PROMPT = 0;
+    SCRIPT_PAD = 0;
     if (t == 1) {
         I(0x9b27284u) = 10;
         gc0(0x44c0aa, 0x4678b0u);
@@ -183,7 +183,7 @@ static void gate_shown(void)
 }
 static void dungeon_entered(void)
 {
-    PROMPT = 0;
+    SCRIPT_PAD = 0;
     const int32_t n = (int32_t)gc0(0x44c1e6, 0x476d60u);
     I(0x9dbe67cu) = 0;
     if (n == -1) { gc3(0x44c215, 0x46e4a0u, W(0x9c48d90u), bits((ld)HER_Z - 1.0f), W(0x9c48ee4u)); return; }
@@ -198,7 +198,7 @@ static void dungeon_entered(void)
 void map_tick_42(void)
 {
     const uint32_t s = SLOT;
-    PROMPT = -1;
+    SCRIPT_PAD = -1;
     if (++TICKS > 120 && B(s + 0x37bb) == 1 && B(s + 0x37f3) == 0) {
         gc3(0x44c05a, 0x447400u, 7, 1, 0);
         B(s + 0x37f3) = 1;
@@ -207,7 +207,7 @@ void map_tick_42(void)
     if (I(0x9b2741cu) == 2 && TICKS <= 900) gate_shown();
     else {
         if (I(0x9dbe678u) != 0) {
-            PROMPT = 0;
+            SCRIPT_PAD = 0;
             if (gc0(0x44c189, 0x458830u) != 0) {
                 gc0(0x44c192, 0x461640u);
                 I(0x9b27284u) = 8;
@@ -218,7 +218,7 @@ void map_tick_42(void)
         if (I(0x9dbe67cu) != 0) dungeon_entered();
         else if (HER_X < -26.0f && HER_X > -38.0f) {
             if (B(s + 0x37bb) == 0) { if (HER_Z > 36.0f) HER_Z = 36.0f; }
-            else if (HER_Z > 34.0f) { HER_Z = 34.0f; gc1(0x44c2d5, 0x458c00u, 0); PROMPT = 0; I(0x9dbe67cu) = 1; }
+            else if (HER_Z > 34.0f) { HER_Z = 34.0f; gc1(0x44c2d5, 0x458c00u, 0); SCRIPT_PAD = 0; I(0x9dbe67cu) = 1; }
         }
         if (I(0x9dbe680u) == 1) { I(0x9dbe680u) = 0; gc1(0x44c2f9, 0x40b080u, 55); gc1(0x44c300, 0x46e700u, 55); }
         if (I(0x9c48ed0u) == 0) EACH(e) {
@@ -231,7 +231,7 @@ void map_tick_42(void)
                 if (said < 2) B(s + 0x3812) = said + 1;
                 if (said == 0) { gc3(0x44c403, 0x447400u, 7, 6, 0); I(0x9dbe680u) = 1; }
                 else gc3(0x44c42c, 0x447400u, 7, said == 1 ? 7 : 8, 0);
-                PROMPT = 0;
+                SCRIPT_PAD = 0;
             }
         }
     }
@@ -309,7 +309,7 @@ static void result_kept(uint32_t s)
 void lord_gone(int32_t n)
 {
     const uint32_t s = SLOT;
-    if (n < 450) PROMPT = 0;
+    if (n < 450) SCRIPT_PAD = 0;
     if (n == 450) {
         if (ROUND == 59) {
             const int again = B(s + 0x37f0) != 0 && B(s + 0x37f5) == 0;
@@ -354,7 +354,7 @@ static void round_opens(uint32_t s)
         }
         gc2(0x44db10, 0x46c7d0u, 0x9c48bb0u, clip);
         t = TICKS;
-        PROMPT = 10;
+        SCRIPT_PAD = 10;
     }
     if (t > 230) {
         VIEW = 0.0f;
@@ -372,7 +372,7 @@ static void round_opens(uint32_t s)
 static void lord_falls(void)
 {
     I(0x9c48f4cu) = 10;
-    if (IN_ROUND == 0) PROMPT = 0;
+    if (IN_ROUND == 0) SCRIPT_PAD = 0;
     if (I(0x5807d0u) >= 300) {
         I(0x580108u) -= 2;
         if (I(0x580108u) < 0) { I(0x580108u) = 0; I(0x5807e8u) = 1; I(0x5807e4u) = 1; }
@@ -391,26 +391,26 @@ static void lord_falls(void)
     EACH(e) if (I(e + 4) == 1) { I(e + 4) = 2; I(e + 0x680) = 0; }
 }
 /* FUN_0044d990 */
-void map_tick_48(void)
+void map_tick_47(void)
 {
     const uint32_t s = SLOT;
     if (++TICKS > 490) gc0(0x44d9c8, 0x44de20u);
-    PROMPT = -1;
+    SCRIPT_PAD = -1;
     int opening = 0;                                 /* the lord is set at 231 */
-    if (STAGE == 1) {
-        if (IN_ROUND == 1 && TICKS > 240) { next_round(0x44da12, 0x44da18, 0x44da20); opening = STAGE == 0; }
-    } else if (STAGE == 0) {
+    if (PHASE == 1) {
+        if (IN_ROUND == 1 && TICKS > 240) { next_round(0x44da12, 0x44da18, 0x44da20); opening = PHASE == 0; }
+    } else if (PHASE == 0) {
         VIEW_SET = 0;
-        if (TICKS < 520) PROMPT = 0;
+        if (TICKS < 520) SCRIPT_PAD = 0;
         opening = 1;
-        if (TICKS < 506) { round_opens(s); opening = STAGE == 0; }
+        if (TICKS < 506) { round_opens(s); opening = PHASE == 0; }
     }
     if (opening && TICKS == 231) W(gc4(0x44dc3a, 0x41de00u, 0, 0, 0, 29) + 0xa18) = 10;
     if (I(0x580154u) == 2) lord_falls();
-    if (STAGE != 0 || TICKS <= 60) return;
+    if (PHASE != 0 || TICKS <= 60) return;
     if (IN_ROUND == 1) {
         gc0(0x44ddaf, 0x44d540u);
-        if (things(8, 2) == 1) { TICKS = 0; STAGE = 1; }
+        if (things(8, 2) == 1) { TICKS = 0; PHASE = 1; }
         return;
     }
     if (I(0x9c48f58u) == 500) I(0x9dbe690u)++;

@@ -53,8 +53,8 @@
 #define SCENE W(0x9c5af10u)                          /* the map's model record: +0x1b24 ice, +0x1b34 still water */
 #define KIND I(0x9c5b01cu + 6968u * W(0x9b272dcu))
 #define TICKS I(0x9b27398u)
-#define ENDED I(0x9b27394u)
-#define PROMPT I(0x9b273a4u)
+#define PHASE I(0x9b27394u)
+#define SCRIPT_PAD I(0x9b273a4u)                     /* the buttons a script holds her pad to; -1: the player's */
 #define CLOCK I(0x9b273acu)
 #define ALONE_A I(0x9b27350u)                        /* which of the two plays, how she sounds */
 #define ALONE_B I(0x9b2734cu)
@@ -129,10 +129,10 @@ static void cries(void)                              /* what she says as a map s
     switch (KIND) {
     case 8: if (TICKS == 1280) id = 0x1e0; break;
     case 47: if (TICKS == 500) id = 0x1e0; break;
-    case 37: if (ENDED == 2 && TICKS == 100) id = 0x1e0; break;
-    case 38: if (ENDED == 5 && TICKS == 100) id = 0x26b; break;
+    case 37: if (PHASE == 2 && TICKS == 100) id = 0x1e0; break;
+    case 38: if (PHASE == 5 && TICKS == 100) id = 0x26b; break;
     default:
-        if (I(0x9b272b0u) == 0 || ENDED != 0) return;
+        if (I(0x9b272b0u) == 0 || PHASE != 0) return;
         if (TICKS == 10) {
             const int32_t r = CLOCK % 3;
             if (ALONE_A != 0) id = 0x26b;
@@ -166,9 +166,9 @@ static void poisoned(uint32_t s)
 }
 static void counters(uint32_t s)
 {
-    const int32_t prompt = PROMPT;
+    const int32_t held = SCRIPT_PAD;
     HW(eb0) = 0x9e6d7f8u;
-    if (prompt != -1) { U16(0x9e6d7f8u) = (uint16_t)prompt; U16(0x9e6d7fcu) = 0; U16(0x9e6d7feu) = 0; }
+    if (held != -1) { U16(0x9e6d7f8u) = (uint16_t)held; U16(0x9e6d7fcu) = 0; U16(0x9e6d7feu) = 0; }
     if (H(e2c) > 0) H(e2c)--;
     if (H(ba4) > 0) H(ba4)--;
     if (H(e28) == 0 && HP > 0.0f && SAFE > 0) SAFE--;
@@ -798,7 +798,7 @@ static void carried(void)                            /* a turning floor, the win
 static void no_faster(void)
 {
     const ld v = x87_fsqrt((ld)VX * VX + (ld)VZ * VZ);
-    ld most = PROMPT == -1 ? (ld)HF(efc) + 0.30000001192092896f : (ld)0.30000001192092896f;
+    ld most = SCRIPT_PAD == -1 ? (ld)HF(efc) + 0.30000001192092896f : (ld)0.30000001192092896f;
     if (H(e1c) != 0) { if (HB(e24) & 2) most += 0.06000000238418579f; else if (HB(e24) & 1) most += 0.030000001192092896f; }
     if (DOING == 1 || DOING == 20 || DOING == 26) most = 0.5f;
     if (WET == 1 && H(f04) == 0) {
@@ -1229,7 +1229,7 @@ void her_tick(void)
     glare();
     VIEW = turned(0x476771, VIEW, LOOK, 0x3d80adfdu);
     TICK++;
-    if (PROMPT == -1) {                              /* her heart, when little is left */
+    if (SCRIPT_PAD == -1) {                          /* her heart, when little is left */
         const ld hp = (ld)HP + HP;
         if (!(hp > ((ld)I(s + 12) + I(s + 12)) * 0.20000000298023224f) && hp > 0.0f && (TICK & 31) == 0) se(0x4767d4, 0x182);
     }

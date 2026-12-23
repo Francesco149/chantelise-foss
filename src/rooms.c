@@ -5,8 +5,8 @@
 #include "maptick.h"
 #include "x87.h"
 
-#define STAGE I(0x9b27394u)
-#define PROMPT I(0x9b273a4u)
+#define PHASE I(0x9b27394u)
+#define SCRIPT_PAD I(0x9b273a4u)                     /* the buttons a script holds her pad to; -1: the player's */
 #define ACT I(0x9c48ed0u)                            /* what she does, for how long */
 #define ACT_FOR I(0x9c48ed4u)
 #define HITS I(0x9c48ec4u)                           /* taken on this map (lead) */
@@ -248,8 +248,8 @@ void lonely_ship_tick(void)
     static const way k_way = { 0x44b461, 0x44b467, 0x44b46f, 0, 0 };
     TICKS++;
     if (stood_still() && !(HER_Z >= -166.0f)) gc0(0x44b383, 0x446dd0u);
-    if (STAGE == 0) {
-        if (TICKS > 60 && HER_Z > -45.0f) { TICKS = 0; STAGE = 1; }
+    if (PHASE == 0) {
+        if (TICKS > 60 && HER_Z > -45.0f) { TICKS = 0; PHASE = 1; }
         return;
     }
     if (TICKS == 1) gc4(0x44b3db, 0x41de00u, 0, 0, bits(2.0f), 46);
@@ -285,7 +285,7 @@ static void sister_talks(uint32_t s, int32_t t)
 {
     I(0x9c48c18u) = 2;
     if (t < 190) {
-        PROMPT = 4;
+        SCRIPT_PAD = 4;
         if (t >= 170) { gc2(0x44cf6f, 0x46c7d0u, 0x9c48bb0u, 0); return; }
         F(0x9c48c1cu) = (float)((ld)HER_X - 1.0f);
         F(0x9c48c20u) = (float)(x87_fsin((ld)I(0x9c48edcu) * 0.04f) * 0.2f + HER_Y + 2.0f);
@@ -297,14 +297,14 @@ static void sister_talks(uint32_t s, int32_t t)
         gc2(0x44cfb9, 0x46c7d0u, 0x9c48bb0u, 2);
         F(0x9c48c20u) = (float)((ld)F(0x9c48c20u) - 0.3f);
         F(0x9c48c24u) = (float)((ld)F(0x9c48c24u) + 0.3f);
-    } else PROMPT = 4;
+    } else SCRIPT_PAD = 4;
 }
 /* FUN_0044ceb0: nobody to beat: down the pit is the way on */
 void forest_pit_tick(void)
 {
     static const way k_way = { 0x44d02f, 0x44d035, 0x44d03d, 0x44d09c, 0x44d0a4 };
     const uint32_t s = SLOT;
-    PROMPT = 0;
+    SCRIPT_PAD = 0;
     TICKS++;
     sister_talks(s, TICKS);
     if (!(HER_Y >= -8.0f)) { go_on(&k_way, s); return; }

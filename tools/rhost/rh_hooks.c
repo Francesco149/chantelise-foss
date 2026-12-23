@@ -193,13 +193,13 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_M_INPUT_POLL, H_M_KEY_FILE, H_M_FONT_NAME, H_M_FONT_GONE, H_M_EXE_FOLDER, H_M_LOADER_SHOP, H_M_LOADER_EXCHANGE, H_M_LOADER_DUNGEON, H_M_LOADER_START_SHOP, H_M_LOADER_START_EXCHANGE, H_M_LOADER_START_DUNGEON,
        H_M_LINE_THROWN, H_M_EXCHANGE_TICK, H_M_DUNGEON_TICK, H_M_LEAVE_MENU_START, H_M_LEAVE_MENU_TICK, H_M_SCENE_LEFT, H_M_SCENE_5_TICK, H_M_PRIEST_ASSETS, H_M_RESULT_ASSETS, H_M_OVER_ASSETS, H_M_OVER_ASSETS_FREE, H_M_TITLE_ASSETS_FREE, H_M_PRIEST_SCENE_TICK, H_M_DUNGEON_DRAWN, H_M_NEVER,
        H_M_AI_41FAA0, H_M_DRISBY_STRUCK, H_M_STONE_TAKEN, H_M_FOUND_NOTE, H_M_FOUND_IS, H_M_KIND_38_FLOAT_HIT,
-       H_M_MAP_TICK_9, H_M_FOES_KEPT, H_M_MAP_TICK_32, H_M_MAP_TICK_42, H_M_MAP_TICK_43, H_M_KEEPER_TICK, H_M_LORD_GONE, H_M_MAP_TICK_48, H_M_WRAITHS_KEPT, H_M_DUNGEON_CHOICE, H_M_DUNGEON_MENU_RESET, H_M_LIST_MENU_RESET, H_M_KEEPER_STOCK,
+       H_M_MAP_TICK_9, H_M_FOES_KEPT, H_M_MAP_TICK_32, H_M_MAP_TICK_42, H_M_MAP_TICK_43, H_M_KEEPER_TICK, H_M_LORD_GONE, H_M_MAP_TICK_47, H_M_WRAITHS_KEPT, H_M_DUNGEON_CHOICE, H_M_DUNGEON_MENU_RESET, H_M_LIST_MENU_RESET, H_M_KEEPER_STOCK,
        H_M_HELPER_3, H_M_HELPER_1, H_M_HELPER_0, H_M_HELPER_2, H_M_CHARGE_VOICE, H_M_FISH_PUT,
        H_M_AI_41C900, H_M_AI_41EF40, H_M_AI_425920, H_M_AI_426150, H_M_AI_4273A0,
        H_M_MAT_MUL, H_M_MAT_MUL_TRANSPOSE, H_M_MAT_TRANSPOSE, H_M_MAT_INVERSE, H_M_MAT_SCALING, H_M_MAT_TRANSLATION, H_M_MAT_ROTATION_X, H_M_MAT_ROTATION_Y, H_M_MAT_ROTATION_Z, H_M_MAT_ROTATION_AXIS, H_M_MAT_ROTATION_QUAT, H_M_MAT_SHADOW, H_M_MAT_LOOK_AT, H_M_MAT_PERSPECTIVE, H_M_QUAT_SLERP, H_M_PLANE_NORMALIZE, H_M_PLANE_FROM_POINT, H_M_VEC_NORMALIZE, H_M_VEC_TRANSFORM, H_M_VEC_TRANSFORM_COORD,
        H_M_WIN_MAIN, H_M_WINDOW_MAKE, H_M_WINDOW_PROC, H_M_WINDOWS_NOTE, H_M_WINDOWS_BACK, H_M_WINDOW_NOTED, H_M_WINDOW_PUT_BACK, H_M_DEVICE_MAKE, H_M_CAMERA_RESET, H_M_MODEL_SLOT_INIT, H_M_MODEL_SLOTS_INIT, H_M_INPUT_MAKE, H_M_PAD_FOUND, H_M_PAD_AXIS_FOUND, H_M_INPUT_DROP, H_M_ALL_DROP, H_M_SETTING_SAVE, H_M_SETTINGS_SAVE, H_M_RESTART, H_M_SOUND_MAKE, H_M_SOUND_UNLOAD, H_M_SOUND_DROP, H_M_STATICS_INIT,
        H_M_FISH_LINE, H_M_ITEM_LINE, H_M_CLIPS_LOAD, H_M_TABLES_LOAD, H_M_RNG_SEED, H_M_DBG_TEXT_CLEAR, H_M_TITLE_BITS_RESET, H_M_QUADS_RESET, H_M_WORLD_RESET, H_M_SETTINGS_LOAD, H_M_GLYPHS_RESET, H_M_STORAGE_SIZE, H_M_STORAGE_OPEN, H_M_FONT_FILES_LOAD,
-       H_M_EFFECTS_DRAW, H_M_HER_TICK, H_M_HUD_DRAW, H_M_SHOTS_TICK, H_M_EFFECTS_TICK, H_M_EFFECT_QUADS_FILL, H_M_SHOT_HITS, H_M_TOWN_TICK, H_M_LESSON_NEXT, H_M_LESSON_TALKED, H_M_LESSON_CLEARED, H_M_LESSON_0, H_M_LESSON_1, H_M_LESSON_2, H_M_LESSON_3, H_M_LESSON_4, H_M_LESSON_5, H_M_LESSON_6, H_M_LYING_TAKEN, H_M_PAIR_CLIP, H_M_LIGHT_HIT, H_M_THROWN_TICK, H_M_MARKS_STOOD, H_M_NAME_SHOW, H_M_BUBBLE_AT, H_M_BUBBLE_READ, H_M_FIELD_9DBE614, H_M_SUMMON_COUNT, H_M_CLEAR_9E6F6E8, H_M_HIDDEN_4, H_M_HIDDEN_23, H_M_HIDDEN_14_15, H_M_HIDDEN_12, H_M_HIDDEN_44, H_M_CLIP_TO, H_M_JELLY_ARM, H_M_JELLY_STRUCK, H_M_WYVERN_STRUCK, H_M_CRAB_STRUCK, H_M_HELD_BY, H_M_STILL_STRUCK, H_M_CHEST_HOLDS, H_M_LYING_PUT, H_M_FOUND_BEFORE, H_M_FOUND_HIDDEN, H_M_WARP_ARM, H_M_SHADE_FELL, H_M_SHOP_OPEN, H_M_CHEST_OPENED, H_M_SHOWDOWN_TICK, H_M_PALACE_GATE_TICK, H_M_SHADES_TICK, H_M_LAST_STAIR_TICK, H_M_CRAB_TICK, H_M_STORM_BROOD, H_M_TEMPEST_TICK, H_M_WYVERN_TICK, H_M_GOLEM_TICK, H_M_LORD_BROOD, H_M_LORD_BEATEN, H_M_LORD_ROOM_SET, H_M_LEDGE_PATH_TICK, H_M_STONE_LORD_TICK, H_M_SPIRIT_ROOM_TICK, H_M_TERRACES_TICK, H_M_ASCENT_TICK, H_M_WORM_HALL_TICK, H_M_AMBUSH_TICK, H_M_CLOISTER_TICK, H_M_FAR_SHORE_TICK, H_M_GARDEN_TICK, H_M_CRATES_TICK, H_M_NEST_HALL_TICK, H_M_NINE_MARKS_TICK, H_M_NEST_BRIDGE_TICK, H_M_RUIN_HALL_TICK, H_M_RUIN_GATE_TICK, H_M_PLAINS_TICK, H_M_MEADOW_TICK, H_M_MEADOW_STOCK, H_M_SHOT_SPAWN, H_M_LASTING_START, H_M_SPELL_CAST, H_M_HER_WALK, H_M_FOOTING, H_M_KEPT_OUTSIDE, H_M_AIMED_AT, H_M_BOTH_SIDES, H_M_SIDE_OF, H_M_SHOT_THROWN, H_M_MESH_SHADED, H_M_MAP_TALK_TICK, H_M_GAUGE_FRAME_DRAW, H_M_ACTOR_SIGHTED, H_M_SPELL_LINE, H_M_SEGMENTS_CROSS,
+       H_M_EFFECTS_DRAW, H_M_HER_TICK, H_M_HUD_DRAW, H_M_SHOTS_TICK, H_M_EFFECTS_TICK, H_M_EFFECT_QUADS_FILL, H_M_SHOT_HITS, H_M_TOWN_TICK, H_M_LESSON_NEXT, H_M_LESSON_TALKED, H_M_LESSON_CLEARED, H_M_LESSON_0, H_M_LESSON_1, H_M_LESSON_2, H_M_LESSON_3, H_M_LESSON_4, H_M_LESSON_5, H_M_LESSON_6, H_M_LYING_TAKEN, H_M_PAIR_CLIP, H_M_LIGHT_HIT, H_M_THROWN_TICK, H_M_MARKS_STOOD, H_M_NAME_SHOW, H_M_BUBBLE_AT, H_M_BUBBLE_READ, H_M_FIELD_9DBE614, H_M_SUMMON_COUNT, H_M_CLEAR_9E6F6E8, H_M_HIDDEN_4, H_M_HIDDEN_23, H_M_HIDDEN_14_15, H_M_HIDDEN_12, H_M_HIDDEN_44, H_M_CLIP_TO, H_M_JELLY_ARM, H_M_JELLY_STRUCK, H_M_WYVERN_STRUCK, H_M_CRAB_STRUCK, H_M_HELD_BY, H_M_STILL_STRUCK, H_M_BARREL_HOLDS, H_M_LYING_PUT, H_M_FOUND_BEFORE, H_M_BUILT_CHEST_OPENED, H_M_WARP_ARM, H_M_SHADE_FELL, H_M_SHOP_OPEN, H_M_CHEST_OPENED, H_M_LAST_BATTLE_TICK, H_M_PALACE_GATE_TICK, H_M_SHADES_TICK, H_M_SHOWDOWN_TICK, H_M_CRAB_TICK, H_M_STORM_BROOD, H_M_WYVERN_TICK, H_M_RED_MOON_TICK, H_M_GOLEM_TICK, H_M_DRISBY_BROOD, H_M_HIDDEN_APPEARS, H_M_BOSS_DOWN, H_M_LEDGE_PATH_TICK, H_M_JELLY_TICK, H_M_SPIRIT_ROOM_TICK, H_M_TERRACES_TICK, H_M_ASCENT_TICK, H_M_RED_SLIME_HALL_TICK, H_M_AMBUSH_TICK, H_M_CLOISTER_TICK, H_M_FAR_SHORE_TICK, H_M_GARDEN_TICK, H_M_CRATES_TICK, H_M_NEST_HALL_TICK, H_M_NINE_MARKS_TICK, H_M_NEST_BRIDGE_TICK, H_M_RUIN_HALL_TICK, H_M_RUIN_GATE_TICK, H_M_PLAINS_TICK, H_M_MEADOW_TICK, H_M_MEADOW_STOCK, H_M_SHOT_SPAWN, H_M_LASTING_START, H_M_SPELL_CAST, H_M_HER_WALK, H_M_FOOTING, H_M_KEPT_OUTSIDE, H_M_AIMED_AT, H_M_BOTH_SIDES, H_M_SIDE_OF, H_M_SHOT_THROWN, H_M_MESH_SHADED, H_M_MAP_TALK_TICK, H_M_GAUGE_FRAME_DRAW, H_M_ACTOR_SIGHTED, H_M_SPELL_LINE, H_M_SEGMENTS_CROSS,
     H_M_EVENT_DRAW, H_M_QUAD_ADD_WHOLE, H_M_PAUSE_BLUR, H_M_VIEW_MADE, H_M_CAMERA_TICK, H_M_PART_POSE, H_M_MESH_SHOW, H_M_MESH_PLAIN, H_M_MESH_SKINNED, H_M_MODEL_POSE, H_M_MODEL_PLACE, H_M_MODEL_SHOW, H_M_PARTS_SHOW, H_M_FRAME_MATRICES, H_M_FRAME_CLEARED, H_M_POSE_ACTOR,
     H_M_DROPS_DRAW, H_M_BOUND_RESET, H_M_BOUND_TEXTURE, H_M_ACTORS_DRAW, H_M_SHADOWS_DRAW, H_M_QUAD_SHADE, H_M_WATER_DRAW, H_M_SUN_DRAW, H_M_FLARE_DRAW, H_M_VIEW_KEPT, H_M_VIEW_SET, H_M_ON_SCREEN, H_M_PROJECTED, H_M_VIEW_SCALE,
     H_M_ACTOR_MODEL_DRAW, H_M_IN_SIGHT, H_M_SHEET_DRAW, H_M_FAIRY_SHINE_DRAW, H_M_OBJECTS_DRAW, H_M_FIELD_DRAW, H_M_OBJECTS_DRAW_0, H_M_OBJECTS_DRAW_1, H_M_LIGHT_SET, H_M_LIGHT_AGAIN, H_M_MAP_DRAW, H_M_MAP_DRAW_CLEAR, H_M_MAP_BLEND, H_M_MAP_STATES, H_M_MAP_MATERIAL, H_M_MESH_DRAW, H_M_SORT_PAIRS, H_M_FLAT_ACTORS_DRAW, H_M_MAP_PARTS,
@@ -213,7 +213,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_M_PRIEST_SETUP, H_M_COINS_DROP, H_M_POPUP_ADD, H_M_PARTNER_HIT, H_M_DROPS_ALLOWED, H_M_TABLE_9E0CF38_CLEAR, H_M_PAUSE_WASH,
        H_M_SCREEN_TEXTURES, H_M_WORLDMAP_SHUFFLE, H_M_FLOOR_NEXT_MAP, H_M_SLOT_336C_CLEAR, H_M_ASK_DRAW, H_M_VALUE_5319D4, H_M_DRAW_STATES,
        H_M_LEAVE_MENU_DRAW,
-       H_M_SAVE_PLACE, H_M_MAP_KIND_1_RESET, H_M_MAP_KIND_9, H_M_MAP_KIND_16, H_M_MAP_KIND_24, H_M_MAP_KIND_32, H_M_MAP_KIND_41, H_M_MAP_KIND_42,
+       H_M_HIDDEN_PLACE, H_M_MAP_KIND_1_RESET, H_M_MAP_KIND_9, H_M_MAP_KIND_16, H_M_MAP_KIND_24, H_M_MAP_KIND_32, H_M_MAP_KIND_41, H_M_MAP_KIND_42,
        H_M_MAP_KIND_43, H_M_MAP_KIND_44, H_M_MAP_KIND_45, H_M_MAP_KIND_46, H_M_MAP_KIND_47,
        H_M_MAP_KIND_26, H_M_MAP_KIND_27, H_M_MAP_KIND_28, H_M_MAP_KIND_29, H_M_MAP_KIND_30, H_M_MAP_KIND_31, H_M_MAP_KIND_34, H_M_MAP_KIND_35,
        H_M_MAP_KIND_36, H_M_MAP_KIND_37, H_M_MAP_KIND_38, H_M_MAP_KIND_40,
@@ -229,7 +229,7 @@ enum { H_RAND, H_RAND_THUNK, H_RAND01, H_STEP, H_PACER, H_PACE_ACC, H_PACE_MARK,
        H_M_AI_421040, H_M_AI_4278C0, H_M_AI_422DB0,
        H_M_AI_424C00, H_M_AI_41D2E0,
        H_M_ACTORS_RUN, H_M_CLIPS_FADE, H_M_AI_422B00, H_M_NOTICE,
-       H_M_SCENE_LIFT, H_M_SCENE_ARRIVAL, H_M_SCENE_MAP, H_M_ACTORS_ANIMATE, H_M_MAP_TICK, H_M_FALL_CHECK, H_M_MAP_DONE, H_M_PICKUP_TAKE,
+       H_M_SCENE_LIFT, H_M_SCENE_ARRIVAL, H_M_SCENE_MAP, H_M_ACTORS_ANIMATE, H_M_MAP_TICK, H_M_FALL_CHECK, H_M_HIDDEN_TAKEN, H_M_PICKUP_TAKE,
        H_M_FIELD_STEP,
        H_M_TRI_SET, H_M_TRIS_BUILD, H_M_COLLISION_LOAD,
        H_M_MAP_LOAD, H_M_MESHES_RESET, H_M_CHARS_USED, H_M_FLOOR_MASK, H_M_OBJECT_PLACE,
@@ -2570,7 +2570,7 @@ static void run_gen(void *u)
     case 0x44c750u: r = f->eax; map_tick_43(); break;
     case 0x44d540u: r = f->eax; keeper_tick(); break;
     case 0x44d7d0u: r = f->eax; lord_gone((int32_t)a[0]); break;
-    case 0x44d990u: r = f->eax; map_tick_48(); break;
+    case 0x44d990u: r = f->eax; map_tick_47(); break;
     case 0x451fc0u: r = f->eax; wraiths_kept(); break;
     case 0x476d60u: r = (uint32_t)dungeon_choice(); break;
     case 0x476d70u: r = f->eax; dungeon_menu_reset(); break;
@@ -2685,32 +2685,32 @@ static void run_gen(void *u)
     case 0x424b70u: r = f->eax; crab_struck(a[0]); break;
     case 0x429dc0u: r = (uint32_t)held_by(a[0]); break;
     case 0x4237f0u: r = f->eax; still_struck(a[0]); break;
-    case 0x438360u: r = (uint32_t)chest_holds((int32_t)a[0]); break;
+    case 0x438360u: r = (uint32_t)barrel_holds((int32_t)a[0]); break;
     case 0x446760u: r = (uint32_t)lying_put(a[0], a[1], a[2], a[3], a[4]); break;
     case 0x446d70u: r = (uint32_t)found_before((int32_t)a[0]); break;
-    case 0x446da0u: r = f->eax; found_hidden(); break;
+    case 0x446da0u: r = f->eax; built_chest_opened(); break;
     case 0x447440u: r = f->eax; warp_arm(a[0], a[1], a[2], a[3], a[4], a[5]); break;
     case 0x4554f0u: r = f->eax; shade_fell((const int32_t *)(uintptr_t)a[0]); break;
     case 0x479510u: r = f->eax; shop_open(a[0]); break;
     case 0x437ef0u: r = f->eax; chest_opened(a[0]); break;
-    case 0x4567e0u: r = f->eax; showdown_tick(); break;
+    case 0x4567e0u: r = f->eax; last_battle_tick(); break;
     case 0x454db0u: r = f->eax; palace_gate_tick(); break;
     case 0x4558b0u: r = f->eax; shades_tick(); break;
-    case 0x455f70u: r = f->eax; last_stair_tick(); break;
+    case 0x455f70u: r = f->eax; showdown_tick(); break;
     case 0x44e070u: r = f->eax; crab_tick(); break;
     case 0x453e30u: r = f->eax; storm_brood(); break;
-    case 0x453840u: r = f->eax; tempest_tick(); break;
-    case 0x453f50u: r = f->eax; wyvern_tick(); break;
+    case 0x453840u: r = f->eax; wyvern_tick(); break;
+    case 0x453f50u: r = f->eax; red_moon_tick(); break;
     case 0x447600u: r = f->eax; golem_tick(); break;
-    case 0x44de20u: r = f->eax; lord_brood(); break;
-    case 0x446dd0u: r = f->eax; lord_beaten(); break;
-    case 0x43f260u: r = f->eax; lord_room_set(); break;
+    case 0x44de20u: r = f->eax; drisby_brood(); break;
+    case 0x446dd0u: r = f->eax; hidden_appears(); break;
+    case 0x43f260u: r = f->eax; boss_down(); break;
     case 0x4512f0u: r = f->eax; ledge_path_tick(); break;
-    case 0x44e7c0u: r = f->eax; stone_lord_tick(); break;
+    case 0x44e7c0u: r = f->eax; jelly_tick(); break;
     case 0x451970u: r = f->eax; spirit_room_tick(); break;
     case 0x452bb0u: r = f->eax; terraces_tick(); break;
     case 0x457990u: r = f->eax; ascent_tick(); break;
-    case 0x44f600u: r = f->eax; worm_hall_tick(); break;
+    case 0x44f600u: r = f->eax; red_slime_hall_tick(); break;
     case 0x44fbe0u: r = f->eax; ambush_tick(); break;
     case 0x454480u: r = f->eax; cloister_tick(); break;
     case 0x4505f0u: r = f->eax; far_shore_tick(); break;
@@ -2854,7 +2854,7 @@ static void run_gen(void *u)
     case 0x47c640u: r = (uint32_t)value_5319d4(a[0]); break;
     case 0x47d2e0u: r = f->eax; draw_states(); break;
     case 0x47e040u: r = f->eax; leave_menu_draw(); break;
-    case 0x446bd0u: r = save_place(a[0], a[1], a[2]); break;
+    case 0x446bd0u: r = hidden_place(a[0], a[1], a[2]); break;
     case 0x44b4a0u: r = f->eax; map_kind_1_reset(); break;
     case 0x44ad00u: r = f->eax; map_kind_9(); break;
     case 0x44afc0u: r = f->eax; map_kind_16(); break;
@@ -2947,7 +2947,7 @@ static void run_gen(void *u)
     case 0x41bb80u: r = f->eax; actors_animate(); break;
     case 0x4406b0u: r = f->eax; map_tick(); break;
     case 0x447bd0u: r = f->eax; fall_check(); break;
-    case 0x446c10u: r = f->eax; map_done(); break;
+    case 0x446c10u: r = f->eax; hidden_taken(); break;
     case 0x46e770u: r = f->eax; pickup_take((int32_t)a[0]); break;
     case 0x440890u: r = f->eax; field_step(); break;
     case 0x42e900u: r = f->eax; tri_set((void *)(uintptr_t)a[0], (int32_t)a[1], (int32_t)a[2], (int32_t)a[3]); break;
@@ -3723,7 +3723,7 @@ static hook_t H[H_N] = {
     [H_M_MAP_TICK_43] = { "map_tick_43", 0x44c750u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x440712u },
     [H_M_KEEPER_TICK] = { "keeper_tick", 0x44d540u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_LORD_GONE] = { "lord_gone", 0x44d7d0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_MAP_TICK_48] = { "map_tick_48", 0x44d990u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x440726u },
+    [H_M_MAP_TICK_47] = { "map_tick_47", 0x44d990u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x440726u },
     [H_M_WRAITHS_KEPT] = { "wraiths_kept", 0x451fc0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_DUNGEON_CHOICE] = { "dungeon_choice", 0x476d60u, 0, pre_fs, post_gen, rep_gen },
     [H_M_DUNGEON_MENU_RESET] = { "dungeon_menu_reset", 0x476d70u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
@@ -3838,32 +3838,32 @@ static hook_t H[H_N] = {
     [H_M_CRAB_STRUCK] = { "crab_struck", 0x424b70u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_HELD_BY] = { "held_by", 0x429dc0u, 0, pre_fs, post_gen, rep_gen },
     [H_M_STILL_STRUCK] = { "still_struck", 0x4237f0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_CHEST_HOLDS] = { "chest_holds", 0x438360u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_BARREL_HOLDS] = { "barrel_holds", 0x438360u, 0, pre_fs, post_gen, rep_gen },
     [H_M_LYING_PUT] = { "lying_put", 0x446760u, 0, pre_fs, post_gen, rep_gen },
     [H_M_FOUND_BEFORE] = { "found_before", 0x446d70u, 0, pre_fs, post_gen, rep_gen },
-    [H_M_FOUND_HIDDEN] = { "found_hidden", 0x446da0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_BUILT_CHEST_OPENED] = { "built_chest_opened", 0x446da0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_WARP_ARM] = { "warp_arm", 0x447440u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_SHADE_FELL] = { "shade_fell", 0x4554f0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_SHOP_OPEN] = { "shop_open", 0x479510u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_CHEST_OPENED] = { "chest_opened", 0x437ef0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_SHOWDOWN_TICK] = { "showdown_tick", 0x4567e0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x4407b2u },
+    [H_M_LAST_BATTLE_TICK] = { "last_battle_tick", 0x4567e0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x4407b2u },
     [H_M_PALACE_GATE_TICK] = { "palace_gate_tick", 0x454db0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x4407a3u },
     [H_M_SHADES_TICK] = { "shades_tick", 0x4558b0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x4407a8u },
-    [H_M_LAST_STAIR_TICK] = { "last_stair_tick", 0x455f70u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x4407adu },
+    [H_M_SHOWDOWN_TICK] = { "showdown_tick", 0x455f70u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x4407adu },
     [H_M_CRAB_TICK] = { "crab_tick", 0x44e070u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x440744u },
     [H_M_STORM_BROOD] = { "storm_brood", 0x453e30u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_TEMPEST_TICK] = { "tempest_tick", 0x453840u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x44078au },
-    [H_M_WYVERN_TICK] = { "wyvern_tick", 0x453f50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x440794u },
+    [H_M_WYVERN_TICK] = { "wyvern_tick", 0x453840u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x44078au },
+    [H_M_RED_MOON_TICK] = { "red_moon_tick", 0x453f50u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x440794u },
     [H_M_GOLEM_TICK] = { "golem_tick", 0x447600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x440703u },
-    [H_M_LORD_BROOD] = { "lord_brood", 0x44de20u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_LORD_BEATEN] = { "lord_beaten", 0x446dd0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_LORD_ROOM_SET] = { "lord_room_set", 0x43f260u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_DRISBY_BROOD] = { "drisby_brood", 0x44de20u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_HIDDEN_APPEARS] = { "hidden_appears", 0x446dd0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_BOSS_DOWN] = { "boss_down", 0x43f260u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_LEDGE_PATH_TICK] = { "ledge_path_tick", 0x4512f0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x44075du },
-    [H_M_STONE_LORD_TICK] = { "stone_lord_tick", 0x44e7c0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x440767u },
+    [H_M_JELLY_TICK] = { "jelly_tick", 0x44e7c0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x440767u },
     [H_M_SPIRIT_ROOM_TICK] = { "spirit_room_tick", 0x451970u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x440762u },
     [H_M_TERRACES_TICK] = { "terraces_tick", 0x452bb0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x44077bu },
     [H_M_ASCENT_TICK] = { "ascent_tick", 0x457990u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x4407b7u },
-    [H_M_WORM_HALL_TICK] = { "worm_hall_tick", 0x44f600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x440735u },
+    [H_M_RED_SLIME_HALL_TICK] = { "red_slime_hall_tick", 0x44f600u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x440735u },
     [H_M_AMBUSH_TICK] = { "ambush_tick", 0x44fbe0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x44073au },
     [H_M_CLOISTER_TICK] = { "cloister_tick", 0x454480u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x440799u },
     [H_M_FAR_SHORE_TICK] = { "far_shore_tick", 0x4505f0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1, .jsite = 0x44074eu },
@@ -4003,7 +4003,7 @@ static hook_t H[H_N] = {
     [H_M_VALUE_5319D4] = { "value_5319d4", 0x47c640u, 0, pre_fs, post_gen, rep_gen },
     [H_M_DRAW_STATES] = { "draw_states", 0x47d2e0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_LEAVE_MENU_DRAW] = { "leave_menu_draw", 0x47e040u, 0, pre_font, post_font, rep_gen, .noeax = 1 },
-    [H_M_SAVE_PLACE] = { "save_place", 0x446bd0u, 0, pre_fs, post_gen, rep_gen },
+    [H_M_HIDDEN_PLACE] = { "hidden_place", 0x446bd0u, 0, pre_fs, post_gen, rep_gen },
     [H_M_MAP_KIND_1_RESET] = { "map_kind_1_reset", 0x44b4a0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_MAP_KIND_9] = { "map_kind_9", 0x44ad00u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_MAP_KIND_16] = { "map_kind_16", 0x44afc0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
@@ -4096,7 +4096,7 @@ static hook_t H[H_N] = {
     [H_M_ACTORS_ANIMATE] = { "actors_animate", 0x41bb80u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_MAP_TICK] = { "map_tick", 0x4406b0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_FALL_CHECK] = { "fall_check", 0x447bd0u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
-    [H_M_MAP_DONE] = { "map_done", 0x446c10u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
+    [H_M_HIDDEN_TAKEN] = { "hidden_taken", 0x446c10u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_PICKUP_TAKE] = { "pickup_take", 0x46e770u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_FIELD_STEP] = { "field_step", 0x440890u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },
     [H_M_TRI_SET] = { "tri_set", 0x42e900u, 0, pre_fs, post_gen, rep_gen, .noeax = 1 },

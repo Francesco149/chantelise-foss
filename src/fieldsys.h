@@ -8,5 +8,5 @@ void scene_map(void);              /* FUN_00446ff0: the camera on a point of the
 void actors_animate(void);         /* FUN_0041bb80: only the sprite actors' animations */
 void map_tick(void);               /* FUN_004406b0: the map kind's own script */
 void fall_check(void);             /* FUN_00447bd0: below the map: hurt, then back at the last safe place after 60 ticks, or down */
-void map_done(void);               /* FUN_00446c10: this map kind is finished; a world whose six are gets its mark */
+void hidden_taken(void);           /* FUN_00446c10: the hidden chest's item is taken: the place's "Clear!" byte; a world whose six are gets its mark */
 void pickup_take(int32_t kind);    /* FUN_0046e770: money (4..6), an item (7..) */
