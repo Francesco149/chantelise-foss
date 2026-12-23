@@ -35,6 +35,19 @@ public static class W {
   [DllImport("user32.dll")] public static extern uint GetMenuState(IntPtr m, uint i, uint flags);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetMenuStringW(IntPtr m, uint i, StringBuilder s, int n, uint flags);
   [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr h, Cb c, IntPtr p);
+  [StructLayout(LayoutKind.Sequential)] public struct PT { public int x, y; }
+  [StructLayout(LayoutKind.Sequential)] public struct CI { public int size, flags; public IntPtr cursor; public PT at; }
+  [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(PT p);
+  [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint f);
+  [DllImport("user32.dll")] public static extern bool GetCursorInfo(ref CI c);
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  public static PT CursorAt() { CI c = new CI(); c.size = Marshal.SizeOf(typeof(CI)); GetCursorInfo(ref c); return c.at; }
+  [DllImport("user32.dll")] public static extern int GetWindowLongA(IntPtr h, int i);
+  public static IntPtr At(int x, int y) { PT p; p.x = x; p.y = y; return GetAncestor(WindowFromPoint(p), 2); }
+  public static string Cursor() { CI c = new CI(); c.size = Marshal.SizeOf(typeof(CI)); GetCursorInfo(ref c); return ((c.flags & 1) != 0 ? "shown" : "hidden") + " at " + c.at.x + "," + c.at.y; }
+  public static int[] Extent(Bitmap b) { int[] r = { -1, -1, -1, -1 }; int y = b.Height / 2, x = b.Width / 2;
+    for (int i = 0; i < b.Width; i++) if (b.GetPixel(i, y).GetBrightness() > 0.06f) { if (r[0] < 0) r[0] = i; r[1] = i; }
+    for (int i = 0; i < b.Height; i++) if (b.GetPixel(x, i).GetBrightness() > 0.06f) { if (r[2] < 0) r[2] = i; r[3] = i; } return r; }
   public static long Mem(IntPtr p, long at, int n) { byte[] b = new byte[8]; IntPtr got; if (!ReadProcessMemory(p, new IntPtr(at), b, n, out got) || got.ToInt64() != n) throw new Exception("memory at 0x" + at.ToString("x")); return n == 4 ? BitConverter.ToInt32(b, 0) : BitConverter.ToInt64(b, 0); }
   public static float MemF(IntPtr p, long at) { byte[] b = new byte[4]; IntPtr got; if (!ReadProcessMemory(p, new IntPtr(at), b, 4, out got)) throw new Exception("memory at 0x" + at.ToString("x")); return BitConverter.ToSingle(b, 0); }
   public static string Children(IntPtr h) { StringBuilder o = new StringBuilder(); EnumChildWindows(h, (c, p) => { StringBuilder s = new StringBuilder(2000); GetWindowTextW(c, s, 2000); if (s.Length > 0) o.Append(s.ToString().Replace("\r", "").Replace("\n", "\\n")).Append(" | "); return true; }, IntPtr.Zero); return o.ToString(); }
@@ -78,6 +91,23 @@ function Say($t) { $line = '{0,7:n2} {1}' -f $clock.Elapsed.TotalSeconds, $t; $l
 function Shot($name) {                                  # the game's own window, whatever lies over it: never the screen, that is the owner's
   $r = New-Object W+RECT; [void][W]::GetWindowRect($win, [ref]$r); $w = $r.r - $r.l; $h = $r.b - $r.t; if ($w -le 0 -or $h -le 0) { return }
   $b = New-Object Drawing.Bitmap $w, $h; $g = [Drawing.Graphics]::FromImage($b); $dc = $g.GetHdc(); [void][W]::PrintWindow($win, $dc, 2); $g.ReleaseHdc($dc); $b.Save("$Out\$name.png"); $g.Dispose(); $b.Dispose() }
+function Grab($h) { $r = New-Object W+RECT; [void][W]::GetWindowRect($h, [ref]$r); $b = New-Object Drawing.Bitmap ($r.r - $r.l), ($r.b - $r.t); $g = [Drawing.Graphics]::FromImage($b); $dc = $g.GetHdc(); [void][W]::PrintWindow($h, $dc, 2); $g.ReleaseHdc($dc); $g.Dispose(); return $b }
+function Box-Window { foreach ($x in [W]::Windows([uint32]$p.Id) -split ';') { if ($x -match '^(\d+)\|#32770\|') { return [IntPtr][int64]$matches[1] } }; return [IntPtr]::Zero }
+function Over {                                          # what lies over the monitor's points: the game's window, or something else (the taskbar)?
+  $m = [W]::Mode() -split '[x@]'; $mw = [int]$m[0]; $mh = [int]$m[1]; $mine = 0; $other = @()
+  foreach ($x in 2, [int]($mw / 4), [int]($mw / 2), [int](3 * $mw / 4), ($mw - 3)) { foreach ($y in 2, [int]($mh / 2), ($mh - 3)) { $h = [W]::At($x, $y); if ($h -eq $win) { $mine++ } else { $other += "$x,$y=$([W]::Class($h))" } } }
+  Say "monitor points: $mine of 15 are the game's window $($other -join ' ')" }
+function Box-Look {                                      # the game's question: is it there, on top, ours to answer?
+  $end = $clock.Elapsed.TotalSeconds + 5; while (($d = Box-Window) -eq [IntPtr]::Zero) { if ($clock.Elapsed.TotalSeconds -gt $end) { throw 'no box' }; Start-Sleep -Milliseconds 50 }
+  Start-Sleep -Milliseconds 300; $r = New-Object W+RECT; [void][W]::GetWindowRect($d, [ref]$r); $seen = 0
+  foreach ($pt in @(@(($r.l + $r.r), ($r.t + $r.b)), @(($r.l * 2 + 40), ($r.t * 2 + 80)), @(($r.r * 2 - 40), ($r.b * 2 - 40)))) { if ([W]::At([int]($pt[0] / 2), [int]($pt[1] / 2)) -eq $d) { $seen++ } }
+  Say "box at $($r.l),$($r.t) $($r.r - $r.l)x$($r.b - $r.t): $seen of 3 of its points are on top; in front: $([W]::GetForegroundWindow() -eq $d); says: $([W]::Children($d))"
+  $b = Grab $d; $b.Save("$Out\box.png"); $b.Dispose() }
+function Box-Key($k) {                                   # answer it as a player does, by a key, only if it has the keyboard
+  $d = Box-Window; if ($d -eq [IntPtr]::Zero) { throw 'no box' }; if ([W]::GetForegroundWindow() -ne $d) { throw "the box has not the keyboard (in front: $([W]::Class([W]::GetForegroundWindow())))" }
+  Hold $k $false; Start-Sleep -Milliseconds 80; Hold $k $true; $end = $clock.Elapsed.TotalSeconds + 5
+  while (-not $p.HasExited -and (Box-Window) -ne [IntPtr]::Zero) { if ($clock.Elapsed.TotalSeconds -gt $end) { throw "the box does not close on $k" }; Start-Sleep -Milliseconds 50 }
+  $mem.at = $clock.Elapsed.TotalSeconds; if ($k -ne 'n') { [void]$p.WaitForExit(8000) }; Say "box answered by the key $k$(if ($p.HasExited) { ", the game ended, exit code $($p.ExitCode)" } else { ', the game goes on' })" }
 function Front($h) {                                    # a window of ours (the game's) to the front, by the ways Windows leaves open to a program in the background
   if (-not $h) { $h = $win }
   if (-not (Alone)) { Say "somebody used the machine $([int][W]::Idle()) s ago: no focus taken"; return }
@@ -88,9 +118,9 @@ function Front($h) {                                    # a window of ours (the 
     Start-Sleep -Milliseconds 250; if ([W]::GetForegroundWindow() -eq $win) { Say "in front (way $way)"; return } }
   Say ('cannot come to the front: ' + [W]::Class([W]::GetForegroundWindow())) }
 function Yes { foreach ($x in [W]::Windows([uint32]$p.Id) -split ';') { if ($x -match '^(\d+)\|#32770\|') { [void][W]::PostMessageA([IntPtr][int64]$matches[1], 0x111, [IntPtr]6, [IntPtr]::Zero); [void][W]::PostMessageA([IntPtr][int64]$matches[1], 0x111, [IntPtr]1, [IntPtr]::Zero); Say "answered yes: $x" } } }
-$scan = @{ return = 0x1c; esc = 1; up = 0x148; down = 0x150; left = 0x14b; right = 0x14d; space = 0x39; z = 0x2c; x = 0x2d; c = 0x2e; v = 0x2f; a = 0x1e; s = 0x1f; d = 0x20; f = 0x21; q = 0x10; w = 0x11; e = 0x12; lshift = 0x2a; lctrl = 0x1d; tab = 0x0f; alt = 0x38; f4 = 0x3e }
+$scan = @{ return = 0x1c; esc = 1; up = 0x148; down = 0x150; left = 0x14b; right = 0x14d; space = 0x39; z = 0x2c; x = 0x2d; c = 0x2e; v = 0x2f; a = 0x1e; s = 0x1f; d = 0x20; f = 0x21; q = 0x10; w = 0x11; e = 0x12; lshift = 0x2a; lctrl = 0x1d; tab = 0x0f; alt = 0x38; f4 = 0x3e; y = 0x15; n = 0x31 }
 # the last input, if it was a key of ours: the clock's tick, kept from run to run. Anything newer is somebody's own hand, and then the focus stays where it is
-function Hold($k, $up) { $was = Alone; if (-not $was -and -not $up) { return }      # somebody's own input since ours: nothing more goes down, and a key let go does not count as ours, or theirs would be forgotten
+function Hold($k, $up) { if (-not $scan.ContainsKey($k)) { throw "no such key: $k" }; $was = Alone; if (-not $was -and -not $up) { return }      # somebody's own input since ours: nothing more goes down, and a key let go does not count as ours, or theirs would be forgotten
   $c = $scan[$k]; [W]::Key([uint16]($c -band 0xff), ($c -ge 0x100), $up); if ($was) { Start-Sleep -Milliseconds 5; $script:ours = [W]::Last(); Set-Content $own $script:ours } }
 function Alone { $l = [W]::Last(); return ([W]::Idle() -ge 120) -or ([math]::Abs([double]$l - [double]$script:ours) -lt 60) }
 
@@ -271,6 +301,16 @@ function Step($line) {
                   if ($mem.twin.WaitForExit(8000)) { Say "the second closed, exit code $($mem.twin.ExitCode)" } else { Say 'the second does not close: ended'; $mem.twin.Kill() } } }
     'close' { Say 'close'; Close-Game; Nap 1 }
     'answer' { Yes; Nap 1 }
+    'key' { Ready-Keys; Hold $r[0] $false; Start-Sleep -Milliseconds 120; Hold $r[0] $true }      # no waiting for pictures: a box may stop them
+    'box' { Box-Look }
+    'boxkey' { Box-Key $r[0]; if ($p.HasExited) { $script:done = $true } }
+    'over' { Over }
+    'cursor' { Say "pointer: $([W]::Cursor())" }
+    'pointer' { $was = [W]::CursorAt(); [void][W]::SetCursorPos([int]$r[0], [int]$r[1]); Nap 0.4; Say "pointer moved onto $($r[0]),$($r[1]) ($([W]::Class([W]::At([int]$r[0], [int]$r[1])))): $([W]::Cursor())"; [void][W]::SetCursorPos($was.x, $was.y) }
+    'style' { Say ('window style {0:x8}, menu: {1}' -f [W]::GetWindowLongA($win, -16), ([W]::GetMenu($win) -ne [IntPtr]::Zero)) }
+    'monitors' { Add-Type -AssemblyName System.Windows.Forms; Say ('monitors: ' + (([Windows.Forms.Screen]::AllScreens | ForEach-Object { "$($_.Bounds.X),$($_.Bounds.Y) $($_.Bounds.Width)x$($_.Bounds.Height)$(if ($_.Primary) { ' primary' })" }) -join '; ')) }
+    'bars' { $b = Grab $win; $e = [W]::Extent($b); Say "picture inside the window of $($b.Width)x$($b.Height): columns $($e[0])..$($e[1]), rows $($e[2])..$($e[3])"; $b.Dispose() }
+    'crop' { $b = Grab $win; $c = $b.Clone((New-Object Drawing.Rectangle ([int]$r[1]), ([int]$r[2]), ([int]$r[3]), ([int]$r[4])), $b.PixelFormat); $c.Save("$Out\$($r[0]).crop.png"); $c.Dispose(); $b.Dispose() }
     'no' { foreach ($x in [W]::Windows([uint32]$p.Id) -split ';') { if ($x -match '^(\d+)\|#32770\|') { [void][W]::PostMessageA([IntPtr][int64]$matches[1], 0x111, [IntPtr]7, [IntPtr]::Zero); Say "answered no: $x" } }; Nap 1 }
     'movie' { $at = $clock.Elapsed.TotalSeconds; Wait { (G graph) -ne 0 } 100 'the movie'; Say ('the movie starts after {0:n1} s; frames={1} tidle={2}; mixer: {3}' -f ($clock.Elapsed.TotalSeconds - $at), (G frames), (G tidle), [Mixer]::State([uint32]$p.Id)) }
     'movie-end' { $at = $clock.Elapsed.TotalSeconds; Wait { (G graph) -eq 0 } ([double]$r[0]) 'the end of the movie'; Say ('the movie is over {0:n1} s later; {1}' -f ($clock.Elapsed.TotalSeconds - $at), (Info)) }
@@ -280,7 +320,7 @@ function Step($line) {
   }
 }
 function Small {                                        # the pictures as small JPEGs: what goes over the network stays small
-  foreach ($f in Get-ChildItem $Out -Recurse -Filter *.png) { try { $i = [Drawing.Image]::FromFile($f.FullName); $w = [math]::Min(640, $i.Width); $h = [int]($i.Height * $w / $i.Width); $b = New-Object Drawing.Bitmap $i, $w, $h; $b.Save(($f.FullName -replace '\.png$', '.jpg'), [Drawing.Imaging.ImageFormat]::Jpeg); $b.Dispose(); $i.Dispose(); Remove-Item $f.FullName } catch { } } }
+  foreach ($f in Get-ChildItem $Out -Recurse -Filter *.png | Where-Object { $_.Name -notlike '*.crop.png' }) { try { $i = [Drawing.Image]::FromFile($f.FullName); $w = [math]::Min(640, $i.Width); $h = [int]($i.Height * $w / $i.Width); $b = New-Object Drawing.Bitmap $i, $w, $h; $b.Save(($f.FullName -replace '\.png$', '.jpg'), [Drawing.Imaging.ImageFormat]::Jpeg); $b.Dispose(); $i.Dispose(); Remove-Item $f.FullName } catch { } } }
 
 New-Item -ItemType Directory -Force $Out | Out-Null; Remove-Item "$Out\*" -Recurse -Force
 $clock = [Diagnostics.Stopwatch]::StartNew(); $ours = 0; if (Test-Path $own) { $ours = [uint32](Get-Content $own) }
@@ -297,7 +337,8 @@ $p = Start-Process -PassThru -WorkingDirectory $GameDir -FilePath "$GameDir\$Exe
 $null = $p.Handle; $win = [IntPtr]::Zero; $muted = 0; $t0 = 0.0; $said = ''; $nextLook = 0
 if ($Steps) {
   Set-Content "$Out\stats.tsv" "at_s	tag	ws_mb	private_mb	handles	gdi	user	threads	cpu_s	frames	fps	longest_ms	scene	map"
-  try { foreach ($line in (Get-Content $Steps -Raw) -split '[;\r\n]+') { if ($line.Trim()) { Step $line.Trim() } } }
+  $done = $false
+  try { foreach ($line in (Get-Content $Steps -Raw) -split '[;\r\n]+') { if ($line.Trim() -and -not $done) { Step $line.Trim() } } }
   catch { Say "STEP FAILED: $($_.Exception.Message)"
     if (-not $p.HasExited -and $win -ne [IntPtr]::Zero) { if (Alone) { try { Shot 'fail' } catch { } } }
     if (-not $p.HasExited) { foreach ($x in [W]::Windows([uint32]$p.Id) -split ';') { if ($x -match '^(\d+)\|#32770\|') { Say "  box says: $([W]::Children([IntPtr][int64]$matches[1]))" } } } }
