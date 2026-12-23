@@ -1,0 +1,48 @@
+{
+ "title": "the linked D3DX 8.1's maths for a processor with SSE2: the 34 routines of the table and its installer",
+ "sources": ["src/d3dx_sse2.c", "src/d3dx_sse2.h"],
+ "headers": ["d3dx_sse2.h"],
+ "functions": [
+  {"name": "dx_sse2_vec2_transform", "va": "0x4abda0", "pops": 12, "call": "(uint32_t)(uintptr_t)dx_sse2_vec2_transform((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_vec3_transform", "va": "0x4ad4d0", "pops": 12, "call": "(uint32_t)(uintptr_t)dx_sse2_vec3_transform((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_vec4_transform", "va": "0x4ad590", "pops": 12, "call": "(uint32_t)(uintptr_t)dx_sse2_vec4_transform((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_mat_mul", "va": "0x4abf80", "pops": 12, "call": "(uint32_t)(uintptr_t)dx_sse2_mat_mul((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_mat_mul_transpose", "va": "0x4ad800", "pops": 12, "call": "(uint32_t)(uintptr_t)dx_sse2_mat_mul_transpose((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_vec2_transform_normal", "va": "0x4abe40", "pops": 12, "call": "(uint32_t)(uintptr_t)dx_sse2_vec2_transform_normal((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_vec3_transform_normal", "va": "0x4ad410", "pops": 12, "call": "(uint32_t)(uintptr_t)dx_sse2_vec3_transform_normal((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_vec3_normalize", "va": "0x4ad650", "pops": 8, "call": "(uint32_t)(uintptr_t)dx_sse2_vec3_normalize((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_vec4_normalize", "va": "0x4ac5f0", "pops": 8, "call": "(uint32_t)(uintptr_t)dx_sse2_vec4_normalize((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_vec2_transform_coord", "va": "0x4abde0", "pops": 12, "call": "(uint32_t)(uintptr_t)dx_sse2_vec2_transform_coord((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_vec3_transform_coord", "va": "0x4abe80", "pops": 12, "call": "(uint32_t)(uintptr_t)dx_sse2_vec3_transform_coord((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_mat_determinant", "va": "0x4acc50", "pops": 4, "ret": "st0", "call": "dx_sse2_mat_determinant((const float *)(uintptr_t)a[0])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_plane_from_points", "va": "0x4adb20", "pops": 16, "call": "(uint32_t)(uintptr_t)dx_sse2_plane_from_points((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2], (const float *)(uintptr_t)a[3])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_vec4_cross", "va": "0x4ad960", "pops": 16, "call": "(uint32_t)(uintptr_t)dx_sse2_vec4_cross((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2], (const float *)(uintptr_t)a[3])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_vec2_hermite", "va": "0x4ac9f0", "pops": 24, "call": "(uint32_t)(uintptr_t)dx_sse2_vec2_hermite((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2], (const float *)(uintptr_t)a[3], (const float *)(uintptr_t)a[4], a[5])", "entry": true, "steal": 8, "stride": 0},
+  {"name": "dx_sse2_mat_inverse", "va": "0x4ac280", "pops": 12, "call": "(uint32_t)(uintptr_t)dx_sse2_mat_inverse((float *)(uintptr_t)a[0], (float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_quat_mul", "va": "0x4ad080", "pops": 12, "call": "(uint32_t)(uintptr_t)dx_sse2_quat_mul((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_quat_normalize", "va": "0x4ad110", "pops": 8, "call": "(uint32_t)(uintptr_t)dx_sse2_quat_normalize((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_plane_normalize", "va": "0x4ad720", "pops": 8, "call": "(uint32_t)(uintptr_t)dx_sse2_plane_normalize((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_plane_intersect_line", "va": "0x4acb90", "pops": 16, "call": "(uint32_t)(uintptr_t)dx_sse2_plane_intersect_line((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2], (const float *)(uintptr_t)a[3])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_quat_from_matrix", "va": "0x4ade80", "pops": 8, "call": "(uint32_t)(uintptr_t)dx_sse2_quat_from_matrix((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1])", "entry": true, "steal": 8, "stride": 0},
+  {"name": "dx_sse2_quat_yaw_pitch_roll", "va": "0x4adfa0", "pops": 16, "call": "(uint32_t)(uintptr_t)dx_sse2_quat_yaw_pitch_roll((float *)(uintptr_t)a[0], a[1], a[2], a[3])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_mat_shadow", "va": "0x4adc10", "pops": 12, "call": "(uint32_t)(uintptr_t)dx_sse2_mat_shadow((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_mat_reflect", "va": "0x4adda0", "pops": 8, "call": "(uint32_t)(uintptr_t)dx_sse2_mat_reflect((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_mat_rotation_x", "va": "0x4ada10", "pops": 8, "call": "(uint32_t)(uintptr_t)dx_sse2_mat_rotation_x((float *)(uintptr_t)a[0], a[1])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_mat_rotation_y", "va": "0x4ada90", "pops": 8, "call": "(uint32_t)(uintptr_t)dx_sse2_mat_rotation_y((float *)(uintptr_t)a[0], a[1])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_vec2_catmull_rom", "va": "0x4ac750", "pops": 24, "call": "(uint32_t)(uintptr_t)dx_sse2_vec2_catmull_rom((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2], (const float *)(uintptr_t)a[3], (const float *)(uintptr_t)a[4], a[5])", "entry": true, "steal": 8, "stride": 0},
+  {"name": "dx_sse2_vec2_barycentric", "va": "0x4acb30", "pops": 24, "call": "(uint32_t)(uintptr_t)dx_sse2_vec2_barycentric((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2], (const float *)(uintptr_t)a[3], a[4], a[5])", "entry": true, "steal": 6, "stride": 0},
+  {"name": "dx_sse2_vec3_hermite", "va": "0x4ac890", "pops": 24, "call": "(uint32_t)(uintptr_t)dx_sse2_vec3_hermite((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2], (const float *)(uintptr_t)a[3], (const float *)(uintptr_t)a[4], a[5])", "entry": true, "steal": 8, "stride": 0},
+  {"name": "dx_sse2_vec3_catmull_rom", "va": "0x4ac690", "pops": 24, "call": "(uint32_t)(uintptr_t)dx_sse2_vec3_catmull_rom((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2], (const float *)(uintptr_t)a[3], (const float *)(uintptr_t)a[4], a[5])", "entry": true, "steal": 8, "stride": 0},
+  {"name": "dx_sse2_vec3_barycentric", "va": "0x4aca80", "pops": 24, "call": "(uint32_t)(uintptr_t)dx_sse2_vec3_barycentric((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2], (const float *)(uintptr_t)a[3], a[4], a[5])", "entry": true, "steal": 8, "stride": 0},
+  {"name": "dx_sse2_vec4_hermite", "va": "0x4ac950", "pops": 24, "call": "(uint32_t)(uintptr_t)dx_sse2_vec4_hermite((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2], (const float *)(uintptr_t)a[3], (const float *)(uintptr_t)a[4], a[5])", "entry": true, "steal": 8, "stride": 0},
+  {"name": "dx_sse2_vec4_catmull_rom", "va": "0x4ac7e0", "pops": 24, "call": "(uint32_t)(uintptr_t)dx_sse2_vec4_catmull_rom((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2], (const float *)(uintptr_t)a[3], (const float *)(uintptr_t)a[4], a[5])", "entry": true, "steal": 8, "stride": 0},
+  {"name": "dx_sse2_vec4_barycentric", "va": "0x4acae0", "pops": 24, "call": "(uint32_t)(uintptr_t)dx_sse2_vec4_barycentric((float *)(uintptr_t)a[0], (const float *)(uintptr_t)a[1], (const float *)(uintptr_t)a[2], (const float *)(uintptr_t)a[3], a[4], a[5])", "entry": true, "steal": 8, "stride": 0},
+  {"name": "dx_math_sse2", "va": "0x4a48a0", "call": "dx_math_sse2((uint32_t *)(uintptr_t)a[0])"}
+ ],
+ "gates": [
+  
+ ],
+ "static": {
+  "own": ["0x4b7a60", "0x4b7b50"]
+ }
+}

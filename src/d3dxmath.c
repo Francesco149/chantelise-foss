@@ -1,7 +1,10 @@
 /* d3dxmath.c — src/d3dxmath.h. Retail reaches each through a table of pointers (0x532658) that the first call fills for the
  * processor it runs on (0x494886: src/d3dx_core.c dx_math_init). What retail keeps in an x87
- * register between two operations is a long double here, what it stores is a float: the order of the sums is retail's too. */
+ * register between two operations is a long double here, what it stores is a float: the order of the sums is retail's too.
+ * The C and x87 routines are here. Where the table holds the processor's SSE2 one (src/d3dx_sse2.c), the public function runs that:
+ * retail's is `jmp [slot]`. */
 #include "d3dxmath.h"
+#include "d3dx_sse2.h"
 #include "gate.h"
 #include "x87.h"
 #include <string.h>
@@ -12,6 +15,7 @@ typedef long double ld;
 
 /* the first call of all: the table still names the small function that has it filled */
 static void ready(uint32_t site, uint32_t slot, uint32_t lazy) { if (W(slot) == lazy) gc1(site, 0x494886u, 1); }
+static uint32_t bits(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
 
 static void fsincos(ld x, float *sine, float *cosine)
 {
@@ -41,6 +45,7 @@ float *mat_mul(float *out, const float *a, const float *b)
 {
     float x[16], y[16];
     ready(0x4806d5, 0x532664u, 0x4806d3u);
+    if (W(0x532664u) == 0x4abf80u) return dx_sse2_mat_mul(out, a, b);
     memcpy(x, a, 64); memcpy(y, b, 64);
     for (int i = 0; i != 16; i++) out[i] = (float)cell(x + (i & 12), y, i & 3);
     return out;
@@ -50,6 +55,7 @@ float *mat_mul_transpose(float *out, const float *a, const float *b)
 {
     float x[16], y[16];
     ready(0x48099e, 0x532668u, 0x48099cu);
+    if (W(0x532668u) == 0x4ad800u) return dx_sse2_mat_mul_transpose(out, a, b);
     memcpy(x, a, 64); memcpy(y, b, 64);
     for (int i = 0; i != 16; i++) out[(i & 3) * 4 + i / 4] = (float)cell(x + (i & 12), y, i & 3);
     return out;
@@ -69,6 +75,7 @@ float *mat_inverse(float *out, float *determinant, const float *m)
 {
     float c[16];
     ready(0x480be7, 0x5326a0u, 0x480be5u);
+    if (W(0x5326a0u) == 0x4ac280u) return dx_sse2_mat_inverse(out, determinant, m);
     const float f01 = (float)((ld)m[5] * m[0] - (ld)m[4] * m[1]), f02 = (float)((ld)m[9] * m[0] - (ld)m[8] * m[1]);
     const float f03 = (float)((ld)m[13] * m[0] - (ld)m[12] * m[1]), f12 = (float)((ld)m[9] * m[4] - (ld)m[8] * m[5]);
     const float f13 = (float)((ld)m[13] * m[4] - (ld)m[12] * m[5]), f23 = (float)((ld)m[13] * m[8] - (ld)m[12] * m[9]);
@@ -122,6 +129,7 @@ float *mat_rotation_x(float *out, float angle)
 {
     float s, c;
     ready(0x4810a7, 0x5326d0u, 0x4810a5u);
+    if (W(0x5326d0u) == 0x4ada10u) return dx_sse2_mat_rotation_x(out, bits(angle));
     fsincos(angle, &s, &c);
     identity(out);
     out[5] = c; out[6] = s; out[9] = -s; out[10] = c;
@@ -132,6 +140,7 @@ float *mat_rotation_y(float *out, float angle)
 {
     float s, c;
     ready(0x481143, 0x5326d4u, 0x481141u);
+    if (W(0x5326d4u) == 0x4ada90u) return dx_sse2_mat_rotation_y(out, bits(angle));
     fsincos(angle, &s, &c);
     identity(out);
     out[0] = c; out[2] = -s; out[8] = s; out[10] = c;
@@ -154,6 +163,7 @@ float *vec_normalize(float *out, const float *v)
     uint32_t e, part;
     float line, scale;
     ready(0x47fdcc, 0x532674u, 0x47fdcau);
+    if (W(0x532674u) == 0x4ad650u) return dx_sse2_vec3_normalize(out, v);
     const ld square = ((ld)v[0] * v[0] + (ld)v[1] * v[1]) + (ld)v[2] * v[2];
     const float len = (float)square;
     memcpy(&e, &len, 4);
@@ -225,6 +235,7 @@ float *mat_rotation_quat(float *out, const float *q)
 float *plane_normalize(float *out, const float *p)
 {
     ready(0x482111, 0x5326acu, 0x48210fu);
+    if (W(0x5326acu) == 0x4ad720u) return dx_sse2_plane_normalize(out, p);
     const float len = (float)(((ld)p[0] * p[0] + (ld)p[1] * p[1]) + (ld)p[2] * p[2]);
     if (near_to(len, 1.0f)) {
         if (out != p) memmove(out, p, 16);
@@ -249,6 +260,7 @@ float *mat_shadow(float *out, const float *light, const float *plane)
 {
     float p[4];
     ready(0x4817c9, 0x5326c4u, 0x4817c7u);
+    if (W(0x5326c4u) == 0x4adc10u) return dx_sse2_mat_shadow(out, light, plane);
     gc2(0x482e14, 0x48211cu, P(p), P(plane));        /* plane_normalize */
     const float l[4] = { light[0], light[1], light[2], light[3] };
     const ld dot = (((ld)p[1] * l[1] + (ld)p[0] * l[0]) + (ld)p[3] * l[3]) + (ld)p[2] * l[2];
@@ -320,6 +332,7 @@ float *vec_transform(float *out, const float *v, const float *m)
 {
     ld r[4];
     ready(0x48003e, 0x53265cu, 0x48003cu);
+    if (W(0x53265cu) == 0x4ad4d0u) return dx_sse2_vec3_transform(out, v, m);
     for (int i = 0; i != 4; i++) r[i] = (((ld)v[0] * m[i] + (ld)v[1] * m[i + 4]) + (ld)v[2] * m[i + 8]) + m[i + 12];
     for (int i = 0; i != 4; i++) out[i] = (float)r[i];
     return out;
@@ -329,6 +342,7 @@ float *vec_transform_coord(float *out, const float *v, const float *m)
 {
     ld r[4];
     ready(0x4800dc, 0x532680u, 0x4800dau);
+    if (W(0x532680u) == 0x4abe80u) return dx_sse2_vec3_transform_coord(out, v, m);
     for (int i = 0; i != 4; i++) r[i] = (((ld)v[0] * m[i] + (ld)v[1] * m[i + 4]) + (ld)v[2] * m[i + 8]) + m[i + 12];
     for (int i = 0; i != 3; i++) out[i] = (float)r[i];
     const float w = (float)r[3];
