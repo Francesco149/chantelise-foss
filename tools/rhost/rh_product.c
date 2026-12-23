@@ -7,7 +7,8 @@
  *   GetModuleHandleA / GetModuleFileNameA / GetCommandLineA   the game is chantelise.exe at 0x400000, not this exe
  *   DirectInput8Create   wants a module the loader knows: this exe's handle
  *   FindResourceA .., DialogBoxParamA   the sounds and the about box are resources of "this exe" (0): the game's image
- *   cpuid, IsProcessorFeaturePresent   no SSE, SSE2, 3DNow!: D3DX's maths then takes its x87 routines, the ones that are ported (PORT-DEBT d3dx-simd)
+ *   cpuid, IsProcessorFeaturePresent   no 3DNow!, and no SSE where there is no SSE2: D3DX's maths then takes its SSE2 routines (src/d3dx_sse2.c), as the
+ *                                      original does on a PC of today, or the x87 ones; the other two sets are not ported (PORT-DEBT d3dx-simd)
  *   CreateThread, Sleep, WaitMessage, PeekMessageA, DefWindowProcA, MessageBoxA, RegisterClassExA   the two threads' turns, below
  *   ExitProcess, UnhandledExceptionFilter   the log's last line, a message instead of a silent end
  *   SetUnhandledExceptionFilter   Windows never gets the address of the game's own filter ("errors", below)
@@ -459,10 +460,10 @@ static INT_PTR WINAPI my_DialogBoxParamA(HINSTANCE h, LPCSTR t, HWND p, DLGPROC 
 void rh_product_cpuid(uint32_t leaf, uint32_t r[4])
 {
     __asm__ volatile("cpuid" : "=a"(r[0]), "=b"(r[1]), "=c"(r[2]), "=d"(r[3]) : "a"(leaf), "c"(0));
-    if (leaf == 1) r[3] &= ~0x06000000u;             /* SSE, SSE2 */
+    if (leaf == 1 && !(r[3] & 0x04000000u)) r[3] &= ~0x02000000u;   /* SSE without SSE2 */
     if (leaf == 0x80000001u) r[3] &= ~0xc0000000u;   /* 3DNow! */
 }
-static BOOL WINAPI my_IsProcessorFeaturePresent(DWORD f) { return f == 6 || f == 7 || f == 10 ? FALSE : IsProcessorFeaturePresent(f); }
+static BOOL WINAPI my_IsProcessorFeaturePresent(DWORD f) { return f == 6 || f == 7 ? FALSE : IsProcessorFeaturePresent(f); }   /* SSE (asked only without SSE2), 3DNow! */
 
 /* once a turn of the main loop */
 static BOOL WINAPI my_PeekMessageA(LPMSG m, HWND w, UINT lo, UINT hi, UINT how)

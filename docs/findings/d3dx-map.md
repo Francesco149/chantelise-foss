@@ -94,7 +94,7 @@ Plus the import thunks `0x47fb60` `0x4c2090` `0x4c2096`.
 | font, sprite / image files / volume lock | 13 / 4 / 4 | 537 / 119 / 892 | COM slots; `0x4996fc`; volumes |
 | blt .. `0x49ec0d` | 16 | 5,170 | box filters of the other formats `0x49c03e` .. `0x49cb18`; DXT copy `0x49baf4`; linear weights `0x49db3b`; triangle 3D `0x49b680` |
 | codecs .. `0x4a475f`, DXT blocks `0x4aa1dd` .. `0x4abd9f` | 122 | 24,416 | 35 other formats' ctors out of `0x4a3fe8`; type conversion `0x49f421` |
-| CPU-specific math: `0x4a4790`.., SSE `0x4abda0`.., 3DNow! `0x4ae070`.., `0x4b7870`.. | 138 | 36,412 | only on another CPU |
+| CPU-specific math: `0x4a4790`.., SSE `0x4abda0`.., 3DNow! `0x4ae070`.., `0x4b7870`.. | 138 | 36,412 | SSE, 3DNow!: only on another CPU. SSE2 (the table's 34, installer `0x4a48a0`, sines `0x4b7a60` `0x4b7b50`): ported, `src/d3dx_sse2.c` |
 | libpng / zlib | 78 / 21 | 14,597 / 7,674 | a PNG |
 | libjpeg | 154 | 43,218 | a JPEG |
 
@@ -141,10 +141,14 @@ Filters: 1 none, 2 point, 3 linear, 4 triangle, 5 box; 0x10000 .. 0x40000 mirror
 
 | choice | by | our pin |
 |---|---|---|
-| math table `0x532658` (57 slots; C defaults `0x532740`) | `0x494886`: `0x4a5107` always (8 x87 asm functions `0x4a4cab` .. `0x4a5079`), then 3DNow! `0x4a4a85`, SSE2 `0x4a48a0`, SSE `0x4a4790` | x87 asm, else C |
+| math table `0x532658` (57 slots; C defaults `0x532740`) | `0x494886`: `0x4a5107` always (8 x87 asm functions `0x4a4cab` .. `0x4a5079`), then 3DNow! `0x4a4a85`, SSE2 `0x4a48a0`, SSE `0x4a4790` | x87 asm, else C; `--pin-cpu sse2`: SSE2 |
 | 2x2 box filter | `0x49bfd7` through `0x49465c` | MMX `0x49bec1` (the only MMX reached); width not a multiple of 4: C `0x49bc82` |
 | JPEG IDCT, colours | `0x5356e0`; and `0x499e70` asks for ifast without MMX | MMX, islow (never reached) |
 
+- **The SSE2 set** (`src/d3dx_sse2.c`; what a processor without 3DNow! takes, so every PC of the last ten years): slots 0 .. 11, 13, 16 .. 22, 24, 25, 27, 28, 30, 31, 47 .. 54; the other 23 keep x87 / C.
+  Seventeen are a 14-byte frame set-up and a `jmp` to the body (IDA makes two functions of one: `tools/ida/missed.tsv`); most of them test the matrix's address and have a second path where it is not at a multiple of 16, the same
+  sums with operands the other way round (another NaN, no other difference). `rcpps` / `rsqrtss` with one step of Newton's, so the last bits are the maker's of the processor. `D3DXVec2TransformCoord` `0x4abde0` multiplies by
+  `rcp * rcp * w`, not by the reciprocal it has just refined (the game never calls it). `0x4ade80` (quaternion of a matrix) is x87 inside the set. The public functions are `jmp [slot]`: port code that stands for one looks at the slot.
 - **Register arguments, real**: `0x493660` (edx = usage), `0x499e4e`, `0x4a7a42`, `0x4a7be9` (eax: cut-off heads). **False** (leftovers of a `this` or of `repe cmps`): `0x49179c`, `0x49eaf4`, `0x49d286`, `0x49d6a9`,
   `0x4a554a`, `0x496455`, `0x496968`, `0x4a5302`.
 - **st0 results**: `0x486d59`; `0x494d8c` hands values to `_ftol` in st0. Calls into the math jump stubs (`0x47fdd7`, `0x4800fa`, `0x4814d8`) are shown without arguments.

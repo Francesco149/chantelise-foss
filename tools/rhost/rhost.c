@@ -892,7 +892,7 @@ static void usage(void)
     fprintf(stderr, "usage: rhost --exe RETAIL --game DIR --run DIR [--frames N] [--seed S|--no-seed] [--trace F|--masks F]\n"
                     "  [--flatten F] [--record F] [--realtime] [--dump-at F[,F|end]] [--hash-every N] [--fb-hash] [--audible] [--log-every N]\n"
                     "  [--hook SPEC [--hook-after F]] [--coverage F] [--standalone | --standalone-lib | --standalone-survey --funcs F [--survey-cap N]] [--d3d-proxy DLL --cap FROM:COUNT] [--stall-ms N] [--tail N]\n"
-                    "  [--no-vtime] [--no-defer] [--no-arena] [--no-overlay] [--log-anchors] [--log-files] [--log-heap]\n"
+                    "  [--no-vtime] [--no-defer] [--no-arena] [--no-overlay] [--no-pin | --pin-cpu plain|sse2] [--log-anchors] [--log-files] [--log-heap]\n"
                     "  [--watch-write VA[,VA..] --watch-exec VA[,VA..] (<= 4 in all) [--ww-frames FROM:TO]]\n"
                     "  [--cut] [--preamble CODE[:BANK[:TOGGLE]]] [--turbo] [--tick-hash VA:LEN[,..]] [--tick-hash-vas VA[,..]]\n");
     ExitProcess(2);
@@ -992,6 +992,7 @@ static void parse(int argc, char **argv)
         else if (!strcmp(a, "--no-arena")) O.no_arena = 1;
         else if (!strcmp(a, "--no-overlay")) O.no_overlay = 1;
         else if (!strcmp(a, "--no-pin")) O.no_pin = 1;
+        else if (!strcmp(a, "--pin-cpu")) { const char *v = ARG(); if (strcmp(v, "sse2") && strcmp(v, "plain")) usage(); O.pin_sse2 = !strcmp(v, "sse2"); }
         else if (!strcmp(a, "--log-anchors")) O.log_anchors = 1;
         else if (!strcmp(a, "--log-files")) O.log_files = 1;
         else if (!strcmp(a, "--log-heap")) O.log_heap = 1;

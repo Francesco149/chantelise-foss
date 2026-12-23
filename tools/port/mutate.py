@@ -367,11 +367,14 @@ def gen(path, out, workers=12, first=0):
         return src[:inc] + head + render(src, inc, len(src), es)
     live = {m["n"] for m in ms if m["status"] == "live"}
     text = plant(live)
-    if compile_one(path, text, ["-S"]) is None:      # compiles as a plain change, not as a choice: a constant is needed there
-        for n, c in zip(sorted(live), pool.map(lambda n: compile_one(path, plant({n}), ["-fsyntax-only"]), sorted(live))):
+    for how in (["-fsyntax-only"], ["-S"]):          # compiles as a plain change, not as a choice: a constant is needed there
+        if compile_one(path, text, ["-S"]) is not None:
+            break
+        for n, c in zip(sorted(live), pool.map(lambda n: compile_one(path, plant({n}), how), sorted(live))):   # -S: what only the code generator refuses (a shuffle's immediate)
             if c is None:
                 ms[n - 1 - first]["status"] = "does not compile"; live.discard(n)
-        text = plant(live); assert compile_one(path, text, ["-S"]), "the mutants do not compile together"
+        text = plant(live)
+    assert compile_one(path, text, ["-S"]), "the mutants do not compile together"
     pool.shutdown()
     open(os.path.join(out, os.path.basename(path)), "w").write(text)
     json.dump(dict(src=path, sha=hashlib.sha1(open(path, "rb").read()).hexdigest(), mutants=ms), open(os.path.join(out, "mutants.json"), "w"), indent=0)

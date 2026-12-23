@@ -83,3 +83,20 @@
 0x4a4dd4	95	D3DXVec3TransformNormal_x87	-	reached through the table 0x4800fa fills (slot 6)
 0x4a7a3e	42	jpeg_4a7a3e	0x4a7a42	IDA cut its first instruction off
 0x4a7be5	17	jpeg_4a7be5	0x4a7be9	IDA cut its first instruction off
+0x4abe80	243	dx_sse2_vec3_transform_coord	0x4abe8e	D3DX's SSE2 routine: IDA made a function of its frame set-up and one of the body behind its jmp
+0x4abf80	326	dx_sse2_mat_mul	0x4abf8e	D3DX's SSE2 routine: IDA made a function of its frame set-up and one of the body behind its jmp
+0x4ac280	697	dx_sse2_mat_inverse	0x4ac28e	D3DX's SSE2 routine: IDA made a function of its frame set-up and one of the body behind its jmp
+0x4acc50	203	dx_sse2_mat_determinant	0x4acc5e	D3DX's SSE2 routine: IDA made a function of its frame set-up and one of the body behind its jmp
+0x4ad410	178	dx_sse2_vec3_transform_normal	0x4ad41e	D3DX's SSE2 routine: IDA made a function of its frame set-up and one of the body behind its jmp
+0x4ad4d0	177	dx_sse2_vec3_transform	0x4ad4de	D3DX's SSE2 routine: IDA made a function of its frame set-up and one of the body behind its jmp
+0x4ad590	187	dx_sse2_vec4_transform	0x4ad59e	D3DX's SSE2 routine: IDA made a function of its frame set-up and one of the body behind its jmp
+0x4ad650	198	dx_sse2_vec3_normalize	0x4ad65e	D3DX's SSE2 routine: IDA made a function of its frame set-up and one of the body behind its jmp
+0x4ad720	216	dx_sse2_plane_normalize	0x4ad72e	D3DX's SSE2 routine: IDA made a function of its frame set-up and one of the body behind its jmp
+0x4ad800	344	dx_sse2_mat_mul_transpose	0x4ad80e	D3DX's SSE2 routine: IDA made a function of its frame set-up and one of the body behind its jmp
+0x4ad960	166	dx_sse2_vec4_cross	0x4ad96e	D3DX's SSE2 routine: IDA made a function of its frame set-up and one of the body behind its jmp
+0x4ada10	123	dx_sse2_mat_rotation_x	0x4ada1e	D3DX's SSE2 routine: IDA made a function of its frame set-up and one of the body behind its jmp
+0x4ada90	130	dx_sse2_mat_rotation_y	0x4ada9e	D3DX's SSE2 routine: IDA made a function of its frame set-up and one of the body behind its jmp
+0x4adb20	228	dx_sse2_plane_from_points	0x4adb2e	D3DX's SSE2 routine: IDA made a function of its frame set-up and one of the body behind its jmp
+0x4adc10	394	dx_sse2_mat_shadow	0x4adc1e	D3DX's SSE2 routine: IDA made a function of its frame set-up and one of the body behind its jmp
+0x4adda0	212	dx_sse2_mat_reflect	0x4addae	D3DX's SSE2 routine: IDA made a function of its frame set-up and one of the body behind its jmp
+0x4adfa0	193	dx_sse2_quat_yaw_pitch_roll	0x4adfae	D3DX's SSE2 routine: IDA made a function of its frame set-up and one of the body behind its jmp
