@@ -25,7 +25,7 @@ RETAIL_STATIC(0x9c48f44, const float, s_pl_hp, );
 typedef struct pickup {                              /* 512 at 0x9cd2808 */
     float p[3], v[3], w18[3];
     float ground;                                    /* +0x24 */
-    int32_t kind, age;                               /* +0x28: 0..3 bits and coins, 4..6 what she draws in (leads), -1 free */
+    int32_t kind, age;                               /* +0x28: 0..3 stones, 4..6 coins (100, 50, 10), -1 free */
     float scale;                                     /* +0x30 */
     int32_t w34, state, w3c;                         /* +0x38: 0 flies, 1 lies, 2 3 picked up */
     ground_hit at;                                   /* +0x40 */
