@@ -7,7 +7,7 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd); H=$ROOT/tools/rhost; B=$ROOT/build/rh
 CC=${RHOST_CC:-i686-w64-mingw32-gcc}
 # The compiler is the pinned one (flake.lock), whoever calls: what the gate tests is what the release workflow builds. Without the flags Nix adds by itself (stack guards, zeroed
 # registers, wrapping overflow): until 2026-12-23 `pb` built with the system's gcc and `rhost.py build` with those flags, two programs. RHOST_CC: another one, on purpose
-export NIX_HARDENING_ENABLE=
+export NIX_HARDENING_ENABLE= LC_ALL=C      # and one locale: `*.c` sorts by it (below)
 if [ -z "${RHOST_CC:-}" ]; then case "$(command -v "$CC" || true)" in
     /nix/store/*) ;;
     *) [ -z "${CHF_PINNED:-}" ] || { echo "build: no pinned $CC in the flake's shell"; exit 1; }
@@ -28,8 +28,10 @@ S=$ROOT/src
 PORT_CFLAGS=(-std=gnu11 -O2 -fno-strict-aliasing -ffloat-store -march=i686 -mfpmath=387 -Wall -Wextra -Wno-unused-parameter -DCHF_RHOST -I"$S")
 mkdir -p "$B/port"
 PORT_OBJS=(); pairs=()
-for c in "$S"/*.c; do
-    o="$B/port/$(basename "${c%.c}").o"
+# the order they are linked in, the same on every machine: by name without `_` and `.`. Until 2026-12-23 it was `*.c`, which follows the caller's locale: the
+# release workflow linked in another order than the machine of the gate and made another exe. This order is the one of the exe that was tested.
+for n in $(cd "$S" && printf '%s\n' *.c | awk '{ k = $0; gsub(/[_.]/, "", k); print k, $0 }' | sort -k1,1 -k2,2 | cut -d' ' -f2); do
+    c="$S/$n"; o="$B/port/$(basename "${c%.c}").o"
     pairs+=("$o" "$c"); PORT_OBJS+=("$o")
 done
 # RHOST_JOBS compilers at once, one (object, source) pair each; any error stops the build
