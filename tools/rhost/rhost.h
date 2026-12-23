@@ -59,6 +59,7 @@ typedef struct {
     int realtime;               /* pace ticks at 60 Hz wall clock (human play) */
     int quiet;                  /* window off-screen, never activated, no taskbar button */
     int no_vtime, no_defer, no_arena, no_overlay, no_pin;
+    int pin_sse2;               /* --pin-cpu sse2: the reference processor has SSE and SSE2 (rh_pin.c) */
     int log_anchors, log_files, log_heap, log_ext;
     const char *coverage, *coverage_out;
     const char *d3d_proxy;      /* path to the v3 proxy d3d8.dll (records the D3D stream) */

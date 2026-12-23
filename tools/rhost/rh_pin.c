@@ -9,6 +9,9 @@
  *                   x87 / MMX paths, which give the same bits on every host. Its SSE paths use
  *                   rcpps / rsqrtps, whose low bits are vendor-specific (openrecet README: the Recettear
  *                   goldens split AMD vs Intel on exactly this). Decision: docs/findings/engine-quirks.md.
+ *                   `--pin-cpu sse2` = the same processor with FXSR, SSE and SSE2: D3DX takes the routines it takes on a modern PC
+ *                   (src/d3dx_sse2.c). No blessed reference holds under it, and its runs compare only with runs on the same maker of
+ *                   processor: pure against port, tools/rhost/streams.py --state.
  *   IsProcessorFeaturePresent  consistent with CPUID_REF (MMX yes; SSE / SSE2 / 3DNow! no; no FDIV bug).
  *   GetVersion / GetVersionExA  Windows XP SP3 (5.1.2600, VER_PLATFORM_WIN32_NT): the CRT copies it to
  *                   _osver/_winver/…; D3DX8 branches on it.
@@ -51,7 +54,12 @@ void rh_pin_cpuid(uint32_t leaf, uint32_t r[4])
         for (t += 2; t[0] != ~0u; t += 5) if (t[0] == leaf) { for (int i = 0; i < 4; i++) r[i] = t[1 + i]; return; }
         return;
     }
-    for (size_t k = 0; k < sizeof CPUID_REF / sizeof CPUID_REF[0]; k++) if (CPUID_REF[k][0] == leaf) { memcpy(r, &CPUID_REF[k][1], 16); g_cpuid_hits++; return; }
+    for (size_t k = 0; k < sizeof CPUID_REF / sizeof CPUID_REF[0]; k++) if (CPUID_REF[k][0] == leaf) {
+        memcpy(r, &CPUID_REF[k][1], 16);
+        if (O.pin_sse2 && leaf == 1) r[3] |= 0x07000000u;            /* FXSR, SSE, SSE2 */
+        g_cpuid_hits++;
+        return;
+    }
     g_cpuid_miss++;
     rh_log("pin: cpuid leaf %08x not in the reference (answered 0)\n", leaf);
 }
@@ -83,7 +91,9 @@ static void cpuid_install(void)
 /* ---- OS answers ---- */
 #define PF_FLOATING_POINT_PRECISION_ERRATA_ 0
 #define PF_MMX_INSTRUCTIONS_AVAILABLE_ 3
-static BOOL WINAPI my_IsProcessorFeaturePresent(DWORD f) { return f == PF_MMX_INSTRUCTIONS_AVAILABLE_; }
+#define PF_SSE_INSTRUCTIONS_AVAILABLE_ 6
+#define PF_SSE2_INSTRUCTIONS_AVAILABLE_ 10
+static BOOL WINAPI my_IsProcessorFeaturePresent(DWORD f) { return f == PF_MMX_INSTRUCTIONS_AVAILABLE_ || (O.pin_sse2 && (f == PF_SSE_INSTRUCTIONS_AVAILABLE_ || f == PF_SSE2_INSTRUCTIONS_AVAILABLE_)); }
 static DWORD WINAPI my_GetVersion(void) { return (2600u << 16) | (1u << 8) | 5u; }
 static BOOL WINAPI my_GetVersionExA(OSVERSIONINFOA *v)
 {
