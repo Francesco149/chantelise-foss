@@ -87,8 +87,25 @@ The one thing over it was the owner's Task Manager, which is always on top. The 
 | window, first start of a new file and after | B | 20 | 0 | 0 | 0 |
 | window | orig | 20 | – | – | 0 |
 | borderless `screen=2`, new names | C | 18 | 0 | 0 | 0 |
+| borderless `screen=2`, new names | D | 20 | 0 | 0 | 0 |
+| borderless, the old name with Windows' record | D | 5 | 0 | 0 | 0 |
+| window, the old name with Windows' record | D | 5 | 0 | 0 | 0 |
+| window, 10 new files then 10 of one | D | 20 | 0 | 0 | 0 |
+| window, the same | orig | 20 | – | – | 0 |
 
-(C's two further starts did not run: the file had been removed.)
+(C's two further starts did not run: the file had been removed.) With the old name, under Windows' own `DWM8And16BitMitigation`, neither a window nor our full screen showed anything.
+
+### Time to the window and to the title (test 6)
+Medians in seconds from the start of the process, 10 starts each; "new file" = its first start ever.
+
+| | window | title |
+|---|---|---|
+| ours D, new file | 0.87 | 2.09 |
+| orig, new file | 0.18 | 1.40 |
+| ours D, again | 0.79 | 1.44 |
+| orig, again | 0.11 | 0.62 |
+
+Ours is 0.7 to 0.8 s later: before its window it reads and hashes the 35 MB `chantelise.exe` (not measured apart).
 
 ## 1. Saves, both ways (A)
 Slot 1 of three saves: early (5 min, town), middle (2 h 14 min, world map), late (2 h 51 min, town). Per save: ours loads S, goes through the door or exit, saves from the pause menu (A); orig does
@@ -121,3 +138,28 @@ at random; with "Coming, coming!" she walks in later).
 | mixer | 1 session, muted | the same |
 
 The idle counter starts again after each. The pictures of ours show the movie in the window. The game sets the movie's loudness from the MUSIC option (0 here), so it is silent twice over.
+
+## 5. Window sizes, the Display menu, `windowpos` (E and orig)
+`screen` 0..3 give clients of 640×479, 800×599, 1024×767, 1280×959 in both. The menu is the same in both (File: title, exit; Display: fix aspect ratio, scaling 50/100/150/200/300 %; Help: about);
+every scaling item gave the same client size in both (at `screen=2`, 200 % and 300 % are cut to the desktop: 1536×1041, 1924×1041). Maximise (1920×1037), restore, a free size of 700×900: the same.
+`windowpos=1`: the window opens at `winx`, `winy`, a moved window is written back (300, 150) and opens there again: both. Pictures equal; where one has a black edge the other has too once it lies as far
+outside the screen (the windows open at cascaded places).
+
+## 8. What a player meets (E)
+In copies of the game under `C:\chf-product\run\copies`, started without `--run`. "Plays" = title, load, pause menu, save, quit with exit code 0, `save.dat` written.
+
+| case | ours | orig |
+|---|---|---|
+| folder with spaces | plays; log in `<game>\chantelise-foss` | plays |
+| folder `Chantelisé` | plays; the same | plays |
+| folder `ゲーム` (not in code page 1252) | **does not start**: "The game is not here: ..\???"; its log folder went into the folder above | plays |
+| folder that refuses writing | runs, "Game Saved", `save.dat` unchanged; log in `%LOCALAPPDATA%\chantelise-foss` | the same, silently unchanged |
+| `chantelise.exe` with one byte changed | box: not the version, with both sizes and sha256; exit 2 | – |
+| no `chantelise.exe` | box: not here, what to do; exit 2 | – |
+| elsewhere, `.ini` with `exe=` a `..é` folder, in the code page | plays | – |
+| the same `.ini` in UTF-8 (today's Notepad) | **does not start** (`ChantelisÃ©`) | – |
+| the same with a byte order mark | **the line is ignored**: looks in its own folder | – |
+| elsewhere, the folder as an argument | plays | – |
+| started twice at once | both run at 60 fps, both close with exit code 0 | the same |
+
+The three "does not start" / "ignored" rows are fixed after E (UTF-8 paths and wide calls, branch `soak`; the log goes to `%LOCALAPPDATA%` where no game is); their repeat is below.
