@@ -32,17 +32,17 @@
  [
   "Game code in C",
   "ported",
-  "All but the frame clock (the harness supplies it) and compiler leftovers. 14 map scripts overlooked until 2026-12-22 are in; a check now looks for code our tools do not list."
+  "All of it but compiler leftovers. A check looks for code our tools do not list: that is how 14 overlooked map scripts were found."
  ],
  [
   "C runtime in C",
   "ported",
-  "Every function of it that can run in this game: start-up, exit, memory, strings, numbers, formatted text, files. Only the compiler's own helper routines (747 bytes) still run as original code; they go with the last library code that calls them."
+  "Every function of it that can run in this game: start-up, exit, memory, strings, numbers, formatted text, files. The compiler's helper routines (489 bytes) were called by original code only and are not needed any more."
  ],
  [
   "D3DX8, libpng, zlib in C",
-  "begun",
-  "Of D3DX8 the matrix math and the base (vertex formats, buffers) are ported. The original code still does textures, fonts, models, images and decompression."
+  "ported",
+  "Everything the game uses of it: maths, textures and image files, fonts, sprites, models and skinning, the shader assembler, decompression. Left out: what it never calls, and the variants for newer processors (SSE, 3DNow!), so the last digits of some results can differ from the original on a modern PC."
  ],
  [
   "Documentation",
@@ -56,12 +56,12 @@
  ],
  [
   "Standalone (no original code executed)",
-  "early",
-  "With the game's own code blanked out and only the libraries left original, all 34 scenarios end in the same state, with the same picture hashes, as the untouched game. No run without any original code yet, and no proof tool."
+  "working",
+  "All 34 scenarios, from the first scene to the credits, run with none of the original's code in memory and end in the same state as the untouched game, with the same drawing commands. A separate tool proves from the files that neither code nor data of the original is in our program."
  ],
  [
   "Playable build",
-  "no",
-  "Nothing to download. You cannot play Chantelise with this yet."
+  "in test",
+  "A program for playing exists and runs on Linux under Wine: new game, the first events, fighting, saves that the original can load and the other way round. Not tried on Windows yet, nor with a pad or in full screen. Nothing to download yet."
  ]
 ]
