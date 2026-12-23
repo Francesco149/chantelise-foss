@@ -12,15 +12,14 @@ Finished arcs: `PROGRESS.md`. Method: `plans/phase0-foundation.md`; the present 
   Never run on Windows yet (PORT-DEBT `product-windows`, `d3dx-simd`).
 - The game is played to the credits inside rhost: 34 scenarios, all blessed.
 - `pb gate` = 34 scenarios, ~21 min, 6.6 GB (`--heads`); `pb pure` ~13 min. `tools/port/gate.sh` does both and waits for a free machine; agents start no runs meanwhile.
-- Documentation: `docs/engine/` and `docs/formats/`, written from `src/` and checked; open: the renames of `engine/NAMES.md`.
+- Documentation: `docs/engine/` and `docs/formats/`, written from `src/` and checked.
 
 ## ★ Next
 1. **Gate** after every change of rhost's core or a merge, ALONE; then `master` is fast-forwarded to `blank`. After a change of how rhost probes: `tools/port/sweep.sh`. Memory: all runs and `pb` share `chf.slice` (9 GB).
 2. **The product, tested**: under wine a soak (some hundred loads: the two threads' turns), more saves (one of each chapter, both ways), the opening movie, `winmode=0`, a pad; then on Windows
    (queue runner; the desktop is the owner's: by day, not while he streams, 22:00 to 06:00).
 3. **The gate record** (`tools/standalone/README.md` "The record and the release"): after the next gate `tools/ci/standalone_ready --record`, commit it. The daily build and the push wait for the owner (`git config chantelise.dailybuild on`).
-4. The rename pass (`engine/NAMES.md`): no module is in work now.
-5. `d3dx-simd`: D3DX's SSE / SSE2 / 3DNow! routines (138 functions, 36 KB), what the original uses on today's processors.
+4. `d3dx-simd`: D3DX's SSE / SSE2 / 3DNow! routines (138 functions, 36 KB), what the original uses on today's processors.
 
 ## Ported, not verified (no run reaches them; each needs a scenario or a probe)
 - Map scripts no run reaches, probes only: kinds 16 (Colliseum), 24 (Waterways), 41 (The Lonely Ship), 44, 45, 46 (Familiar Forest).
