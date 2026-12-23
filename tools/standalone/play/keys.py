@@ -17,6 +17,7 @@ V = {n: (a, c) for n, a, c in (
     ("ppage", 0x9e8877c, "i"), ("pchosen", 0x9e88770, "i"), ("saved", 0x9e7bf14, "i"),
     ("wplace", 0x9e88928, "i"), ("wrow", 0x9e8892c, "i"), ("wwin", 0x9e88930, "i"), ("wwint", 0x9e88934, "i"), ("wt", 0x9e8891c, "f"), ("wgo", 0x9e88920, "i"),
     ("shoptab", 0x9e9e680, "i"), ("graph", 0x57cf20, "I"), ("ismovie", 0x57cf34, "i"), ("fps", 0x9e6e01c, "I"), ("frames", 0x9e6e024, "I"),
+    ("ready", 0x52a168, "I"), ("winmode", 0x9b2724c, "i"),
     ("px", 0x9c48d90, "f"), ("py", 0x9c48d94, "f"), ("pz", 0x9c48d98, "f"), ("hp", 0x9c48f44, "f"), ("hwnd", 0x9e6f65c, "I"))}
 PAUSE_ITEM = {"resume": 0, "equip": 1, "restart": 2, "options": 3, "save": 4, "title": 5, "items": 6, "spells": 7, "world": 8}
 WINDOW = "^Chantelise ver"
@@ -43,6 +44,7 @@ class Game:
         self.proc = subprocess.Popen(cmd, stdout=self.err, stderr=self.err)
         self.mem, self.pid, self.win, self.t0, self.code, self.pidfd = None, None, None, time.time(), None, None
         self.gap, self._frame, self._at, self.down_keys = 0.0, None, time.time(), set()
+        self.lost = 0   # polls that found the Direct3D device lost
 
     # ---- the process and its memory ----
     def _descendants(self):
@@ -128,6 +130,8 @@ class Game:
             if self._frame is not None:
                 self.gap = max(self.gap, now - self._at)
             self._frame, self._at = f, now
+        if not self.ready:
+            self.lost += 1
         return now - self._at
 
     def check_boxes(self):
@@ -168,7 +172,9 @@ class Game:
         self.wait(lambda: time.time() >= end, s + 30, "sleep")
 
     def ticks(self, n):
-        """n frames drawn"""
+        """n frames drawn (a movie draws none of the game's: the time they would take)"""
+        if self.graph:
+            return self.sleep(n / 60)
         f = self.frames
         self.wait(lambda: self.frames - f >= n, 60, f"{n} frames")
 
