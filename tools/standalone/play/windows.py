@@ -2,9 +2,16 @@
 """windows.py: the product on the Windows box's desktop (the owner's: ask before), through rhost's queue runner. windows.ps1 does the watching.
 
   windows.py setup                         C:\\chf-product: a copy of the Steam folder without its save.dat and chante.ini, the unpacked exe (the Steam one wants Steam), ours, our chante.ini, a silent save
-  windows.py run NAME [--seconds N] [--keys 'SEC KEY HOLD;..'] [--args '..'] [--exe chantelise.unpacked.exe] [--ini k=v ..] [--save DIGEST]
-KEYS: return esc arrows letters lshift; shot:NAME, min, back, close. Results: $CHF_EPHE/product/win/NAME"""
+  windows.py run NAME [--seconds N] [--keys 'SEC KEY HOLD;..' | --steps 'STEP;..'] [--args '..'] [--exe chantelise.unpacked.exe] [--ini k=v ..] [--save DIGEST|FILE]
+                      [--game 'C:\\chf-product\\run\\copy'] [--keep-save] [--keep-ini]
+  windows.py ps FILE.ps1 | clean
+KEYS: return esc arrows letters lshift; shot:NAME, min, back, close. Results: $CHF_EPHE/product/win/NAME
+STEPS (windows.ps1 Step; they wait for what the game's memory says): title, load SLOT, events, walk X Z [TOL] [leave], shop, south, pause save|title|world|resume, pause-open, resume,
+  world PLACE [ROW], tour MINUTES, wait scene=1&settled=1 [S], tap KEY [HOLD], hold KEY S, sleep S, ticks N, frames S, shot NAME, info, stat TAG, mixer, mode, min, back, cover, uncover,
+  menu, command ID, rect, move X Y, size W H, maximize, restore, twin, twin-quit, close, answer, quit
+A run is REFUSED (exit 3) while somebody is at the machine (input not ours in the last 120 s) or a recorder runs: wait ten minutes, try again."""
 import argparse
+import hashlib
 import os
 import re
 import shutil
@@ -27,7 +34,7 @@ DEST = os.path.join(EPHE, "product", "win")
 def put(text_or_path, dst, text=False):
     if text:
         with tempfile.NamedTemporaryFile("wb", suffix=".tmp", delete=False) as f:
-            f.write(text_or_path if isinstance(text_or_path, bytes) else text_or_path.replace("\n", "\r\n").encode())
+            f.write(text_or_path if isinstance(text_or_path, bytes) else text_or_path.replace("\n", "\r\n").encode("utf-8-sig" if dst.endswith(".ps1") else "utf-8"))
         rhost.scp(f.name, f"{rhost.WIN}:{dst}")
         os.unlink(f.name)
     else:
@@ -45,7 +52,7 @@ def ps(script):
 
 def silent_save(digest):
     if digest:
-        b = bytearray(open(os.path.join(EPHE, "saves", digest + ".dat"), "rb").read())
+        b = bytearray(open(digest if os.path.exists(digest) else os.path.join(EPHE, "saves", digest + ".dat"), "rb").read())
     else:
         b = bytearray(0xc820)
         struct.pack_into("<6I", b, 0xc804, 0x341843a9, 9, 9, 9, 0, 1)
@@ -76,27 +83,46 @@ exit 0
     exe()
 
 
-def exe():
-    p = os.path.join(ROOT, "build", "rhost", "chantelise-standalone.exe")
-    rhost.scp(p, f"{rhost.WIN}:C:/chf-product/game/chantelise-standalone.exe")
-    rhost.scp(os.path.join(HERE, "windows.ps1"), f"{rhost.WIN}:C:/chf-product/windows.ps1")
+def exe(force=True):
+    """ours and the watcher, when they changed since the last time"""
+    for p, dst in ((os.path.join(ROOT, "build", "rhost", "chantelise-standalone.exe"), "C:/chf-product/game/chantelise-standalone.exe"),
+                   (os.path.join(HERE, "windows.ps1"), "C:/chf-product/windows.ps1")):
+        h, mark = hashlib.sha256(open(p, "rb").read()).hexdigest(), os.path.join(DEST, ".sent-" + os.path.basename(p))
+        if force or not os.path.exists(mark) or open(mark).read() != h:
+            rhost.scp(p, f"{rhost.WIN}:{dst}")
+            os.makedirs(DEST, exist_ok=True)
+            open(mark, "w").write(h)
 
 
 def run(a):
-    exe()
-    put(ini(a.ini), "C:/chf-product/game/chante.ini", text=True)
-    put(silent_save(a.save), "C:/chf-product/game/save.dat", text=True)
+    exe(force=False)
+    game = a.game or f"{W}\\game"
+    fwd = game.replace("\\", "/")
+    if not a.keep_ini:
+        put(ini(a.ini), f"{fwd}/chante.ini", text=True)
+    if not a.keep_save:
+        put(silent_save(a.save), f"{fwd}/save.dat", text=True)
     q = lambda s: "'" + s.replace("'", "''") + "'"
     job = f"chf-{time.strftime('%m%d-%H%M%S')}-{a.name}"
-    put(f"& {W}\\windows.ps1 -Exe {q(a.exe)} -ExeArgs {q(a.args)} -Keys {q(a.keys)} -Seconds {a.seconds} -Out {q(W + chr(92) + 'run' + chr(92) + a.name)}{' -Focus' if a.keys else ''}\n",
+    extra = " -Focus" if a.keys else ""
+    if a.steps:
+        put("\n".join(x.strip() for x in a.steps.split(";") if x.strip()) + "\n", f"C:/chf-product/run/{job}.steps", text=True)
+        extra = f" -Steps {q(W + chr(92) + 'run' + chr(92) + job + '.steps')} -Sample {a.sample}"
+    put(f"& {W}\\windows.ps1 -Exe {q(a.exe)} -ExeArgs {q(a.args)} -Keys {q(a.keys)} -Seconds {a.seconds} -GameDir {q(game)} -Out {q(W + chr(92) + 'run' + chr(92) + a.name)}{extra}\n",
         f"C:/chf-product/run/{job}.ps1", text=True)
     print(rhost.win_job(job, f"{W}\\run\\{job}.ps1"))
     d = os.path.join(DEST, a.name)
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(DEST, exist_ok=True)
     rhost.scp(f"{rhost.WIN}:C:/chf-product/run/{a.name}", DEST, recursive=True)
-    rhost.scp(f"{rhost.WIN}:C:/chf-product/game/save.dat", os.path.join(d, "save.after.dat"))
+    ps(f"Remove-Item {W}\\run\\{job}.* -ErrorAction SilentlyContinue; Remove-Item -Recurse -Force {W}\\run\\{a.name}; exit 0\n")
     print(d + ": " + " ".join(sorted(os.listdir(d))))
+    watch = os.path.join(d, "watch.txt")
+    text = open(watch, encoding="utf-8", errors="replace").read() if os.path.exists(watch) else ""
+    if "REFUSED" in text or "ABORT" in text:
+        sys.exit(3)
+    if "STEP FAILED" in text:
+        sys.exit(1)
 
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -110,6 +136,21 @@ p.add_argument("--args", default="")
 p.add_argument("--exe", default="chantelise-standalone.exe")
 p.add_argument("--ini", nargs="*", default=[])
 p.add_argument("--save")
+p.add_argument("--steps", default="")
+p.add_argument("--game", default="")
+p.add_argument("--sample", type=int, default=5)
+p.add_argument("--keep-save", action="store_true")
+p.add_argument("--keep-ini", action="store_true")
+p = sp.add_parser("ps")
+p.add_argument("file")
+sp.add_parser("clean")
 if __name__ == "__main__":
     a = ap.parse_args()
-    setup() if a.cmd == "setup" else run(a)
+    if a.cmd == "setup":
+        setup()
+    elif a.cmd == "ps":
+        print(ps(open(a.file, encoding="utf-8").read()))
+    elif a.cmd == "clean":
+        print(ps(f"Get-ChildItem {W}\\run -Force | Where-Object {{ $_.Extension -ne '.ps1' -or $_.Name -notmatch '^\\d+\\.ps1$' }} | Remove-Item -Recurse -Force; exit 0\n"))
+    else:
+        run(a)
