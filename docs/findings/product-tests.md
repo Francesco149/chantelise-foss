@@ -157,3 +157,10 @@ The product's log, the same runs: the longest wait of a load 58 ms, every other 
 ## Not tested
 A pad (needs an input device the whole machine would see); Windows; sound (a null ALSA device: the game runs, nothing is heard); vertical sync and frame pacing as a player sees them
 (Xvfb, software GL); a real monitor's mode changes.
+
+## Folder names (2026-12-23)
+Found on Windows (code page 1252): in a folder named `ゲーム` the original starts, loads and saves; ours said the game is not there. Our own paths went through the `*A` calls, which lose
+letters the code page has not; the original names its files relative to its folder. Also: a path that is no folder was cut at its last part, so the log landed in the folder above. Fixed: our
+paths are UTF-8 and go through the `*W` calls (`rh_product.c` "names of files"); the game is told its path as the system would (`?` for a lost letter); where no game is, the log goes to
+`%LOCALAPPDATA%`. `tools/standalone/play/folders.sh` (wine): 10 of 10 cases with the fix (beside the exe, as an argument, in the ini as UTF-8 with and without a mark or in the code page,
+no game, a wrong path); the build before it fails in every case with such a folder.

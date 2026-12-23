@@ -171,7 +171,7 @@ static HRESULT __stdcall hk_present(IDirect3DDevice8 *d, const RECT *a, const RE
 #endif
     if (O.fb_hash) fb_on_present(d);
     if (s_armed[0]) {
-        char path[MAX_PATH]; snprintf(path, sizeof path, "%s\\shot_%s.png", O.rundir, s_armed);
+        char path[RH_PATH + 64]; snprintf(path, sizeof path, "%s\\shot_%s.png", O.rundir, s_armed);
         if (shot_from_device(path, s_armed) != 0) rh_log("shot %s: Present readback failed\n", s_armed);
         s_armed[0] = 0;
     }
@@ -209,7 +209,7 @@ void rh_shot_arm(const char *tag)
 
 void rh_shot(const char *tag)
 {
-    char path[MAX_PATH]; snprintf(path, sizeof path, "%s\\shot_%s.png", O.rundir, tag);
+    char path[RH_PATH + 64]; snprintf(path, sizeof path, "%s\\shot_%s.png", O.rundir, tag);
     if (shot_from_device(path, tag) == 0) return;
     HWND hw = NULL; EnumWindows(find_wnd, (LPARAM)&hw);
     if (!hw) { rh_log("shot %s: no window\n", tag); return; }

@@ -34,7 +34,7 @@ static void funcs_load(void)
     static int done;
     if (done || !O.funcs) return;
     done = 1;
-    char path[MAX_PATH];   /* relative = in the run dir (rhost.py writes it there) */
+    char path[RH_PATH + 64];   /* relative = in the run dir (rhost.py writes it there) */
     if (strchr(O.funcs, ':') || O.funcs[0] == '\\' || O.funcs[0] == '/') snprintf(path, sizeof path, "%s", O.funcs);
     else snprintf(path, sizeof path, "%s\\%s", O.rundir, O.funcs);
     FILE *f = fopen(path, "r");
@@ -231,7 +231,7 @@ static void tables_load(const char *exe_abs)
     }
     fclose(f);
 }
-static char g_audit[MAX_PATH];
+static char g_audit[RH_PATH + 64];
 static void sa_audit(const char *fmt, ...)
 {
     FILE *f = fopen(g_audit, "a");
@@ -254,7 +254,7 @@ static void sa_seal(const char *exe_abs, const retail_image_t *img)
     DWORD depf = 0; BOOL perm = FALSE;
     if (gdep) gdep(GetCurrentProcess(), &depf, &perm);
     snprintf(g_audit, sizeof g_audit, "%s\\standalone_audit.txt", O.rundir);
-    DeleteFileA(g_audit);
+    rh_remove(g_audit);
     sa_audit("# chantelise-foss standalone audit: every byte taken from the game's files, and the code range\n");
     sa_audit("exe %s image %08x..%08x\n", exe_abs, RT_IMG_LO, RT_IMG_LO + img->size);
     int bad = 0;
@@ -428,7 +428,7 @@ void rh_sa_report(void)
     static int done;
     if (done || !rh_sa_counting || !O.survey) return;
     done = 1;
-    char p[MAX_PATH];
+    char p[RH_PATH + 64];
     snprintf(p, sizeof p, "%s\\survey.txt", O.rundir);
     FILE *f = fopen(p, "w");
     int hit = 0;
