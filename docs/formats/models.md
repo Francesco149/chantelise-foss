@@ -64,8 +64,7 @@ The statically linked D3DX 8.1 walks `d3dxof.dll`'s objects. For whoever makes o
   either has them, the higher number of texture coordinate sets, **all of them two floats**; point size and matrix indices are lost. 32-bit indices
   from 65,535 faces or vertices, or when one of them has them already.
 - **Materials:** a file in which no mesh has any gets one grey one (diffuse and specular 0.5, 0.5, 0.5, **alpha 0**; ambient and emissive 0; no
-  texture). A mesh without a `MeshMaterialList` next to meshes with one adds no material of its own, so its faces take a neighbour's (code-read, the
-  reader of a mesh object is not ported yet).
+  texture). A mesh without a `MeshMaterialList` next to meshes with one adds no material of its own, so its faces take a neighbour's (code-read).
 - **What fails:** no mesh at all (`E_FAIL`); any mesh the reader refuses (one without data is skipped); a frame whose **last** child is a reference
   `{name}` (the reference cannot be asked for as a data object, and that answer is what the frame returns: the whole file fails to load). A reference
   anywhere else in a frame is ignored. After a failure the meshes read so far are neither freed nor cleared from the outputs. The game shows the file's
@@ -73,6 +72,29 @@ The statically linked D3DX 8.1 walks `d3dxof.dll`'s objects. For whoever makes o
 
 `D3DXLoadSkinMeshFromXof` reads one `Mesh` object, no frames; it ignores the options it is given (the mesh is made in system memory), and on a failure
 frees every output.
+
+### What D3DX reads of a `Mesh`
+Both loaders (`D3DXLoadMeshFromX` for maps, `D3DXLoadSkinMeshFromXof` for characters) read each mesh with one function (`FUN_0049179c`, `src/d3dx_xread.c`).
+The mesh itself: vertices, then faces of **three or more corners**, each split into a fan from its first corner (0 1 2, 0 2 3, ..). No vertices or no faces:
+"no data" (`0x88760b5a`). An index past the vertices: the read fails.
+
+Its children, in any order (only **inline** objects: a reference `{name}` directly under the mesh is passed over, and so is any template not listed):
+
+| child | what it needs, what it does |
+|---|---|
+| `MeshTextureCoords` | as many as there are vertices, else failure |
+| `MeshVertexColors` | any number of (vertex, r, g, b, a), each channel clipped to 0..1 and rounded to 8 bits. **A vertex not listed is white with alpha 0** |
+| `MeshNormals` | its faces: as many as the mesh's, each with as many corners, else failure; an index past the normals fails. A vertex whose corners name different normals is copied. Without it the mesh made here has no normals |
+| `VertexDuplicationIndices` | as many as there are vertices, the original count not larger; a copy of a copy is refused |
+| `FaceAdjacency` (`a64c844a-..`) | three a triangle (after the fans); else it is computed |
+| `MeshMaterialList` | **exactly** as many `Material` objects (inline or by reference) as its count says; fewer fail, more are written past the array. Indices are by polygon, each below the count; a polygon without one gets material 0; more indices than polygons read past the mesh's data |
+| `Material` in it | colour, power, specular and emissive colour (their alphas are 1, ambient black); of several `TextureFilename`s the last stands |
+| `XSkinMeshHeader`, `SkinWeights` | characters only. Weights before the header are ignored; more `SkinWeights` than the header's `nBones` are written past the arrays |
+| `FVFData` | extra vertex elements: one row a vertex |
+| progressive mesh info | only when a progressive mesh is asked for (the game does not) |
+
+A second list of a kind reads over the first. 65535 triangles or vertices and more make a mesh with 32-bit indices. A skin mesh's bone names are copied into one
+table; its offset matrices into one block aligned to 16 bytes.
 
 ## Animated models (`model_load()`)
 The top-level objects used are `Frame`, `FrameTransformMatrix`, `Mesh` and `AnimationSet` / `Animation`. Others, such as top-level `Material`, are
